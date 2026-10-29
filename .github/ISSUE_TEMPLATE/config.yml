@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Downloads / Releases
+    url: https://github.com/aarsh21/open-factor/releases
+    about: Download the latest Open Factor release.
+  - name: Documentation
+    url: https://github.com/aarsh21/open-factor/blob/main/README.md
+    about: Build, usage, data safety, and verification scope.
