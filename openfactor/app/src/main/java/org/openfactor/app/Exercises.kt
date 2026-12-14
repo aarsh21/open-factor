@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -85,9 +87,14 @@ fun ExerciseLibrary(
     val muscleGroups = remember(exercises) {
         listOf("All muscles") + exercises.flatMap { it.muscles }.distinct().sorted()
     }
-    val searchIndex = remember(exercises) { ExerciseSearchIndexes.forExercises(exercises) }
-    val filtered =
+    // Indexing the full catalog takes noticeable time: build it on a worker, reusing any index already built.
+    val searchIndex by produceState(ExerciseSearchIndexes.cached(exercises), exercises) {
+        value = ExerciseSearchIndexes.cached(exercises)
+            ?: withContext(Dispatchers.Default) { ExerciseSearchIndexes.forExercises(exercises) }
+    }
+    val filtered: List<Exercise> =
         remember(
+            searchIndex,
             exercises,
             query,
             muscle,
@@ -104,7 +111,8 @@ fun ExerciseLibrary(
             modifiedIds,
             availableIds,
         ) {
-            searchIndex.search(query)
+            val index = searchIndex ?: return@remember emptyList()
+            index.search(query)
                 .filter { e ->
                     (if (scope == "Archived" && !picking) e.archived else !e.archived) &&
                     (scope == "All" || (scope == "Performed" && e.id in performedIds) ||
@@ -279,7 +287,7 @@ fun ExerciseLibrary(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${filtered.size} ${if (filtered.size == 1) "exercise" else "exercises"}",
+                Text(if (searchIndex == null) "Loading exercises…" else "${filtered.size} ${if (filtered.size == 1) "exercise" else "exercises"}",
                     Modifier.weight(1f), color = OF.muted, style = MaterialTheme.typography.labelLarge)
                 if (hasActiveFilters && filtered.isNotEmpty()) TextButton({ clearFilters() }) { Text("Clear filters") }
             }
@@ -289,7 +297,9 @@ fun ExerciseLibrary(
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 2.dp,
                     bottom = if (onBack == null) 112.dp else 18.dp),
             ) {
-                if (filtered.isEmpty()) item {
+                if (searchIndex == null) item {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                } else if (filtered.isEmpty()) item {
                     EmptyContent(
                         Icons.Rounded.SearchOff,
                         if (hasActiveFilters) "No matches with these filters" else "No exercises found",
@@ -314,7 +324,8 @@ fun ExerciseLibrary(
                             else if (picking) Icons.Rounded.Add
                             else if (e.id in favorites) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                             if (picking && e.id in selectedIds) "Remove ${e.name} from selection"
-                            else if (picking) "Add ${e.name}" else "Favorite ${e.name}",
+                            else if (picking) "Add ${e.name}"
+                            else if (e.id in favorites) "Remove ${e.name} from favorites" else "Add ${e.name} to favorites",
                         ) {
                             if (picking && onSelectionChange != null) runPersistenceAction { onSelectionChange(e.id) }
                             else if (picking && onPick != null) {
@@ -437,16 +448,7 @@ fun ExerciseDetail(
         } }.sortedByDescending { it.startedAt }
     }
     val strengthRecords = remember(history, e.id) { exerciseRecords(history, e.id) }
-    val context = LocalContext.current
-    val instructions =
-        remember(e.id) {
-            if (e.instructions.startsWith("reference/"))
-                runCatching {
-                        context.assets.open(e.instructions).bufferedReader().use { it.readText() }
-                    }
-                    .getOrDefault("")
-            else e.instructions
-        }
+    val instructions = rememberExerciseInstructions(e).orEmpty()
     Column(Modifier.fillMaxSize()) {
         PageHeading(
             e.title,
@@ -455,10 +457,11 @@ fun ExerciseDetail(
             actions = {
                 if (closeable) IconButton(onBack) { Icon(Icons.Rounded.Close, "Close Info") }
                 if (onSettings != null) IconButton(onSettings) { Icon(Icons.Rounded.Tune, "Exercise settings") }
-                IconButton({ runPersistenceAction { vm.commands.favorite(e.id) } }) {
+                // A toggle, so assistive technology announces whether this exercise is a favorite.
+                val favorite = e.id in data.favorites
+                IconToggleButton(favorite, { runPersistenceAction { vm.commands.favorite(e.id) } }) {
                     Icon(
-                        if (e.id in data.favorites) Icons.Rounded.Star
-                        else Icons.Rounded.StarOutline,
+                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                         "Toggle favorite",
                     )
                 }
@@ -478,7 +481,7 @@ fun ExerciseDetail(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (tab == 0) {
-                    item { ExerciseMedia(e, mediaViewportHeight, active = mediaVisible) }
+                    item { ExerciseMedia(e, mediaViewportHeight, active = mediaVisible, streaming = data.preferences.videoStreaming) }
                     if (instructions.isNotBlank())
                         markdownItems(instructions).forEachIndexed { index, (heading, text) ->
                             item {
@@ -612,4 +615,23 @@ fun RoutineBuilder(
         onSave(routine.name, routine.exerciseIds)
         null
     })
+}
+
+private val instructionCache = android.util.LruCache<String, String>(48)
+
+/** Bundled instructions are assets: read them on a worker, once per path, instead of during composition. */
+internal suspend fun loadExerciseInstructions(context: android.content.Context, e: Exercise): String {
+    if (!e.instructions.startsWith("reference/")) return e.instructions
+    instructionCache.get(e.instructions)?.let { return it }
+    return withContext(Dispatchers.IO) {
+        runCatching { context.assets.open(e.instructions).bufferedReader().use { it.readText() } }.getOrDefault("")
+    }.also { instructionCache.put(e.instructions, it) }
+}
+
+/** Null only while a not-yet-cached asset is being read. */
+@Composable
+internal fun rememberExerciseInstructions(e: Exercise): String? {
+    val context = LocalContext.current
+    val immediate = if (e.instructions.startsWith("reference/")) instructionCache.get(e.instructions) else e.instructions
+    return produceState(immediate, e.id, e.instructions) { value = loadExerciseInstructions(context, e) }.value
 }

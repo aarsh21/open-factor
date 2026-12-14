@@ -158,7 +158,8 @@ object DataCodec {
                     .put("rateEffortAfterExercise", d.preferences.rateEffortAfterExercise)
                     .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
                     .put("workoutKeypad", d.preferences.workoutKeypad)
-                    .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal),
+                    .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
+                    .put("videoStreaming", d.preferences.videoStreaming.name),
             )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
@@ -302,6 +303,8 @@ object DataCodec {
                     ?: EffortPromptTiming.NEXT_EXERCISE,
                 workoutKeypad = p.optBoolean("workoutKeypad", true),
                 weeklyWorkoutGoal = if (p.isNull("weeklyWorkoutGoal")) null else p.optInt("weeklyWorkoutGoal").takeIf { it in 1..7 },
+                // Older backups predate the setting; unknown values get the conservative default.
+                videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
             ),
             j.optString("activeProgramId").takeIf { it.isNotBlank() && it != "null" },
             j.array("gyms").objects().map { GymCodec.decode(it) },

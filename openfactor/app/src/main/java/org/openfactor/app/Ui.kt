@@ -394,36 +394,40 @@ fun NameDialog(
     )
 }
 
+/** Themed muscle art per asset path; an empty array records a missing asset. Tiles repeat across screens. */
+private val muscleArt = object : android.util.LruCache<String, ByteArray>(4 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: ByteArray) = maxOf(1, value.size)
+}
+
+private fun readMuscleArt(context: android.content.Context, asset: String): ByteArray = runCatching {
+    context.assets.open(asset).bufferedReader().use { it.readText() }
+        .replace("#EEEEEE", "#555555")
+        .replace("#DCDCDC", "#3A3A3A")
+        .toByteArray()
+}.getOrDefault(ByteArray(0))
+
 @Composable
 fun MuscleImage(muscle: String, modifier: Modifier = Modifier, figure: String = "male") {
-    val path = muscle.lowercase().replace(' ', '_')
+    val asset = "reference/muscle_groups/$figure/${muscle.lowercase().replace(' ', '_')}.svg"
     val context = LocalContext.current
-    val exists =
-        remember(path, figure) {
-            runCatching {
-                    context.assets.open("reference/muscle_groups/$figure/$path.svg").close()
-                    true
-                }
-                .getOrDefault(false)
-        }
+    // Asset reads and recoloring stay off the main thread; the tile keeps its size while art loads.
+    val art by produceState(muscleArt.get(asset), asset) {
+        value = muscleArt.get(asset) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            readMuscleArt(context, asset)
+        }.also { muscleArt.put(asset, it) }
+    }
     Box(
         modifier.clip(RoundedCornerShape(10.dp)).background(OF.elevated),
         contentAlignment = Alignment.Center,
     ) {
-        if (exists) {
-            val themed =
-                remember(path, figure) {
-                    java.nio.ByteBuffer.wrap(
-                        context.assets
-                            .open("reference/muscle_groups/$figure/$path.svg")
-                            .bufferedReader()
-                            .use { it.readText() }
-                            .replace("#EEEEEE", "#555555")
-                            .replace("#DCDCDC", "#3A3A3A")
-                            .toByteArray()
-                    )
-                }
-            AsyncImage(themed, muscle, Modifier.fillMaxSize())
-        } else Icon(Icons.Rounded.AccessibilityNew, null, Modifier.size(40.dp), tint = OF.muted)
+        val bytes = art
+        when {
+            bytes == null -> Unit // Loading: the empty tile already holds the final size.
+            bytes.isNotEmpty() -> {
+                val themed = remember(bytes) { java.nio.ByteBuffer.wrap(bytes) }
+                AsyncImage(themed, muscle, Modifier.fillMaxSize())
+            }
+            else -> Icon(Icons.Rounded.AccessibilityNew, null, Modifier.size(40.dp), tint = OF.muted)
+        }
     }
 }

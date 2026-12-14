@@ -47,15 +47,26 @@ import java.util.Locale
 
 private data class CameraVideo(val camera: Int, val location: ExerciseVideoLocation)
 
-/** One muted player autoplays the visible guide and loops its ordered camera playlist. */
+/**
+ * One muted player plays the visible guide and loops its ordered camera playlist. Bundled or fully cached clips
+ * autoplay; clips that would download autoplay only when [streaming] allows it on the current network, and
+ * otherwise wait for a tap.
+ */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun ExerciseMedia(e: Exercise, viewportHeight: Dp = Dp.Infinity, active: Boolean = true) {
+fun ExerciseMedia(
+    e: Exercise,
+    viewportHeight: Dp = Dp.Infinity,
+    active: Boolean = true,
+    streaming: VideoStreaming = VideoStreaming.DEFAULT,
+) {
     var selected by rememberSaveable(e.id) { mutableIntStateOf(0) }
+    // Autoplay starts refused: the policy verdict below grants it once sources and the network are known.
     var playback by rememberSaveable(e.id, stateSaver = listSaver<ExercisePlaybackState, Boolean>(
-        save = { listOf(it.requested, it.pausedByUser, it.failed) },
-        restore = { ExercisePlaybackState(requested = it[0], pausedByUser = it[1], failed = it[2]) },
-    )) { mutableStateOf(ExercisePlaybackState()) }
+        save = { listOf(it.requested, it.pausedByUser, it.failed, it.startedByUser) },
+        restore = { ExercisePlaybackState(requested = it[0], pausedByUser = it[1], failed = it[2], autoplay = false,
+            startedByUser = it.getOrElse(3) { false }) },
+    )) { mutableStateOf(ExercisePlaybackState(autoplay = false)) }
     val requested = playback.shouldLoad
     val playing = playback.shouldPlay
     var speed by rememberSaveable(e.id) { mutableFloatStateOf(1f) }
@@ -85,6 +96,19 @@ fun ExerciseMedia(e: Exercise, viewportHeight: Dp = Dp.Infinity, active: Boolean
     }
     val videos = cameraVideos.orEmpty()
     val hasVideo = videos.any { it.camera == selected }
+    var resumes by remember(e.id) { mutableIntStateOf(0) }
+    // Re-decided on each return to the app: the network may have changed while away.
+    val autoplayAllowed by produceState<Boolean?>(null, cameraVideos, streaming, resumes) {
+        value = null
+        val sources = cameraVideos ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            val offline = sources.all { it.location.bundled } ||
+                (streaming != VideoStreaming.ALWAYS && sources.all { ExerciseVideoCache.isAvailableOffline(context, it.location) })
+            exerciseVideoAutoplayAllowed(streaming, offline,
+                unmetered = streaming == VideoStreaming.UNMETERED_ONLY && !offline && ExerciseVideoCache.onUnmeteredNetwork(context))
+        }
+    }
+    LaunchedEffect(e.id, autoplayAllowed) { autoplayAllowed?.let { playback = playback.allowAutoplay(it) } }
     LaunchedEffect(e.id, cameras) { if (selected >= cameras && cameras > 0) selected = 0 }
     fun stopPlayback() {
         player?.let { engine ->
@@ -103,6 +127,11 @@ fun ExerciseMedia(e: Exercise, viewportHeight: Dp = Dp.Infinity, active: Boolean
     }
     DisposableEffect(lifecycle, e.id) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Nothing downloads on a stale verdict; a clip the lifter started keeps playing.
+                resumes++
+                playback = playback.allowAutoplay(false)
+            }
             if (event == Lifecycle.Event.ON_RESUME && latestActive) playback = playback.foreground()
             if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
                 // Stop loading immediately, even when the recomposer is already being paused.
@@ -140,6 +169,7 @@ fun ExerciseMedia(e: Exercise, viewportHeight: Dp = Dp.Infinity, active: Boolean
                     actuallyPlaying -> "Playing exercise video"
                     buffering -> "Loading exercise video"
                     playback.pausedByUser -> "Exercise video paused"
+                    hasVideo && playback.awaitingTap && autoplayAllowed == false -> "Exercise video ready to stream"
                     else -> "Exercise video preview"
                 }
             }, contentAlignment = Alignment.Center) {
@@ -223,9 +253,16 @@ fun ExerciseMedia(e: Exercise, viewportHeight: Dp = Dp.Infinity, active: Boolean
                         )
                     }
                     if (factory == null || buffering) CircularProgressIndicator(Modifier.size(44.dp).semantics { contentDescription = "Loading exercise video" })
-                } else if (hasVideo && playbackError == null) {
-                    FilledIconButton({ playback = playback.play() }, Modifier.size(64.dp)) {
-                        Icon(Icons.Rounded.PlayArrow, "Play exercise video", Modifier.size(32.dp))
+                } else if (hasVideo && playbackError == null && (autoplayAllowed != null || !playback.awaitingTap)) {
+                    // Until the policy verdict arrives nothing is offered, so an allowed clip never flashes a button.
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FilledIconButton({ playback = playback.play() }, Modifier.size(64.dp)) {
+                            Icon(Icons.Rounded.PlayArrow, "Play exercise video", Modifier.size(32.dp))
+                        }
+                        if (playback.awaitingTap) Surface(color = Color(0xEB202020), contentColor = Color.White, shape = RoundedCornerShape(50)) {
+                            Text(if (streaming == VideoStreaming.TAP_TO_PLAY) "Tap to stream video" else "Autoplay waits for Wi‑Fi · Tap to stream",
+                                Modifier.padding(horizontal = 14.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
                 if (videos.isNotEmpty()) Box(

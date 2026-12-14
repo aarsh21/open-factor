@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -47,25 +48,32 @@ fun SettingsScreen(
     var dialog by rememberSaveable { mutableStateOf("") }
     var portabilityPage by rememberSaveable { mutableStateOf("") }
     var restoreBackup by remember { mutableStateOf<PreparedPhotoBackup?>(null) }
-    var backupBusy by remember { mutableStateOf(false) }
+    var backupTask by remember { mutableStateOf(BackupTask.NONE) }
+    val backupBusy = backupTask != BackupTask.NONE
+    // A confirmed restore owns its prepared files until it finishes; leaving the dialog must not delete them.
+    val restoreHandoff = remember { java.util.concurrent.atomic.AtomicReference<PreparedPhotoBackup?>(null) }
     DisposableEffect(restoreBackup) {
         val prepared = restoreBackup
-        onDispose { prepared?.close() }
+        onDispose { if (prepared != null && !restoreHandoff.compareAndSet(prepared, null)) prepared.close() }
     }
     val export =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json")
         ) { uri ->
             if (uri != null) {
-                backupBusy = true
+                backupTask = BackupTask.EXPORTING
                 scope.launch {
                     val result = withContext(Dispatchers.IO) {
                         runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { vm.export(it) }
+                            // Truncate: a provider may hand back an existing, longer document.
+                            context.contentResolver.openOutputStream(uri, "wt")?.use { vm.export(it) }
                                 ?: error("Could not open file")
+                        }.onFailure {
+                            // Never leave a truncated file that looks like a backup.
+                            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
                         }
                     }
-                    backupBusy = false
+                    backupTask = BackupTask.NONE
                     snackbar.showSnackbar(
                         if (result.isSuccess) "Backup exported"
                         else "Export failed: ${result.exceptionOrNull()?.message}"
@@ -76,7 +84,7 @@ fun SettingsScreen(
     val import =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
-                backupBusy = true
+                backupTask = BackupTask.READING
                 scope.launch(Dispatchers.IO) {
                     var prepared: PreparedPhotoBackup? = null
                     try {
@@ -92,7 +100,7 @@ fun SettingsScreen(
                         }
                     } finally {
                         prepared?.close()
-                        withContext(Dispatchers.Main) { backupBusy = false }
+                        withContext(Dispatchers.Main) { if (backupTask == BackupTask.READING) backupTask = BackupTask.NONE }
                     }
                 }
             }
@@ -160,22 +168,31 @@ fun SettingsScreen(
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }
             SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = "shortcuts" }
             SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = "theme" }
+            SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = "video" }
         }
         SettingsSection("DATA") {
             DataPortabilityRows(onOpen = { portabilityPage = it })
             SettingsRow(
                 Icons.Rounded.FileUpload,
                 "Export Backup",
-                if (backupBusy) "Preparing backup…" else "Includes original photos; keep the file private",
+                if (backupTask == BackupTask.EXPORTING) "Preparing backup…" else "Includes original photos; keep the file private",
+                enabled = !backupBusy,
+                busy = backupTask == BackupTask.EXPORTING,
             ) {
-                if (!backupBusy) dialog = "export"
+                dialog = "export"
             }
             SettingsRow(
                 Icons.Rounded.FileDownload,
                 "Restore Backup",
-                "Import an Open Factor JSON backup",
+                when (backupTask) {
+                    BackupTask.READING -> "Reading backup…"
+                    BackupTask.RESTORING -> "Restoring backup…"
+                    else -> "Import an Open Factor JSON backup"
+                },
+                enabled = !backupBusy,
+                busy = backupTask == BackupTask.READING || backupTask == BackupTask.RESTORING,
             ) {
-                if (!backupBusy) import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
+                import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
             }
         }
         SettingsSection("ABOUT") {
@@ -262,6 +279,8 @@ fun SettingsScreen(
         }
         "workout" ->
             WorkoutSettings(p, vm) { dialog = "" }
+        "video" ->
+            VideoStreamingSettings(p, vm) { dialog = "" }
         "about" ->
             InfoDialog(
                 "Open Factor",
@@ -284,9 +303,16 @@ fun SettingsScreen(
             "Restore",
             onDismiss = { restoreBackup = null },
             onConfirm = {
-                val result = runCatching { vm.restore(prepared) }
+                // Photo installation, the full-history write and recovery checks run off the main thread.
+                // vm.restore keeps its own serialization: replaceData is synchronized with every other edit.
+                restoreHandoff.set(prepared)
                 restoreBackup = null
+                backupTask = BackupTask.RESTORING
                 scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        try { runCatching { vm.restore(prepared) } } finally { prepared.close() }
+                    }
+                    backupTask = BackupTask.NONE
                     snackbar.showSnackbar(
                         if (result.isSuccess) "Backup restored"
                         else "Restore failed: ${result.exceptionOrNull()?.message}"
@@ -295,6 +321,47 @@ fun SettingsScreen(
             },
         )
     }
+    if (backupTask == BackupTask.RESTORING) BusyDialog("Restoring backup…", "Keep Open Factor open until the restore finishes.")
+}
+
+private enum class BackupTask { NONE, EXPORTING, READING, RESTORING }
+
+@Composable
+private fun BusyDialog(title: String, text: String) {
+    AlertDialog(
+        onDismissRequest = {},
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        title = { Text(title) },
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                CircularProgressIndicator(Modifier.size(32.dp))
+                Text(text)
+            }
+        },
+        confirmButton = {},
+    )
+}
+
+@Composable
+private fun VideoStreamingSettings(p: Preferences, vm: WorkoutViewModel, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Exercise videos") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Downloaded and bundled videos always play automatically. Choose when other videos may stream.",
+                    color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.selectableGroup()) {
+                    VideoStreaming.entries.forEach { option ->
+                        PreferenceChoice(option.label, p.videoStreaming == option, option.description) {
+                            runPersistenceAction { vm.commands.settings { it.copy(videoStreaming = option) } }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text("Done") } },
+    )
 }
 
 @Composable
@@ -350,11 +417,18 @@ internal fun SettingsSection(title: String, content: @Composable ColumnScope.() 
 }
 
 @Composable
-internal fun SettingsRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
     Column {
         Row(
             Modifier.fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(15.dp),
@@ -366,10 +440,12 @@ internal fun SettingsRow(icon: ImageVector, title: String, subtitle: String, onC
             ) {
                 Icon(icon, null, Modifier.size(25.dp))
             }
-            Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 17.sp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontSize = 17.sp, color = if (enabled || busy) Color.Unspecified else OF.muted)
+                if (subtitle.isNotEmpty()) Text(subtitle, color = OF.palette.settingsMuted, style = MaterialTheme.typography.bodySmall)
             }
-            Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted)
+            if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            else Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted)
         }
         HorizontalDivider(
             Modifier.padding(start = 71.dp),
@@ -393,20 +469,25 @@ internal fun PreferenceSwitch(title: String, subtitle: String, checked: Boolean,
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .toggleable(checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = OF.muted, style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked, null)
     }
 }
 
 @Composable
-internal fun PreferenceChoice(label: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun PreferenceChoice(label: String, selected: Boolean, subtitle: String = "", onSelect: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .selectable(selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = 12.dp),
+        .selectable(selected, role = Role.RadioButton, onClick = onSelect)
+        .padding(horizontal = 12.dp, vertical = if (subtitle.isEmpty()) 0.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RadioButton(selected, null)
-        Text(label)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label)
+            if (subtitle.isNotEmpty()) Text(subtitle, color = OF.muted, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

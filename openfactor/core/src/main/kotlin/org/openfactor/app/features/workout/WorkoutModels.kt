@@ -118,6 +118,7 @@ data class Preferences(
     val effortPromptTiming: EffortPromptTiming = EffortPromptTiming.NEXT_EXERCISE,
     val workoutKeypad: Boolean = true,
     val weeklyWorkoutGoal: Int? = null,
+    val videoStreaming: VideoStreaming = VideoStreaming.DEFAULT,
 )
 
 data class AppData(
