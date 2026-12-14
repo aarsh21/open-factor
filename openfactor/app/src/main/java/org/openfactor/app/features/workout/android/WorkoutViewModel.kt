@@ -63,6 +63,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         refreshNotifications()
     }
 
+    // After the first notification refresh: a clock change while no logger was alive is applied now.
+    init { WorkoutWallClock.attach(application, commands) }
+
     fun refreshNotifications(): Unit = commands.withSnapshot {
         WorkoutNotifications.sync(getApplication(), it, forceRefresh = true)
     }
@@ -76,6 +79,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun dismissPersistenceFailure() { commands.dismissPersistenceFailure() }
 
     override fun onCleared() {
+        WorkoutWallClock.detach(commands)
         commands.flushPendingSaves()
         saveScope.cancel()
     }

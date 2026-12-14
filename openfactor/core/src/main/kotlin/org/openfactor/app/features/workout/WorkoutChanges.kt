@@ -22,9 +22,9 @@ fun loggingMetricsOf(exercise: Exercise?): List<SetMetric> = exercise?.loggingMe
 
 /**
  * Undo offers end with the first real edit. Navigation (selection and the effort prompts it records),
- * the rest timer and pausing are not edits, so they never withdraw an offer.
+ * the rest timer, pausing and a device clock correction are not edits, so they never withdraw an offer.
  */
 fun Workout.sameWorkAs(other: Workout): Boolean = copy(
     selectedExerciseId = other.selectedExerciseId, effortPrompts = other.effortPrompts,
-    restUntil = other.restUntil, pausedAt = other.pausedAt, pausedDurationMs = other.pausedDurationMs,
+    restUntil = other.restUntil, startedAt = other.startedAt, pausedAt = other.pausedAt, pausedDurationMs = other.pausedDurationMs,
 ) == other

@@ -44,6 +44,15 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
         return previous ?: AppData()
     }
 
+    /**
+     * Only the active workout, for receivers: the primary snapshot is decoded without its history
+     * archive, and nothing is written (no checkpoint, no recovery bookkeeping).
+     */
+    fun loadActive(): Workout? = locked {
+        val raw = prefs.getString("data", null) ?: return@locked null
+        try { DataCodec.decode(raw, historyOverride = emptyList()).active } catch (_: Exception) { null }
+    }
+
     private fun preserveUnreadable(editor: android.content.SharedPreferences.Editor): android.content.SharedPreferences.Editor {
         unreadablePrimary?.let { raw ->
             val digest = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))

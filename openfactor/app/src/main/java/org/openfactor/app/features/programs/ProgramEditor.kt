@@ -537,12 +537,13 @@ private fun ProgramOptions(
     onDismiss: () -> Unit,
     onSave: (TrainingProgram) -> Unit,
 ) {
-    var name by remember { mutableStateOf(p.name) }
-    var color by remember { mutableLongStateOf(p.color) }
-    var icon by remember { mutableStateOf(p.icon) }
-    var count by remember { mutableIntStateOf(p.cycleCount) }
+    // Saveable: rotation recreates the activity and must not drop unsaved settings.
+    var name by rememberSaveable { mutableStateOf(p.name) }
+    var color by rememberSaveable { mutableLongStateOf(p.color) }
+    var icon by rememberSaveable { mutableStateOf(p.icon) }
+    var count by rememberSaveable { mutableIntStateOf(p.cycleCount) }
     var deload by rememberSaveable { mutableStateOf(p.deloadPlacement) }
-    var reducing by remember { mutableStateOf(false) }
+    var reducing by rememberSaveable { mutableStateOf(false) }
     fun save() = onSave(p.resizeCycles(count).copy(name = name.trim(), color = color, icon = icon, deloadPlacement = deload))
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -629,7 +630,7 @@ private data class TargetInput(
     val max: String = "",
     val rir: String = "",
     val kind: SetKind = SetKind.STANDARD,
-) {
+) : java.io.Serializable {
     fun valid(maxRir: Int = 10) =
         listOf(min, max).all { it.isEmpty() || (it.toIntOrNull() ?: 0) in 1..9999 } &&
             (min.isEmpty() || max.isEmpty() || min.toInt() <= max.toInt()) &&
@@ -637,6 +638,34 @@ private data class TargetInput(
 
     fun target() = SetTarget(id, min.toIntOrNull(), max.toIntOrNull(), rir.toIntOrNull(), kind)
 }
+
+private val TargetInputsSaver = androidx.compose.runtime.saveable.Saver<List<TargetInput>, ArrayList<TargetInput>>(
+    save = { ArrayList(it) },
+    restore = { it },
+)
+
+/** Unsaved cycle targets as plain lists: [skip, rest, [[id, min, max, RIR, kind], ...]] per cycle. */
+private val CycleTargetsSaver = androidx.compose.runtime.saveable.Saver<List<CycleTarget>, ArrayList<ArrayList<Any?>>>(
+    save = { cycles ->
+        cycles.mapTo(ArrayList()) { cycle ->
+            arrayListOf(cycle.skip, cycle.restSeconds, cycle.sets.mapTo(ArrayList()) { set ->
+                arrayListOf<Any?>(set.id, set.repsMin, set.repsMax, set.rir, set.kind.name)
+            })
+        }
+    },
+    restore = { saved ->
+        saved.map { cycle ->
+            CycleTarget(
+                sets = (cycle[2] as List<*>).map { raw ->
+                    val set = raw as List<*>
+                    SetTarget(set[0] as String, set[1] as Int?, set[2] as Int?, set[3] as Int?, SetKind.valueOf(set[4] as String))
+                },
+                skip = cycle[0] as Boolean,
+                restSeconds = cycle[1] as Int?,
+            )
+        }
+    },
+)
 
 private enum class TargetCycleScope {
     SELECTED,
@@ -656,17 +685,18 @@ private fun ProgramTargets(
     onSave: (Map<Int, CycleTarget>, TargetSaveScope) -> Unit,
 ) {
     val maxRir = if (deload == null) 10 else 13
-    var pending by remember(e.id) { mutableStateOf(e.cycles) }
-    var savingOptions by remember { mutableStateOf(false) }
-    var saveScope by remember { mutableStateOf(TargetSaveScope.EXERCISE) }
-    var cycleScope by remember { mutableStateOf(TargetCycleScope.SELECTED) }
+    // Everything typed here is saveable, like [cycle]: rotation recreates the activity mid-edit.
+    var pending by rememberSaveable(e.id, stateSaver = CycleTargetsSaver) { mutableStateOf(e.cycles) }
+    var savingOptions by rememberSaveable { mutableStateOf(false) }
+    var saveScope by rememberSaveable { mutableStateOf(TargetSaveScope.EXERCISE) }
+    var cycleScope by rememberSaveable { mutableStateOf(TargetCycleScope.SELECTED) }
     var cycle by
         rememberSaveable(e.id) {
             mutableIntStateOf(if (deload == null && e.cycles.haveEquivalentTargets()) -1 else 0)
         }
-    var edited by remember(cycle) { mutableStateOf(false) }
+    var edited by rememberSaveable(cycle) { mutableStateOf(false) }
     var rows by
-        remember(cycle) {
+        rememberSaveable(cycle, stateSaver = TargetInputsSaver) {
             mutableStateOf(
                 pending[cycle.coerceAtLeast(0)].sets.map {
                     TargetInput(
@@ -679,9 +709,9 @@ private fun ProgramTargets(
                 }
             )
         }
-    var skip by remember(cycle) { mutableStateOf(pending[cycle.coerceAtLeast(0)].skip) }
+    var skip by rememberSaveable(cycle) { mutableStateOf(pending[cycle.coerceAtLeast(0)].skip) }
     var rest by
-        remember(cycle) {
+        rememberSaveable(cycle) {
             mutableStateOf(pending[cycle.coerceAtLeast(0)].restSeconds?.toString() ?: "")
         }
     val valid =

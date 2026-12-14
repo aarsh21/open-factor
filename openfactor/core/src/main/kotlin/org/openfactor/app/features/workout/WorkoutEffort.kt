@@ -1,8 +1,11 @@
 package org.openfactor.app
 
-/** Bulk logging is atomic: one missing or invalid actual leaves every pending row unchanged. */
+/**
+ * Bulk logging is atomic: one missing or invalid actual leaves every pending row unchanged. A logged
+ * row being corrected counts too, so "Log all" never reports an exercise done around an invalid log.
+ */
 fun SessionExercise.canLogAllSets(metrics: List<SetMetric>): Boolean =
-    sets.any { !it.completed } && sets.filterNot { it.completed }.all { it.canComplete(metrics) }
+    sets.any { !it.completed } && sets.all { it.canComplete(metrics) }
 
 fun Workout.withAllSetsCompleted(
     exerciseId: String,
@@ -24,7 +27,9 @@ fun Workout.withAllSetsCompleted(
 /** A rating describes the last actual log only; it is never copied across earlier sets or sides. */
 fun SessionExercise.lastEffortSet(metrics: List<SetMetric>): LoggedSet? {
     if (metrics.none { it.isReps } || sets.isEmpty() || sets.any { !it.completed }) return null
-    return sets.lastOrNull { !it.warmup && it.canComplete(metrics) }
+    // A logged row mid-correction is not a new "last set": never fall back to (and ask about) an earlier one.
+    if (sets.any { !it.canComplete(metrics) }) return null
+    return sets.lastOrNull { !it.warmup }
 }
 
 fun SessionExercise.pendingEffortSet(metrics: List<SetMetric>): LoggedSet? =

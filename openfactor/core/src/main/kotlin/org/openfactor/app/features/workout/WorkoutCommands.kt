@@ -297,6 +297,14 @@ class WorkoutCommands(
 
     fun clearRest() = editActive { it.copy(restUntil = 0) }
 
+    /**
+     * The device clock was set by [deltaMs] while [workoutId] was active: move its wall-clock
+     * instants with it, so elapsed time and the rest countdown keep their real length.
+     */
+    fun shiftActiveWallClock(workoutId: String, deltaMs: Long) = editActive {
+        if (it.id == workoutId) it.shiftedWallClock(deltaMs) else it
+    }
+
     fun pauseWorkout(paused: Boolean) = editActive {
         it.withPause(paused, nowMillis())
     }
@@ -430,6 +438,8 @@ class WorkoutCommands(
             val workout = data.active ?: return@update data
             if (expectedWorkoutId != null && workout.id != expectedWorkoutId) return@update data
             if (workout.completedSets() == 0) return@update data
+            // A logged set emptied or made invalid by a later edit never reaches history.
+            if (workout.setCorrections({ metricsFor(it, data) }).isNotEmpty()) return@update data
             val now = nowMillis()
             data.copy(
                 active = null,
