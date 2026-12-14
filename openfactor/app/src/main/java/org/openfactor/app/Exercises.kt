@@ -436,6 +436,7 @@ fun ExerciseDetail(
             entry.exerciseId == e.id && entry.sets.any { it.completed }
         } }.sortedByDescending { it.startedAt }
     }
+    val strengthRecords = remember(history, e.id) { exerciseRecords(history, e.id) }
     val context = LocalContext.current
     val instructions =
         remember(e.id) {
@@ -562,7 +563,7 @@ fun ExerciseDetail(
                                 "Completed sets will appear here after your first workout.",
                             )
                         }
-                    if (history.isNotEmpty()) item(key = "strength") { ExerciseStrengthCard(history, e, data.preferences) }
+                    if (!strengthRecords.isEmpty) item(key = "strength") { ExerciseStrengthCard(history, strengthRecords, e, data.preferences) }
                     items(history, key = { it.id }) { w ->
                         ExerciseHistoryCard(w, e, data.preferences, onOpenWorkout)
                     }

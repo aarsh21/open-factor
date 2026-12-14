@@ -32,7 +32,10 @@ internal fun PlateCalculatorSheet(initialKg: Double?, pounds: Boolean, onDismiss
     val unit = if (pounds) "lb" else "kg"
     val bars = if (pounds) POUND_BARS else KILOGRAM_BARS
     val plates = if (pounds) POUND_PLATES else KILOGRAM_PLATES
-    var text by rememberSaveable(pounds) { mutableStateOf(initialKg?.takeIf { it > 0 }?.displayWeight(pounds).orEmpty()) }
+    // Two decimals, unlike displayWeight's one, so 61.25 kg or 2.5 lb steps stay exact.
+    var text by rememberSaveable(pounds) {
+        mutableStateOf(initialKg?.takeIf { it > 0 }?.let { plateText(if (pounds) it * 2.2046226218 else it) }.orEmpty())
+    }
     var bar by rememberSaveable(pounds) { mutableDoubleStateOf(bars.first()) }
     val target = text.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..5000.0 }
     val load = target?.let { plateLoad(it, bar, plates) }
@@ -70,10 +73,10 @@ internal fun PlateCalculatorSheet(initialKg: Double?, pounds: Boolean, onDismiss
                     Text("Each side", style = MaterialTheme.typography.titleMedium)
                     if (load.perSide.isEmpty()) Text("Just the bar.", color = OF.muted)
                     else PlateStack(load.perSide, unit, plates.max())
-                    Text(
+                    if (load.perSide.isNotEmpty()) Text(
                         load.perSide.groupingBy { it }.eachCount().entries
                             .joinToString(" + ") { (plate, count) -> if (count == 1) "${plateText(plate)}" else "$count × ${plateText(plate)}" }
-                            .ifEmpty { "No plates" } + " $unit per side",
+                            + " $unit per side",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (!load.exact) Text(

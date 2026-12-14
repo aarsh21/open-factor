@@ -43,8 +43,17 @@ fun plateLoad(target: Double, bar: Double, plates: List<Double>): PlateLoad {
     return PlateLoad(target, bar, perSide, bar + 2 * perSide.sum())
 }
 
-/** Whether a plate calculator is meaningful: the exercise is loaded on a bar. */
+/** Whether a plate calculator is meaningful: the exercise is loaded on a standard or specialty bar. */
 fun Exercise.usesLoadedBar(): Boolean =
-    (equipmentOptions + equipment).any { BAR_EQUIPMENT.containsMatchIn(it) }
+    (equipmentOptions + equipment).any { BAR_EQUIPMENT.matches(it.trim()) }
 
-private val BAR_EQUIPMENT = Regex("barbell|\\bbar\\b|smith machine", RegexOption.IGNORE_CASE)
+/*
+ * An allow-list of catalog equipment names, matched whole. Fixed-weight bars, T-bar rows, tib and
+ * wrist bars and the cable "Smith machine functional trainer" have no standard bar to load.
+ */
+private val BAR_EQUIPMENT = Regex(
+    "barbell\\b.*" +
+        "|(ez|axle|buffalo|cambered bench press|cambered squat|marrs|open trap|safety squat|swiss|trap) bar( and weight plates)?" +
+        "|smith machine( and weight plates)?",
+    RegexOption.IGNORE_CASE,
+)

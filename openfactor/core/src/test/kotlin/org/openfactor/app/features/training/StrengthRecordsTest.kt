@@ -131,4 +131,49 @@ class StrengthRecordsTest {
         assertFalse(readyForMoreLoad(listOf(set(null, 12, max = 10)))) // bodyweight only
         assertFalse(readyForMoreLoad(emptyList()))
     }
+
+    @Test fun recordTiesKeepTheEarliestRegardlessOfInputOrder() {
+        val early = workout("early", 0, "bench" to listOf(set(100.0, 5)))
+        val late = workout("late", 3, "bench" to listOf(set(100.0, 5)))
+        assertEquals("early", exerciseRecords(listOf(late, early), "bench").heaviestWeight!!.workoutId)
+        assertEquals("early", exerciseRecords(listOf(early, late, early), "bench").heaviestWeight!!.workoutId)
+        val both = exerciseRecords(listOf(early), setOf("bench", "squat"))
+        assertEquals(setOf("bench"), both.keys)
+    }
+
+    @Test fun previousPerformancePairsRepeatedEntriesByOccurrence() {
+        val last = workout("last", 1, "bench" to listOf(set(100.0, 5)), "row" to listOf(set(60.0, 8)), "bench" to listOf(set(80.0, 10)))
+        assertEquals(listOf(100.0), previousPerformance(listOf(last), "bench", occurrence = 0).map { it.weightKg })
+        assertEquals(listOf(80.0), previousPerformance(listOf(last), "bench", occurrence = 1).map { it.weightKg })
+        // More entries today than last time: the extra entry falls back to the first.
+        assertEquals(listOf(100.0), previousPerformance(listOf(last), "bench", occurrence = 2).map { it.weightKg })
+        assertEquals(2, previousEntries(listOf(last), "bench").size)
+    }
+
+    @Test fun previousValuesFallBackAcrossSidedness() {
+        val unsided = listOf(set(100.0, 5), set(100.0, 4))
+        val left = set(null, null, completed = false, side = SetSide.LEFT)
+        val right = set(null, null, completed = false, side = SetSide.RIGHT)
+        val split = SessionExercise(exerciseId = "lunge", sets = listOf(left, right))
+        val paired = split.previousValues(unsided)
+        assertEquals(5, paired[left.id]!!.reps)
+        assertEquals(5, paired[right.id]!!.reps)
+        val sidedBefore = listOf(set(30.0, 10, side = SetSide.LEFT), set(30.0, 9, side = SetSide.RIGHT))
+        val plain = set(null, null, completed = false)
+        assertEquals(10, SessionExercise(exerciseId = "lunge", sets = listOf(plain)).previousValues(sidedBefore)[plain.id]!!.reps)
+    }
+
+    @Test fun moreLoadCueHidesOnceHeavierOrLogged() {
+        val previous = listOf(set(100.0, 10, max = 10))
+        val blank = set(null, null, completed = false)
+        val entry = SessionExercise(exerciseId = "bench", sets = listOf(blank))
+        assertTrue(entry.showsMoreLoadCue(previous, entry.previousValues(previous)))
+        val same = entry.copy(sets = listOf(blank.copy(weightKg = 100.0)))
+        assertTrue(same.showsMoreLoadCue(previous, same.previousValues(previous)))
+        val heavier = entry.copy(sets = listOf(blank.copy(weightKg = 102.5)))
+        assertFalse(heavier.showsMoreLoadCue(previous, heavier.previousValues(previous)))
+        val logged = entry.copy(sets = listOf(set(100.0, 10)))
+        assertFalse(logged.showsMoreLoadCue(previous, logged.previousValues(previous)))
+        assertFalse(entry.showsMoreLoadCue(listOf(set(100.0, 9, max = 10)), emptyMap()))
+    }
 }

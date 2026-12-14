@@ -197,7 +197,7 @@ internal fun KeypadTextField(
     placeholder: String? = null,
 ) {
     val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
-        { Text(text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .4f), fontWeight = FontWeight.Normal), maxLines = 1) }
+        { Text(text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal), maxLines = 1) }
     }
     if (field == null) {
         OutlinedTextField(
