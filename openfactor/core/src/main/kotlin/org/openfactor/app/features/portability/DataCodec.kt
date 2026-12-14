@@ -233,6 +233,15 @@ object DataCodec {
 
     fun decode(text: String, historyOverride: List<Workout>? = null): AppData = decode(JSONObject(text), historyOverride)
 
+    /**
+     * Only the in-progress workout of a complete document or internal storage snapshot. Skips
+     * history, programs and every other collection; a damaged active workout still throws.
+     */
+    fun decodeActive(text: String): Workout? = JSONObject(text).let {
+        requireSupportedVersion(it)
+        it.optionalObject("active")?.workout()
+    }
+
     fun requireSupportedVersion(json: JSONObject) {
         val version = json.opt("schemaVersion")
         // JSON readers use either Int or Long. Never truncate fractions, wrap large values,

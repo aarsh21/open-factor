@@ -58,6 +58,29 @@ class HealthConnectTest {
         assertEquals(date.plusDays(1), utc.single().date)
     }
 
+    private fun recorded(kg: Double, at: Instant, offset: java.time.ZoneOffset?, id: String) =
+        WeightRecord(at, offset, Mass.kilograms(kg), Metadata::class.java.constructors.single { it.parameterCount == 7 }
+            .newInstance(Metadata.RECORDING_METHOD_MANUAL_ENTRY, id, DataOrigin("test.scale"), Instant.EPOCH, null, 0L, null) as Metadata)
+
+    @Test
+    fun readingsKeepTheirRecordedZoneDateAndProviderIdentityAfterATimeZoneChange() {
+        // 23:30 on October 21 in Los Angeles, already October 22 in UTC and in Tokyo.
+        val reading = recorded(72.3, time.plusSeconds(1_800), java.time.ZoneOffset.ofHours(-7), "provider-uuid")
+        val atHome = healthConnectScaleWeights(listOf(reading), emptyList(), zone, "self").single()
+        val travelling = healthConnectScaleWeights(listOf(reading), emptyList(), ZoneId.of("Asia/Tokyo"), "self").single()
+        assertEquals(date, atHome.date)
+        assertEquals(atHome, travelling)
+        assertEquals(healthConnectRecordId("provider-uuid"), atHome.id)
+        val merged = AppData().withHealthConnectWeights(listOf(atHome)).withHealthConnectWeights(listOf(travelling))
+        assertEquals(listOf(atHome), merged.scaleWeights)
+        // Without a recorded offset the device zone decides; identity falls back to origin, instant and value.
+        val unzoned = healthConnectScaleWeights(listOf(weight(72.3)), emptyList(), zone, "self").single()
+        assertEquals(healthConnectRecordId("test.scale@${time.toEpochMilli()}:72.3"), unzoned.id)
+        assertEquals(unzoned.id, healthConnectScaleWeights(listOf(weight(72.3)), emptyList(), ZoneId.of("UTC"), "self").single().id)
+        // A reading whose own date falls outside the requested window is not imported.
+        assertTrue(healthConnectScaleWeights(listOf(reading), emptyList(), zone, "self", date.plusDays(1)..date.plusDays(2)).isEmpty())
+    }
+
     @Test
     fun zeroProviderWeightDoesNotHideAValidReadingOrBreakAnImport() {
         val records = healthConnectScaleWeights(listOf(weight(72.3), weight(0.0, time.plusSeconds(60))),

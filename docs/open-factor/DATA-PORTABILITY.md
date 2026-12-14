@@ -82,6 +82,43 @@ those values can be displayed in the app. The app does not write empty successes
 for unsupported categories. Original photos, reference media, active
 sessions, and unsaved drafts are excluded. Complete backup behavior is unchanged.
 
+## Unreadable storage is preserved, exportable and restorable
+
+When saved data cannot be read, the exact original snapshot strings are kept as
+recovery originals before anything new is saved. If a complete earlier
+checkpoint is readable, it is loaded and the notice says recent changes may be
+missing. If only the workout history archive is unreadable (it is usually shared
+by the saved snapshot and its checkpoint), settings, programs, body data and
+other records still load with an empty history. The notice then says the history
+could not be read. The app never starts empty over data it could partly read.
+
+While recovery originals exist, workout-history pruning and photo cleanup are
+paused, because an original may reference any archive or photo. **Export
+original** writes a ZIP. It holds each `original-<sha256>.json`, the
+`history/<sha256>.json` archives and the stored photos (`photos/<sha256>`). The
+document is opened in truncate mode, and a failed write deletes the partial
+document. Only a successfully closed export retires the originals it contains.
+Originals preserved after that export stay. **Continue** only hides the notice.
+Settings keeps **Export recovery originals** and offers **Discard recovery
+originals** behind a confirmation. Once no originals remain, pruning and photo
+cleanup resume.
+
+**Restore Backup** accepts this ZIP as well as complete JSON backups. It
+restores the most recent original whose workout history is present and matches
+its checksum. It never restores a damaged history as an empty one. Photos come
+from the export, or from this device when an older export did not include them.
+Photo references found in neither are dropped. The normal replacement
+confirmation still applies. The complete JSON backup format is unchanged.
+
+`WorkoutStore.loadActive()` is a cheap, read-only lookup of the in-progress
+workout for receivers. It parses only the primary snapshot's metadata, or the
+startup checkpoint's when the primary is unreadable. It never reads the history
+archive, writes the checkpoint or flags recovery.
+
+Staging left by a process that died during a restore (`photo-restore/<id>/`) or
+a photo attach (`progress-photos/import-*.tmp`) is removed when the photo store
+is created. Staging still in use in the same process is never removed.
+
 ## Visibility and tutorial dismissal survive complete backup
 
 `Preferences.dataVisibility` contains `hiddenBodyMetrics` and `showPeriod`.

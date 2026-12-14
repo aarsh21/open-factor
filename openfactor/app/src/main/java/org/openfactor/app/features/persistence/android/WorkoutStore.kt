@@ -1,12 +1,22 @@
 package org.openfactor.app
 
 import android.content.Context
+import android.content.SharedPreferences
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
-data class StorageRecovery(val restoredPreviousData: Boolean, val originalCount: Int)
+/**
+ * [restoredPreviousData]: the startup checkpoint replaced unreadable newer data.
+ * [historyUnavailable]: settings and other records loaded, but the workout history archive could not
+ * be read, so history is empty until a backup or the recovery export is restored.
+ */
+data class StorageRecovery(
+    val restoredPreviousData: Boolean,
+    val originalCount: Int,
+    val historyUnavailable: Boolean = false,
+)
 
 class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
     private val storageLock = storageLocks.computeIfAbsent("${context.filesDir.absolutePath}/$preferencesName") { Any() }
@@ -15,11 +25,18 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
     private val prefs = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
     // SharedPreferences rewrites its whole XML on commit: keep large checkpoints outside the hot file.
     private val recoveryPrefs = context.getSharedPreferences("${preferencesName}_recovery", Context.MODE_PRIVATE)
-    private var unreadablePrimary: String? = null
+    // Originals whose preservation has not committed yet; save() commits them with the new data.
+    private var unreadable: List<String> = emptyList()
     private var restoredPreviousData = false
+    private var historyUnavailable = false
 
     private fun decode(raw: String?): AppData? = raw?.let {
         try { historyArchive.decode(it) } catch (_: Exception) { null }
+    }
+
+    /** Settings and records without the history: used only when no complete snapshot is readable. */
+    private fun decodeWithoutHistory(raw: String?): AppData? = raw?.let {
+        try { DataCodec.decode(JSONObject(it), historyOverride = emptyList()) } catch (_: Exception) { null }
     }
 
     fun load(): AppData = locked {
@@ -28,40 +45,47 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
         if (raw == null && checkpoint == null) return AppData()
         val decoded = decode(raw)
         if (decoded != null) {
-            unreadablePrimary = null
+            unreadable = emptyList()
             // A startup checkpoint avoids duplicating the full history on each typed digit.
             if (checkpoint != raw)
                 recoveryPrefs.edit().putString("data_last_good", raw).commit()
             return decoded
         }
-        // Missing primary preferences are not a fresh install when a checkpoint still exists.
-        unreadablePrimary = raw ?: checkpoint
         val previous = decode(checkpoint)
+        // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
+        // keep the newest readable settings and records, and flag the missing history.
+        val partial = if (previous == null) decodeWithoutHistory(raw) ?: decodeWithoutHistory(checkpoint) else null
         restoredPreviousData = previous != null
-        // Keep the original (or surviving checkpoint) before initialization can replace primary data.
+        historyUnavailable = partial != null
+        // Missing primary preferences are not a fresh install when a checkpoint still exists. Keep the
+        // original, and an unreadable checkpoint that differs, before initialization can replace them.
+        unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { previous == null && raw != null && it != raw })
         // If this commit fails, save() includes preservation in the same atomic commit as new data.
-        if (preserveUnreadable(recoveryPrefs.edit()).commit()) unreadablePrimary = null
-        return previous ?: AppData()
+        if (preserveUnreadable(recoveryPrefs.edit()).commit()) unreadable = emptyList()
+        return previous ?: partial ?: AppData()
     }
 
     /**
-     * Only the active workout, for receivers: the primary snapshot is decoded without its history
-     * archive, and nothing is written (no checkpoint, no recovery bookkeeping).
+     * Cheap, read-only lookup of the in-progress workout for broadcast receivers and other short-lived
+     * callers. Parses only the primary snapshot's metadata (falling back to the startup checkpoint's
+     * when the primary is missing or unreadable). Never reads the workout history archive, refreshes
+     * the checkpoint, preserves originals or flags recovery: [load] remains the only repairing path.
+     * Returns null when no readable snapshot has an active workout.
      */
     fun loadActive(): Workout? = locked {
-        val raw = prefs.getString("data", null) ?: return@locked null
-        try { DataCodec.decode(raw, historyOverride = emptyList()).active } catch (_: Exception) { null }
+        for (raw in listOf(prefs.getString("data", null), recoveryPrefs.getString("data_last_good", null))) {
+            if (raw == null) continue
+            try { return@locked DataCodec.decodeActive(raw) } catch (_: Exception) { }
+        }
+        null
     }
 
-    private fun preserveUnreadable(editor: android.content.SharedPreferences.Editor): android.content.SharedPreferences.Editor {
-        unreadablePrimary?.let { raw ->
-            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
-            editor.putString("recovery_raw_$digest", raw)
-                .putBoolean("recovery_pending", true)
-                .putBoolean("recovery_restored_previous", restoredPreviousData)
-        }
-        return editor
+    private fun preserveUnreadable(editor: SharedPreferences.Editor): SharedPreferences.Editor {
+        if (unreadable.isEmpty()) return editor
+        unreadable.forEach { raw -> editor.putString("recovery_raw_${StorageRecoverySnapshot.digest(raw.toByteArray(Charsets.UTF_8))}", raw) }
+        return editor.putBoolean("recovery_pending", true)
+            .putBoolean("recovery_restored_previous", restoredPreviousData)
+            .putBoolean("recovery_history_unavailable", historyUnavailable)
     }
 
     fun save(data: AppData) = locked {
@@ -69,7 +93,7 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
         check(preserveUnreadable(prefs.edit()).putString("data", raw).commit()) {
             "Could not save workout data"
         }
-        unreadablePrimary = null
+        unreadable = emptyList()
         historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
     }
 
@@ -79,15 +103,22 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
             recoveryPrefs.getBoolean("recovery_pending", false) -> recoveryPrefs
             else -> return null
         }
-        return StorageRecovery(pending.getBoolean("recovery_restored_previous", false), recoveryPayloads().size)
+        return StorageRecovery(
+            pending.getBoolean("recovery_restored_previous", false), recoveryPayloads().size,
+            pending.getBoolean("recovery_history_unavailable", false),
+        )
     }
 
     private fun recoveryPayloads(): Map<String, String> = (recoveryPrefs.all + prefs.all).entries
         .filter { it.key.startsWith("recovery_raw_") && it.value is String }
         .associate { it.key.removePrefix("recovery_raw_") to it.value as String }.toSortedMap()
 
-    /** Archive the exact original strings; damaged/newer JSON must not be decoded and rewritten. */
-    fun exportRecovery(output: OutputStream) = locked {
+    /**
+     * Archive the exact original strings; damaged/newer JSON must not be decoded and rewritten.
+     * [attachments] adds further entries (stored photos). Returns the digests written, which the
+     * caller passes to [completeRecoveryExport] once the destination has been durably closed.
+     */
+    fun exportRecovery(output: OutputStream, attachments: (ZipOutputStream) -> Unit = {}): Set<String> = locked {
         val originals = recoveryPayloads()
         check(originals.isNotEmpty()) { "No original storage payload is available" }
         ZipOutputStream(output).use { zip ->
@@ -97,7 +128,9 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
                 zip.closeEntry()
             }
             historyArchive.exportRecovery(zip)
+            attachments(zip)
         }
+        originals.keys
     }
 
     /** Acknowledgment hides the notice, while original payloads stay available for later export. */
@@ -107,11 +140,41 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
         return primary && archive
     }
 
+    /**
+     * Retire the originals in a recovery export the user now holds. Call only after the exported
+     * document was written and closed successfully. Originals preserved since that export stay.
+     */
+    fun completeRecoveryExport(digests: Set<String>): Boolean = locked { retire(digests) }
+
+    /** The user explicitly discarded every preserved original. */
+    fun discardRecovery(): Boolean = locked { retire(recoveryPayloads().keys) }
+
+    /** Remove payloads, then resume the history pruning that preservation had paused. */
+    private fun retire(digests: Set<String>): Boolean {
+        fun SharedPreferences.Editor.retired(): SharedPreferences.Editor {
+            digests.forEach { remove("recovery_raw_$it") }
+            return this
+        }
+        val primary = prefs.edit().retired().commit()
+        val archive = recoveryPrefs.edit().retired().commit()
+        if (!primary || !archive || hasRecoveryPayloads()) return primary && archive
+        val cleared = listOf(prefs, recoveryPrefs).all {
+            it.edit().remove("recovery_pending").remove("recovery_restored_previous")
+                .remove("recovery_history_unavailable").commit()
+        }
+        val current = prefs.getString("data", null)
+        if (unreadable.isEmpty() && current != null) {
+            // A primary that cannot even name its archive keeps every archive until it is replaced.
+            try { historyArchive.prune(current, recoveryPrefs.getString("data_last_good", null), false) } catch (_: Exception) { }
+        }
+        return cleared
+    }
+
     fun hasRecoveryPayloads(): Boolean = locked { recoveryPayloads().isNotEmpty() }
 
     /** Null means cleanup is unsafe: unreadable recovery data may reference any original. */
     internal fun recoveryPhotoReferences(): Set<String>? = locked {
-        if (unreadablePrimary != null || hasRecoveryPayloads()) return@locked null
+        if (unreadable.isNotEmpty() || hasRecoveryPayloads()) return@locked null
         try {
             val checkpoint = recoveryPrefs.getString("data_last_good", null)
                 ?: return@locked emptySet()

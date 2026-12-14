@@ -175,7 +175,7 @@ fun SettingsScreen(
                 "Restore Backup",
                 "Import an Open Factor JSON backup",
             ) {
-                if (!backupBusy) import.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                if (!backupBusy) import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
             }
         }
         SettingsSection("ABOUT") {

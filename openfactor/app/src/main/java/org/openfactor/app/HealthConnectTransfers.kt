@@ -135,8 +135,10 @@ class HealthConnectTransfers(
         ownPackage: String,
         includeBodyFat: Boolean,
     ): List<ScaleWeightRecord> {
+        // Readings are dated by their own zone offset, which can differ from the device zone by up
+        // to 26 hours: read a wider instant range, then keep only readings dated inside the window.
         val range = TimeRangeFilter.between(
-            first.atStartOfDay(zone).toInstant(), last.plusDays(1).atStartOfDay(zone).toInstant(),
+            first.minusDays(2).atStartOfDay(zone).toInstant(), last.plusDays(3).atStartOfDay(zone).toInstant(),
         )
         val weights = mutableListOf<WeightRecord>()
         var token: String? = null
@@ -157,7 +159,7 @@ class HealthConnectTransfers(
             } while (token != null)
         }
         // Nothing is merged into local data until both paged reads finish successfully.
-        return healthConnectScaleWeights(weights, fat, zone, ownPackage)
+        return healthConnectScaleWeights(weights, fat, zone, ownPackage, first..last)
     }
 
     suspend fun readSteps(first: LocalDate, last: LocalDate) =
