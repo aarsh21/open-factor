@@ -16,7 +16,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,8 +81,7 @@ private enum class ProgressSeries(val label: String) { ESTIMATE("Est. 1RM"), HEA
 
 /** All-time records and a per-workout progress chart for one exercise's history tab. */
 @Composable
-internal fun ExerciseStrengthCard(history: List<Workout>, exercise: Exercise, prefs: Preferences) {
-    val records = remember(history, exercise.id) { exerciseRecords(history, exercise.id) }
+internal fun ExerciseStrengthCard(history: List<Workout>, records: ExerciseRecords, exercise: Exercise, prefs: Preferences) {
     val progress = remember(history, exercise.id) { strengthProgress(history, exercise.id) }
     if (records.isEmpty) return
     val hasEstimates = progress.count { it.estimatedOneRepMaxKg != null } >= 2
@@ -131,8 +132,6 @@ private fun StrengthChart(points: List<Pair<LocalDate, Double>>, label: String, 
     val selected = points[selectedIndex.coerceIn(points.indices)]
     val low = points.minOf { it.second }
     val high = points.maxOf { it.second }
-    val first = points.first().first.toEpochDay()
-    val last = points.last().first.toEpochDay()
     val dateFormat = remember { DateTimeFormatter.ofPattern("d MMM yyyy") }
     val line = OF.line
     val accent = OF.accent
@@ -143,19 +142,24 @@ private fun StrengthChart(points: List<Pair<LocalDate, Double>>, label: String, 
             Spacer(Modifier.width(8.dp))
             Text(selected.first.format(dateFormat), color = OF.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 3.dp))
         }
-        fun x(date: LocalDate, width: Float, pad: Float) =
-            if (last == first) width / 2 else pad + (date.toEpochDay() - first).toFloat() / (last - first) * (width - 2 * pad)
+        // Evenly spaced by workout, so two workouts on one date stay separately selectable.
+        fun x(index: Int, width: Float, pad: Float) =
+            if (points.size == 1) width / 2 else pad + index.toFloat() / points.lastIndex * (width - 2 * pad)
         fun y(value: Double, height: Float, pad: Float) =
             if (high - low < 1e-9) height / 2 else (height - pad - ((value - low) / (high - low)).toFloat() * (height - 2 * pad))
         Canvas(
             Modifier.fillMaxWidth().height(150.dp).semantics {
                 contentDescription = "$label chart, ${points.size} workouts from ${points.first().first} to ${points.last().first}. " +
                     "Lowest ${low.displayWeight(pounds)}, highest ${high.displayWeight(pounds)} ${unit(pounds)}. " +
-                    "Latest ${points.last().second.displayWeight(pounds)} ${unit(pounds)}."
+                    "Selected ${selected.first}: ${selected.second.displayWeight(pounds)} ${unit(pounds)}."
+                customActions = listOf(
+                    CustomAccessibilityAction("Previous workout") { (selectedIndex > 0).also { if (it) selectedIndex-- } },
+                    CustomAccessibilityAction("Next workout") { (selectedIndex < points.lastIndex).also { if (it) selectedIndex++ } },
+                )
             }.pointerInput(points) {
                 detectTapGestures { tap ->
                     val pad = 8.dp.toPx()
-                    selectedIndex = points.indices.minBy { kotlin.math.abs(x(points[it].first, size.width.toFloat(), pad) - tap.x) }
+                    selectedIndex = points.indices.minBy { kotlin.math.abs(x(it, size.width.toFloat(), pad) - tap.x) }
                 }
             },
         ) {
@@ -164,13 +168,13 @@ private fun StrengthChart(points: List<Pair<LocalDate, Double>>, label: String, 
                 drawLine(line.copy(alpha = .65f), Offset(0f, gy), Offset(size.width, gy), 1.dp.toPx())
             }
             val path = Path()
-            points.forEachIndexed { index, (date, value) ->
-                val point = Offset(x(date, size.width, pad), y(value, size.height, pad))
+            points.forEachIndexed { index, (_, value) ->
+                val point = Offset(x(index, size.width, pad), y(value, size.height, pad))
                 if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
             }
             drawPath(path, accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            points.forEachIndexed { index, (date, value) ->
-                val center = Offset(x(date, size.width, pad), y(value, size.height, pad))
+            points.forEachIndexed { index, (_, value) ->
+                val center = Offset(x(index, size.width, pad), y(value, size.height, pad))
                 drawCircle(if (index == selectedIndex) foreground else accent, 3.5.dp.toPx(), center)
                 if (index == selectedIndex) drawCircle(foreground, 8.dp.toPx(), center, style = Stroke(2.dp.toPx()))
             }

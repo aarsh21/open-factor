@@ -61,11 +61,24 @@ data class PersonalRecord(
 
 private const val RECORD_EPSILON = 1e-6
 
+/** Strictly larger wins; an equal value wins only if it was achieved earlier, so input order never matters. */
 private fun better(candidate: RecordValue, current: RecordValue?) =
-    current == null || candidate.valueKg > current.valueKg + RECORD_EPSILON
+    current == null || candidate.valueKg > current.valueKg + RECORD_EPSILON ||
+        (candidate.valueKg >= current.valueKg - RECORD_EPSILON && candidate.startedAt < current.startedAt)
 
 private fun Workout.strengthSets(exerciseId: String): Sequence<LoggedSet> =
     exercises.asSequence().filter { it.exerciseId == exerciseId }.flatMap { it.sets.asSequence() }.filter { it.countsForStrength() }
+
+/** Records for every exercise in [exerciseIds] in a single pass over [workouts], in any order. */
+fun exerciseRecords(workouts: List<Workout>, exerciseIds: Set<String>): Map<String, ExerciseRecords> {
+    val records = HashMap<String, ExerciseRecords>()
+    for (workout in workouts) for (entry in workout.exercises) {
+        if (entry.exerciseId !in exerciseIds) continue
+        for (set in entry.sets) if (set.countsForStrength())
+            records[entry.exerciseId] = records.getOrDefault(entry.exerciseId, ExerciseRecords()).including(workout, set)
+    }
+    return records
+}
 
 private fun ExerciseRecords.including(workout: Workout, set: LoggedSet): ExerciseRecords {
     val weight = set.weightKg ?: return this
@@ -82,20 +95,19 @@ private fun ExerciseRecords.including(workout: Workout, set: LoggedSet): Exercis
 
 /** All-time records for [exerciseId] across [workouts]; ties keep the earliest achievement. */
 fun exerciseRecords(workouts: List<Workout>, exerciseId: String): ExerciseRecords =
-    workouts.distinctBy { it.id }.sortedBy { it.startedAt }.fold(ExerciseRecords()) { records, workout ->
-        workout.strengthSets(exerciseId).fold(records) { acc, set -> acc.including(workout, set) }
-    }
+    exerciseRecords(workouts, setOf(exerciseId))[exerciseId] ?: ExerciseRecords()
 
 /**
  * Records [workout] set over saved [history] started strictly before it. Exercises without any
  * earlier qualifying set produce nothing, so a first session never floods the summary.
  */
 fun personalRecords(workout: Workout, history: List<Workout>): List<PersonalRecord> {
-    val earlier = history.filter { it.id != workout.id && it.startedAt < workout.startedAt }
-    return workout.exercises.map { it.exerciseId }.distinct().flatMap { exerciseId ->
-        val before = exerciseRecords(earlier, exerciseId)
-        if (before.isEmpty) return@flatMap emptyList()
-        val now = exerciseRecords(listOf(workout), exerciseId)
+    val ids = workout.exercises.mapTo(LinkedHashSet()) { it.exerciseId }
+    val earlier = exerciseRecords(history.filter { it.id != workout.id && it.startedAt < workout.startedAt }, ids)
+    val current = exerciseRecords(listOf(workout), ids)
+    return ids.flatMap { exerciseId ->
+        val before = earlier[exerciseId] ?: return@flatMap emptyList()
+        val now = current[exerciseId] ?: return@flatMap emptyList()
         StrengthRecordType.entries.mapNotNull { type ->
             val achieved = now.value(type) ?: return@mapNotNull null
             val previous = before.value(type) ?: return@mapNotNull null
@@ -122,25 +134,38 @@ fun strengthProgress(history: List<Workout>, exerciseId: String): List<StrengthP
 
 /**
  * Completed logs (warmups included, Myo components excluded) from the most recent saved workout
- * that recorded [exerciseId], in logged order. Empty when there is no such workout.
+ * that recorded [exerciseId], one list per entry of that exercise in logged order. Empty when there
+ * is no such workout.
  */
-fun previousPerformance(history: List<Workout>, exerciseId: String, excludeWorkoutId: String? = null): List<LoggedSet> {
+fun previousEntries(history: List<Workout>, exerciseId: String, excludeWorkoutId: String? = null): List<List<LoggedSet>> {
     var best: Workout? = null
-    var bestSets: List<LoggedSet> = emptyList()
+    var bestEntries: List<List<LoggedSet>> = emptyList()
     for (workout in history) {
         if (workout.id == excludeWorkoutId || (best != null && workout.startedAt <= best.startedAt)) continue
-        val sets = workout.exercises.filter { it.exerciseId == exerciseId }
-            .flatMap { it.sets }.filter { it.completed && it.segmentOf == null }
-        if (sets.isEmpty()) continue
+        val entries = workout.exercises.filter { it.exerciseId == exerciseId }
+            .map { entry -> entry.sets.filter { it.completed && it.segmentOf == null } }
+            .filter { it.isNotEmpty() }
+        if (entries.isEmpty()) continue
         best = workout
-        bestSets = sets
+        bestEntries = entries
     }
-    return bestSets
+    return bestEntries
+}
+
+/**
+ * Last time's logs for the [occurrence]-th entry of [exerciseId] in the current workout (0 for the
+ * first): the same occurrence last time, or its first entry when last time had fewer.
+ */
+fun previousPerformance(history: List<Workout>, exerciseId: String, excludeWorkoutId: String? = null, occurrence: Int = 0): List<LoggedSet> {
+    val entries = previousEntries(history, exerciseId, excludeWorkoutId)
+    return entries.getOrNull(occurrence) ?: entries.firstOrNull().orEmpty()
 }
 
 /**
  * Pairs each current top-level log with the previous log at the same position among sets of the
- * same kind (warmup or working) and side. Keys are current set IDs; unmatched sets are absent.
+ * same kind (warmup or working) and side. When last time's sidedness differs, a sided set pairs
+ * with unsided logs and an unsided set with left logs. Keys are current set IDs; unmatched sets
+ * are absent.
  */
 fun SessionExercise.previousValues(previous: List<LoggedSet>): Map<String, LoggedSet> {
     if (previous.isEmpty()) return emptyMap()
@@ -152,14 +177,16 @@ fun SessionExercise.previousValues(previous: List<LoggedSet>): Map<String, Logge
         val key = set.warmup to set.side
         val position = seen.getOrDefault(key, 0)
         seen[key] = position + 1
-        pools[key]?.getOrNull(position)?.let { result[set.id] = it }
+        val pool = pools[key] ?: pools[set.warmup to (if (set.side == null) SetSide.LEFT else null)]
+        pool?.getOrNull(position)?.let { result[set.id] = it }
     }
     return result
 }
 
 /**
- * True when every completed working set last time had a rep-range top and reached it. This is a
- * double-progression cue, not a prescription: the lifter chooses whether and how much to add.
+ * True when every completed working set last time had a rep-range top, reached it and carried
+ * weight. This is a double-progression cue, not a prescription: the lifter chooses whether and how
+ * much to add.
  */
 fun readyForMoreLoad(previous: List<LoggedSet>): Boolean {
     val working = previous.filter { !it.warmup && it.completed }
@@ -167,4 +194,16 @@ fun readyForMoreLoad(previous: List<LoggedSet>): Boolean {
         val top = set.targetRepsMax ?: return@all false
         (set.reps ?: 0) >= top && (set.weightKg ?: 0.0) > 0.0
     }
+}
+
+/**
+ * Whether to show the add-weight cue for [entry] now: last time qualified ([readyForMoreLoad]), no
+ * working set is logged yet, and the next working set isn't already heavier than its match.
+ */
+fun SessionExercise.showsMoreLoadCue(previous: List<LoggedSet>, paired: Map<String, LoggedSet>): Boolean {
+    if (!readyForMoreLoad(previous) || sets.any { it.completed && !it.warmup }) return false
+    val next = sets.firstOrNull { !it.warmup && it.segmentOf == null } ?: return true
+    val planned = next.weightKg ?: return true
+    val before = paired[next.id]?.weightKg ?: return true
+    return planned <= before + RECORD_EPSILON
 }

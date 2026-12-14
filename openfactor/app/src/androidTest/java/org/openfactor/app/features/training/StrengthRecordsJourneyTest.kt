@@ -82,6 +82,8 @@ class StrengthRecordsJourneyTest {
             compose.waitUntil(10_000) { !exists(hasText("Each side")) }
 
             compose.onNodeWithContentDescription("Barbell Bench Press set 1 weight (kg), last time 85").performScrollTo().performTextReplacement("87.5")
+            // Once a field has a value, the hint and its spoken "last time" both go away.
+            compose.onNodeWithContentDescription("Barbell Bench Press set 1 weight (kg)").assertExists()
             compose.onNodeWithContentDescription("Barbell Bench Press set 1 reps (Reps), last time 8").performTextReplacement("8")
             compose.onNodeWithContentDescription("Complete set 1 for Barbell Bench Press").performClick()
             compose.waitUntil(10_000) { !exists(hasText("Consider adding weight", substring = true)) }

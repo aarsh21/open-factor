@@ -43,8 +43,17 @@ class PlateMathTest {
         assertTrue(exercise("Safety squat bar and weight plates").usesLoadedBar())
         assertTrue(exercise("Smith Machine").usesLoadedBar())
         assertTrue(exercise("Other", listOf("EZ bar")).usesLoadedBar())
+        assertTrue(exercise("Barbell and weight plates").usesLoadedBar())
+        assertTrue(exercise("Open trap bar and weight plates").usesLoadedBar())
         assertFalse(exercise("Dumbbell").usesLoadedBar())
         assertFalse(exercise("Cable").usesLoadedBar())
         assertFalse(exercise("Band").usesLoadedBar())
+        // Catalog names that mention a bar or Smith machine but have no standard bar to load.
+        assertFalse(exercise("Cable", listOf("Pin-loaded Smith machine functional trainer")).usesLoadedBar())
+        assertFalse(exercise("Chest-supported T-bar row").usesLoadedBar())
+        assertFalse(exercise("Standing T-bar row (without chest support)").usesLoadedBar())
+        assertFalse(exercise("Fixed-weight EZ bar").usesLoadedBar())
+        assertFalse(exercise("Fixed-weight straight bar").usesLoadedBar())
+        assertFalse(exercise("Tib bar trainer and weight plates").usesLoadedBar())
     }
 }

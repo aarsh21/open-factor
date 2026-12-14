@@ -283,9 +283,13 @@ fun WorkoutSession(
                 val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
                 val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
                 // Last time's logs, paired row by row: shown as hints in empty fields, never copied in.
-                val previous = remember(data.history, se.exerciseId, workout.id) { previousPerformance(data.history, se.exerciseId, workout.id) }
+                // The nth entry of an exercise today pairs with the nth entry of it last time.
+                val occurrence = workout.exercises.asSequence().filter { it.exerciseId == se.exerciseId }.indexOfFirst { it.id == se.id }.coerceAtLeast(0)
+                val previous = remember(data.history, se.exerciseId, workout.id, occurrence) {
+                    previousPerformance(data.history, se.exerciseId, workout.id, occurrence)
+                }
                 val previousBySet = remember(previous, se.sets) { se.previousValues(previous) }
-                val readyForMore = remember(previous) { readyForMoreLoad(previous) }
+                val moreLoadCue = remember(previous, previousBySet, se.sets) { se.showsMoreLoadCue(previous, previousBySet) }
                 var plateCalculator by rememberSaveable(se.id) { mutableStateOf(false) }
                 var superset by remember { mutableStateOf(false) }
                 var mergeSides by remember { mutableStateOf(false) }
@@ -348,7 +352,7 @@ fun WorkoutSession(
                             last = lastNote, onEditSession = { exerciseNotes = true }, onEditTemplate = { templateNote = true },
                             onDismissLast = { runPersistenceAction { vm.commands.dismissLastNote(se.id) } },
                         )
-                        if (readyForMore && se.sets.none { it.completed && !it.warmup }) Text(
+                        if (moreLoadCue) Text(
                             "Last time every set reached the top of its rep range. Consider adding weight.",
                             Modifier.padding(top = 8.dp).testTag("progression-cue-${se.id}"),
                             style = MaterialTheme.typography.bodySmall, color = OF.muted,
@@ -935,7 +939,7 @@ private fun SetRow(
                     },
                     Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
                         contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
-                            (lastTime?.let { ", last time $it" } ?: "")
+                            (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: "")
                         customActions = rowActions
                         if (invalid) error(if (metric.isReps) "Enter a whole number from 1 to 9999" else "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value")
                     },
@@ -949,7 +953,7 @@ private fun SetRow(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
                     shape = RoundedCornerShape(10.dp),
                     field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, set.canComplete(metrics), stableComplete) },
-                    placeholder = lastTime,
+                    placeholder = lastTime?.takeIf { text.isBlank() },
                 )
             }
         }
