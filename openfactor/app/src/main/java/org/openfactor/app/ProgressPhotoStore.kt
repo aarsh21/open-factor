@@ -21,6 +21,15 @@ class ProgressPhotoStore(private val context: Context) {
 
     private val captures = File(context.cacheDir, "photo-captures").apply { mkdirs() }
 
+    init {
+        // A process that died mid-restore or mid-attach leaves staging behind; close() never ran.
+        // Work in flight in this process is registered under the same lock, so it is never swept.
+        synchronized(inFlight) {
+            staging.listFiles()?.filter { it.absolutePath !in inFlight }?.forEach { it.deleteRecursively() }
+            directory.listFiles()?.filter { it.isTemporaryImport() && it.absolutePath !in inFlight }?.forEach { it.delete() }
+        }
+    }
+
     /** Full-resolution camera output is private, temporary and separate from saved originals. */
     fun createCapture(): String {
         captures.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000L }
@@ -73,7 +82,9 @@ class ProgressPhotoStore(private val context: Context) {
         validateImage(bytes)
         val reference = digest(bytes)
         // Replace even an existing hash: reattaching the original must repair damaged stored bytes.
-        val temporary = File.createTempFile("import-", ".tmp", directory)
+        val temporary = synchronized(inFlight) {
+            File.createTempFile("import-", ".tmp", directory).also { inFlight += it.absolutePath }
+        }
         try {
             temporary.outputStream().use {
                 it.write(bytes)
@@ -82,6 +93,7 @@ class ProgressPhotoStore(private val context: Context) {
             check(temporary.renameTo(file(reference))) { "Could not store photo" }
         } finally {
             temporary.delete()
+            synchronized(inFlight) { inFlight -= temporary.absolutePath }
         }
         return reference
     }
@@ -103,8 +115,20 @@ class ProgressPhotoStore(private val context: Context) {
 
     fun clean(retained: Set<String>) = synchronized(readers) {
         val live = retained + readers.references.values.flatten()
-        directory.listFiles()?.filter { it.name !in live && !it.name.startsWith("import-") }?.forEach { it.delete() }
+        directory.listFiles()?.filter { it.name !in live && !it.isTemporaryImport() }?.forEach { it.delete() }
         Unit
+    }
+
+    /**
+     * Storage-recovery exports carry every stored original. Cleanup is paused while preserved
+     * originals exist, so this is exactly the set any preserved snapshot may reference.
+     */
+    fun exportRecoveryPhotos(zip: java.util.zip.ZipOutputStream) {
+        directory.listFiles()?.filter { it.isFile && it.name.matches(Regex("[a-f0-9]{64}")) }?.sortedBy { it.name }?.forEach {
+            zip.putNextEntry(java.util.zip.ZipEntry("photos/${it.name}"))
+            it.inputStream().use { input -> input.copyTo(zip) }
+            zip.closeEntry()
+        }
     }
 
     /** Stream one workout and one photo at a time; never duplicate the whole history as JSON trees. */
@@ -154,13 +178,23 @@ class ProgressPhotoStore(private val context: Context) {
         bounded.flush()
     }
 
-    /** Stages and verifies the entire backup before the caller can replace app data. */
+    /**
+     * Stages and verifies the entire backup before the caller can replace app data. Accepts a
+     * complete JSON backup or a storage-recovery export (ZIP).
+     */
     fun prepare(input: InputStream): PreparedPhotoBackup {
-        val temporary = File(staging, newId()).apply { check(mkdirs()) }
+        val source = BufferedInputStream(input)
+        val temporary = synchronized(inFlight) {
+            File(staging, newId()).apply { check(mkdirs()) }.also { inFlight += it.absolutePath }
+        }
         try {
+            if (isZipArchive(source)) {
+                val data = readStorageRecoveryExport(source, temporary, { file(it).isFile }) { validateImage(it) }
+                return PreparedPhotoBackup(data, temporary, directory)
+            }
             val metadata = JSONObject()
             val assets = mutableSetOf<String>()
-            val bounded = BoundedJsonText(InputStreamReader(input, Charsets.UTF_8.newDecoder()))
+            val bounded = BoundedJsonText(InputStreamReader(source, Charsets.UTF_8.newDecoder()))
             JsonReader(bounded).use { reader ->
                 val values = BackupMetadataReader(reader)
                 reader.beginObject()
@@ -202,6 +236,7 @@ class ProgressPhotoStore(private val context: Context) {
             return PreparedPhotoBackup(data, temporary, directory)
         } catch (error: Throwable) {
             temporary.deleteRecursively()
+            synchronized(inFlight) { inFlight -= temporary.absolutePath }
             throw error
         }
     }
@@ -243,6 +278,11 @@ class ProgressPhotoStore(private val context: Context) {
     }
 }
 
+/** Absolute paths of this process's staging directories and import temporaries still in use. */
+private val inFlight = mutableSetOf<String>()
+
+private fun File.isTemporaryImport() = name.startsWith("import-") && name.endsWith(".tmp")
+
 private class PhotoReadRetentions {
     val references = mutableMapOf<Any, Set<String>>()
 }
@@ -261,6 +301,7 @@ internal constructor(val data: AppData, private val staging: File, private val d
 
     override fun close() {
         staging.deleteRecursively()
+        synchronized(inFlight) { inFlight -= staging.absolutePath }
     }
 }
 

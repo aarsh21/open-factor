@@ -111,9 +111,8 @@ class WorkoutCommands(
 
     fun importHealthConnectSync(sync: HealthConnectSyncData) = update { it.withHealthConnectSync(sync) }
 
-    fun deleteScaleWeight(id: String) = update {
-        it.copy(scaleWeights = it.scaleWeights.filterNot { record -> record.id == id })
-    }
+    /** Deleting an imported reading remembers it, so the next Health Connect sync cannot restore it. */
+    fun deleteScaleWeight(id: String) = update { it.withoutScaleWeight(id) }
 
     fun saveBodyMeasurements(record: BodyMeasurementRecord) = update { it.withBodyMeasurements(record) }
 

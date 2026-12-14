@@ -11,34 +11,48 @@ import androidx.health.connect.client.units.Percentage
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
-/** Source calendar labels survive UTC-day normalization; these are not raw UTC timestamps. */
+/**
+ * Each reading is filed under the calendar date where it was taken: its own recorded zone offset,
+ * else [zone]. A later device time-zone change cannot move it to another date. Local IDs derive from
+ * the provider record ID (else origin, instant and value), so re-imports replace the same reading.
+ * [dates] drops readings whose own date falls outside the requested window.
+ */
 fun healthConnectScaleWeights(
     weights: List<WeightRecord>,
     bodyFat: List<BodyFatRecord>,
     zone: ZoneId,
     ownPackage: String,
+    dates: ClosedRange<LocalDate>? = null,
 ): List<ScaleWeightRecord> {
+    fun day(time: Instant, offset: ZoneOffset?): LocalDate =
+        if (offset != null) time.atOffset(offset).toLocalDate() else time.atZone(zone).toLocalDate()
     val fats = bodyFat.filter { it.metadata.dataOrigin.packageName != ownPackage }
-        .groupBy { it.time.atZone(zone).toLocalDate() }
+        .groupBy { day(it.time, it.zoneOffset) }
         .mapValues { (_, records) -> records.maxBy { it.time } }
     return weights.filter {
             it.metadata.dataOrigin.packageName != ownPackage &&
                 it.weight.inKilograms.isFinite() && it.weight.inKilograms > 0 && it.weight.inKilograms <= 5000
         }
-        .groupBy { it.time.atZone(zone).toLocalDate() }
+        .groupBy { day(it.time, it.zoneOffset) }
+        .filterKeys { dates == null || it in dates }
         .map { (date, records) ->
             // maxBy keeps the first record on equal timestamps, as the source's strict > does.
             val weight = records.maxBy { it.time }
             val fat = fats[date]?.percentage?.value?.let {
                 BigDecimal.valueOf(it).setScale(1, RoundingMode.HALF_UP).toDouble()
             }?.takeIf { it in 0.0..100.0 }
+            val origin = weight.metadata.dataOrigin.packageName
             ScaleWeightRecord(
+                id = healthConnectRecordId(weight.metadata.id.takeIf { it.isNotBlank() }
+                    ?: "$origin@${weight.time.toEpochMilli()}:${weight.weight.inKilograms}"),
                 date = date,
                 weightKg = weight.weight.inKilograms,
                 bodyFatPercent = fat,
-                healthConnectOrigin = weight.metadata.dataOrigin.packageName,
+                healthConnectOrigin = origin,
             ).also { it.validate() }
         }
 }

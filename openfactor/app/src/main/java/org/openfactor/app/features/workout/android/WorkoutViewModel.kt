@@ -84,7 +84,20 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         saveScope.cancel()
     }
 
-    fun exportStorageRecovery(output: OutputStream) = store.exportRecovery(output)
+    /** Returns the exported originals' digests for [completeStorageRecoveryExport]. */
+    fun exportStorageRecovery(output: OutputStream): Set<String> = store.exportRecovery(output, photoStore::exportRecoveryPhotos)
+
+    /** Call after the export document closed successfully: retires those originals, resumes cleanup. */
+    fun completeStorageRecoveryExport(digests: Set<String>) {
+        store.completeRecoveryExport(digests)
+        _storageRecovery.value = store.recovery()
+        cleanPhotos()
+    }
+
+    fun discardStorageRecovery(): Boolean = store.discardRecovery().also {
+        _storageRecovery.value = store.recovery()
+        cleanPhotos()
+    }
 
     fun dismissStorageRecovery() {
         if (store.dismissRecovery()) _storageRecovery.value = null
