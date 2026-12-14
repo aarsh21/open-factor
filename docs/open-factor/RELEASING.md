@@ -11,10 +11,14 @@ A CI artifact is not a published app release. `.github/workflows/open-factor-rel
 1. Increase **both** `versionName` and `versionCode` in `openfactor/app/build.gradle.kts`. Stable names use `major.minor.patch`; never reuse an Android version code for a new release.
 2. Add reviewed changes, update/backup guidance and known limitations in `docs/open-factor/releases/v<version>.md`. Update the README's versioned release link. Do not invent artifact hashes or verification results before the build runs; attached CI-generated receipts identify the actual APK.
 3. Merge the reviewed changes into `main`.
-4. The complete **Open Factor Android** push workflow must pass for that exact main commit: build/unit/lint/public-APK checks and the API26/API35 device matrix.
-5. Its successful completion starts **Open Factor Release**. The release workflow builds and signs the original-media variant, runs release unit tests and lint, verifies the packaged assets and certificate, then creates `v<version>` targeting that main commit with a direct APK download in its notes.
+4. The complete **Open Factor Android** push workflow must pass for the current main commit: build/unit/lint/public-APK checks and the API26/API35 device matrix. It runs on **every** push to main, including docs-only commits, so a later commit can never leave a version bump without a release run.
+5. Its successful completion starts **Open Factor Release**. The release workflow resolves the *current* main commit (not necessarily the one that triggered it) and requires that exact commit's successful push CI. It builds the original-media variant, runs release unit tests and lint, signs it, verifies the packaged assets and certificate, then creates `v<version>` targeting that main commit with a direct APK download in its notes.
 
-Already published versions with an uploaded APK are left unchanged. Incomplete/draft releases, missing release notes, stale/non-main commits, failed CI, missing credentials, invalid media and non-increasing versions fail or skip rather than overwrite an existing download. Unversioned/docs-only merges do not create duplicate releases. If main advances during a build, the successor commit owns publication. Concurrent publication jobs are serialized.
+Already published versions with an uploaded APK are left unchanged. Incomplete/draft releases, missing release notes, stale/non-main commits, failed CI, missing credentials, invalid media and non-increasing versions fail or skip rather than overwrite an existing download. Unversioned/docs-only merges do not create duplicate releases. Concurrent publication jobs are serialized.
+
+If main has advanced past the triggering commit, the run releases the newer main commit when its CI has already passed. If that CI is still running (before the build, or when main advances during the build), the run skips: that CI's success starts the release run that owns publication. If the current main commit has no running or successful push CI (it failed, or was pushed with `[skip ci]`), the run **fails** instead of silently stranding the version: rerun that CI or push a fixing commit. Never push to main with `[skip ci]`.
+
+Before publishing, the gate also requires that no tag `v<version>` exists unless it already points (after dereferencing annotated tags) at the commit being released, and it re-checks this immediately before `gh release create`, which would otherwise reuse a stray tag and ignore `--target`. Existing releases are looked up across every page, including drafts.
 
 The workflow never publishes from a PR or fork workflow run. Manual dispatch is restricted to `main` and requires successful full push CI for the same commit. No untrusted PR artifacts are consumed by the signing job. The release workflow itself must be merged into the default branch before GitHub can trigger it.
 
@@ -27,7 +31,9 @@ These repository Actions secrets are configured with the existing, persistent re
 
 The current certificate SHA-256 is `26d674e28f0df6bfe2fe4a9fc4e2fed332621521d2459331eea645c944e22505`. Both the baseline and finished APK must match it. Changing keys breaks normal in-place updates and requires an explicit migration decision.
 
-Secrets are exposed only to the trusted-main signing step. That step writes private temporary files with restrictive permissions, removes secret values from its environment after materializing them, and deletes the files with an EXIT trap. Keystores/passwords are never committed, included in release assets or included in uploaded build evidence. Keep an independent secure backup of the existing signing material; repository secrets are not a recovery mechanism.
+Secrets are exposed only to the trusted-main signing step, which runs after the Gradle build, unit test and lint step has finished and its Gradle/Kotlin daemons have been stopped, so no signing material exists on disk while Gradle or its plugins run. The signing step only runs `zipalign` and `apksigner`: it writes private temporary files with restrictive permissions, removes secret values from its environment after materializing them, and deletes the files right after signing and again with an EXIT trap. Verification, checksums and publication follow in steps without the secrets. An earlier step checks only whether both secrets are configured, so missing credentials fail before the build. These CI steps mirror `tooling/build_media_release.sh`, which remains the local one-command build; keep the two in step.
+
+The GitHub token is given only to the steps that call `gh`, not to the whole job. The signing job disables the Gradle build cache (`cache-disabled`), and every third-party action in all workflows is pinned to a full commit SHA with its version in a trailing comment; update pins deliberately by resolving the new tag's commit. Keystores/passwords are never committed, included in release assets or included in uploaded build evidence. Keep an independent secure backup of the existing signing material; repository secrets are not a recovery mechanism.
 
 ## Original-media bootstrap
 
@@ -54,7 +60,7 @@ The manual workflow defaults to **verify only**: it builds, signs, validates and
 gh workflow run open-factor-release.yml --ref main -f verify_only=true
 ```
 
-To retry an unpublished version after fixing a transient failure, dispatch with `verify_only=false` or rerun the failed release job. A real publication still requires a new version and passing CI for the exact current main commit. If a tag/release was partially created, inspect it and repair it deliberately; this workflow does not delete tags, clobber release assets or silently change an existing APK. Do not create a replacement signing identity to work around missing secrets.
+To retry an unpublished version after fixing a transient failure, dispatch with `verify_only=false` or rerun the failed release job. A real publication still requires a new version and passing CI for the exact current main commit. If a run failed because the current main commit has no successful push CI, rerun that CI (its success starts a release run) or push a fixing commit. If a tag/release was partially created, inspect it and repair it deliberately; this workflow does not delete tags, clobber release assets or silently change an existing APK. Do not create a replacement signing identity to work around missing secrets.
 
 ## Local verification of this automation
 

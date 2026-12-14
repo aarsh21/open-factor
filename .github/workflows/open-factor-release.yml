@@ -29,21 +29,73 @@ jobs:
     permissions:
       contents: write
       actions: read
+    # GH_TOKEN is deliberately not job-wide: only the steps that call gh receive it.
     env:
-      GH_TOKEN: ${{ github.token }}
-      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TRIGGER_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only || false }}
       MEDIA_BASELINE_TAG: v0.8.0
       MEDIA_BASELINE_SHA256: 2c804aebbe3877edc7a728348422e05890fa0a47389fa14760e8ce4f23fb941c
       RELEASE_CERTIFICATE_SHA256: 26d674e28f0df6bfe2fe4a9fc4e2fed332621521d2459331eea645c944e22505
+      RELEASE_DIR: openfactor/app/build/media-release
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.SOURCE_SHA }}
-          persist-credentials: false
-      - name: Require successful main CI and a new documented version
-        id: gate
+      # Publication always targets the current main commit, never a superseded trigger.
+      # A run that finds main still waiting for CI skips because that CI's success
+      # starts a later release run; main without a viable CI run fails loudly instead
+      # of stranding an unpublished version.
+      - name: Resolve current main commit and its successful push CI
+        id: source
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import json, os, re, subprocess, time
+
+          def gh(*args):
+              return subprocess.check_output(['gh', *args], text=True)
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          trigger = os.environ['TRIGGER_SHA']
+          head = json.loads(gh('api', f'repos/{repo}/git/ref/heads/main'))['object']['sha']
+          if not re.fullmatch(r'[0-9a-f]{40}', head):
+              raise SystemExit(f'Unexpected main commit id {head!r}.')
+          for _ in range(5):  # A just-pushed commit's run can take a moment to appear.
+              runs = json.loads(gh('run', 'list', '--repo', repo, '--workflow', 'open-factor-android.yml',
+                                   '--branch', 'main', '--commit', head, '--event', 'push',
+                                   '--json', 'conclusion,status,url'))
+              if runs:
+                  break
+              time.sleep(15)
+          passed = next((run for run in runs if run['status'] == 'completed' and run['conclusion'] == 'success'), None)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              if passed is None:
+                  if os.environ['GITHUB_EVENT_NAME'] == 'workflow_run' and any(run['status'] != 'completed' for run in runs):
+                      output.write('build=false\n')
+                      print(f'Main is at {head}, whose Android CI is still running; its success starts the release run that owns publication.')
+                      raise SystemExit(0)
+                  raise SystemExit(
+                      f'Main commit {head} has no successful push-event Android CI run '
+                      f'({", ".join(run["url"] for run in runs) or "none found"}). Nothing can publish until it passes: '
+                      'rerun its CI, or push a fixing commit to main (never with [skip ci]).')
+              if trigger != head:
+                  print(f'{trigger} was superseded; releasing current main {head}, which passed Android CI.')
+              output.write(f'build=true\nsha={head}\nci_url={passed["url"]}\n')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write(f'SOURCE_SHA={head}\n')
+          PY
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.source.outputs.build == 'true'
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - name: Require a new documented version and an unclaimed tag
+        id: gate
+        if: steps.source.outputs.build == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_URL: ${{ steps.source.outputs.ci_url }}
         run: |
           set -euo pipefail
           python3 -I - <<'PY'
@@ -55,18 +107,23 @@ jobs:
 
           repo = os.environ['GITHUB_REPOSITORY']
           source = os.environ['SOURCE_SHA']
-          current = json.loads(gh('api', f'repos/{repo}/git/ref/heads/main'))['object']['sha']
-          if source != current:
-              with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-                  output.write('build=false\n')
-              print('Skipping superseded main commit; its successor owns publication.')
-              raise SystemExit(0)
-          runs = json.loads(gh('run', 'list', '--repo', repo, '--workflow', 'open-factor-android.yml',
-                               '--branch', 'main', '--commit', source, '--event', 'push',
-                               '--json', 'conclusion,status,url'))
-          passed = next((run for run in runs if run['status'] == 'completed' and run['conclusion'] == 'success'), None)
-          if passed is None:
-              raise SystemExit('The exact main commit must pass the complete Android CI workflow first.')
+
+          def tag_commit(tag):
+              """Commit a tag points at, dereferencing annotated tags; None when the tag does not exist."""
+              result = subprocess.run(['gh', 'api', f'repos/{repo}/git/ref/tags/{tag}'], capture_output=True, text=True)
+              if result.returncode != 0:
+                  if 'HTTP 404' in result.stderr:
+                      return None
+                  raise SystemExit(f'Could not inspect tag {tag}: {result.stderr.strip()}')
+              target = json.loads(result.stdout)['object']
+              for _ in range(8):
+                  if target['type'] == 'commit':
+                      return target['sha']
+                  if target['type'] != 'tag':
+                      raise SystemExit(f'Tag {tag} points at a {target["type"]}, not a commit.')
+                  target = json.loads(gh('api', f'repos/{repo}/git/tags/{target["sha"]}'))['object']
+              raise SystemExit(f'Tag {tag} has too many levels of annotated tags.')
+
           build = Path('openfactor/app/build.gradle.kts').read_text()
           version = re.search(r'^\s*versionName = "([0-9]+\.[0-9]+\.[0-9]+)"\s*$', build, re.M)
           code = re.search(r'^\s*versionCode = ([1-9][0-9]*)\s*$', build, re.M)
@@ -75,7 +132,9 @@ jobs:
           version, code = version.group(1), int(code.group(1))
           tag = 'v' + version
           verify_only = os.environ['VERIFY_ONLY'] == 'true'
-          releases = json.loads(gh('api', f'repos/{repo}/releases?per_page=100'))
+          # Every page, newest first, including drafts (which the tag lookup endpoint omits).
+          releases = [release for page in json.loads(gh('api', '--paginate', '--slurp', f'repos/{repo}/releases?per_page=100'))
+                      for release in page]
           existing = next((release for release in releases if release['tag_name'] == tag), None)
           if existing is not None and not verify_only:
               if existing['draft'] or not any(asset['name'] == 'open-factor.apk' and asset['state'] == 'uploaded'
@@ -85,6 +144,11 @@ jobs:
                   output.write('build=false\n')
               print(f'{tag} already has a downloadable APK; leaving it unchanged.')
               raise SystemExit(0)
+          if not verify_only:
+              # gh release create reuses an existing tag and ignores --target, so a bare tag must already match.
+              tagged = tag_commit(tag)
+              if tagged is not None and tagged != source:
+                  raise SystemExit(f'Tag {tag} already points at {tagged}, not {source}. Inspect and repair it explicitly.')
           stable = [release for release in releases if not release['draft'] and not release['prerelease']]
           if stable and not verify_only:
               previous_tag = stable[0]['tag_name']
@@ -101,28 +165,39 @@ jobs:
           body = re.sub(r'\]\((v[0-9.]+\.md)\)', rf'](https://github.com/{repo}/blob/{tag}/docs/open-factor/releases/\1)', body)
           body = (f'## Download\n\n[**Download the signed Android APK**](https://github.com/{repo}/releases/download/{tag}/open-factor.apk)\n\n'
                   'Export a complete backup before updating. The APK and SHA256SUMS are attached below.\n\n' + body +
-                  f'\n[Passed build and Android device checks]({passed["url"]}).\n')
+                  f'\n[Passed build and Android device checks]({os.environ["CI_URL"]}).\n')
           Path(os.environ['RUNNER_TEMP'], 'release-notes.md').write_text(body)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'build=true\nversion={version}\ntag={tag}\ncode={code}\n')
           PY
-      - uses: actions/setup-java@v4
+      - name: Require signing credentials before building
+        if: steps.gate.outputs.build == 'true'
+        env:
+          # Only whether both are configured; the values stay scoped to the signing step.
+          SIGNING_CONFIGURED: ${{ secrets.OPENFACTOR_RELEASE_KEYSTORE_BASE64 != '' && secrets.OPENFACTOR_RELEASE_KEYSTORE_PASSWORD != '' }}
+        run: test "$SIGNING_CONFIGURED" = true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         if: steps.gate.outputs.build == 'true'
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         if: steps.gate.outputs.build == 'true'
         with:
           packages: platform-tools
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         if: steps.gate.outputs.build == 'true'
+        with:
+          # The signing job never restores caches that other workflows could have written.
+          cache-disabled: true
       - name: Install Android build tools
         if: steps.gate.outputs.build == 'true'
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - name: Download and authenticate the pinned original-media baseline
         if: steps.gate.outputs.build == 'true'
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/media-baseline"
@@ -132,7 +207,22 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs \
             "$RUNNER_TEMP/media-baseline/open-factor.apk" > "$RUNNER_TEMP/baseline-signature.txt"
           grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERTIFICATE_SHA256" "$RUNNER_TEMP/baseline-signature.txt"
-      - name: Build, test, sign and verify the original-media APK
+      # Mirrors tooling/build_media_release.sh, split so that no signing material
+      # exists on disk while Gradle (and its third-party plugins) runs.
+      - name: Build, test and lint the unsigned original-media APK
+        if: steps.gate.outputs.build == 'true'
+        shell: bash
+        working-directory: openfactor
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease \
+            -PopenfactorMediaMode=static \
+            "-PopenfactorMediaPackApk=$RUNNER_TEMP/media-baseline/open-factor.apk" \
+            "-PopenfactorMediaPackSha256=$MEDIA_BASELINE_SHA256"
+          # Leave no build process running into the signing step.
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+      - name: Sign the release APK
         if: steps.gate.outputs.build == 'true'
         shell: bash
         env:
@@ -140,42 +230,89 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.OPENFACTOR_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p "$RELEASE_DIR"
+          "$build_tools/zipalign" -f -p 4 openfactor/app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$RELEASE_DIR/aligned.apk"
           umask 077
-          export OPENFACTOR_KEYSTORE="$RUNNER_TEMP/open-factor-release.jks"
-          export OPENFACTOR_PASSWORD_FILE="$RUNNER_TEMP/open-factor-release.password"
-          trap 'rm -f "$OPENFACTOR_KEYSTORE" "$OPENFACTOR_PASSWORD_FILE"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$OPENFACTOR_KEYSTORE"
-          printf '%s' "$KEYSTORE_PASSWORD" > "$OPENFACTOR_PASSWORD_FILE"
+          keystore="$RUNNER_TEMP/open-factor-release.jks"
+          password_file="$RUNNER_TEMP/open-factor-release.password"
+          trap 'rm -f "$keystore" "$password_file"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          printf '%s' "$KEYSTORE_PASSWORD" > "$password_file"
           unset KEYSTORE_BASE64 KEYSTORE_PASSWORD
-          export OPENFACTOR_MEDIA_PACK_APK="$RUNNER_TEMP/media-baseline/open-factor.apk"
-          export OPENFACTOR_MEDIA_PACK_SHA256="$MEDIA_BASELINE_SHA256"
-          export OPENFACTOR_RELEASE_DIR="$GITHUB_WORKSPACE/openfactor/app/build/media-release"
-          bash tooling/build_media_release.sh
-          grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERTIFICATE_SHA256" "$OPENFACTOR_RELEASE_DIR/signature.txt"
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-key-alias open-factor \
+            --ks-pass "file:$password_file" \
+            --out "$RELEASE_DIR/open-factor.apk" "$RELEASE_DIR/aligned.apk"
+          rm -f "$keystore" "$password_file" "$RELEASE_DIR/aligned.apk"
+      - name: Verify the signed APK, its media and its certificate
+        if: steps.gate.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
+            "$RELEASE_DIR/open-factor.apk" > "$RELEASE_DIR/signature.txt"
+          python3 tooling/verify_media_apk.py "$RELEASE_DIR/open-factor.apk" --output "$RELEASE_DIR/artifact.json"
+          (cd "$RELEASE_DIR" && sha256sum open-factor.apk > SHA256SUMS)
+          grep -Fx "Signer #1 certificate SHA-256 digest: $RELEASE_CERTIFICATE_SHA256" "$RELEASE_DIR/signature.txt"
+          echo "Signed media release: $RELEASE_DIR/open-factor.apk"
       - name: Publish downloadable APK on GitHub Releases
         if: steps.gate.outputs.build == 'true' && env.VERIFY_ONLY != 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.gate.outputs.tag }}
           VERSION: ${{ steps.gate.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
-          if [[ "$current" != "$SOURCE_SHA" ]]; then
-            printf '%s\n' 'Main advanced during the build; its successor owns publication.'
-            exit 0
-          fi
+          python3 -I - <<'PY'
+          import json, os, subprocess, time
+
+          def gh(*args):
+              return subprocess.check_output(['gh', *args], text=True)
+
+          repo, source, tag = os.environ['GITHUB_REPOSITORY'], os.environ['SOURCE_SHA'], os.environ['TAG']
+          head = json.loads(gh('api', f'repos/{repo}/git/ref/heads/main'))['object']['sha']
+          if head != source:
+              # Main advanced after this run resolved it, so the new commit's CI completes later and
+              # starts a release run queued behind this one. Fail loudly if that CI cannot succeed.
+              for _ in range(5):  # A just-pushed commit's run can take a moment to appear.
+                  runs = json.loads(gh('run', 'list', '--repo', repo, '--workflow', 'open-factor-android.yml',
+                                       '--branch', 'main', '--commit', head, '--event', 'push',
+                                       '--json', 'conclusion,status'))
+                  if runs:
+                      break
+                  time.sleep(15)
+              if any(run['status'] != 'completed' or run['conclusion'] == 'success' for run in runs):
+                  print(f'Main advanced to {head} during the build; its release run owns publication.')
+                  raise SystemExit(0)
+              raise SystemExit(f'Main advanced to {head}, which has no running or successful push-event Android CI; '
+                               'rerun its CI or push a fixing commit to publish.')
+          # Re-check the tag immediately before creation: gh release create reuses an existing tag and ignores --target.
+          result = subprocess.run(['gh', 'api', f'repos/{repo}/git/ref/tags/{tag}'], capture_output=True, text=True)
+          if result.returncode == 0:
+              target = json.loads(result.stdout)['object']
+              for _ in range(8):
+                  if target['type'] != 'tag':
+                      break
+                  target = json.loads(gh('api', f'repos/{repo}/git/tags/{target["sha"]}'))['object']
+              if target['type'] != 'commit' or target['sha'] != source:
+                  raise SystemExit(f'Tag {tag} already points at {target["type"]} {target["sha"]}, not {source}. Repair it explicitly.')
+          elif 'HTTP 404' not in result.stderr:
+              raise SystemExit(f'Could not inspect tag {tag}: {result.stderr.strip()}')
+          release_dir = os.environ['RELEASE_DIR']
           # Create the release with its attachments in one operation; never replace a published APK.
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
-            --title "Open Factor $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --latest \
-            openfactor/app/build/media-release/open-factor.apk \
-            openfactor/app/build/media-release/SHA256SUMS \
-            openfactor/app/build/media-release/artifact.json \
-            openfactor/app/build/media-release/signature.txt
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \
-            --jq '{url, downloads: [.assets[] | {name,url}]}'
-      - uses: actions/upload-artifact@v4
+          subprocess.run(['gh', 'release', 'create', tag, '--repo', repo, '--target', source,
+                          '--title', f'Open Factor {os.environ["VERSION"]}',
+                          '--notes-file', os.path.join(os.environ['RUNNER_TEMP'], 'release-notes.md'), '--latest',
+                          *(os.path.join(release_dir, name) for name in
+                            ('open-factor.apk', 'SHA256SUMS', 'artifact.json', 'signature.txt'))], check=True)
+          subprocess.run(['gh', 'release', 'view', tag, '--repo', repo, '--json', 'url,assets',
+                          '--jq', '{url, downloads: [.assets[] | {name,url}]}'], check=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && steps.gate.outputs.build == 'true'
         with:
           name: open-factor-signed-release-${{ steps.gate.outputs.version }}

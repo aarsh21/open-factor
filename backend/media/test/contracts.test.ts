@@ -79,11 +79,22 @@ describe('public immutable video HTTP contract', () => {
   })
   test('bad, multipart, zero suffix and unsatisfiable ranges return 416', async () => {
     const { app } = fixture()
-    for (const range of ['bytes=999999999999999999999-', 'bytes=-0', 'bytes=9-2', 'bytes=0-1,4-5', 'bytes=-', 'potatoes=1-2']) {
+    for (const range of ['bytes=999999999999999999999-', 'bytes=-0', 'bytes=0-1,4-5', 'bytes=-', 'potatoes=1-2']) {
       const result = await app.request(`/videos/${filename}`, { headers: { Range: range } })
       expect(result.status).toBe(416)
       expect(result.headers.get('Content-Range')).toBe(`bytes */${data.length}`)
     }
+  })
+  test('invalid ranges whose end precedes their start are ignored with a full 200 body', async () => {
+    const { app } = fixture()
+    for (const range of ['bytes=9-2', 'bytes=5-4', 'bytes=999999999999999999999-2']) {
+      const result = await app.request(`/videos/${filename}`, { headers: { Range: range } })
+      expect(result.status).toBe(200)
+      expect(result.headers.get('Content-Range')).toBeNull()
+      expect(result.headers.get('Content-Length')).toBe(String(data.length))
+      expect(Buffer.from(await result.arrayBuffer())).toEqual(data)
+    }
+    expect(parseRange('bytes=9-2', 100)).toBe('ignore')
   })
   test('If-Range mismatch returns full body and matching ETag returns 206', async () => {
     const { app } = fixture()
