@@ -6,6 +6,10 @@ import java.lang.ref.WeakReference
 object ExerciseSearchIndexes {
     private data class Entry(val source: WeakReference<List<Exercise>>, val index: ExerciseSearchIndex)
     private val recent = ArrayDeque<Entry>()
+    /** An index already built for this exact list, without building one; callers build off the main thread. */
+    @Synchronized fun cached(exercises: List<Exercise>): ExerciseSearchIndex? =
+        recent.firstOrNull { it.source.get() === exercises }?.index
+
     @Synchronized fun forExercises(exercises: List<Exercise>): ExerciseSearchIndex {
         recent.removeAll { it.source.get() == null }
         val existing = recent.firstOrNull { it.source.get() === exercises }

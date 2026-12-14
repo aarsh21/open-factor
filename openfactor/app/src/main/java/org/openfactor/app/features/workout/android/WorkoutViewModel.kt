@@ -6,37 +6,66 @@ import androidx.lifecycle.viewModelScope
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
-/** Android composition root: owns capabilities and lifetime, not product mutations. */
+/**
+ * Android composition root: owns capabilities and lifetime, not product mutations.
+ *
+ * Created on the main thread (the activity), stored data loads on a worker and [loaded] gates the UI; nothing can
+ * save before then because [commands] does not exist yet, so defaults never overwrite stored data. Created off the
+ * main thread (tests, workers), it loads synchronously as before. Touching [commands] or [data] before [loaded]
+ * waits for the load instead of guessing.
+ */
 class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
     private val store = WorkoutStore(application)
     val photoStore = ProgressPhotoStore(application)
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val library = (application as? OpenFactorApplication)?.exerciseLibrary
         ?: ExerciseLibraryRepository().also { it.load(application) }
-    val commands: WorkoutCommands = WorkoutCommands(
-        initial = store.load(), scope = saveScope, write = store::save,
+    private class StoredState(val data: AppData, val recovery: StorageRecovery?)
+    private fun readStorage(): StoredState {
+        val data = store.load()
+        // Recovery state is only known after load() has inspected (and preserved) unreadable data.
+        return StoredState(data, store.recovery())
+    }
+    private val createdOnMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+    private val initialLoad: Deferred<StoredState> =
+        if (createdOnMain) saveScope.async { readStorage() } else CompletableDeferred(readStorage())
+    private val _loaded = MutableStateFlow(false)
+    /** True once stored data is in memory; the UI shows nothing that reads or edits data before then. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+    private val _storageRecovery = MutableStateFlow<StorageRecovery?>(null)
+    private val commandsHolder = lazy {
+        val stored = runBlocking { initialLoad.await() }
+        _storageRecovery.value = stored.recovery
+        createCommands(stored.data)
+    }
+    val commands: WorkoutCommands by commandsHolder
+    private fun createCommands(initial: AppData) = WorkoutCommands(
+        initial = initial, scope = saveScope, write = store::save,
         catalog = { catalog }, equipmentPreset = { equipmentCatalog.prefill(it) },
         equipmentItems = { equipmentCatalog.items }, requirePhotoFiles = photoStore::requireFiles,
         onPublished = { previous, next ->
             if (previous.active != next.active || (next.active != null && previous.preferences != next.preferences))
-                WorkoutNotifications.sync(application, next)
+                WorkoutNotifications.sync(getApplication(), next)
             if (previous.progressPhotos != next.progressPhotos) cleanPhotos()
         },
         onDeferredFailure = { android.util.Log.w("WorkoutStore", "Deferred save failed; edits remain pending", it) },
     )
-    val data = commands.data
-    val persistence = commands.persistence
-    val finishWorkout = WorkoutFinishController(commands, viewModelScope)
-    private val _storageRecovery = MutableStateFlow(store.recovery())
+    val data: StateFlow<AppData> get() = commands.data
+    val persistence get() = commands.persistence
+    val finishWorkout by lazy { WorkoutFinishController(commands, viewModelScope) }
     val storageRecovery = _storageRecovery.asStateFlow()
     val hasStorageRecovery: Boolean get() = store.hasRecoveryPayloads()
     private val _libraryReady = MutableStateFlow(false)
@@ -54,23 +83,44 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun retryLibrary() {
         library.load(getApplication())
-        viewModelScope.launch { runCatching { library.await() }.onSuccess(::prepareLibrary) }
+        viewModelScope.launch {
+            runCatching { library.await() }.onSuccess { snapshot ->
+                // Library preparation edits data, so it waits for the stored data it would otherwise replace.
+                initialLoad.await()
+                prepareLibrary(snapshot)
+            }
+        }
     }
 
     init {
-        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) retryLibrary()
-        else prepareLibrary(runBlocking { library.await() })
-        refreshNotifications()
+        if (createdOnMain) {
+            retryLibrary()
+            viewModelScope.launch {
+                initialLoad.await()
+                commands // Publishes the loaded snapshot; cheap now that loading is complete.
+                _loaded.value = true
+                refreshNotifications()
+                attachWallClock()
+            }
+        } else {
+            commands
+            _loaded.value = true
+            prepareLibrary(runBlocking { library.await() })
+            refreshNotifications()
+            attachWallClock()
+        }
     }
 
-    // After the first notification refresh: a clock change while no logger was alive is applied now.
-    init { WorkoutWallClock.attach(application, commands) }
+    // After loading and the first notification refresh: touching commands earlier would block on the load,
+    // and a clock change while no logger was alive is applied now.
+    private fun attachWallClock() = WorkoutWallClock.attach(getApplication(), commands)
 
     fun refreshNotifications(): Unit = commands.withSnapshot {
         WorkoutNotifications.sync(getApplication(), it, forceRefresh = true)
     }
 
-    fun flushPendingSaves(): Boolean = commands.flushPendingSaves()
+    /** Nothing can be pending before the stored data has loaded. */
+    fun flushPendingSaves(): Boolean = !commandsHolder.isInitialized() || commands.flushPendingSaves()
 
     fun retryPersistence() {
         viewModelScope.launch(Dispatchers.IO) { commands.retryPendingSaves() }
@@ -79,8 +129,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun dismissPersistenceFailure() { commands.dismissPersistenceFailure() }
 
     override fun onCleared() {
-        WorkoutWallClock.detach(commands)
-        commands.flushPendingSaves()
+        if (commandsHolder.isInitialized()) {
+            WorkoutWallClock.detach(commands)
+            commands.flushPendingSaves()
+        }
         saveScope.cancel()
     }
 

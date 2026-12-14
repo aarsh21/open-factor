@@ -57,21 +57,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         // Typed set values are saved off the main thread; make them durable before the app can be killed.
-        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].commands.flushPendingSaves()
+        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].flushPendingSaves()
         super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val model = androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
         windowRevealed = savedInstanceState != null || android.os.Build.VERSION.SDK_INT < 31
         if (android.os.Build.VERSION.SDK_INT >= 31 && savedInstanceState == null) {
             // Start the welcome after the system's starting surface is gone, not underneath it.
-            // No extra splash hold or timer: Android still decides when the first frame is ready.
             splashScreen.setOnExitAnimationListener { splash ->
                 splash.remove()
                 windowRevealed = true
             }
         }
+        holdFirstFrameUntilLoaded(model)
         // A recreated activity restores its current route. The retained launch intent is not a new tap.
         if (savedInstanceState == null && intent.action == WorkoutNotifications.OPEN_WORKOUT) workoutOpenRequest++
         enableEdgeToEdge(
@@ -93,35 +94,86 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val vm: WorkoutViewModel = viewModel()
-            val data by vm.data.collectAsState()
-            // The window root needs only the theme; set-row edits must not recompose it.
-            val theme by remember { derivedStateOf { data.preferences.theme } }
-            val palette by remember { derivedStateOf { data.preferences.palette } }
+            val loaded by vm.loaded.collectAsState()
             val libraryReady by vm.libraryReady.collectAsState()
-            ReportDrawnWhen { libraryReady }
-            OpenFactorTheme(theme, palette) {
-                // Bar icons follow the palette's actual tone, mid cross-fade included, so neither they nor
-                // the window behind the app keep charcoal under another palette.
-                val dark = OF.palette.isDark
-                // Only a settled tone replaces the window drawable, not every frame of the cross-fade.
-                LaunchedEffect(palette, dark) { window.setBackgroundDrawable(palette.colors(dark).background.toArgb().toDrawable()) }
-                SideEffect {
-                    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = !dark
-                        isAppearanceLightNavigationBars = !dark
-                    }
-                }
-                CompositionLocalProvider(LocalAppWindowRevealed provides windowRevealed) {
-                    OpenFactorApp(vm, workoutOpenRequest)
+            ReportDrawnWhen { loaded && libraryReady }
+            // Stored data (and with it the theme) loads off the main thread; nothing reads data before then.
+            if (!loaded) OpenFactorTheme { StartupLoading() }
+            else AppWindow(vm)
+        }
+    }
+
+    /**
+     * Keeps the starting surface (Android 12+) or window background up while stored data loads, so the first frame
+     * is the real app rather than a placeholder. The hold is capped; a slow load then shows [StartupLoading].
+     */
+    private fun holdFirstFrameUntilLoaded(vm: WorkoutViewModel) {
+        val content = findViewById<android.view.View>(android.R.id.content)
+        val started = android.os.SystemClock.uptimeMillis()
+        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!vm.loaded.value && android.os.SystemClock.uptimeMillis() - started < FIRST_FRAME_HOLD_MS) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                // The exit-animation callback is not guaranteed (no starting surface, some launchers and test
+                // harnesses); never leave the entrance waiting on it once the app is actually drawing.
+                content.postDelayed({ windowRevealed = true }, REVEAL_FALLBACK_MS)
+                return true
+            }
+        })
+    }
+
+    @Composable
+    private fun AppWindow(vm: WorkoutViewModel) {
+        val data by vm.data.collectAsState()
+        // The window root needs only the theme; set-row edits must not recompose it.
+        val theme by remember { derivedStateOf { data.preferences.theme } }
+        val palette by remember { derivedStateOf { data.preferences.palette } }
+        OpenFactorTheme(theme, palette) {
+            // Bar icons follow the palette's actual tone, mid cross-fade included, so neither they nor
+            // the window behind the app keep charcoal under another palette.
+            val dark = OF.palette.isDark
+            // Only a settled tone replaces the window drawable, not every frame of the cross-fade.
+            LaunchedEffect(palette, dark) { window.setBackgroundDrawable(palette.colors(dark).background.toArgb().toDrawable()) }
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
                 }
             }
+            CompositionLocalProvider(LocalAppWindowRevealed provides windowRevealed) {
+                OpenFactorApp(vm, workoutOpenRequest)
+            }
+        }
+    }
+
+    private companion object {
+        const val FIRST_FRAME_HOLD_MS = 1_500L
+        const val REVEAL_FALLBACK_MS = 1_000L
+    }
+}
+
+/** Shown only when loading stored data outlasts the starting-surface hold. */
+@Composable
+private fun StartupLoading() {
+    Surface(Modifier.fillMaxSize(), color = OF.background) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Open Factor", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(24.dp))
+            CircularProgressIndicator()
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 0) {
+    val loaded by vm.loaded.collectAsState()
+    if (loaded) LoadedOpenFactorApp(vm, workoutOpenRequest) else StartupLoading()
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) {
     val data by vm.data.collectAsState()
     val libraryReady by vm.libraryReady.collectAsState()
     val libraryLoad by vm.libraryLoad.collectAsState()
@@ -409,6 +461,9 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                                 ::back,
                                 { go(AppScreen.ProgramEditor()) },
                             )
+                        } ?: run {
+                            // Confirm against the latest snapshot: collected state can trail a just-made edit.
+                            LaunchedEffect(Unit) { if (vm.data.value.programDraft == null) go(AppScreen.Programs) }
                         }
                     is AppScreen.ProgramEditor ->
                         ProgramEditor(
@@ -446,6 +501,8 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                             .firstOrNull { it.id == screen.gymId }
                             ?.let { gym ->
                                 GymEditorScreen(gym, data, vm, ::back) { go(screen.copy(gymId = it)) }
+                            } ?: run {
+                                LaunchedEffect(Unit) { if (vm.data.value.gyms.none { it.id == screen.gymId }) go(screen.returnTo) }
                             }
                     AppScreen.Levels -> routeState.SaveableStateProvider("levels") {
                         LevelsScreen(data, exercises, { go(navigator.root) }, onExercise = {
@@ -468,6 +525,9 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                                 ExerciseDetail(e, data, vm, { exerciseInfo = false }, null, closeable = true)
                             }
                         }
+                    } ?: run {
+                        // The detail it returns to would be missing too.
+                        LaunchedEffect(Unit) { if (vm.exercises().none { it.id == screen.exerciseId }) go(screen.returnTo.returnTo) }
                     }
                     is AppScreen.Exercise ->
                         exercises
@@ -484,6 +544,8 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                                     },
                                     onOpenWorkout = { go(AppScreen.HistoryDetail(it, screen)) },
                                 )
+                            } ?: run {
+                                LaunchedEffect(Unit) { if (vm.exercises().none { it.id == screen.exerciseId }) go(screen.returnTo) }
                             }
                     AppScreen.SessionPicker -> routeState.SaveableStateProvider("picker") {
                         ExerciseLibrary(
@@ -515,19 +577,21 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                         )
                     }
                     is AppScreen.CustomExercise -> {
-                        val initial = remember(screen.duplicateExerciseId) {
-                            exercises.find { it.id == screen.duplicateExerciseId }?.let { e ->
-                                val (resistance, support) = vm.equipmentCatalog.requirementsFor(e)
-                                val instructions = if (e.instructions.startsWith("reference/"))
-                                    runCatching { context.assets.open(e.instructions).bufferedReader().use { it.readText() } }.getOrDefault("")
-                                else e.instructions
-                                e.duplicateDraft(resistance, support, instructions)
+                        val source = remember(screen.duplicateExerciseId) { exercises.find { it.id == screen.duplicateExerciseId } }
+                        // A duplicate's bundled instructions are read on a worker; the form opens once they arrive.
+                        val instructions = source?.let { rememberExerciseInstructions(it) }
+                        if (source == null || instructions != null) {
+                            val initial = remember(source, instructions) {
+                                source?.let { e ->
+                                    val (resistance, support) = vm.equipmentCatalog.requirementsFor(e)
+                                    e.duplicateDraft(resistance, support, instructions.orEmpty())
+                                }
                             }
-                        }
-                        CustomExercise(data, vm.equipmentCatalog, ::back, initial) { draft ->
-                            val id = vm.commands.addCustom(draft)
-                            navigator.customCreated(id, screen)
-                        }
+                            CustomExercise(data, vm.equipmentCatalog, ::back, initial) { draft ->
+                                val id = vm.commands.addCustom(draft)
+                                navigator.customCreated(id, screen)
+                            }
+                        } else Box(Modifier.fillMaxSize().background(OF.background))
                     }
                     AppScreen.DraftPicker -> routeState.SaveableStateProvider("draft-picker") {
                         ExerciseLibrary(

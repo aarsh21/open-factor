@@ -25,7 +25,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
 - **Your data stays on your phone.** Everything works offline, with no sign-up. You can save a backup file and restore it on any phone.
 
-> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. Everything else (logging, photos, instructions and muscle maps) works without a connection.
+> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; choose Always or Tap to play under Settings > Exercise videos. Everything else (logging, photos, instructions and muscle maps) works without a connection.
 
 ## How to install
 
