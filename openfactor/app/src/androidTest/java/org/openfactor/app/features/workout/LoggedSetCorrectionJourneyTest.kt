@@ -74,7 +74,8 @@ class LoggedSetCorrectionJourneyTest {
             key("Hide keypad").performClick()
             compose.onNodeWithText("Finish").performClick()
             awaitText("Fix logged sets first")
-            compose.onNodeWithText("Barbell Bench Press · Set 1 is logged without a valid reps", substring = true).assertExists()
+            // The same message is shown inline under the rows; this one is the dialog's.
+            compose.onNode(hasText("Barbell Bench Press · Set 1 is logged without a valid reps", substring = true) and !hasTestTag("set-correction-fix-first")).assertExists()
             compose.onNodeWithText("Close").performClick()
             compose.runOnIdle {
                 assertNotNull(store.load().active)

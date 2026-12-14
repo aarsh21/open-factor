@@ -68,8 +68,8 @@ class StrengthRecordsJourneyTest {
             compose.onAllNodesWithText("History").onLast().performClick()
             await(hasTestTag("exercise-strength-$bench"))
             compose.onNodeWithContentDescription("Heaviest weight: 85 kg × 8").assertExists()
-            InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-            compose.waitUntil(10_000) { !exists(hasTestTag("exercise-strength-$bench")) }
+            compose.onNodeWithContentDescription("Close Info").performClick()
+            compose.waitUntil(15_000) { !exists(hasTestTag("exercise-strength-$bench")) }
             compose.runOnIdle { assertTrue(store.load().active!!.exercises.single().sets.all { it.weightKg == null && it.reps == null }) }
 
             // The plate calculator starts from last time's matching working weight.

@@ -238,6 +238,9 @@ class ProgressPhotoStore(private val context: Context) {
             temporary.deleteRecursively()
             synchronized(inFlight) { inFlight -= temporary.absolutePath }
             throw error
+        } finally {
+            // Preparation owns its input on every path, including a failed format sniff and the ZIP reader.
+            runCatching { source.close() }
         }
     }
 
