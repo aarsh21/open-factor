@@ -14,13 +14,13 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 ## What you can do with it
 
-- **Log your workouts quickly.** Type your weight and reps on a built-in number pad made for the gym, then swipe a set to mark it done (or swipe the other way to delete it).
+- **Log your workouts quickly.** Type your weight and reps on a built-in number pad made for the gym, then swipe a set to mark it done (or swipe the other way to delete it). Each empty set shows what you lifted last time, and a plate calculator tells you what to load on the bar.
 - **Learn every exercise.** Search more than 1,300 exercises. Many come with demonstration videos from several camera angles, photos, step-by-step instructions, and a body map showing which muscles they work.
 - **Follow a plan.** Start from a ready-made weekly routine (Upper/Lower, Push/Pull/Legs, Bro split or Full body), build your own templates, or set up a longer program.
 - **Swap exercises on the fly.** Machine taken? Pick a similar exercise for the same muscles, using the equipment your gym actually has.
 - **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
 - **Rest timer.** A timer starts automatically after each set, with optional notifications.
-- **See your progress.** Workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
+- **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. Open Factor only reads this data and never changes it.
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
 - **Your data stays on your phone.** Everything works offline, with no sign-up. You can save a backup file and restore it on any phone.

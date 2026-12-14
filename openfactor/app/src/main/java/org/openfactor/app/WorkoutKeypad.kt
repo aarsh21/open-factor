@@ -193,11 +193,17 @@ internal fun KeypadTextField(
     textStyle: TextStyle = LocalTextStyle.current,
     shape: Shape = OutlinedTextFieldDefaults.shape,
     field: KeypadField? = null,
+    /** A faint hint while empty, such as last time's value; never entered or logged on its own. */
+    placeholder: String? = null,
 ) {
+    val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
+        { Text(text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .4f), fontWeight = FontWeight.Normal), maxLines = 1) }
+    }
     if (field == null) {
         OutlinedTextField(
             value, onValueChange, modifier, isError = isError, supportingText = supportingText, singleLine = singleLine,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = textStyle, shape = shape,
+            placeholder = hint,
         )
         return
     }
@@ -230,6 +236,7 @@ internal fun KeypadTextField(
                 .onPlaced { node.coordinates = it },
             isError = isError, supportingText = supportingText, singleLine = singleLine,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = textStyle, shape = shape,
+            placeholder = hint,
         )
     }
 }

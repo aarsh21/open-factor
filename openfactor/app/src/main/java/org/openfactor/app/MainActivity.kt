@@ -625,6 +625,7 @@ fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 
                                     },
                                     repeatLabel = if (data.active != null) "Resume active workout" else "Repeat workout",
                                     onEdit = { runPersistenceAction { vm.commands.beginPastWorkoutEdit(w.id); go(AppScreen.HistoryEdit(screen)) } },
+                                    history = data.history,
                                 )
                             } ?: run { LaunchedEffect(Unit) { go(AppScreen.History) } }
                     is AppScreen.HistoryEdit -> data.pastWorkoutEdit?.takeIf { it.original.id == screen.workoutId }?.let { edit ->
