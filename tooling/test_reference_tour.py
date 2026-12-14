@@ -118,6 +118,56 @@ class ReferenceTourTest(unittest.TestCase):
                     tour.main()
             self.assertFalse((root / 'output/index.json').exists())
 
+    def test_chapter_ids_and_clip_names_cannot_escape_their_directories(self):
+        self.assertEqual('chapter-01_v2.final', tour.safe_name('chapter-01_v2.final', 'chapter id'))
+        for value in ['', '.', '..', '../escape', 'nested/clip.mp4', '/absolute.mp4', 'back\\slash',
+                      'clip.mp4\n', 'space name', 'café', None, 7]:
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'Invalid'):
+                tour.safe_name(value, 'clip name')
+
+    def test_unsafe_manifest_is_rejected_before_any_index_is_invalidated(self):
+        for field, value in [('id', '../outside'), ('clips', ['../clip.mp4']), ('clips', ['..'])]:
+            with self.subTest(field=field, value=value), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                arguments = self.arguments(root)
+                manifest = root / 'manifest.json'
+                data = json.loads(manifest.read_text())
+                data['chapters'][0][field] = value
+                manifest.write_text(json.dumps(data))
+                output = root / 'output'
+                output.mkdir()
+                (output / 'index.json').write_text('previous completed build')
+                with patch.object(sys, 'argv', arguments), \
+                        patch.object(tour, 'duration') as duration, \
+                        patch.object(tour.subprocess, 'run') as encode:
+                    with self.assertRaisesRegex(ValueError, 'Invalid'):
+                        tour.main()
+                duration.assert_not_called()
+                encode.assert_not_called()
+                self.assertEqual('previous completed build', (output / 'index.json').read_text())
+                self.assertEqual(['index.json'], [path.name for path in output.iterdir()])
+
+    def test_ffmetadata_special_characters_are_escaped(self):
+        self.assertEqual('Plain title', tour.ffmetadata_escape('Plain title'))
+        self.assertEqual('a\\=b\\;c\\#d\\\\e\\\nf', tour.ffmetadata_escape('a=b;c#d\\e\nf'))
+
+    def test_chapter_titles_cannot_inject_ffmetadata_entries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = self.arguments(root)
+            manifest = root / 'manifest.json'
+            data = json.loads(manifest.read_text())
+            data['chapters'][0]['title'] = 'Sets\n[CHAPTER]\nSTART=0;#=\\'
+            manifest.write_text(json.dumps(data))
+            with patch.object(sys, 'argv', arguments), \
+                    patch.object(tour, 'duration', return_value=1.5), \
+                    patch.object(tour.subprocess, 'run'), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                tour.main()
+            metadata = (root / 'output/chapters.ffmetadata').read_text()
+            self.assertEqual(1, metadata.count('[CHAPTER]\n'))
+            self.assertIn('title=Sets\\\n[CHAPTER]\\\nSTART\\=0\\;\\#\\=\\\\\n', metadata)
+
     def test_atomic_metadata_write_keeps_old_bytes_and_cleans_temporary_on_error(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

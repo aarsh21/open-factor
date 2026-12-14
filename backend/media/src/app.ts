@@ -40,8 +40,11 @@ export function parseVideoIndex(contents: string): VideoIndex {
   return index
 }
 
-/** One RFC 9110 byte range; unsafe integers and multipart requests are rejected. */
-export function parseRange(value: string, bytes: number): { start: number; end: number } | null {
+/**
+ * One RFC 9110 byte range; unsafe integers and multipart requests are rejected (null, 416).
+ * An invalid spec whose last-pos precedes its first-pos is ignored ('ignore', full 200 response).
+ */
+export function parseRange(value: string, bytes: number): { start: number; end: number } | 'ignore' | null {
   const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim())
   if (!match || (!match[1] && !match[2])) return null
   const length = BigInt(bytes)
@@ -50,8 +53,9 @@ export function parseRange(value: string, bytes: number): { start: number; end: 
     return suffix > 0n ? { start: Number(suffix >= length ? 0n : length - suffix), end: bytes - 1 } : null
   }
   const start = BigInt(match[1])
+  if (match[2] && BigInt(match[2]) < start) return 'ignore'
+  if (start >= length) return null
   const requestedEnd = match[2] ? BigInt(match[2]) : length - 1n
-  if (start >= length || requestedEnd < start) return null
   return { start: Number(start), end: Number(requestedEnd >= length ? length - 1n : requestedEnd) }
 }
 
@@ -105,9 +109,11 @@ export function createApp(index: VideoIndex, store: VideoStore, adminToken: stri
         headers.set('Cache-Control', 'no-store')
         return new Response(null, { status: 416, headers })
       }
-      ;({ start, end } = parsed)
-      status = 206
-      headers.set('Content-Range', `bytes ${start}-${end}/${expected.bytes}`)
+      if (parsed !== 'ignore') {
+        ;({ start, end } = parsed)
+        status = 206
+        headers.set('Content-Range', `bytes ${start}-${end}/${expected.bytes}`)
+      }
     }
     headers.set('Content-Length', String(end - start + 1))
     if (c.req.method === 'HEAD') return new Response(null, { status, headers })

@@ -14,8 +14,12 @@ import html
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import tempfile
+
+# Chapter ids and clip names become file names; never let them name another directory.
+SAFE_NAME = re.compile(r"[A-Za-z0-9._-]+")
 
 
 def positive_timeout(value):
@@ -38,6 +42,28 @@ def duration(path, timeout=30):
 def concat_line(path):
     # ffmpeg concat syntax, not shell syntax; subprocess always receives argv.
     return "file '" + str(path.resolve()).replace("'", "'\\''") + "'\n"
+
+
+def safe_name(value, kind):
+    if not isinstance(value, str) or not SAFE_NAME.fullmatch(value) or value in (".", ".."):
+        raise ValueError(f"Invalid {kind} {value!r}: use only letters, digits, '.', '_' and '-'")
+    return value
+
+
+def validate_manifest(manifest):
+    for chapter in manifest["chapters"]:
+        safe_name(chapter["id"], "chapter id")
+        if not isinstance(chapter["clips"], list):
+            raise ValueError(f"Clips for {chapter['id']} must be a list")
+        for name in chapter["clips"]:
+            safe_name(name, "clip name")
+        if not isinstance(chapter["title"], str):
+            raise ValueError(f"Title for {chapter['id']} must be text")
+
+
+def ffmetadata_escape(value):
+    # FFmpeg metadata syntax: '=', ';', '#', '\\' and newlines are escaped with a backslash.
+    return re.sub(r"([=;#\\\n])", r"\\\1", value)
 
 
 def clock(seconds):
@@ -71,6 +97,7 @@ def main():
                         help="Maximum seconds per encode or concat; increase for long tours (default: 3600)")
     args = parser.parse_args()
     manifest = json.loads(args.manifest.read_text())
+    validate_manifest(manifest)
     exclusions = json.loads(args.exclusions.read_text())
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -116,7 +143,7 @@ def main():
     meta = out / "chapters.ffmetadata"
     meta.write_text(";FFMETADATA1\ntitle=MacroFactor Workouts accessible feature reference\n" + "".join(
         f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(c['start']*1000)}\n"
-        f"END={round(c['end']*1000)}\ntitle={c['title']}\n" for c in chapters))
+        f"END={round(c['end']*1000)}\ntitle={ffmetadata_escape(c['title'])}\n" for c in chapters))
     listing = out / "chapters-concat.txt"
     listing.write_text("".join(concat_line(out / c["video"]) for c in chapters))
     combined = out / "workouts-feature-tour.mp4"
