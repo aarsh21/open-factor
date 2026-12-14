@@ -44,24 +44,28 @@ object WorkoutNotifications {
         if (Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
         else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
 
-    fun sync(context: Context, data: AppData, forceRefresh: Boolean = false) {
+    fun sync(context: Context, data: AppData, forceRefresh: Boolean = false) = sync(context, data.active, forceRefresh)
+
+    /** Synchronized: receivers refresh from a worker thread while the logger publishes on the main thread. */
+    @Synchronized internal fun sync(context: Context, workout: Workout?, forceRefresh: Boolean = false) {
         try {
             if (forceRefresh) {
                 activeNotice = null
                 scheduledAlarm = null
                 lastRestState = null
             }
-            syncInternal(context, data)
+            // The frame the published instants were written in; a later clock change is measured from it.
+            WorkoutWallClock.observe(context, workout)
+            syncInternal(context, workout)
         } catch (error: RuntimeException) {
             // Reminders are best effort; a system/OEM notification failure cannot undo a saved set.
             android.util.Log.w("WorkoutNotifications", "Could not refresh workout reminders", error)
         }
     }
 
-    private fun syncInternal(context: Context, data: AppData) {
+    private fun syncInternal(context: Context, workout: Workout?) {
         val manager = context.getSystemService(NotificationManager::class.java)
         createChannels(manager)
-        val workout = data.active
         scheduleRest(context, workout)
         if (workout == null) {
             manager.cancel(ACTIVE_NOTIFICATION)
@@ -146,16 +150,21 @@ object WorkoutNotifications {
         scheduledAlarm = plan
     }
 
-    internal fun deliverRest(context: Context, workoutId: String?, deadline: Long, now: Long = System.currentTimeMillis()) {
-        val data = WorkoutStore(context).load()
-        if (!restAlarmMatches(data.active, workoutId, deadline, now)) return
+    /** Reads only the active workout (never the history archive); call off the main thread without a live logger. */
+    internal fun deliverRest(context: Context, workoutId: String?, deadline: Long) {
+        val active = WorkoutWallClock.withCurrentActive(context) { it }
+        if (!restAlarmMatches(active, workoutId, deadline, System.currentTimeMillis())) return
+        notifyRestComplete(context, active!!)
+    }
+
+    @Synchronized private fun notifyRestComplete(context: Context, active: Workout) {
         if (!notificationsAllowed(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         createChannels(manager)
         val notification = Notification.Builder(context, REST_CHANNEL)
             .setSmallIcon(R.drawable.ic_workout_notification)
             .setContentTitle("Rest complete")
-            .setContentText(data.active!!.name)
+            .setContentText(active.name)
             .setContentIntent(openWorkout(context))
             .setCategory(Notification.CATEGORY_ALARM)
             .setAutoCancel(true)
@@ -164,12 +173,28 @@ object WorkoutNotifications {
         runCatching { manager.notify(REST_NOTIFICATION, notification) }
     }
 
+    /**
+     * System alarms are cleared on reboot and when exact-alarm access changes; a clock change moves
+     * the rest deadline. Reads only the active workout, in the current clock frame.
+     */
     internal fun reschedule(context: Context) {
-        // System alarms are cleared on reboot and when exact-alarm access changes.
-        scheduledAlarm = null
-        activeNotice = null
-        lastRestState = null
-        sync(context, WorkoutStore(context).load())
+        WorkoutWallClock.withCurrentActive(context) { sync(context, it, forceRefresh = true) }
+    }
+
+    private val worker by lazy { java.util.concurrent.Executors.newSingleThreadExecutor() }
+
+    /**
+     * Receivers run on the main thread. With a live logger everything is in memory; otherwise the
+     * store read moves to a worker and the broadcast stays pending (goAsync) until it is done.
+     */
+    internal fun handleInBackground(receiver: BroadcastReceiver, context: Context, label: String, work: (Context) -> Unit) {
+        val app = context.applicationContext
+        val run = {
+            runCatching { work(app) }.onFailure { android.util.Log.w("WorkoutNotifications", "Could not $label", it) }
+        }
+        if (WorkoutWallClock.hasLiveLogger) { run(); return }
+        val pending = receiver.goAsync()
+        worker.execute { try { run() } finally { pending.finish() } }
     }
 }
 
@@ -180,15 +205,30 @@ internal fun restAlarmMatches(workout: Workout?, workoutId: String?, deadline: L
 class WorkoutRestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != WorkoutNotifications.REST_FINISHED) return
-        runCatching {
-            WorkoutNotifications.deliverRest(context, intent.getStringExtra(WorkoutNotifications.WORKOUT_ID), intent.getLongExtra(WorkoutNotifications.REST_DEADLINE, 0L))
-        }.onFailure { android.util.Log.w("WorkoutNotifications", "Could not deliver rest reminder", it) }
+        val workoutId = intent.getStringExtra(WorkoutNotifications.WORKOUT_ID)
+        val deadline = intent.getLongExtra(WorkoutNotifications.REST_DEADLINE, 0L)
+        WorkoutNotifications.handleInBackground(this, context, "deliver rest reminder") {
+            WorkoutNotifications.deliverRest(it, workoutId, deadline)
+        }
     }
 }
 
 class WorkoutReminderRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED))
-            WorkoutNotifications.reschedule(context)
+            WorkoutNotifications.handleInBackground(this, context, "restore workout reminders", WorkoutNotifications::reschedule)
+    }
+}
+
+/**
+ * The device clock was set (not a time-zone or DST change, which leave epoch time alone). The live
+ * logger shifts and saves the active workout's instants itself; without one, reminders are rebuilt
+ * from the stored workout read in the new frame, and the shift is saved when the logger next opens.
+ */
+class WorkoutClockChangeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_TIME_CHANGED) return
+        if (runCatching { WorkoutWallClock.applyToLiveLogger(context.applicationContext) }.getOrDefault(false)) return
+        WorkoutNotifications.handleInBackground(this, context, "follow a clock change", WorkoutNotifications::reschedule)
     }
 }

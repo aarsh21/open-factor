@@ -57,6 +57,16 @@ fun SessionExercise.withSetKind(setId: String, kind: SetKind, warmup: Boolean = 
     return if (retainExtras && group.components.size == 1) changed.withMyoComponent(root.id) else changed
 }
 
+/**
+ * "Mark as warm-up" / "Mark as working set", shared by the live logger and the past-workout editor.
+ * The set becomes a standard set either way: a warm-up is never Myo or Failure, and a set returning to
+ * working never gains a blank Myo component it did not have.
+ */
+fun SessionExercise.withWarmupToggled(setId: String): SessionExercise {
+    val root = logicalSets().find { group -> group.logs.any { it.id == setId } }?.root ?: return this
+    return withSetKind(setId, SetKind.STANDARD, !root.warmup)
+}
+
 fun SessionExercise.withMyoComponent(rootId: String): SessionExercise {
     val group = logicalSets().find { it.root.id == rootId && it.root.kind == SetKind.MYO && !it.root.warmup } ?: return this
     val left = LoggedSet(kind = SetKind.MYO, segmentOf = rootId, side = group.root.side)

@@ -103,7 +103,7 @@ fun PastWorkoutEditor(
                                             // Effort inputs disappear for the whole logical warmup, including both sides.
                                             invalidInputs = invalidInputs - group.logs.map { "${it.id}:RIR" }.toSet()
                                         }
-                                        entry(session.id) { it.withSetKind(log.id, log.kind, !log.warmup) }
+                                        entry(session.id) { it.withWarmupToggled(log.id) }
                                     })
                             } }
                         }

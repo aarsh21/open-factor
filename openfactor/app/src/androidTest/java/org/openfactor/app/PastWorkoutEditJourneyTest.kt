@@ -51,13 +51,14 @@ class PastWorkoutEditJourneyTest {
             compose.onNodeWithText("Change set type").performClick()
             // Weight remains editable, so its invalid raw text must still block Save.
             compose.onNodeWithText("Save").assertIsNotEnabled()
-            compose.onNodeWithContentDescription("Edit ${bench.title} Warm-up 1 · Left · Myo Weight")
+            // A warm-up is a standard set, as in the live logger.
+            compose.onNodeWithContentDescription("Edit ${bench.title} Warm-up 1 · Left Weight")
                 .performScrollTo().assertTextContains("bad").performTextReplacement("40")
             compose.onNodeWithText("Save").assertIsEnabled()
             assertEquals(saved, store.load().history.single())
             compose.onNodeWithText("Save").performClick()
             await("Workout Complete")
-            assertEquals(entry.sets.take(2).map { it.copy(warmup = true) }, store.load().history.single().exercises.single().sets)
+            assertEquals(entry.sets.take(2).map { it.copy(warmup = true, kind = SetKind.STANDARD) }, store.load().history.single().exercises.single().sets)
         } finally { scenario?.close(); store.save(before) }
     }
 
@@ -102,7 +103,7 @@ class PastWorkoutEditJourneyTest {
             compose.onNodeWithText("Change set type").performClick()
             compose.runOnIdle {
                 val edited = store.load().pastWorkoutEdit!!.edited.exercises.single()
-                assertEquals(entry.sets.take(2).map { it.copy(warmup = true) }, edited.sets)
+                assertEquals(entry.sets.take(2).map { it.copy(warmup = true, kind = SetKind.STANDARD) }, edited.sets)
                 assertEquals(saved, store.load().history.single())
                 assertEquals(active, store.load().active)
             }
@@ -111,7 +112,7 @@ class PastWorkoutEditJourneyTest {
             compose.runOnIdle {
                 val data = store.load()
                 assertEquals(saved.id, data.history.single().id)
-                assertEquals(entry.sets.take(2).map { it.copy(warmup = true) }, data.history.single().exercises.single().sets)
+                assertEquals(entry.sets.take(2).map { it.copy(warmup = true, kind = SetKind.STANDARD) }, data.history.single().exercises.single().sets)
                 assertEquals(active, data.active)
             }
         } finally { scenario?.close(); store.save(before) }

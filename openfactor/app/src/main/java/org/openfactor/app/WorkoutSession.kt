@@ -96,16 +96,32 @@ fun WorkoutSession(
         return
     }
     var guidanceExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirm by remember { mutableStateOf("") }
+    // Saveable: MainActivity is recreated on rotation, and an open dialog must survive it.
+    var confirm by rememberSaveable(workout.id) { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
-    var rename by remember { mutableStateOf(false) }
-    var workoutNotes by remember { mutableStateOf(false) }
-    var restSettings by remember { mutableStateOf(false) }
+    var rename by rememberSaveable(workout.id) { mutableStateOf(false) }
+    var workoutNotes by rememberSaveable(workout.id) { mutableStateOf(false) }
+    var restSettings by rememberSaveable { mutableStateOf(false) }
     var rateExerciseId by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     // Finish leaves the current exercise too: ask what is owed first, then continue to the confirmation.
     var finishAfterEffort by rememberSaveable(workout.id) { mutableStateOf(false) }
+    // A logged set emptied by a later edit: Finish explains which one instead of saving it.
+    var finishBlocked by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
+    var finishBlockedEntry by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     val requestFinish = { runPersistenceAction {
-        if (vm.commands.askEffortBeforeFinish()) finishAfterEffort = true else confirm = "finish"
+        val current = vm.data.value.active?.takeIf { it.id == workout.id }
+        val corrections = current?.setCorrections(
+            { entry -> loggingMetricsOf(exercises.find { it.id == entry.exerciseId }) },
+            { entry -> exercises.find { it.id == entry.exerciseId }?.title ?: "Exercise" },
+        ).orEmpty()
+        when {
+            corrections.isNotEmpty() -> {
+                finishBlocked = corrections.finishBlockedMessage()
+                finishBlockedEntry = corrections.first().entryId
+            }
+            vm.commands.askEffortBeforeFinish() -> finishAfterEffort = true
+            else -> confirm = "finish"
+        }
     }; Unit }
     var swapEntryId by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     val selected =
@@ -189,6 +205,8 @@ fun WorkoutSession(
                     )
                     DropdownMenuItem(
                         text = { Text("Save as Workout Template") },
+                        // An empty session would save an empty template.
+                        enabled = workout.exercises.isNotEmpty(),
                         onClick = {
                             menu = false
                             runPersistenceAction { vm.commands.saveRoutine(workout.name, workout.exercises.map { it.exerciseId }) }
@@ -275,7 +293,7 @@ fun WorkoutSession(
                     exercises.find { it.id == se.exerciseId }
                         ?: Exercise(se.exerciseId, "Exercise", "Other", "Other")
                 val metrics = remember(e) { e.loggingMetrics() }
-                var remove by remember { mutableStateOf(false) }
+                var remove by rememberSaveable(se.id) { mutableStateOf(false) }
                 var exerciseMenu by remember { mutableStateOf(false) }
                 // Saveable, so a half-written note's dialog comes back after rotation or process death.
                 var exerciseNotes by rememberSaveable(se.id) { mutableStateOf(false) }
@@ -291,11 +309,11 @@ fun WorkoutSession(
                 val previousBySet = remember(previous, se.sets) { se.previousValues(previous) }
                 val moreLoadCue = remember(previous, previousBySet, se.sets) { se.showsMoreLoadCue(previous, previousBySet) }
                 var plateCalculator by rememberSaveable(se.id) { mutableStateOf(false) }
-                var superset by remember { mutableStateOf(false) }
-                var mergeSides by remember { mutableStateOf(false) }
+                var superset by rememberSaveable(se.id) { mutableStateOf(false) }
+                var mergeSides by rememberSaveable(se.id) { mutableStateOf(false) }
                 val logicalSets = se.logicalSets()
                 SideEffect { keypad?.order(logicalSets, metrics) }
-                var targets by remember { mutableStateOf(false) }
+                var targets by rememberSaveable(se.id) { mutableStateOf(false) }
                 val showTargets = se.sets.any { it.targetRepsMin != null || it.targetRepsMax != null || it.targetRir != null }
                 // Switching exercises happens between sets (and automatically in supersets): stay instant.
                 // Only an exercise new to this workout (added or swapped in) fades into place.
@@ -427,6 +445,12 @@ fun WorkoutSession(
                             }
                         }
                         }
+                        if (se.sets.any { it.needsCorrection(metrics) }) se.setCorrections(metrics, e.title).forEach { correction ->
+                            Text(
+                                correction.message, Modifier.padding(top = 8.dp).testTag("set-correction-${correction.setId}"),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         if (se.sets.any { !it.completed }) {
                             val canLogAll = se.canLogAllSets(metrics)
                             PrimaryAction(
@@ -447,7 +471,7 @@ fun WorkoutSession(
                                 icon = Icons.Rounded.DoneAll,
                             )
                             if (!canLogAll) Text(
-                                "Enter valid values for every unfinished set.",
+                                "Enter valid values for every set.",
                                 Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = OF.muted,
                             )
                         } else se.lastEffortSet(metrics)?.let { last ->
@@ -552,7 +576,7 @@ fun WorkoutSession(
         data.preferences.effortPromptTiming == EffortPromptTiming.LAST_SET -> workout.exercises.firstOrNull(::owesEffort)
         // Owed for an exercise already left (recorded by the view model). Never stacked on another
         // session sheet or dialog; an automatic advance also waits out the running rest timer.
-        guidanceExerciseId != null || swapEntryId != null || restSettings || confirm.isNotEmpty() || rename || workoutNotes -> null
+        guidanceExerciseId != null || swapEntryId != null || restSettings || confirm.isNotEmpty() || rename || workoutNotes || finishBlocked != null -> null
         else -> workout.effortPrompts.firstNotNullOfOrNull { prompt ->
             workout.exercises.find { it.id == prompt.exerciseId }
                 // After rest, but never by yanking the keypad away from someone already typing the next set.
@@ -605,7 +629,7 @@ fun WorkoutSession(
             title = { Text("Rest Timers") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    var seconds by remember { mutableStateOf(data.preferences.restSeconds.toString()) }
+                    var seconds by rememberSaveable { mutableStateOf(data.preferences.restSeconds.toString()) }
                     val duration = seconds.toIntOrNull()
                     val durationError = seconds.isNotEmpty() && (duration == null || duration !in 0..1800)
                     OutlinedTextField(
@@ -672,6 +696,21 @@ fun WorkoutSession(
                 }
             },
         )
+    finishBlocked?.let { message ->
+        val close = { finishBlocked = null; finishBlockedEntry = null }
+        AlertDialog(
+            onDismissRequest = close,
+            title = { Text("Fix logged sets first") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton({
+                    finishBlockedEntry?.let { id -> runPersistenceAction { vm.commands.selectExercise(id) } }
+                    close()
+                }) { Text("Show set") }
+            },
+            dismissButton = { TextButton(close) { Text("Close") } },
+        )
+    }
     if (confirm == "discard")
         ConfirmDialog(
             "Discard Workout?",
@@ -714,7 +753,7 @@ fun WorkoutSession(
 
 @Composable
 private fun SupersetDialog(workout: Workout, currentId: String, catalog: List<Exercise>, onDismiss: () -> Unit, onSave: (Set<String>) -> Unit) {
-    var selected by remember { mutableStateOf(setOf(currentId)) }
+    var selected by rememberSaveable(currentId) { mutableStateOf(setOf(currentId)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Create superset") },
@@ -746,6 +785,11 @@ private fun SessionNotesDialog(title: String, initial: String, onDismiss: () -> 
     )
 }
 
+private val TargetTextSaver = androidx.compose.runtime.saveable.Saver<Map<String, List<String>>, java.util.ArrayList<String>>(
+    save = { map -> map.flatMapTo(java.util.ArrayList()) { (id, fields) -> listOf(id) + fields } },
+    restore = { flat -> flat.chunked(4).associate { it[0] to it.drop(1) } },
+)
+
 @Composable
 private fun WorkoutTargetsDialog(
     exercise: SessionExercise,
@@ -754,14 +798,15 @@ private fun WorkoutTargetsDialog(
     onSave: (Map<String, WorkingSetTarget>, Int?) -> Unit,
 ) {
     val sets = remember { exercise.logicalSets().map { it.root }.filterNot { it.warmup } }
-    var values by remember {
+    // Typed targets survive rotation: saved as set id -> [min, max, RIR] text.
+    var values by rememberSaveable(exercise.id, stateSaver = TargetTextSaver) {
         mutableStateOf(sets.associate { it.id to listOf(
             it.targetRepsMin?.toString().orEmpty(),
             it.targetRepsMax?.toString().orEmpty(),
             it.targetRir?.toString().orEmpty(),
         ) })
     }
-    var rest by remember { mutableStateOf(exercise.restSeconds?.toString().orEmpty()) }
+    var rest by rememberSaveable(exercise.id) { mutableStateOf(exercise.restSeconds?.toString().orEmpty()) }
     val parsed = values.mapValues { (_, fields) ->
         WorkingSetTarget(fields[0].toIntOrNull(), fields[1].toIntOrNull(), fields[2].toIntOrNull())
     }
@@ -780,9 +825,9 @@ private fun WorkoutTargetsDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Reps Min" to "Min", "Reps Max" to "Max", "RIR" to "RIR").forEachIndexed { field, (description, label) ->
                             OutlinedTextField(
-                                values.getValue(set.id)[field],
+                                values[set.id]?.get(field).orEmpty(),
                                 { text ->
-                                    values = values + (set.id to values.getValue(set.id).toMutableList().apply { this[field] = text })
+                                    values = values + (set.id to (values[set.id] ?: listOf("", "", "")).toMutableList().apply { this[field] = text })
                                 },
                                 Modifier.weight(1f).semantics {
                                     contentDescription = "Set ${index + 1} $description target"
@@ -835,9 +880,9 @@ private fun SetRow(
     val latestComplete by rememberUpdatedState(onComplete)
     val stableComplete = remember { { latestComplete() } }
     val focus = LocalFocusManager.current
-    var remove by remember { mutableStateOf(false) }
+    var remove by rememberSaveable(set.id) { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
-    var pendingKind by remember { mutableStateOf<Pair<SetKind, Boolean>?>(null) }
+    var pendingKind by rememberSaveable(set.id) { mutableStateOf<Pair<SetKind, Boolean>?>(null) }
     val spokenKind = if (set.warmup) "warmup set" else "set"
     val motionEnabled = LocalAppMotionEnabled.current
     val completionDuration = if (motionEnabled) AppMotion.State else 0
@@ -928,24 +973,29 @@ private fun SetRow(
                 var text by rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) {
                     mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
                 }
-                val invalid = text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
+                // A logged set needs every value: emptying one while correcting it shows an error, never un-logs it.
+                val missing = set.completed && text.isBlank()
+                val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
                 val lastTime = previous?.let { metric.display(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
                 KeypadTextField(
                     text,
                     { entered ->
                         text = entered
-                        val changed = metric.update(set, metric.parse(entered, prefs.pounds, prefs.distanceImperial))
-                        onChange(changed.copy(completed = set.completed && changed.canComplete(metrics)))
+                        onChange(set.withTypedActual(metric, entered, prefs.pounds, prefs.distanceImperial))
                     },
                     Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
                         contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
                             (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: "")
                         customActions = rowActions
-                        if (invalid) error(if (metric.isReps) "Enter a whole number from 1 to 9999" else "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value")
+                        if (invalid) error(when {
+                            missing -> "Logged set needs a value. Enter it or mark the set incomplete"
+                            metric.isReps -> "Enter a whole number from 1 to 9999"
+                            else -> "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value"
+                        })
                     },
                     isError = invalid,
                     supportingText = if (invalid) {
-                        { Text(if (metric.isReps) "Use 1–9999" else "Invalid value") }
+                        { Text(if (missing) "Required" else if (metric.isReps) "Use 1–9999" else "Invalid value") }
                     } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Next),

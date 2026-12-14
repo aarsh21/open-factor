@@ -70,6 +70,31 @@ membership.
   choice remains unverified.
 - A type change that removes Myo components asks for confirmation. It preserves
   main actuals and IDs. New components start empty, not with guessed rep targets.
+- Editing a logged set never un-logs it. Backspacing a value to empty, or typing
+  a transient invalid value such as `0` reps, keeps the set completed and marks
+  the field as an error ("Required" or the valid range). An inline message names
+  the row. Because completion does not change, the edit does not restart rest,
+  auto-advance, or ask about effort for an earlier set. While any logged set is
+  missing a value or has an invalid one, Finish shows "Fix logged sets first",
+  names the first set (and how many more), and offers to show it. "Log all sets"
+  stays disabled too. `WorkoutCommands.finish` also refuses such a workout, so an
+  invalid completed set never reaches history. To leave the set out, the lifter
+  marks it incomplete.
+- "Mark as warm-up" and "Mark as working set" always produce a standard set, in
+  both the live logger and the past-workout editor (`withWarmupToggled`). A
+  warm-up is never Myo or Failure. A set that returns to working never gains a
+  blank Myo component.
+- The active workout keeps wall-clock instants (`startedAt`, `pausedAt`,
+  `restUntil`) for compatibility. A manual clock change mid-session must not
+  stretch the duration or the rest countdown, so the host persists an anchor:
+  the offset `wall - elapsedRealtime` and `Settings.Global.BOOT_COUNT` for the
+  active workout. On `ACTION_TIME_CHANGED` the measured jump moves those three
+  instants, and the rest alarm is rescheduled. When the logger is not running,
+  receivers read the stored workout shifted into the current frame, and the
+  shift is saved when the logger next opens. Jumps under 2 seconds count as
+  drift. A jump across a reboot cannot be measured, so it is not applied.
+  Time-zone and daylight-saving changes leave epoch time, and therefore the
+  workout, unchanged. The pure rules are in `WallClockShift.kt`.
 - Targets edit the active session only. Main targets apply to both main sides,
   not to unrelated exercises, saved programs, or additional Myo components.
 - Health export creates one synthetic segment per eligible logical set and sums
@@ -93,6 +118,10 @@ this work.
 auto-next controls, earliest-unfinished superset ordering, root deletion,
 component deletion, kind conversion, malformed links, and schema-1 compatibility.
 `WorkoutDataTest` retains metric, warm-up, target, and lifecycle coverage.
+`LoggedSetCorrectionTest`, `WarmupToggleTest` and `WallClockShiftTest` (core)
+cover set corrections, the Finish gate, the shared warm-up toggle and clock
+shifts. `LoggedSetCorrectionJourneyTest` corrects a logged set through empty on
+the keypad. It also recreates the activity with typed workout notes and targets.
 Health and scoped-export tests check logical identities without discarding raw
 side records. Native verification results are recorded separately from these
 static and unit-test claims.
