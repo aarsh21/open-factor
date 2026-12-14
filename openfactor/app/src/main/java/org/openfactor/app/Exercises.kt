@@ -562,6 +562,7 @@ fun ExerciseDetail(
                                 "Completed sets will appear here after your first workout.",
                             )
                         }
+                    if (history.isNotEmpty()) item(key = "strength") { ExerciseStrengthCard(history, e, data.preferences) }
                     items(history, key = { it.id }) { w ->
                         ExerciseHistoryCard(w, e, data.preferences, onOpenWorkout)
                     }

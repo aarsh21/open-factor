@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -281,6 +282,11 @@ fun WorkoutSession(
                 var templateNote by rememberSaveable(se.id) { mutableStateOf(false) }
                 val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
                 val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
+                // Last time's logs, paired row by row: shown as hints in empty fields, never copied in.
+                val previous = remember(data.history, se.exerciseId, workout.id) { previousPerformance(data.history, se.exerciseId, workout.id) }
+                val previousBySet = remember(previous, se.sets) { se.previousValues(previous) }
+                val readyForMore = remember(previous) { readyForMoreLoad(previous) }
+                var plateCalculator by rememberSaveable(se.id) { mutableStateOf(false) }
                 var superset by remember { mutableStateOf(false) }
                 var mergeSides by remember { mutableStateOf(false) }
                 val logicalSets = se.logicalSets()
@@ -312,6 +318,7 @@ fun WorkoutSession(
                                     DropdownMenuItem(text = { Text("Exercise guide") }, onClick = { exerciseMenu = false; focus.clearFocus(); guidanceExerciseId = e.id })
                                     DropdownMenuItem(text = { Text("Swap exercise…") }, onClick = { exerciseMenu = false; focus.clearFocus(); swapEntryId = se.id })
                                     DropdownMenuItem(text = { Text("Targets & rest") }, onClick = { exerciseMenu = false; targets = true })
+                                    if (e.usesLoadedBar()) DropdownMenuItem(text = { Text("Plate calculator") }, onClick = { exerciseMenu = false; focus.clearFocus(); plateCalculator = true })
                                     if (metrics.any { it.isReps }) DropdownMenuItem(
                                         text = { Text(if (data.preferences.rateEffortAfterExercise) "Turn off effort prompt" else "Ask effort after exercise") },
                                         onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.settings { it.copy(rateEffortAfterExercise = !it.rateEffortAfterExercise) } } },
@@ -340,6 +347,11 @@ fun WorkoutSession(
                             templateNote = sourceRoutine?.prescriptions?.find { it.exerciseId == se.exerciseId }?.note.orEmpty(),
                             last = lastNote, onEditSession = { exerciseNotes = true }, onEditTemplate = { templateNote = true },
                             onDismissLast = { runPersistenceAction { vm.commands.dismissLastNote(se.id) } },
+                        )
+                        if (readyForMore && se.sets.none { it.completed && !it.warmup }) Text(
+                            "Last time every set reached the top of its rep range. Consider adding weight.",
+                            Modifier.padding(top = 8.dp).testTag("progression-cue-${se.id}"),
+                            style = MaterialTheme.typography.bodySmall, color = OF.muted,
                         )
                         if (targets)
                             WorkoutTargetsDialog(se, workout.targetRirLimit, { targets = false }) { values, rest ->
@@ -401,6 +413,7 @@ fun WorkoutSession(
                                         showTargets = showTargets,
                                         displayNumber = displayNumber,
                                         keypad = keypad,
+                                        previous = previousBySet[s.id],
                                     )
                                 } } }
                             }
@@ -482,6 +495,13 @@ fun WorkoutSession(
                     sourceRoutine.prescriptions.find { it.exerciseId == se.exerciseId }?.note.orEmpty(), { templateNote = false }, {
                         vm.commands.saveTemplateNote(sourceRoutine.id, se.exerciseId, it).also { error -> if (error == null) templateNote = false }
                     }, supporting = "Saved to ${sourceRoutine.name}; shows each time you start it.", limit = TEMPLATE_NOTE_LIMIT)
+                if (plateCalculator) PlateCalculatorSheet(
+                    initialKg = se.sets.firstOrNull { !it.completed && !it.warmup && (it.weightKg ?: 0.0) > 0 }?.weightKg
+                        ?: se.sets.firstOrNull { !it.completed && !it.warmup }?.let { previousBySet[it.id]?.weightKg }
+                        ?: se.sets.lastOrNull { it.completed && !it.warmup }?.weightKg,
+                    pounds = data.preferences.pounds,
+                    onDismiss = { plateCalculator = false },
+                )
                 if (superset) SupersetDialog(workout, se.id, exercises, { superset = false }) { ids ->
                     vm.commands.groupSuperset(ids)
                     superset = false
@@ -803,6 +823,8 @@ private fun SetRow(
     showTargets: Boolean,
     displayNumber: Int,
     keypad: WorkoutKeypad? = null,
+    /** The matching log from the last workout with this exercise, if any. */
+    previous: LoggedSet? = null,
 ) {
     TraceRecomposition("SetRow", set.id)
     // Stable across recompositions so each field's KeypadField stays equal and unchanged fields skip.
@@ -903,6 +925,7 @@ private fun SetRow(
                     mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
                 }
                 val invalid = text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
+                val lastTime = previous?.let { metric.display(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
                 KeypadTextField(
                     text,
                     { entered ->
@@ -911,7 +934,8 @@ private fun SetRow(
                         onChange(changed.copy(completed = set.completed && changed.canComplete(metrics)))
                     },
                     Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
-                        contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})"
+                        contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
+                            (lastTime?.let { ", last time $it" } ?: "")
                         customActions = rowActions
                         if (invalid) error(if (metric.isReps) "Enter a whole number from 1 to 9999" else "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value")
                     },
@@ -925,6 +949,7 @@ private fun SetRow(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
                     shape = RoundedCornerShape(10.dp),
                     field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, set.canComplete(metrics), stableComplete) },
+                    placeholder = lastTime,
                 )
             }
         }

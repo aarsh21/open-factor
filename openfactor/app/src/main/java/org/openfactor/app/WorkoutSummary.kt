@@ -29,9 +29,12 @@ fun WorkoutSummary(
     onDelete: () -> Unit,
     repeatLabel: String = "Repeat workout",
     onEdit: (() -> Unit)? = null,
+    /** Saved history, for records this workout set over earlier ones. */
+    history: List<Workout> = emptyList(),
 ) {
     var delete by remember { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
+    val records = remember(w, history) { personalRecords(w, history) }
     Column(Modifier.fillMaxSize()) {
         PageHeading("Workout Complete", onBack, actions = {
             if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
@@ -55,6 +58,7 @@ fun WorkoutSummary(
                     SummaryStat("Volume", "${w.volumeKg().displayWeight(prefs.pounds)} ${if (prefs.pounds) "lb" else "kg"}", Modifier.weight(1.3f))
                 }
             }
+            if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
             item { Text("Workout Details", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
             items(w.exercises, key = { it.id }) { entry ->
                 SummaryExercise(entry, catalog[entry.exerciseId], prefs)
