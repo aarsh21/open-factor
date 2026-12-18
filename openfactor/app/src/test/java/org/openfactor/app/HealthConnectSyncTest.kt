@@ -79,6 +79,14 @@ class HealthConnectSyncTest {
         assertNull(range.startTime)
     }
 
+    @Test fun overlappingWatchReportsOnSeparatePagesAreNotAddedTogether() = runBlocking {
+        val provider = Provider()
+        provider.grants = setOf(stepPermission)
+        provider.dualWatch = true
+        val result = provider.transfers().sync(date, date, zone, "org.openfactor.app", 100)
+        assertEquals(listOf(HealthConnectStepDay(date, 2221)), (result as HealthConnectResult.Success).value.state.dailySteps)
+    }
+
     @Test fun combinedSyncWaitsForAllReadsAndRechecksGrantsEveryTime() = runBlocking {
         val provider = Provider()
         provider.grants = healthConnectReadPermissions
@@ -142,10 +150,11 @@ class HealthConnectSyncTest {
         var scaleReads = 0
         var fatReads = 0
         var stepReads = 0
+        var dualWatch = false
         var lastAggregateRequest: Any? = null
         private val at = date.atTime(8, 0).atZone(ZoneId.of("Asia/Kolkata")).toInstant()
-        private fun metadata(): Metadata = Metadata::class.java.constructors.single { it.parameterCount == 7 }
-            .newInstance(Metadata.RECORDING_METHOD_MANUAL_ENTRY, "", DataOrigin("scale.app"), Instant.EPOCH, null, 0L, null) as Metadata
+        private fun metadata(origin: String = "scale.app"): Metadata = Metadata::class.java.constructors.single { it.parameterCount == 7 }
+            .newInstance(Metadata.RECORDING_METHOD_MANUAL_ENTRY, "", DataOrigin(origin), Instant.EPOCH, null, 0L, null) as Metadata
         private val permissions = object : PermissionController {
             override suspend fun getGrantedPermissions() = grants
             override suspend fun revokeAllPermissions() { error("Not used") }
@@ -156,7 +165,15 @@ class HealthConnectSyncTest {
                 "getPermissionController" -> permissions
                 "readRecords" -> {
                     val request = args!![0] as ReadRecordsRequest<*>
-                    if (request.recordType == WeightRecord::class) {
+                    if (request.recordType == StepsRecord::class) {
+                        fun walk(origin: String, count: Long) =
+                            StepsRecord(at, null, at.plusSeconds(1800), null, count, metadata(origin))
+                        when {
+                            !dualWatch -> ReadRecordsResponse(emptyList<StepsRecord>(), null)
+                            request.pageToken == null -> ReadRecordsResponse(listOf(walk("fitbit", 2100)), "next")
+                            else -> ReadRecordsResponse(listOf(walk("samsung", 2221)), null)
+                        }
+                    } else if (request.recordType == WeightRecord::class) {
                         scaleReads++
                         ReadRecordsResponse(listOf(WeightRecord(at, null, Mass.kilograms(81.7), metadata())), null)
                     } else {

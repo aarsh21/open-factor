@@ -10,7 +10,7 @@ The access icon opens Android's Health Connect settings. Denial, partial grants,
 | --- | --- | --- |
 | Weight | Paged `WeightRecord` reads | Dated scale readings and weight charts |
 | Scale body fat | Paged `BodyFatRecord` reads, when weight access is also allowed | Body-fat percentage on the matching dated scale reading |
-| Steps | `aggregateGroupByPeriod`, using `StepsRecord.COUNT_TOTAL` | Dated step snapshot and dashboard steps |
+| Steps | `aggregateGroupByPeriod` and paged `StepsRecord` reads | Dated step snapshot and dashboard steps |
 
 Only `READ_WEIGHT`, `READ_BODY_FAT` and `READ_STEPS` are requested. Partial access still syncs the allowed useful categories: weight can sync without body-fat permission, and steps can sync without weight permission. Body fat alone cannot create a fictitious weight reading. The app does not prompt again merely because another category was declined; the access icon lets the user change that choice.
 
@@ -24,7 +24,7 @@ Manual weight dates take priority. Each imported reading's local ID is derived f
 
 Deleting an imported reading records a tombstone in `HealthConnectSyncState.deletedWeights` so the next sync cannot bring it back. Provider-derived IDs suppress exactly that reading, so a newer reading from the same source on that date still imports. Tombstones for readings imported before provider IDs were kept suppress that source's date instead. Tombstones survive syncs and complete backups. Older backups without the field decode with no tombstones. A sync discards tombstones dated more than two days before its window, since no sync can read them again. Deleting a manual reading is unchanged. Workouts, photos and body measurements are unaffected. The weight merge and the dated step snapshot are saved in one app-store update, after all selected provider reads succeed. A failed or revoked read cannot produce a partially saved snapshot.
 
-Steps use the provider's daily aggregate, which applies Health Connect's deduplication and source-priority rules. No hard-coded source package filter excludes phone or wearable data, including newer device-specific step origins. An absent aggregate is an unknown reading; it is not turned into an invented zero. A provider-returned zero remains a valid reading.
+Steps start with Health Connect’s daily aggregate and source priority. Open Factor also reads paged step intervals locally to check for overlapping apps such as Fitbit and Samsung Health. Where intervals overlap it estimates the highest concurrent step rate, assuming steps are evenly spread within each record. Solo intervals still count. This check can lower but never raise the provider total, and skips days with incomplete raw coverage. Only the daily totals are saved. No hard-coded source package filter excludes phone or wearable data, including newer device-specific step origins. An absent aggregate is an unknown reading; it is not turned into an invented zero. A provider-returned zero remains a valid reading.
 
 The dashboard shows actual daily steps in an interactive 7/30-day bar chart with date selection, observed-day total/average/best values and a sync timestamp. Unknown dates are gaps; a measured zero has a distinct mark.
 

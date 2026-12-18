@@ -148,7 +148,6 @@ The 0.6.1 extension follows `TemplateScreens.kt`, `TemplateData.kt`, `MainActivi
 
 Dashboard customization now groups ordered tiles into compact section cards with one Edit action, a selected count, and contextual reorder/remove menus. Choice sheets use one checkbox action per row; exercise search runs off the UI thread. Draft changes still apply only on Save. The Workout home weekly card uses one prominent working-set count, an explicit date range, secondary session/muscle totals and a whole-card History action—no invented progress ring or percentage. The charcoal/light surfaces, 18dp page gutter, 16dp card shape and floating navigation are unchanged; typography follows the Geist pairing below.
 
-Spreadsheet import uses the native document picker and a preview with explicit exercise choices, set count, omissions and confirmation. Its pinned actions reserve clearance for floating navigation and system bars. The [performance/verification record](docs/open-factor/PERFORMANCE.md) distinguishes final native checks and large synthetic data from physical-device/frame-time claims; [spreadsheet scope](docs/open-factor/SPREADSHEET-IMPORT.md) records partial-target limitations. These working-tree changes do not extend the published 0.6.2 release evidence.
 
 ## Exercise preview framing
 

@@ -735,12 +735,13 @@ private fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) {
                                     onLogWeight = { quickWeight = true },
                                     onHealthConnect = { healthConnect = true },
                                 )
-                            AppTab.WORKOUT ->
+                            AppTab.WORKOUT -> routeState.SaveableStateProvider("workout-home") {
                                 WorkoutHome(
                                     data,
                                     exercises,
                                     onStart = { runPersistenceAction { navigator.startWorkout(navigationWorkouts, screen) } },
                                     onResume = { go(AppScreen.Session()) },
+                                    onExercise = ::openExercise,
                                     onRoutine = { r ->
                                         runPersistenceAction {
                                             val failure = vm.commands.startRoutine(r.id)
@@ -756,6 +757,7 @@ private fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) {
                                     onPrograms = { go(AppScreen.Programs) },
                                     onHistory = { go(AppScreen.History) },
                                 )
+                            }
                             AppTab.EXERCISES -> routeState.SaveableStateProvider("exercise-library") {
                                 ExerciseLibrary(
                                     exercises,

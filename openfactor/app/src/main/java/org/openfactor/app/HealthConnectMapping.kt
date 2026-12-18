@@ -4,6 +4,7 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSegment
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Mass
@@ -14,6 +15,58 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.math.roundToLong
+
+/**
+ * Keep Health Connect's priority-adjusted total unless even the highest concurrent
+ * source rates cannot explain it. Counts within a record are spread uniformly;
+ * split at every boundary so switching watches mid-walk doesn't lose either tail.
+ */
+internal class StepOverlapCheck(private val zone: ZoneId, private val dates: ClosedRange<LocalDate>) {
+    private data class Change(val at: Long, val source: String, val rate: Double)
+    private val changes = mutableMapOf<LocalDate, MutableList<Change>>()
+
+    fun add(record: StepsRecord) {
+        val start = record.startTime.toEpochMilli()
+        val end = record.endTime.toEpochMilli()
+        if (end <= start || record.count <= 0) return
+        val rate = record.count.toDouble() / (end - start)
+        val source = record.metadata.dataOrigin.packageName
+        val clock = record.startZoneOffset ?: zone
+        var date = maxOf(record.startTime.atZone(clock).toLocalDate(), dates.start)
+        while (date <= dates.endInclusive) {
+            val from = maxOf(start, date.atStartOfDay(clock).toInstant().toEpochMilli())
+            if (from >= end) break
+            val next = date.plusDays(1)
+            val until = minOf(end, next.atStartOfDay(clock).toInstant().toEpochMilli())
+            val events = changes.getOrPut(date) { mutableListOf() }
+            events.add(Change(from, source, rate))
+            events.add(Change(until, source, -rate))
+            date = next
+        }
+    }
+
+    fun adjust(day: HealthConnectStepDay): HealthConnectStepDay {
+        val events = changes[day.date] ?: return day
+        if (events.all { it.source == events.first().source }) return day
+        events.sortBy { it.at }
+        val rates = mutableMapOf<String, Double>()
+        var previous = events.first().at
+        var merged = 0.0
+        var raw = 0.0
+        for ((at, source, change) in events) {
+            if (at > previous) {
+                merged += (at - previous) * (rates.values.maxOrNull() ?: 0.0)
+                raw += (at - previous) * rates.values.sum()
+                previous = at
+            }
+            rates[source] = (rates[source] ?: 0.0) + change
+        }
+        // Incomplete raw access or a different day boundary is not evidence of duplication.
+        if (raw.roundToLong() < day.count) return day
+        return day.copy(count = minOf(day.count, merged.roundToLong()))
+    }
+}
 
 /**
  * Each reading is filed under the calendar date where it was taken: its own recorded zone offset,

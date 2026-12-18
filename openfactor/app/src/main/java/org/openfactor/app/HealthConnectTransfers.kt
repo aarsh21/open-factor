@@ -109,7 +109,7 @@ class HealthConnectTransfers(
                 val readBodyFat = readWeight && HealthPermission.getReadPermission(BodyFatRecord::class) in granted
                 val readSteps = HealthPermission.getReadPermission(StepsRecord::class) in granted
                 val weights = if (readWeight) readScale(connection, first, last, zone, ownPackage, readBodyFat) else emptyList()
-                val steps = if (readSteps) readStepDays(connection, first, last) else emptyList()
+                val steps = if (readSteps) readStepDays(connection, first, last, zone) else emptyList()
                 val state = HealthConnectSyncState(
                     lastSyncedAtMillis = syncedAtMillis,
                     firstDate = first, lastDate = last,
@@ -163,16 +163,30 @@ class HealthConnectTransfers(
     }
 
     suspend fun readSteps(first: LocalDate, last: LocalDate) =
-        withAccess(HealthConnectAction.READ_STEPS) { connection -> readStepDays(connection, first, last) }
+        withAccess(HealthConnectAction.READ_STEPS) { connection -> readStepDays(connection, first, last, ZoneId.systemDefault()) }
 
-    private suspend fun readStepDays(connection: HealthConnectClient, first: LocalDate, last: LocalDate) =
-            connection.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(
-                metrics = setOf(StepsRecord.COUNT_TOTAL),
-                timeRangeFilter = TimeRangeFilter.between(first.atStartOfDay(), last.plusDays(1).atStartOfDay()),
-                timeRangeSlicer = Period.ofDays(1),
-            )).mapNotNull { day ->
-                day.result[StepsRecord.COUNT_TOTAL]?.let { HealthConnectStepDay(day.startTime.toLocalDate(), it) }
-            }
+    private suspend fun readStepDays(
+        connection: HealthConnectClient, first: LocalDate, last: LocalDate, zone: ZoneId,
+    ): List<HealthConnectStepDay> {
+        val range = TimeRangeFilter.between(first.atStartOfDay(), last.plusDays(1).atStartOfDay())
+        val days = connection.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(
+            metrics = setOf(StepsRecord.COUNT_TOTAL),
+            timeRangeFilter = range,
+            timeRangeSlicer = Period.ofDays(1),
+        )).mapNotNull { day ->
+            day.result[StepsRecord.COUNT_TOTAL]?.let { HealthConnectStepDay(day.startTime.toLocalDate(), it) }
+        }
+        if (days.isEmpty()) return days
+        val overlaps = StepOverlapCheck(zone, first..last)
+        var token: String? = null
+        do {
+            val page = connection.readRecords(ReadRecordsRequest(StepsRecord::class,
+                timeRangeFilter = range, pageToken = token))
+            page.records.forEach(overlaps::add)
+            token = page.pageToken
+        } while (token != null)
+        return days.map(overlaps::adjust)
+    }
 
     suspend fun export(action: HealthConnectAction, records: () -> List<Record>) =
         withAccess(action) { connection ->

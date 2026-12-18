@@ -5,6 +5,7 @@ import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.records.metadata.Metadata
@@ -33,6 +34,33 @@ class HealthConnectTest {
         .single { it.parameterCount == 7 }.newInstance(
             Metadata.RECORDING_METHOD_MANUAL_ENTRY, "", DataOrigin(origin), Instant.EPOCH, null, 0L, null,
         ) as Metadata
+
+    @Test fun overlappingWatchesPreserveSoloIntervalsAndRespectProviderPriority() {
+        fun steps(source: String, start: Long, end: Long, count: Long) =
+            StepsRecord(time.plusSeconds(start), null, time.plusSeconds(end), null, count, metadata(source))
+        val check = StepOverlapCheck(zone, date..date)
+        fun adjusted(count: Long) = check.adjust(HealthConnectStepDay(date, count)).count
+        check.add(steps("fitbit", 0, 600, 600))
+        assertEquals(600L, adjusted(600))
+        check.add(steps("samsung", 300, 900, 660))
+        assertEquals(960L, adjusted(1260))
+        assertEquals(920L, adjusted(920))
+        assertEquals(1300L, adjusted(1300))
+        check.add(steps("fitbit", 900, 1200, 250))
+        assertEquals(1210L, adjusted(1510))
+        assertEquals(0L, adjusted(0))
+    }
+
+    @Test fun duplicateWalkAcrossMidnightIsCountedOncePerLocalDay() {
+        val tomorrow = date.plusDays(1)
+        val check = StepOverlapCheck(zone, date..tomorrow)
+        val midnight = tomorrow.atStartOfDay(zone).toInstant()
+        for (source in listOf("fitbit", "samsung")) {
+            check.add(StepsRecord(midnight.minusSeconds(60), null, midnight.plusSeconds(120), null, 180, metadata(source)))
+        }
+        assertEquals(60L, check.adjust(HealthConnectStepDay(date, 120)).count)
+        assertEquals(120L, check.adjust(HealthConnectStepDay(tomorrow, 240)).count)
+    }
 
     private fun weight(kg: Double, at: Instant = time, origin: String = "test.scale") =
         WeightRecord(at, null, Mass.kilograms(kg), metadata(origin))
