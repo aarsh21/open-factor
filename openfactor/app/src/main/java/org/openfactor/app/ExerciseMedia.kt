@@ -162,7 +162,7 @@ fun ExerciseMedia(
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             val original = e.frames.firstOrNull()?.startsWith("reference/") == true
             val ratio = if (original) 9f / 16f else 1f
-            val height = maxWidth / ratio
+            val height = minOf(maxWidth / ratio, viewportHeight)
             Box(Modifier.fillMaxWidth().height(height).clipToBounds().semantics {
                 stateDescription = when {
                     playbackError != null -> "Video unavailable"
