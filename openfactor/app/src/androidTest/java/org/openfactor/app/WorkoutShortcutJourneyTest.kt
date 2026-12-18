@@ -35,14 +35,21 @@ class WorkoutShortcutJourneyTest {
         val routine = Routine(name = "Upper A", exerciseIds = exercises.map { it.id })
         launch(AppData(routines = listOf(routine))) {
             val more = hasText("See more (+3 exercises)")
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(more)
-            compose.onNode(more).performClick()
+            // Bring the following item into view first. Scrolling only to the tapped row
+            // can leave it under the floating navigation bar on short screens.
+            fun showTemplateEnd() {
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("All templates (1)"))
+            }
+            showTemplateEnd()
+            compose.onNode(more).performScrollTo().assertIsDisplayed().performClick()
+            showTemplateEnd()
             val last = exercises.last().title
             compose.onNodeWithText(last).performScrollTo().performClick()
             compose.onNodeWithText("Guide").assertIsSelected()
             compose.onNodeWithText(last).assertIsDisplayed()
             compose.onNodeWithContentDescription("Back").performClick()
-            compose.onNodeWithText("See less").performScrollTo().performClick()
+            showTemplateEnd()
+            compose.onNodeWithText("See less").performScrollTo().assertIsDisplayed().performClick()
             compose.onNodeWithText(last).assertDoesNotExist()
             compose.onNode(more).assertExists()
         }
@@ -50,7 +57,8 @@ class WorkoutShortcutJourneyTest {
 
     @Test fun shortcutColorIsSavedAndRenderedInQuickActions() = launch(AppData()) {
         compose.onNodeWithText("Settings").performClick()
-        compose.onNodeWithText("Shortcuts").performScrollTo().performClick()
+        compose.onNodeWithText("Exercise videos").performScrollTo()
+        compose.onNodeWithText("Shortcuts").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Color").performClick()
         compose.onNodeWithText("Log Weight").performClick()
         compose.onNodeWithText("Teal").performScrollTo().performClick()
