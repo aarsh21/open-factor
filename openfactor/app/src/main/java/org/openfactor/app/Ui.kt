@@ -240,13 +240,16 @@ fun PageHeading(
     title: String,
     back: (() -> Unit)? = null,
     displayTitle: Boolean = back == null,
+    compact: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val display = AppFonts.serif
     Row(
-        Modifier.fillMaxWidth().background(OF.top).padding(horizontal = 18.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().background(OF.top).padding(
+            horizontal = if (compact) 4.dp else 18.dp, vertical = if (compact) 4.dp else 16.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
     ) {
         if (back != null) IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
         Text(
@@ -254,11 +257,11 @@ fun PageHeading(
             Modifier.weight(1f),
             style = if (displayTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
             fontFamily = if (displayTitle) display else AppFonts.sans,
-            fontSize = if (displayTitle) 28.sp else 20.sp,
-            lineHeight = if (displayTitle) 40.sp else 26.sp,
+            fontSize = if (compact) 16.sp else if (displayTitle) 28.sp else 20.sp,
+            lineHeight = if (compact) 20.sp else if (displayTitle) 40.sp else 26.sp,
             letterSpacing = if (displayTitle) (-.35).sp else 0.sp,
             fontWeight = if (displayTitle) FontWeight.Normal else FontWeight.SemiBold,
-            maxLines = 3,
+            maxLines = if (compact) 2 else 3,
             overflow = TextOverflow.Ellipsis,
         )
         actions()

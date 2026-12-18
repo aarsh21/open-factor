@@ -48,7 +48,6 @@
     "SetRowSwipe.kt",
     "Settings.kt",
     "Shortcuts.kt",
-    "SpreadsheetImportScreen.kt",
     "StepsCard.kt",
     "StorageRecoveryUi.kt",
     "TemplateScreens.kt",

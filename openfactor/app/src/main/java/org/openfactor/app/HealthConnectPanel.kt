@@ -259,7 +259,7 @@ class HealthConnectRationaleActivity : ComponentActivity() {
                         PageHeading("Health Connect privacy", back = { finish() })
                         Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text("Open Factor reads weight, scale body fat and aggregated daily steps after you connect through Android’s permission screen.")
+                            Text("Open Factor reads weight, scale body fat and steps after you connect through Android’s permission screen. Overlapping step reports from different apps are checked to avoid double counting.")
                             Text("Dated readings are stored locally, included in backups and shown in your charts. Manual weight dates take priority. No account is required.")
                             Text("Health records are not sent to the exercise video service. Internet access is used to download exercise demonstrations.")
                             Text("You can deny or revoke access in Health Connect. Revoking access does not erase readings already imported into Open Factor. Open Factor does not delete records from Health Connect.")

@@ -1,0 +1,66 @@
+package org.openfactor.app
+
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class WorkoutShortcutJourneyTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun launch(data: AppData, test: () -> Unit) {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        try {
+            store.save(data.copy(onboarding = OnboardingState(completed = true)))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("Start workout").fetchSemanticsNodes().isNotEmpty() }
+                test()
+            }
+        } finally {
+            store.save(before)
+        }
+    }
+
+    @Test fun expandedTemplateOpensGuideAndBackKeepsExpansion() {
+        val catalog = runBlocking { ExerciseLibraryRepository().apply { load(context) }.await().catalog }
+        val exercises = catalog.distinctBy { it.title }.take(7)
+        val routine = Routine(name = "Upper A", exerciseIds = exercises.map { it.id })
+        launch(AppData(routines = listOf(routine))) {
+            val more = hasText("See more (+3 exercises)")
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(more)
+            compose.onNode(more).performClick()
+            val last = exercises.last().title
+            compose.onNodeWithText(last).performScrollTo().performClick()
+            compose.onNodeWithText("Guide").assertIsSelected()
+            compose.onNodeWithText(last).assertIsDisplayed()
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.onNodeWithText("See less").performScrollTo().performClick()
+            compose.onNodeWithText(last).assertDoesNotExist()
+            compose.onNode(more).assertExists()
+        }
+    }
+
+    @Test fun shortcutColorIsSavedAndRenderedInQuickActions() = launch(AppData()) {
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Shortcuts").performScrollTo().performClick()
+        compose.onNodeWithText("Color").performClick()
+        compose.onNodeWithText("Log Weight").performClick()
+        compose.onNodeWithText("Teal").performScrollTo().performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithContentDescription("Quick actions").performClick()
+        val pixels = compose.onNodeWithText("Log Weight").captureToImage().toPixelMap()
+        val expected = ShortcutColor.TEAL.argb.toInt()
+        assertTrue((0 until pixels.width).any { x -> (0 until pixels.height).any { y ->
+            pixels[x, y].toArgb() == expected
+        } })
+        assertEquals(ShortcutColor.TEAL, WorkoutStore(context).load().preferences.shortcuts.colors[WorkoutShortcut.WEIGHT])
+    }
+}

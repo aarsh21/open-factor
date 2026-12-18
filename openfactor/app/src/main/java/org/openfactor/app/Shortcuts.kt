@@ -36,6 +36,16 @@ private val WorkoutShortcut.icon: ImageVector get() = when (this) {
 }
 
 @Composable
+private fun ShortcutIcon(shortcut: WorkoutShortcut, color: ShortcutColor?) {
+    Box(
+        Modifier.size(40.dp).background(color?.let { Color(it.argb) } ?: OF.elevated, OF.shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(shortcut.icon, null, tint = if (color != null) Color(0xFF202020) else LocalContentColor.current)
+    }
+}
+
+@Composable
 internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, onSave: (ShortcutPreferences) -> Unit) {
     val saver = remember { Saver<ShortcutPreferences, String>(save = { it.json().toString() }, restore = { ShortcutPreferences.decode(JSONObject(it)) }) }
     var draft by rememberSaveable(stateSaver = saver) {
@@ -60,9 +70,16 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
             visibleOrder.forEach { shortcut ->
                 val index = draft.order.indexOf(shortcut)
                 Surface(shape = OF.shape, color = OF.card) {
-                    Column(Modifier.padding(12.dp)) {
+                    val color = draft.colors[shortcut]
+                    val row = if (mode == "Color") Modifier
+                        .clickable(role = Role.Button) { colorKey = shortcut.name }
+                        .semantics {
+                            contentDescription = "${shortcut.label} color"
+                            stateDescription = color?.label ?: "Default"
+                        } else Modifier
+                    Column(row.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(shortcut.icon, null, tint = draft.colors[shortcut]?.let { Color(it.argb) } ?: LocalContentColor.current)
+                            ShortcutIcon(shortcut, color)
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(shortcut.label)
                                 Text(if (index in 0..3) "Top Shortcut" else if (index >= 0) "More Shortcuts" else "Hidden", color = OF.muted,
@@ -83,14 +100,12 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                                 }, enabled = index >= 0 && index < draft.order.lastIndex, modifier = Modifier.size(48.dp)) {
                                     Icon(Icons.Rounded.ArrowDownward, "Move ${shortcut.label} down")
                                 }
-                            } else TextButton({ colorKey = shortcut.name }, Modifier.semantics {
-                                contentDescription = "${shortcut.label} color"
-                                stateDescription = draft.colors[shortcut]?.label ?: "Default"
-                            }) {
-                                Text(draft.colors[shortcut]?.label ?: "Default")
+                            } else {
+                                Text(color?.label ?: "Default")
+                                Icon(Icons.Rounded.ArrowDropDown, null)
                             }
                         }
-                        PreferenceSwitch("Show ${shortcut.label}", "", index >= 0) { enabled ->
+                        if (mode == "Order") PreferenceSwitch("Show ${shortcut.label}", "", index >= 0) { enabled ->
                             draft = draft.copy(order = if (enabled) draft.order + shortcut else draft.order - shortcut)
                         }
                     }
@@ -138,12 +153,7 @@ internal fun ShortcutSheet(p: Preferences, active: Workout?, onClose: () -> Unit
                 val label = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) "Resume Workout" else shortcut.label
                 ListItem(headlineContent = { Text(label) },
                     supportingContent = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) ({ Text("Started ${p.clockTime(active.startedAt)}") }) else null,
-                    leadingContent = {
-                        val color = p.shortcuts.colors[shortcut]
-                        Box(Modifier.size(40.dp).background(color?.let { Color(it.argb) } ?: OF.elevated, OF.shape), contentAlignment = Alignment.Center) {
-                            Icon(shortcut.icon, null, tint = if (color != null) Color(0xFF202020) else LocalContentColor.current)
-                        }
-                    },
+                    leadingContent = { ShortcutIcon(shortcut, p.shortcuts.colors[shortcut]) },
                     modifier = Modifier.clickable(role = Role.Button) { onAction(shortcut) }
                         .semantics { stateDescription = if (index < 4) "Top shortcut ${index + 1}" else "More shortcuts" },
                     colors = ListItemDefaults.colors(containerColor = OF.top))

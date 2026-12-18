@@ -72,11 +72,12 @@ class ExerciseAutoplayLifecycleTest {
             CompositionLocalProvider(LocalContext provides context) {
                 OpenFactorTheme {
                     if (shown.value) Box(Modifier.width(280.dp)) {
-                        ExerciseMedia(exercise, active = active.value)
+                        ExerciseMedia(exercise, viewportHeight = 320.dp, active = active.value)
                     }
                 }
             }
         }
+        compose.onNodeWithContentDescription(exercise.name).assertHeightIsEqualTo(320.dp)
         // No Play tap: the real player must decode and advance its first clip automatically.
         compose.waitUntil(15_000) { currentFrame()?.let { it.playing && it.position >= 250 } == true }
         val first = requireNotNull(currentFrame())

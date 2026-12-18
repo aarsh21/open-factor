@@ -243,10 +243,6 @@ class WorkoutCommands(
         d.copy(programDraft = d.programDraft?.let(block))
     }
 
-    fun appendSpreadsheetPrograms(programs: List<TrainingProgram>) = update { data ->
-        data.withSpreadsheetPrograms(programs, exercises(data))
-    }
-
     fun beginProgram(program: TrainingProgram) = update { it.copy(programDraft = program) }
 
     fun discardProgramDraft() = update { it.copy(programDraft = null) }

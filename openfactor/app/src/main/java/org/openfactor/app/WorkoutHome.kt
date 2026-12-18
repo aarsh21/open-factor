@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +26,7 @@ fun WorkoutHome(
     exercises: List<Exercise>,
     onStart: () -> Unit,
     onResume: () -> Unit,
+    onExercise: (String) -> Unit,
     onRoutine: (Routine) -> Unit,
     onNewRoutine: () -> Unit,
     onTemplates: () -> Unit,
@@ -88,15 +90,27 @@ fun WorkoutHome(
                             }
                         }
                     }
-                    routine.exerciseIds.take(4).forEach { id ->
-                        catalog[id]?.let { exercise ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val entries = routine.exerciseIds.mapNotNull(catalog::get)
+                    var expanded by rememberSaveable(routine.id) { mutableStateOf(false) }
+                    Column {
+                        (if (expanded) entries else entries.take(4)).forEach { exercise ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onExercise(exercise.id) }.heightIn(min = 52.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                                 ExerciseImage(exercise, Modifier.size(40.dp))
                                 Text(exercise.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
-                    if (routine.exerciseIds.size > 4) Text("+${routine.exerciseIds.size - 4} exercises", color = OF.muted)
+                    if (entries.size > 4) {
+                        TextButton({ expanded = !expanded }, Modifier.fillMaxWidth()) {
+                            val extra = entries.size - 4
+                            Text(if (expanded) "See less" else "See more (+$extra ${if (extra == 1) "exercise" else "exercises"})")
+                            Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+                        }
+                    }
                     PrimaryAction("Start ${routine.name}", { onRoutine(routine) }, enabled = data.active == null)
                 }
             }

@@ -454,6 +454,7 @@ fun ExerciseDetail(
             e.title,
             if (closeable) null else onBack,
             displayTitle = false,
+            compact = true,
             actions = {
                 if (closeable) IconButton(onBack) { Icon(Icons.Rounded.Close, "Close Info") }
                 if (onSettings != null) IconButton(onSettings) { Icon(Icons.Rounded.Tune, "Exercise settings") }

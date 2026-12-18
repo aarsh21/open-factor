@@ -336,10 +336,6 @@ fun OnboardingScreen(
                                 }
                             }
                         }
-                        Text(
-                            "Smart generation and XLSX import are not available yet.",
-                            color = OF.muted,
-                        )
                         if (data.programs.isNotEmpty())
                             Text("Your saved programs will stay in your library.", color = OF.muted)
                     }
