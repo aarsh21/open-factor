@@ -62,13 +62,24 @@ class WorkoutShortcutJourneyTest {
         compose.onNodeWithText("Color").performClick()
         compose.onNodeWithText("Log Weight").performClick()
         compose.onNodeWithText("Teal").performScrollTo().performClick()
+        assertTealIcon()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithContentDescription("Quick actions").performClick()
+        compose.onNodeWithText("Log Weight").assertIsDisplayed()
+        // Compose cannot capture a dialog window before API 28. All devices still
+        // check the shared icon above and reopen the sheet's editor to verify the selection.
+        if (android.os.Build.VERSION.SDK_INT >= 28) assertTealIcon()
+        compose.onNodeWithContentDescription("Configure shortcuts").performClick()
+        compose.onNodeWithText("Color").performClick()
+        compose.onNode(hasText("Log Weight") and hasText("Teal")).assertIsDisplayed()
+        assertEquals(ShortcutColor.TEAL, WorkoutStore(context).load().preferences.shortcuts.colors[WorkoutShortcut.WEIGHT])
+    }
+
+    private fun assertTealIcon() {
         val pixels = compose.onNodeWithText("Log Weight").captureToImage().toPixelMap()
         val expected = ShortcutColor.TEAL.argb.toInt()
         assertTrue((0 until pixels.width).any { x -> (0 until pixels.height).any { y ->
             pixels[x, y].toArgb() == expected
         } })
-        assertEquals(ShortcutColor.TEAL, WorkoutStore(context).load().preferences.shortcuts.colors[WorkoutShortcut.WEIGHT])
     }
 }
