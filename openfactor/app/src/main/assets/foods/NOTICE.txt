@@ -1,0 +1,19 @@
+Food data in Open Factor
+
+catalog.tsv and packaged.tsv are offered under the Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+They contain information from:
+
+- Open Food Facts (https://world.openfoodfacts.org), (c) Open Food Facts contributors, ODbL 1.0.
+  Packaged foods sold in India, and staples given as the median of Indian pack labels.
+- McCance and Widdowson's The Composition of Foods Integrated Dataset 2021 (CoFID), Public Health England.
+  Contains public sector information licensed under the Open Government Licence v3.0:
+  https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+- USDA FoodData Central (https://fdc.nal.usda.gov): SR Legacy 2018, Foundation Foods, FNDDS. Public domain (CC0 1.0).
+
+Changes: CoFID carbohydrate has fibre added so that carbohydrate means total carbohydrate everywhere.
+Dishes marked "recipe" are worked out by Open Factor from the ingredients shown on their recipe cards.
+The amounts in those cards were written for this app. They are typical, not measured, and not laboratory results.
+
+The app's code is under the MIT License. The build files are in openfactor/foods in the source repository.

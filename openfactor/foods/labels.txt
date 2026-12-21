@@ -1,0 +1,35 @@
+# Staples that India buys in packets: the value is the median of Indian pack labels in Open Food Facts.
+# name | product name must match | must not match | bounds per 100 g (p protein, c carbohydrate, f fat) | labelled carbohydrate is total or available
+# A label counts once per brand and value, must pass the energy check, and a staple needs at least 5 labels.
+atta|(chakki\|wheat\|whole).*atta\|^atta$\|\batta\b|multi\|noodle\|biscuit\|cookie\|bread\|rusk\|paratha\|roti\|pasta\|fortif\|protein\|jowar\|bajra\|ragi\|besan\|maida\|bran\|diab\|sugar\|grain\|gluten\|high\|kulcha\|naan\|maggi\|cake\|momo\|burger\|bun\|laddu\|khakhra\|pizza\|jaggery|c>60 f<4|total
+dalia|\bdalia\b\|broken wheat\|daliya|mix\|masala\|instant\|veg\|kesar\|sweet\|roast\|moong\|khich\|multi\|protein\|bajra\|jowar\|oats|c>60 f<4|total
+besan|\bbesan\b\|gram flour|ladd\|sev\|chil\|mix\|barfi\|pakod\|biscuit\|kadhi\|papdi\|cookie\|roti|p>15 f<10|total
+ragi flour|(ragi\|finger millet\|nachni).*(flour\|atta\|powder)\|(flour\|atta).*(ragi\|finger millet)|mix\|choc\|biscuit\|cookie\|malt\|multi\|sprout\|dosa\|noodle\|instant\|porridge\|wheat|c>60 f<4|total
+poha|\bpoha\b\|beaten rice\|flattened rice\|aval\b|mix\|masala\|instant\|ready\|namkeen\|chiv\|makai\|corn\|roast\|cup\|indori\|kanda\|ragi\|jowar\|bajra\|millet\|red\|oats\|quick\|vegetable\|lemon\|snack|c>70 f<4|total
+murmura|murmura\|puffed rice\|kurmura|masala\|mix\|bhel\|choc\|bar\|namkeen\|spic\|snack\|ladd\|chik\|cake\|protein|c>70 f<4|total
+idli dosa batter|batter|vada\|egg\|cake\|pancake\|ragi\|oat\|millet\|appam\|pesar\|moong\|fish\|chicken\|bajji\|multi\|waffle\|adai\|rava\|brown\|quinoa|c<45 f<3|total
+masoor dal|masoor|ready\|tadka\|mix\|curry\|papad|p>15 f<4|available
+chana dal|chana ?(dal\|dhal)|namkeen\|masala\|ready\|spic\|fried\|salt\|roast\|crisp\|haldiram\|balaji\|bikaji\|snack\|papad\|tadka\|chatpat\|bikano|p>15 f<9|available
+roasted chana|roasted (chana\|chick\|gram)\|bhuna chana|masala\|flav\|peri\|pudina\|mint\|lemon\|tangy\|spic\|hing\|protein\|bar\|chees\|chat\|jagg\|choc|p>14|total
+sattu|\bsattu\b|drink\|masala\|choc\|flav\|mix\|jal\|protein\|shake\|salted\|sweet\|paratha\|litti\|jeera\|barley\|jau|p>15|total
+soya chunks|soya? ?(chunk\|bari\|badi\|nugget\|granule)\|meal maker\|nutrela.*(chunk\|mini\|gran)|masala\|flavou?r\|ready\|curry\|spic\|biryani|p>40|total
+toned milk|\btoned|double\|curd\|dahi\|flav\|butter\|chaa?s\|paneer\|yog\|cow\|powder\|skim|c<8 p>2.5 f>2.2 f<4|total
+full cream milk|full cream\|gold milk\|amul gold|powder\|curd\|paneer\|dahi\|cond\|choc\|flav\|yog\|butter\|ice\|butterm|c<8 f>4.5 f<8|total
+double toned milk|double ?toned|curd\|dahi\|flav\|butter|c<8 f<2.2|total
+cow milk|\bcow milk\b|ghee\|curd\|powder\|cond\|butter|c<8 f>2.5 f<6|total
+dahi|\b(dahi\|curd)\b|greek\|mishti\|sweet\|flav\|protein\|low\|skim\|fat\|lite\|masala\|rice\|probio\|mango\|butter\|chil\|pro\b\|chaas|c<9 f>2 f<7 p<7|total
+paneer|\bpaneer\b|masala\|tikka\|low\|high\|protein\|tofu\|soy\|kathi\|curry\|butter\|chil\|momo\|lite\|skim\|cube.*spic\|paratha\|roll\|makhani\|palak\|sandw\|pickle\|puff\|nugget\|fry\|snack\|kofta\|smoked\|herb\|pizza\|burger\|bhurji\|khurma\|samosa\|peri\|flavou?r\|mix|p>12 c<12 f>14|total
+cheese slice|cheese slice|vegan\|ched|p>10|total
+amul butter|\bbutter\b|peanut\|almond\|cashew\|nut\|garlic\|milk\|cookie\|biscuit\|choc\|popcorn\|chicken\|unsalt\|masala\|naan\|cocoa\|herb\|flav\|croiss\|cake\|scotch\|toast\|body\|paneer\|spread\|white\|rusk\|bread\|murukku\|jeera\|crackers|f>75 f<90|total
+chaas|chaa?ch\|chaas\|butter ?milk\|majjig|powder\|protein\|mix|c<8 p<4|total
+jaggery|jagg\|gud\b\|gur\b|peanut\|chikki\|sesame\|til\|laddu\|coconut\|biscuit\|cookie\|chana\|almond\|cashew\|ghee\|choc\|rusk\|bar\|bites\|nut\|milk\|tea\|coffee\|cake\|makhana\|saunf\|sauce\|chips\|ragi\|oat\|amla\|roast\|ladoo\|ginger\|candy\|millet\|puff|c>80 f<1.5|total
+makhana|makhana\|fox ?nut\|phool|peri\|masala\|mint\|pudina\|chees\|roast\|tomato\|salt\|pepper\|cream\|choc\|caramel\|flav\|lime\|bbq\|barb\|himal\|onion\|tangy\|chat\|spicy\|peanut\|jagg\|ghee\|ladd\|mix\|kheer\|pop\|chaat\|noodle\|lemon\|sri\|chilli|c>65 f<4|total
+rusk|\brusk\|\btoast\b|pea\|garlic\|multi|c>55|total
+khakhra|khakhra|diet\|roast.*oat|c>40|total
+papad|papad|fried\|chip\|khakhra\|mix\|rice\|sabud\|potato\|aloo\|choori|p>12|total
+sev bhujia|bhujia\|\bsev\b|mix\|makhana\|roast\|ragi\|protein\|quinoa\|kit\|puri\|murmura\|tomato\|palak\|baked\|diet\|soya\|chana|c>25 f>25|total
+namkeen mixture|mixture\|navratan\|navrattan|masala\|powder\|roast\|korma\|diet\|dosa\|idli\|baked\|corn|c>30 f>20|total
+chivda|chi(v\|w)da|roast\|diet\|corn\|makai\|makhana\|baked\|powder|c>35 f>15|total
+mango pickle|mango pickle\|aam ka achar\|aam ka achaar|sweet\|chhund\|masala\|powder\|mixed\|chips\|flav|f>4 c<35|total
+shrikhand|shrikhand|cake\|flav\|ice|c>30 f<12|total
+soan papdi|soan? ?papdi\|son papdi|choc\|flav\|bar|c>50 f>12|total

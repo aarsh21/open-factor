@@ -1,0 +1,16 @@
+# Extra sentence shown with a food in the app, for a known way it can be wrong. key | note
+mutton|Lean goat. Mutton sold with its fat has clearly more fat and calories.
+mutton-curry|Counted with lean goat. Fatty mutton has more, so raise the amount of fat if yours is.
+mutton-biryani|Counted with lean goat. Fatty mutton has more.
+mutton-korma|Counted with lean goat. Fatty mutton has more.
+laal-maas|Counted with lean goat. Fatty mutton has more.
+mutton-sukka|Counted with lean goat. Fatty mutton has more.
+mutton-keema|Counted with lean goat. Bought keema is often fattier.
+nihari|Counted with lean goat. Fatty mutton has more.
+seekh-kebab|Counted with lean goat. Restaurant kebabs often add fat to the mince.
+bajra-roti|Bajra is counted with the USDA record for millet grain, which mixes millet kinds.
+suran-sabzi|Suran is counted as yam, the closest record we may use.
+methi-paratha|Methi leaves are counted as spinach.
+thepla|Methi leaves are counted as spinach.
+kori-ghassi|Xacuti and gassi differ in coconut. Check the recipe card.
+maggi-veg|Fried noodle cake is counted as pasta plus the oil it holds. The packet itself is under packaged foods.

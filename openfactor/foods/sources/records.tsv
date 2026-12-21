@@ -1,0 +1,364 @@
+cite	id	dataset	name	kcal	protein	carbs	fat	fibre	sugars	satfat	sodium	calcium	iron	alcohol	water	fibre_method	detail
+cofid:11-780	cofid:11-780	CoFID 2021	Muesli, Swiss style, unfortified	366	9.2	81.4	6.3	8.8	21.3	1.27	138	93	2.67		7.5	AOAC	11 samples, 9 products, including Alpen and own brand
+cofid:11-799	cofid:11-799	CoFID 2021	Biscuits, digestive, plain	463	6.2	69.4	21.3	3.8	17.5	7.71	561	95	1.8	0	2.8	AOAC	10 samples, 7 products
+cofid:11-857	cofid:11-857	CoFID 2021	Rice, white, basmati, raw	351	8.1	84.8	0.5	1.1	0.1	0.14	1	10	1.73	0	11.3	AOAC	11 samples, 9 products
+cofid:11-858	cofid:11-858	CoFID 2021	Rice, white, basmati, boiled in unsalted water	117	2.8	27.1	0.7	0.6	0	0.16	4	14	0.08		69.5	AOAC	11 samples, 9 products
+cofid:11-910	cofid:11-910	CoFID 2021	Bread, naan, peshwari naan, takeaway and retail	251	7.6	45.4	7.9	5.6	1.6	3.13	390	226	1.37	0	32.4	AOAC	10 samples, 5 from takeaway shops, naan with nuts and raisins
+cofid:11-911	cofid:11-911	CoFID 2021	Puri, homemade	366	7.2	40	22.3	3.5	1.2	2.66	279	109	2.47	0	25	AOAC	9 samples; 6 homemade, 3 café. Deep fried chapati
+cofid:11-912	cofid:11-912	CoFID 2021	Mooli paratha, homemade	171	5.9	38.6	2.3	4.8	1.8	0.41	395	61	1.86	0	46.7	AOAC	5 samples, radish filled flatbread
+cofid:11-915	cofid:11-915	CoFID 2021	Sevyian, homemade	119	3.8	21.2	3.1	1	13.6	1.86	40	106	0.29	0	69.6	AOAC	6 samples, dessert made from vermicelli and milk
+cofid:11-916	cofid:11-916	CoFID 2021	Cake rusks	452	8.7	57.3	23.1	1.6	24.6	8.08	359	119	1.51	0	2.6	AOAC	South Asian sweet bread, 6 samples, ethnic food store
+cofid:11-973	cofid:11-973	CoFID 2021	Bread, naan, retail	285	7.8	53.1	7.3	2.9	3.1	0.97	360	187	1.6	0	30.8	AOAC	12 samples, including garlic and coriander
+cofid:11-998	cofid:11-998	CoFID 2021	Papadums, takeaway	501	11.5	34.6	38.8	6.3	0	7.95			4.44	0	3.9	AOAC	10 samples from different outlets
+cofid:12-373	cofid:12-373	CoFID 2021	Lassi, sweetened	65	2.6	12.3	0.9	0	11.9	0.59	45	92	0	0	83.3	AOAC	5 samples, takeaway and retail
+cofid:12-467	cofid:12-467	CoFID 2021	Sambar, homemade	49	3.1	10.1	0.9	2.4	1.9	0.17	444	27	0.81	0	81.8	AOAC	6 samples, spicy yellow lentil stew
+cofid:12-468	cofid:12-468	CoFID 2021	Urad dahl, homemade	81	4.8	11.4	3.2	2.7	0.8	0.44	334	31	1.2	0	74.7	AOAC	5 samples, black lentil curry
+cofid:12-472	cofid:12-472	CoFID 2021	Pilau, vegetable, homemade	112	3.3	24.8	1.5	2.2	0.3	0.34	170	16	0.47		69.2	AOAC	6 samples, containing vegetables
+cofid:12-595	cofid:12-595	CoFID 2021	Raita, yogurt and gram flour, homemade	103	3.3	9.5	6.6	1.4	5.3	3.83	28	84	0.48		79.9	AOAC	Recipe
+cofid:13-060	cofid:13-060	CoFID 2021	Black gram, duhli urad dahl, split, dried, raw	298	27.2	44	1.4		1.3	0.2	40	72	6.3		11.5		No seed coat. Literature sources
+cofid:13-061	cofid:13-061	CoFID 2021	Black gram, duhli urad dahl, split, dried, boiled in unsalted water	96	8.1	15.1	0.4		0.3	0.1	13	23	2		71.3		Soaked and boiled
+cofid:13-080	cofid:13-080	CoFID 2021	Beans, cluster, raw	23	2.6	3	0.1		2.9	0	1	150	2.5		87		5 samples. Ends trimmed
+cofid:13-098	cofid:13-098	CoFID 2021	Beans, mung, dahl, dried, raw	291	26.8	46.3	1.1		1.5	0.3	12	35	5.5		11		Split beans, no seed coat. Literature sources
+cofid:13-099	cofid:13-099	CoFID 2021	Beans, mung, dahl, dried, boiled in unsalted water	92	7.8	15.3	0.4		0.5	0.1	2	8	1.2		70.8		Split beans, no seed coat, soaked and boiled. Literature sources
+cofid:13-104	cofid:13-104	CoFID 2021	Beans, pigeon peas, dahl, dried, raw	324	21.8	58.6	1.9		1.7	0.4	38	37	2.8		10		Split peas, no seed coat. Literature sources
+cofid:13-105	cofid:13-105	CoFID 2021	Beans, pigeon peas, dahl, dried, boiled in unsalted water	118	8.7	21.2	0.5		0.6	0.1	14	14	1		66.8		Soaked and boiled. Split peas, no seed coat. Literature sources
+cofid:13-254	cofid:13-254	CoFID 2021	Gourd, ridge, raw	17	0.8	3.3	0.1		3.1	0	2	12	0.3		94.2		5 samples. Tough skin removed
+cofid:13-255	cofid:13-255	CoFID 2021	Gourd, snake, raw	21	0.5	4.1	0.3				25	26	0.3		92.9		Literature sources
+cofid:13-256	cofid:13-256	CoFID 2021	Gourd, tinda, raw	21	1.4	3.6	0.2		2.8		35	25	0.9		93.5		Literature sources
+cofid:13-259	cofid:13-259	CoFID 2021	Jackfruit, raw	88	1.3	21.4	0.3		20.6		3	26	0.7		73.2		Literature sources
+cofid:13-484	cofid:13-484	CoFID 2021	Dahl, mixed, homemade	60	4.9	12.2	0.7	3.1	0.5	0.08	237	21	0.72	0	78.2	AOAC	5 samples, mixed lentils in spices
+cofid:13-821	cofid:13-821	CoFID 2021	Curry leaves, fresh	97	7.9	13.3	1.3					820	5.1		68.4		Literature sources
+cofid:14-001	cofid:14-001	CoFID 2021	Amla	58	0.5	13.7	0.1			0	5	50	1.2		81.8		Literature sources
+cofid:15-095	cofid:15-095	CoFID 2021	Curry, black-eye bean, Punjabi, homemade	111	6	16.1	4	2.4	1.1	2.5		16	1.3		72.9	NSP	Recipe from dietary survey records
+cofid:15-125	cofid:15-125	CoFID 2021	Curry, lentil, red/masoor dahl, mung bean dahl and tomato, homemade	92	4.4	11.3	4.3	1.6	0.8	0.5		8	1.1		78.9	NSP	Punjabi dish. Recipe from dietary survey records
+cofid:15-132	cofid:15-132	CoFID 2021	Curry, mung bean dahl and tomato, homemade	95	5.6	13.8	3.6	2.6	0.8	0.4		9	1		74.8	NSP	Punjabi dish. Recipe from dietary survey records. Split mung beans
+cofid:15-305	cofid:15-305	CoFID 2021	Samosas, vegetable, retail	217	5.1	33.5	9.3	3.5	2.7	1.09	390	65	1.5	0	51.3	AOAC	5 samples, 3 brands; mixed vegetable filling
+cofid:15-490	cofid:15-490	CoFID 2021	Curry, mung bean, whole, Punjabi, homemade	74	4.2	10.7	2.8	1.9	1	1.64	231	20	1.17		80.1	NSP	Recipe, medium consistency
+cofid:15-511	cofid:15-511	CoFID 2021	Dal Dhokari, homemade	123	5.6	19.2	3.3		1.2	0.51	342	34	2		67.1		Recipe. Gujerati dish. Pastry shapes in pigeon pea sauce.
+cofid:15-528	cofid:15-528	CoFID 2021	Khichadi, with butter ghee	169	4.8	28.7	5.2	1.4	0.2	3.03	495	24	0.99		61	NSP	Recipe. Mung bean and rice dish.
+cofid:15-620	cofid:15-620	CoFID 2021	Pakora, vegetable, takeaway and restaurant	293	8.4	19.8	22	3.3	1.5	3.73	479	46	2.45	0	43.2	AOAC	11 samples, 3 from London, 3 from Birmingham, 2 from Leeds and 3 from Bradford, crispy vegetable fitters
+cofid:15-626	cofid:15-626	CoFID 2021	Tinda subji, homemade	95	1.6	6.9	8.1	2.8	4.1	0.83	408	34	0.6	0	77.1	AOAC	6 samples
+cofid:15-627	cofid:15-627	CoFID 2021	Curry, bhindi subji, homemade	71	2.9	12.1	4.6	7.2	4.4	0.4	437	108	0.78	0	74.3	AOAC	6 samples, containing okra, onions, tomatoes and spices
+cofid:15-628	cofid:15-628	CoFID 2021	Methi aloo, homemade	142	2.7	13	10.4	2.9	1.5	1.06	537	70	1.69	0	71	AOAC	6 samples, fenugreek and potatoes
+cofid:15-641	cofid:15-641	CoFID 2021	Curry, chick pea dhal, homemade	152	7.9	17.8	6.1		1.9	0.68	32	24	1.99	0	64.1		Punjabi dish. Split chick peas and tomato. Recipe from dietary survey records
+cofid:15-671	cofid:15-671	CoFID 2021	Bhaji, cabbage, homemade	77	2.8	11.2	4.5	4.4	5.9	0.32	8	62	0.66		80.3	AOAC	Recipe adapted from literature sources
+cofid:15-675	cofid:15-675	CoFID 2021	Bhaji, cabbage and potato, with vegetable oil	108	2.7	13.7	6.8	4.1	4.9	0.48	7	52	0.61		76.2	AOAC	Punjabi dish. Recipe from dietary survey records
+cofid:15-677	cofid:15-677	CoFID 2021	Bhaji, carrot, potato and pea, with vegetable oil, homemade	128	2.1	17	7.9	4.1	6.7	0.59	17	30	0.67		74.1	AOAC	Punjabi dish. Recipe from dietary survey records
+cofid:15-682	cofid:15-682	CoFID 2021	Bhaji, mustard leaves, homemade	85	3	4.6	6.3		1.3	2.97	90	148	2.6		82.5		Recipe from literature sources
+cofid:15-685	cofid:15-685	CoFID 2021	Bhaji, okra, Bangladeshi, with vegetable oil, homemade	97	2.4	11	6.4	3.3	5.6	0.55	7	112	0.97		78.2	NSP	Okra, onion and spices. Recipe adapted from literature sources
+cofid:15-689	cofid:15-689	CoFID 2021	Bhaji, potato and green pepper, homemade	134	1.5	14.3	9	1.6	2.6	0.63	3	13	0.42		74.9	NSP	Punjabi dish. Potato, pepper, onion and tomato. Recipe from dietary survey records
+cofid:15-690	cofid:15-690	CoFID 2021	Bhaji, potato and onion, homemade	162	2.1	19.3	10.1	2.6	3.4	6.32	92	27	0.72	0	67.2	AOAC	Bangladeshi dish. Recipe adapted from literature sources
+cofid:15-693	cofid:15-693	CoFID 2021	Bhaji, potato, with vegetable oil, homemade	161	2.2	18.7	10	2.1	1.5	0.69	4	24	1.09		67.1	AOAC	Recipe from literature sources
+cofid:15-694	cofid:15-694	CoFID 2021	Bhaji, spinach, homemade	83	3.3	4.9	6.9	2.4	2.1	3.82	213	190	2.6		80.8	NSP	Recipe from Wharton et al, 1983
+cofid:15-736	cofid:15-736	CoFID 2021	Curry, black gram, whole, Bengali, homemade	76	4.4	8.5	2.8		1.6	1.62	33	31	1.2	0	80.2		Recipe. Thin consistency
+cofid:15-737	cofid:15-737	CoFID 2021	Curry, black gram, whole, Gujerati, homemade	154	8.4	15.3	6.7		2.5	3.96	71	61	2.41		61.1		Recipe, thick consistency
+cofid:15-738	cofid:15-738	CoFID 2021	Curry, black-eye bean, homemade	139	8.1	21.2	4.4	2.8	1	0.44	23	30	2.83		65	NSP	Recipe, Gujerati dish.
+cofid:15-741	cofid:15-741	CoFID 2021	Curry, cauliflower and potato, homemade	60	2.6	8.8	2	2.1	2.7	0.19	13	19	0.6		85.2	AOAC	Recipe, Gujerati dish. Cauliflower, potato, tomato and onion.
+cofid:15-745	cofid:15-745	CoFID 2021	Curry, chick pea, whole and potato, homemade	119	5.9	15	5.4	2.4	2.1	0.72	17	61	1.18		72.3	NSP	Recipe. Gujerati dish containing natural yogurt.
+cofid:15-750	cofid:15-750	CoFID 2021	Curry, egg and potato, homemade	138	7.5	7.6	9.3	1.1	1.5	1.58	83	43	1.79		74	AOAC	Recipe. Egg, potato and tomato
+cofid:15-754	cofid:15-754	CoFID 2021	Curry, egg, with rapeseed oil, homemade	149	5.3	6.1	12.2	1.4	3.3	1.46	65	38	1.19		75	AOAC	Recipe. Punjabi dish. Egg, onion and tomato.
+cofid:15-756	cofid:15-756	CoFID 2021	Curry, karela, homemade	111	1.6	5.8	9.7	1.2	3.3	1.38	2	27	1.11	0	80.3	AOAC	Recipe. Punjabi dish. Karela, onion and tomato.
+cofid:15-758	cofid:15-758	CoFID 2021	Curry, lentil, red/masoor dahl and tomato, Punjabi, homemade	93	3.2	9.8	5.5	1.3	2.4	2.41	18	19	1.47		79.9	NSP	Recipe, thick consistency
+cofid:15-765	cofid:15-765	CoFID 2021	Curry, lentil, whole/masoor, Gujerati, homemade	137	6.5	18.6	5.3	1.6	3.1	3.63	56	24	2.26		67.8	NSP	Recipe, thick consistency
+cofid:15-766	cofid:15-766	CoFID 2021	Curry, lentil, whole/masoor, Punjabi, homemade	148	5.7	15.2	8.3	1.3	1.4	0.58	26	25	2.34		69.4	NSP	Recipe, medium consistency
+cofid:15-767	cofid:15-767	CoFID 2021	Curry, mung bean dahl and spinach, homemade	102	7.8	12.3	2.9		3	0.3	153	144	3.14		68.9		Recipe. Gujerati dish. Split mung beans
+cofid:15-768	cofid:15-768	CoFID 2021	Curry, mung bean dahl, Bengali, homemade	74	4.2	7.4	3.4		0.5	2.03	43	9	0.98		82.3		Recipe. Split mung beans. Thin consistency
+cofid:15-771	cofid:15-771	CoFID 2021	Curry, mung bean, whole, Gujerati, homemade	126	6	15.9	5.9	2.7	2.5	0.45	6	30	1.75		69.5	NSP	Recipe, thick consistency
+cofid:15-774	cofid:15-774	CoFID 2021	Curry, dudhi, kofta, homemade	111	2.6	9.3	6.9			1.87	4	27	0.79		78.2		Recipe. Gujerati dish. Fried dudhi balls in a tomato and onion sauce
+cofid:15-777	cofid:15-777	CoFID 2021	Curry, pigeon pea dahl and tomato, homemade	56	2.3	8.4	2.2	1.1	1.5	0.18	10	6	0.42		86.9	NSP	Recipe. Thin consistency. Split pigeon peas
+cofid:15-778	cofid:15-778	CoFID 2021	Curry, pigeon pea dahl with tomatoes and peanuts, homemade	121	6.9	19.9	3.3	3	1	0.48	11	16	1.06		69.9	NSP	Recipe, Gujerati, split pigeon peas
+cofid:15-781	cofid:15-781	CoFID 2021	Curry, potato and pea, homemade	92	2.7	16.1	3.7	3.1	3.7	0.28	30	32	1.25		76.2	AOAC	Recipe, Bangladeshi dish
+cofid:15-782	cofid:15-782	CoFID 2021	Curry, potato, Gujerati, homemade	94	1.5	13.2	5.4	1.4	2.1	0.38	22	16	0.91		78.6	AOAC	Recipe
+cofid:15-783	cofid:15-783	CoFID 2021	Curry, potato, Punjabi, homemade	94	1.8	15.8	4	2	2.4	2.45	49	17	0.95		76.9	AOAC	Recipe
+cofid:15-785	cofid:15-785	CoFID 2021	Curry, red kidney bean, Gujerati, homemade	107	4	12.5	6.1	2.8	2.3	0.43	4	24	1.45		75.7	NSP	Recipe, thin-medium consistency
+cofid:15-788	cofid:15-788	CoFID 2021	Curry, tinda gourd and potato, homemade	74	1.6	8.5	3.9		3.5	0.56	43	23	0.71		83.2		Recipe. Punjabi dish. Tinda gourd, potato, tomato and onion.
+cofid:15-792	cofid:15-792	CoFID 2021	Curry, vegetable, Pakistani, homemade	64	2.3	11.4	2.6	2.2	3.9	0.9	23	36	1.47		81.2	NSP	Recipe.  Assorted vegetables, includes coconut
+cofid:16-125	cofid:16-125	CoFID 2021	Pomfret, white, raw	92	18.3	0	2.1	0	0	0.6	94	72	0.9		74.9	NSP	Literature sources
+cofid:16-132	cofid:16-132	CoFID 2021	Rohu, raw	79	16.6	0	1.4	0	0		100		1		76.7	NSP	Literature sources. Imported frozen from Bangladesh
+cofid:16-184	cofid:16-184	CoFID 2021	Hilsa, raw	262	21.8	0	19.4	0	0		52	180	2.1		53.7	NSP	Literature sources. Imported frozen from Bangladesh
+cofid:16-364	cofid:16-364	CoFID 2021	Curry, fish, homemade	139	11.3	4	9.6	2.1	1.9	1.72	430	45	1.05	0	73.5	AOAC	5 samples, containing white fish, onions, tomatoes and spices
+cofid:16-365	cofid:16-365	CoFID 2021	Curry, Prawn bhuna, takeaway	120	8.6	4.3	8.7	2.5	1.2	1.4	321	98	4.39	0	75.6	AOAC	10 samples, 2 from different establishments in each of 5 regions. Contains prawns in a dry sauce which includes onions, tomatoes, garlic, chilli and green peppers.
+cofid:16-366	cofid:16-366	CoFID 2021	Curry, Prawn madras, takeaway	115	7.8	4.9	8.3	2.4	1.2	1.4	301	96	4.07	0	77.3	AOAC	10 samples, 2 from different establishments in each of 5 regions. Sauce consists of tomato puree and spices.
+cofid:16-382	cofid:16-382	CoFID 2021	Pangasius, flesh only, raw	74	14.9	0	1.6	0	0	0.49	204	10	0.09		83.7	AOAC	6 samples, 6 products, frozen and chilled. Also known as Vietnamese river cobbler and basa
+cofid:16-401	cofid:16-401	CoFID 2021	Sardines, flesh only, raw	134	19.8	0	6.1	0	0	1.83	136	50	1.55	0	74.4	AOAC	6 samples, 5 products, frozen and chilled
+cofid:16-446	cofid:16-446	CoFID 2021	Curry, fish, Bangladeshi, homemade	125	12.4	2.3	8	0.8	1.2	0.78			1.14	0	71.5	AOAC	Recipe, containing boal, rohu, spices, water and onion
+cofid:16-461	cofid:16-461	CoFID 2021	Pilau, prawn, homemade	149	5.2	25.4	3.2	0.6	0.8	1.86	60	18	0.85	0	67.7	AOAC	Recipe
+cofid:17-343	cofid:17-343	CoFID 2021	Chutney, mango, sweet	189	0.7	48.3	0.1		45.7	0	1300	9	1.1	0	44.3		10 samples, 5 brands
+cofid:17-640	cofid:17-640	CoFID 2021	Ghee, butter	878	0.1	0	97.6	0	0	58.42	1	1	0	0	0.4	AOAC	10 samples, 7 retail, 3 homemade
+cofid:19-296	cofid:19-296	CoFID 2021	Curry, chicken tikka masala, retail, reheated	156	12.4	6.3	9.8	1.4	3.6	3.3	220	60	1.3	0	69.2	AOAC	11 samples, 11 products, chilled and frozen
+cofid:19-322	cofid:19-322	CoFID 2021	Curry, chicken, average, takeaway	145	11.7	4.7	9.8	2.2	1.2	2.87	356	41	2.32	0	70.2	AOAC	50 samples, 10 each of Korma, Tikka Masala, Dhansak, Jalfrezi and Dopiaza. Meat and sauce only
+cofid:19-326	cofid:19-326	CoFID 2021	Meat samosas, takeaway	272	11.4	21.3	17.3	2.4	1.9	4.45	409	64	2.58	0	44.5	NSP	10 samples from Indian restaurants
+cofid:19-454	cofid:19-454	CoFID 2021	Biryani, chicken, takeaway	163	8.5	17.8	7.4	1.2	0.9	2.01	263	23	1.33	0	66.9	AOAC	10 samples, 2 from different establishments in each of 5 regions. Consists of chicken fried in oil with saffron flavoured rice and a curry sauce that contains vegetables and coconut.
+cofid:19-540	cofid:19-540	CoFID 2021	Curry, chicken tandoori, retail, reheated	214	27.4	2.8	10.8	0.8	1	3.3		58	1.8	0	56.4	AOAC	7 samples, 6 brands. 95-96% meat
+cofid:19-565	cofid:19-565	CoFID 2021	Curry, chicken korma, homemade	127	14.6	5.3	5.1	0.7	2.8	1.15	68	63	0.89		73.6	AOAC	Recipe
+cofid:19-567	cofid:19-567	CoFID 2021	Curry, chicken vindaloo, homemade	192	18.5	3.3	12.5	0.7	1.7	1.19	65	38	2.24		62.7	AOAC	Recipe
+cofid:19-591	cofid:19-591	CoFID 2021	Curry, lamb biryani, homemade	195	7.1	21.5	9.2	0.6	2	1.79	21	33	1.12		61.9	NSP	Recipe
+cofid:19-595	cofid:19-595	CoFID 2021	Curry, lamb rogan josh, homemade	149	14.4	5.7	9.1	1.8	3	3.58	44	43	1.93	0	68.1	AOAC	Recipe
+fndds:41811890	fndds:41811890	Survey (FNDDS)	Veggie burger patty, no bun	177	15.7	14.3	6.3	4.9	1.07	1.44	569	136	2.41	0	61.2		
+fndds:58106210	fndds:58106210	Survey (FNDDS)	Pizza, cheese, from restaurant or fast food, NS as to type of crust	266	11.4	33.3	9.69	2.3	3.58	4.46	540	188	2.48	0	43.2		
+label:amul butter	label:amul-butter	Open Food Facts	Median of 6 Indian pack labels	724	0.53	0	80	0	0	51.15	815.5						middle half 723-750 kcal; barcodes 4901488010320 8901262010207 8901648093329 8904083300595 8906009504407 8906036670830
+label:atta	label:atta	Open Food Facts	Median of 15 Indian pack labels	340	10.7	75.7	1.5	10.4	3.5	0.32	2	31.7					middle half 338-365 kcal; barcodes 8146066850127 8901725016869 8901725019730 8901725121129 8901725121211 8901725121723 8902901001709 8902901029857 8904150503898 8906007289139 8906117360216 8906191600000 8908015422553 8909081001567 8909081002779
+label:besan	label:besan	Open Food Facts	Median of 11 Indian pack labels	371.8	21.9	58.9	5.8	10.8	1.8	0.59	64	45					middle half 353-382 kcal; barcodes 8902901001594 8903000364073 8903363010179 8904043926711 8904043926728 8904132926813 8906007285018 8906007285025 8906071140275 8906074811301 8906152440423
+label:chaas	label:chaas	Open Food Facts	Median of 36 Indian pack labels	23.7	1.4	2	1.2		1.85	0.8	245.9	60					middle half 21-28 kcal; barcodes 0746935596392 1948167800646 8901262200196 8901262200233 8901262201001 8901262201100 8901262202244 8901262202794 8901648002444 8901648002475 8901648003878 8901648003885 8902579003470 8902979001724 8904057397705 8904083308065 8904089975377 8904089993968 8904089996129 8904124111272 8906009503714 8906016414454 8906016415734 8906017815632 8906017815649 8906027713805 8906030992099 8906036670632 8906069961011 8906075910614 8906084521276 8908003249469 8908003249490 8908003249827 8908003249834 8908015845147
+label:chana dal	label:chana-dal	Open Food Facts	Median of 5 Indian pack labels	350	20.5	59.7	6.04	12.2	2.3	0.6	24	57					middle half 350-350 kcal; barcodes 8902901011715 8904043926629 8904132965911 8905532000332 8906007286039
+label:cheese slice	label:cheese-slice	Open Food Facts	Median of 15 Indian pack labels	309	17	4	25		4	16	1426	564					middle half 309-312 kcal; barcodes 0946450090775 2000000136641 8901063401136 8901063401143 8901063410282 8901063410480 8901262020367 8901648004264 8904083310136 8904089992602 8906001020196 8906001020202 8906010090784 8906023920573 8906177760780
+label:chivda	label:chivda	Open Food Facts	Median of 28 Indian pack labels	542	9.3	51.32	32.16	3.86	5.05	11.2	424	26.9					middle half 519-593 kcal; barcodes 0802510845801 0846203000238 0846203001150 5907256003067 8902050000028 8904004400427 8904004400564 8904004400588 8904004400601 8904004402247 8904004402261 8904063252517 8904071700376 8904071703179 8904198805077 8906005509284 8906059240416 8906078722702 8906114940190 8906114941609 8906151420037 8906151420112 8906151420723 8908000861947 8908016531117 8908018963015 8908018963206 9011010500320
+label:cow milk	label:cow-milk	Open Food Facts	Median of 24 Indian pack labels	62.9	3.15	4.7	3.5	0	4.7	2.4	42.8	123					middle half 62-68 kcal; barcodes 4906409501031 8901262152983 8901262260374 8901648920120 8904089919135 8904089995535 8904109496844 8905694508240 8906001021087 8906016415178 8906024480878 8906036674265 8906043700148 8906117360223 8906117360360 8908000794054 8908003249032 8908003249063 8908003249391 8908003249728 8908003249735 8908023259479 8908024361171 8949965715135
+label:dahi	label:dahi	Open Food Facts	Median of 58 Indian pack labels	63	3.6	5	3		4.8	2	48.2	138					middle half 60-71 kcal; barcodes 02377551 0731946260103 0746935596255 0746935596262 3195773165487 3948262211062 4906089411385 8901058022384 8901063408203 8901262200011 8901262200028 8901262200035 8901262202381 8901262202473 8901648010913 8901648021537 8901648022169 8901648096986 8901725106560 8901826803702 8902133055662 8904002506053 8904057395503 8904057396289 8904083303015 8904083303039 8904083306047 8904089920490 8904089923682 8904192208782 8904284201035 8906001021599 8906001721017 8906009440682 8906009503080 8906016413259 8906019731596 8906020580565 8906023649832 8906025502777 8906027713546 8906036670212 8906036673510 8906060690026 8906069960861 8906083037020 8906084521801 8906117360001 8906117360018 8906117361473 8906129220010 8908002753561 8908003249025 8908003249162 8908003249339 8908005658214 8908005733461 8908006014040
+label:dalia	label:dalia	Open Food Facts	Median of 5 Indian pack labels	343	9.61	68.6	1.5	6.8	1.6	0.27	2.5	27					middle half 340-368 kcal; barcodes 8902901001761 8902901001778 8904422700260 8904422700901 8906002340064
+label:double toned milk	label:double-toned-milk	Open Food Facts	Median of 8 Indian pack labels	44.9	3.2	5.05	1.3		5	0.8	42	110					middle half 44-47 kcal; barcodes 8901262153737 8904083301394 8904089917131 8904124107497 8906069960106 8906153561875 8908002753264 8908022325038
+label:full cream milk	label:full-cream-milk	Open Food Facts	Median of 12 Indian pack labels	87.5	3.35	4.9	6	0	4.8	4	43.5	127.3					middle half 87-92 kcal; barcodes 0946416101712 8901262260107 8901262260114 8901648920236 8904011301601 8904057397491 8904089918138 8906009501017 8906016410029 8906105370364 8908000794023 8908011774670
+label:idli dosa batter	label:idli-dosa-batter	Open Food Facts	Median of 27 Indian pack labels	138.2	4.77	28.38	0.8	1.85	0	0.48	142.4						middle half 135-146 kcal; barcodes 0006641025020 0745125232195 0946405894793 8901042970738 8901042970745 8904256729284 8904304509684 8906020580015 8906020581364 8906020581494 8906020581951 8906020581982 8906020582200 8906020588646 8906117360452 8906153562858 8907734006112 8908000573000 8908001588331 8908001925020 8908003249605 8908008988011 8908014814397 8908017084001 8909177000221 8909177022858 8939108804796
+label:jaggery	label:jaggery	Open Food Facts	Median of 23 Indian pack labels	373	0.33	91.3	0.03	0	90	0	16.7	68.8					middle half 363-380 kcal; barcodes 00091201 3990020265039 8902929003716 8904083506911 8904256702492 8906009010106 8906014888868 8906030581835 8906053813166 8906099250000 8906125670246 8906125670420 8906188120047 8908006734054 8908006734153 8908006734214 8908006734238 8908008252242 8908012731054 8908013889143 8908016386021 8908020265039 9780201379020
+label:khakhra	label:khakhra	Open Food Facts	Median of 15 Indian pack labels	479.2	10	63.61	20	6.67	3.15	7.8	761.5	26.7					middle half 465-487 kcal; barcodes 8901262223379 8904067700762 8904067713212 8904077201730 8906000920039 8906000920046 8906000921531 8906000921555 8906005670755 8906005671820 8906010500849 8906010500856 8906054210018 8906080230356 8906152620627
+label:makhana	label:makhana	Open Food Facts	Median of 9 Indian pack labels	350	9.7	76.9	0.1	7.8									middle half 347-360 kcal; barcodes 0197644655847 8906091900750 8906120106283 8906148200017 8906156485512 8906156486298 8906167241541 8908021228163 8908031662018
+label:mango pickle	label:mango-pickle	Open Food Facts	Median of 14 Indian pack labels	197.2	2.75	14.39	12.11		6.61	3.2	5240						middle half 160-205 kcal; barcodes 8901095000451 8901560030211 8901560141412 8903023305058 8903241110038 8903553601460 8903553601491 8904103030990 8904103031638 8904246910111 8904246910333 8906001052692 8906003656003 8908005754022
+label:masoor dal	label:masoor-dal	Open Food Facts	Median of 11 Indian pack labels	327	25.1	60.8	1.8	16.3	1.1	0.24	2.5	63.7					middle half 327-327 kcal; barcodes 8902901027334 8903023005996 8903023010792 8904043926575 8904043926582 8904083514091 8905532000493 8906055440858 8906167310698 8906216140290 8909177015508
+label:murmura	label:murmura	Open Food Facts	Median of 7 Indian pack labels	389	7.8	86.51	1.5	2.7	1.6	0.26	230.7	13.3					middle half 378-398 kcal; barcodes 0013980070332 2050007465027 8904057716032 8904083504870 8906080349652 8906125251711 8939109952892
+label:namkeen mixture	label:namkeen-mixture	Open Food Facts	Median of 33 Indian pack labels	546	13.5	45.2	33.1	3.63	2.7	11.88	592						middle half 532-566 kcal; barcodes 0820294001053 8901414000438 8901414000827 8901414016408 8901414016415 8901414029095 8901576001199 8901719120251 8904004400427 8904004400977 8904004417531 8904063214348 8904063224859 8904063231796 8904063255280 8904063257581 8904071702417 8904090906520 8904192221095 8904256705370 8904256722698 8904293731691 8906009075853 8906010366841 8906015551556 8906049061083 8906059240911 8906087420309 8906142010025 8906154300220 8908000385061 8908002026740 8908021430016
+label:paneer	label:paneer	Open Food Facts	Median of 37 Indian pack labels	297	18	3	23	0	3	15.15	30	400					middle half 279-314 kcal; barcodes 0707959790173 3948262180115 3948648092599 86726101220261791 8901262180016 8901262180023 8901262180030 8901648000716 8901725013318 8904052506089 8904057396395 8904083300045 8904124108074 8904124113108 8904192205392 8906001021278 8906016411453 8906020580572 8906023642048 8906023648637 8906027714123 8906027714154 8906036674869 8906060691177 8906117360346 8906117361428 8906156483228 8908001631211 8908002036213 8908003249070 8908006572526 8908008011795 8908010643625 8908011832004 8908016018045 8908021743000 9346927008080
+label:papad	label:papad	Open Food Facts	Median of 15 Indian pack labels	321.5	20.86	54.67	1.84	9.11	1.58	0.55	2195.3						middle half 314-345 kcal; barcodes 3379140002890 8901414000605 8901441010059 8903553002458 8904004403053 8906001054306 8906011410079 8906037210103 8906048239780 8906082000216 8906082000254 8906082000292 8906117365433 8908005103059 8908011776025
+label:poha	label:poha	Open Food Facts	Median of 13 Indian pack labels	356.7	7	79	1	4.15	0.21	0.29	3.9	16.4					middle half 350-361 kcal; barcodes 8900082139617 8902901223361 8902901223378 8903363000040 8904043904054 8904043904061 8906002348169 8906008812817 8906012230119 8906021972284 8906080349355 8906156484942 8908003872544
+label:ragi flour	label:ragi-flour	Open Food Facts	Median of 7 Indian pack labels	331	7.1	72	1.3	8.5	0.3	0.35	5	210					middle half 322-347 kcal; barcodes 3904425422553 8902901225914 8906008350098 8906012230409 8906030960043 8906042151583 8908000581043
+label:roasted chana	label:roasted-chana	Open Food Facts	Median of 13 Indian pack labels	386.4	19	61	6.5	15.55	1.85	0.85	399.3	90.7					middle half 349-429 kcal; barcodes 0811307033567 4906167367719 6288084624860 8901576003308 8901670811076 8904063253415 8904067702506 8904067710990 8904132929630 8906055100455 8906066993855 8906161390719 8908019150520
+label:rusk	label:rusk	Open Food Facts	Median of 38 Indian pack labels	432	9.07	77.68	9.52	4.65	22.74	4.1	267.9						middle half 418-444 kcal; barcodes 0016000122536 0685450116831 5900671800600 8901063325227 8901063325708 8901063325784 8901063325920 8901262221245 8901719133701 8901719902482 8903363008428 8904004411003 8904004417319 8904043500393 8904043500867 8904043551920 8904244300341 8904300201353 8904300201568 8906005611352 8906005713520 8906017861318 8906017861769 8906020461185 8906031251225 8906033421916 8906037060012 8906076133234 8906112995994 8906113491662 8908002507409 8908002735680 8908003761091 8908006487028 8908009059437 8908009059598 8908022576003 8908025643023
+label:sattu	label:sattu	Open Food Facts	Median of 7 Indian pack labels	404.5	23.97	63	6.05	10.5	1.8	0.7	2020	86.8					middle half 394-418 kcal; barcodes 8904083506232 8904422701281 8906010070861 8906022660333 8906167243538 8908008806049 8908016002235
+label:sev bhujia	label:sev-bhujia	Open Food Facts	Median of 80 Indian pack labels	585.6	11.46	39.83	41.5	4.5	1	12	804						middle half 567-604 kcal; barcodes 00827664 0839423002557 09099926 12751112 4000210000063 46932013 8901414000117 8901414000650 8901491208291 8901721000046 8903023305584 8904004400014 8904004400021 8904004400076 8904004400083 8904004400410 8904004400434 8904004400687 8904004400731 8904004400755 8904038109259 8904063200051 8904063200945 8904063204325 8904063204349 8904063214331 8904063218407 8904063230010 8904063231574 8904063240057 8904063240071 8904063240187 8904063240248 8904071702493 8904071703216 8904214500313 8904281501275 8905507010007 8905950002819 8905950003465 8906004562389 8906004562952 8906005500038 8906005500083 8906005500090 8906005500335 8906005500397 8906009075839 8906010500276 8906010500290 8906010500313 8906010500337 8906010500351 8906010503499 8906010503505 8906033950874 8906043192417 8906048601099 8906049060086 8906049067931 8906076691673 8906076692588 8906090573672 8906090573689 8906090574198 8906090574402 8906117365129 8906149090143 8906154300893 8906161390023 8906161390795 8906161390801 8906161393819 8906161394670 8907003500082 8907003505070 8908000295100 8908001246088 8908001246989 8939123018826
+label:shrikhand	label:shrikhand	Open Food Facts	Median of 9 Indian pack labels	260.6	6.2	43.6	5.3	2.25	43.6	3.6	22.5	150.4					middle half 238-267 kcal; barcodes 8901262040013 8901262040051 8901262040099 8904083312024 8904083312048 8904083312055 8904083312086 8906117361138 8908000794276
+label:soan papdi	label:soan-papdi	Open Food Facts	Median of 8 Indian pack labels	508.1	5.1	66.6	24.94	2.3	45.95	11.75	10.4	28.4					middle half 501-526 kcal; barcodes 8901242226604 8902592000739 8904004405415 8906005503060 8906010368081 8906036303950 8906043190451 8908020395002
+label:soya chunks	label:soya-chunks	Open Food Facts	Median of 19 Indian pack labels	343	52.5	33	0.82	13.32	3.8	0.2	11	350					middle half 331-345 kcal; barcodes 8901088072267 8901560600223 8901939121984 8904477300941 8906007283090 8906007283113 8906007283120 8906007283144 8906020730076 8906032010982 8906032010999 8906032011019 8906032018919 8906040412976 8906114820577 8906144470490 8908005035008 8908013398010 8908018864138
+label:toned milk	label:toned-milk	Open Food Facts	Median of 30 Indian pack labels	58.8	3.1	4.8	3		4.75	2	42.2	123					middle half 58-59 kcal; barcodes 0726684792221 0941402151368 3948262150088 80906036673602 8901058869262 8901262261234 8901648920328 8901648921325 8901826301574 8904057396166 8904083301455 8904089915144 8904089923705 8904089994293 8906009440088 8906016410128 8906016410241 8906024480328 8906024480366 8906025503095 8906036670342 8906036673732 8906044350816 8906077560022 8906137050005 8906163770762 8907848000013 8907848000129 8908005611011 8908015184017
+usda:167575	usda:167575	SR Legacy	Ice creams, vanilla	207	3.5	23.6	11	0.7	21.2	6.79	80	128	0.09	0	61		
+usda:167587	usda:167587	SR Legacy	Candies, milk chocolate	535	7.65	59.4	29.7	3.4	51.5	18.5	79	189	2.35	0	1.5		
+usda:167747	usda:167747	SR Legacy	Lemon juice, raw	22	0.35	6.9	0.24	0.3	2.52	0.04	1	6	0.08	0	92.3		
+usda:167759	usda:167759	SR Legacy	Sapodilla, raw	83	0.44	20	1.1	5.3		0.19	12	21	0.8	0	78		
+usda:167762	usda:167762	SR Legacy	Strawberries, raw	32	0.67	7.68	0.3	2	4.89	0.01	1	16	0.41	0	91		
+usda:167763	usda:167763	SR Legacy	Tamarinds, raw	239	2.8	62.5	0.6	5.1	38.8	0.27	28	74	2.8	0	31.4		
+usda:167765	usda:167765	SR Legacy	Watermelon, raw	30	0.61	7.55	0.15	0.4	6.2	0.02	1	7	0.24	0	91.4		
+usda:167888	usda:167888	SR Legacy	Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder, and spareribs), separable lean and fat, raw	216	19	0	15	0		5.28	55	19	0.86		65.1		
+usda:168013	usda:168013	SR Legacy	Bread, multi-grain (includes whole-grain)	265	13.4	43.3	4.23	7.4	6.39	0.87	381	103	2.5	0	36.9		
+usda:168150	usda:168150	SR Legacy	Java-plum, (jambolan), raw	60	0.72	15.6	0.23				14	19	0.19		83.1		
+usda:168151	usda:168151	SR Legacy	Jujube, raw	79	1.2	20.2	0.2				3	21	0.48		77.9		
+usda:168153	usda:168153	SR Legacy	Kiwifruit, green, raw	61	1.14	14.7	0.52	3	8.99	0.03	3	34	0.31	0	83.1		
+usda:168164	usda:168164	SR Legacy	Raisins, golden, seedless	301	3.28	80	0.2	3.3	65.7	0.07	24	64	0.98	0	14.9		
+usda:168175	usda:168175	SR Legacy	Sugar-apples, (sweetsop), raw	94	2.06	23.6	0.29	4.4		0.05	9	24	0.6	0	73.2		
+usda:168191	usda:168191	SR Legacy	Dates, medjool	277	1.81	75	0.15	6.7	66.5		1	64	0.9		21.3		
+usda:168215	usda:168215	SR Legacy	Plantains, green, raw	152	1.25	36.7	0.07	2.2	2.29	0.12	2	2	0.75		61.1		
+usda:168220	usda:168220	SR Legacy	Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder), separable lean only, raw	134	21.2	0	4.86	0	0	1.62	59	13	0.82	0	73.2		
+usda:168385	usda:168385	SR Legacy	Amaranth leaves, raw	23	2.46	4.02	0.33			0.09	20	215	2.32		91.7		
+usda:168393	usda:168393	SR Legacy	Balsam-pear (bitter gourd), pods, raw	17	1	3.7	0.17	2.8			5	19	0.43		94		
+usda:168409	usda:168409	SR Legacy	Cucumber, with peel, raw	15	0.65	3.63	0.11	0.5	1.67	0.04	2	16	0.28	0	95.2		
+usda:168416	usda:168416	SR Legacy	Drumstick leaves, raw	64	9.4	8.28	1.4	2			9	185	4		78.7		
+usda:168448	usda:168448	SR Legacy	Pumpkin, raw	26	1	6.5	0.1	0.5	2.76	0.05	1	21	0.8	0	91.6		
+usda:168451	usda:168451	SR Legacy	Radishes, oriental, raw	18	0.6	4.1	0.1	1.6	2.5	0.03	21	27	0.4	0	94.6		
+usda:168462	usda:168462	SR Legacy	Spinach, raw	23	2.86	3.63	0.39	2.2	0.42	0.06	79	99	2.71	0	91.4		
+usda:168482	usda:168482	SR Legacy	Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)	86	1.57	20.1	0.05	3	4.18	0.02	55	30	0.61	0	77.3		
+usda:168484	usda:168484	SR Legacy	Sweet potato, cooked, boiled, without skin	76	1.37	17.7	0.14	2.5	5.74	0.03	27	27	0.72	0	80.1		
+usda:168487	usda:168487	SR Legacy	Taro leaves, raw	42	4.98	6.7	0.74	3.7	3.01	0.15	3	107	2.25	0	85.7		
+usda:168556	usda:168556	SR Legacy	Catsup	101	1.04	27.4	0.1	0.3	21.3	0.01	907	15	0.35	0	68.5		
+usda:168746	usda:168746	SR Legacy	Alcoholic beverage, beer, regular, all	43	0.46	3.55	0	0	0	0	4	4	0.02	3.9	92		
+usda:168874	usda:168874	SR Legacy	Quinoa, uncooked	368	14.1	64.2	6.07	7		0.71	5	47	4.57		13.3		
+usda:168893	usda:168893	SR Legacy	Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)	340	13.2	72	2.5	10.7	0.41	0.43	2	34	3.6	0	10.7		
+usda:168914	usda:168914	SR Legacy	Rice noodles, cooked	108	1.79	24	0.2	1	0.03	0.02	19	4	0.14	0	73.8		
+usda:168917	usda:168917	SR Legacy	Quinoa, cooked	120	4.4	21.3	1.92	2.8	0.87	0.23	7	17	1.49	0	71.6		
+usda:168927	usda:168927	SR Legacy	Pasta, dry, unenriched	371	13	74.7	1.51	3.2	2.67	0.28	6	21	1.3	0	9.9		
+usda:168928	usda:168928	SR Legacy	Pasta, cooked, unenriched, without added salt	158	5.8	30.9	0.93	1.8	0.56	0.18	1	7	0.5	0	62.1		
+usda:168933	usda:168933	SR Legacy	Semolina, unenriched	360	12.7	72.8	1.05	3.9		0.15	1	17	1.23	0	12.7		
+usda:168943	usda:168943	SR Legacy	Sorghum flour, whole-grain	359	8.43	76.6	3.34	6.6	1.94	0.53	3	12	3.14		10.3		
+usda:169086	usda:169086	SR Legacy	Litchis, raw	66	0.83	16.5	0.44	1.3	15.2	0.1	1	5	0.31	0	81.8		
+usda:169092	usda:169092	SR Legacy	Melons, cantaloupe, raw	34	0.84	8.16	0.19	0.9	7.86	0.05	16	9	0.21	0	90.2		
+usda:169097	usda:169097	SR Legacy	Oranges, raw, all commercial varieties	47	0.94	11.8	0.12	2.4	9.35	0.01	0	40	0.1	0	86.8		
+usda:169098	usda:169098	SR Legacy	Orange juice, raw (Includes foods for USDA's Food Distribution Program)	45	0.7	10.4	0.2	0.2	8.4	0.02	1	11	0.2	0	88.3		
+usda:169105	usda:169105	SR Legacy	Tangerines, (mandarin oranges), raw	53	0.81	13.3	0.31	1.8	10.6	0.04	2	37	0.15	0	85.2		
+usda:169118	usda:169118	SR Legacy	Pears, raw	57	0.36	15.2	0.14	3.1	9.75	0.02	1	9	0.18	0	84		
+usda:169124	usda:169124	SR Legacy	Pineapple, raw, all varieties	50	0.54	13.1	0.12	1.4	9.85	0.01	1	13	0.29	0	86		
+usda:169134	usda:169134	SR Legacy	Pomegranates, raw	83	1.67	18.7	1.17	4	13.7	0.12	3	10	0.3	0	77.9		
+usda:169145	usda:169145	SR Legacy	Beets, raw	43	1.61	9.56	0.17	2.8	6.76	0.03	78	16	0.8	0	87.6		
+usda:169222	usda:169222	SR Legacy	Yardlong bean, raw	47	2.8	8.35	0.4			0.1	4	50	0.47		87.8		
+usda:169228	usda:169228	SR Legacy	Eggplant, raw	25	0.98	5.88	0.18	3	3.53	0.03	2	9	0.23	0	92.3		
+usda:169230	usda:169230	SR Legacy	Garlic, raw	149	6.36	33.1	0.5	2.1	1	0.09	17	181	1.7	0	58.6		
+usda:169231	usda:169231	SR Legacy	Ginger root, raw	80	1.82	17.8	0.75	2	1.7	0.2	13	16	0.6	0	78.9		
+usda:169232	usda:169232	SR Legacy	Gourd, white-flowered (calabash), raw	14	0.62	3.39	0.02	0.5		0	2	26	0.2	0	95.5		
+usda:169249	usda:169249	SR Legacy	Lettuce, green leaf, raw	15	1.36	2.87	0.15	1.3	0.78	0.02	28	36	0.86	0	95		
+usda:169250	usda:169250	SR Legacy	Lotus root, raw	74	2.6	17.2	0.1	4.9		0.03	40	45	1.16		79.1		
+usda:169251	usda:169251	SR Legacy	Mushrooms, white, raw	22	3.09	3.26	0.34	1	1.98	0.05	5	3	0.5	0	92.4		
+usda:169256	usda:169256	SR Legacy	Mustard greens, raw	27	2.86	4.67	0.42	3.2	1.32	0.01	20	115	1.64	0	90.7		
+usda:169260	usda:169260	SR Legacy	Okra, raw	33	1.93	7.45	0.19	3.2	1.48	0.03	7	82	0.62	0	89.6		
+usda:169308	usda:169308	SR Legacy	Taro, raw	112	1.5	26.5	0.2	4.1	0.4	0.04	11	43	0.55	0	70.6		
+usda:169407	usda:169407	SR Legacy	Seeds, watermelon seed kernels, dried	557	28.3	15.3	47.4			9.78	99	54	7.28		5.05		
+usda:169414	usda:169414	SR Legacy	Seeds, flaxseed	534	18.3	28.9	42.2	27.3	1.55	3.66	30	255	5.73	0	6.96		
+usda:169640	usda:169640	SR Legacy	Honey	304	0.3	82.4	0	0.2	82.1	0	4	6	0.42	0	17.1		
+usda:169641	usda:169641	SR Legacy	Jams and preserves	278	0.37	68.9	0.07	1.1	48.5	0.01	32	20	0.49	0	30.5		
+usda:169655	usda:169655	SR Legacy	Sugars, granulated	387	0	100	0	0	99.8	0	1	1	0.05	0	0.02		
+usda:169677	usda:169677	SR Legacy	Snacks, potato chips, plain, salted	532	6.39	53.8	34	3.1	0.33	3.4	527	21	1.28	0	1.86		
+usda:169697	usda:169697	SR Legacy	Cornmeal, whole-grain, yellow	362	8.12	76.9	3.59	7.3	0.64	0.51	35	6	3.45	0	10.3		
+usda:169698	usda:169698	SR Legacy	Cornstarch	381	0.26	91.3	0.05	0.9	0	0.01	9	2	0.47	0	8.32		
+usda:169702	usda:169702	SR Legacy	Millet, raw	378	11	72.8	4.22	8.5		0.72	5	8	3.01		8.67		
+usda:169703	usda:169703	SR Legacy	Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)	367	7.54	76.2	3.2	3.6	0.66	0.59	5	9	1.29	0	11.8		
+usda:169704	usda:169704	SR Legacy	Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)	123	2.74	25.6	0.97	1.6	0.24	0.26	4	3	0.56	0	70.3		
+usda:169705	usda:169705	SR Legacy	Oats (Includes foods for USDA's Food Distribution Program)	389	16.9	66.3	6.9	10.6		1.22	2	54	4.72	0	8.22		
+usda:169714	usda:169714	SR Legacy	Rice flour, white, unenriched	366	5.95	80.1	1.42	2.4	0.12	0.39	0	10	0.35	0	11.9		
+usda:169716	usda:169716	SR Legacy	Sorghum grain	329	10.6	72.1	3.46	6.7	2.53	0.61	2	13	3.36		12.4		
+usda:169717	usda:169717	SR Legacy	Tapioca, pearl, dry	358	0.19	88.7	0.02	0.9	3.35	0.01	1	20	1.58	0	11		
+usda:169756	usda:169756	SR Legacy	Rice, white, long-grain, regular, raw, unenriched	365	7.13	80	0.66	1.3	0.12	0.18	5	28	0.8	0	11.6		
+usda:169757	usda:169757	SR Legacy	Rice, white, long-grain, regular, unenriched, cooked without salt	130	2.69	28.2	0.28	0.4	0.05	0.08	1	10	0.2	0	68.4		
+usda:169758	usda:169758	SR Legacy	Rice, white, long-grain, parboiled, unenriched, dry	374	7.51	80.9	1.03	1.8	0.33	0.29	2	71	0.74	0	9.86		
+usda:169759	usda:169759	SR Legacy	Rice, white, long-grain, parboiled, unenriched, cooked	123	2.91	26	0.37	0.9	0.11	0.07	2	19	0.24		70.4		
+usda:169761	usda:169761	SR Legacy	Wheat flour, white, all-purpose, unenriched	364	10.3	76.3	0.98	2.7	0.27	0.15	2	15	1.17	0	11.9		
+usda:169861	usda:169861	SR Legacy	Snacks, popcorn, home-prepared, oil-popped, unsalted	500	9	58.1	28.1	10	0.54	5.05	3	10	2.78	0	2.8		
+usda:169910	usda:169910	SR Legacy	Mangos, raw	60	0.82	15	0.38	1.6	13.7	0.09	1	11	0.16	0	83.5		
+usda:169926	usda:169926	SR Legacy	Papayas, raw	43	0.47	10.8	0.26	1.7	7.82	0.08	8	20	0.25	0	88.1		
+usda:169928	usda:169928	SR Legacy	Peaches, yellow, raw	39	0.91	9.54	0.25	1.5	8.39	0.02	0	6	0.25	0	88.9		
+usda:169949	usda:169949	SR Legacy	Plums, raw	46	0.7	11.4	0.28	1.4	9.92	0.02	0	6	0.17	0	87.2		
+usda:169957	usda:169957	SR Legacy	Mung beans, mature seeds, sprouted, raw	30	3.04	5.94	0.18	1.8	4.13	0.05	6	13	0.91	0	90.4		
+usda:169961	usda:169961	SR Legacy	Beans, snap, green, raw	31	1.83	6.97	0.22	2.7	3.26	0.05	6	37	1.03	0	90.3		
+usda:169975	usda:169975	SR Legacy	Cabbage, raw	25	1.28	5.8	0.1	2.5	3.2	0.03	18	40	0.47	0	92.2		
+usda:169985	usda:169985	SR Legacy	Cassava, raw	160	1.36	38.1	0.28	1.8	1.7	0.07	14	16	0.27	0	59.7		
+usda:169986	usda:169986	SR Legacy	Cauliflower, raw	25	1.92	4.97	0.28	2	1.91	0.13	30	22	0.42	0	92.1		
+usda:169997	usda:169997	SR Legacy	Coriander (cilantro) leaves, raw	23	2.13	3.67	0.52	2.8	0.87	0.01	46	67	1.77	0	92.2		
+usda:169998	usda:169998	SR Legacy	Corn, sweet, yellow, raw	86	3.27	18.7	1.35	2	6.26	0.33	15	2	0.52	0	76		
+usda:169999	usda:169999	SR Legacy	Corn, sweet, yellow, cooked, boiled, drained, without salt	96	3.41	21	1.5	2.4	4.54	0.2	1	3	0.45	0	73.4		
+usda:170000	usda:170000	SR Legacy	Onions, raw	40	1.1	9.34	0.1	1.7	4.24	0.04	4	23	0.21	0	89.1		
+usda:170005	usda:170005	SR Legacy	Onions, spring or scallions (includes tops and bulb), raw	32	1.83	7.34	0.19	2.6	2.33	0.03	16	72	1.48	0	89.8		
+usda:170026	usda:170026	SR Legacy	Potatoes, flesh and skin, raw	77	2.05	17.5	0.09	2.1	0.82	0.03	6	12	0.81	0	79.2		
+usda:170069	usda:170069	SR Legacy	Waxgourd, (chinese preserving melon), raw	13	0.4	3	0.2	2.9		0.02	111	19	0.4		96.1		
+usda:170071	usda:170071	SR Legacy	Yam, raw	118	1.53	27.9	0.17	4.1	0.5	0.04	9	17	0.54	0	69.6		
+usda:170150	usda:170150	SR Legacy	Seeds, sesame seeds, whole, dried	573	17.7	23.4	49.7	11.8	0.3	6.96	11	975	14.6	0	4.69		
+usda:170162	usda:170162	SR Legacy	Nuts, cashew nuts, raw	553	18.2	30.2	43.8	3.3	5.91	7.78	12	37	6.68		5.2		
+usda:170169	usda:170169	SR Legacy	Nuts, coconut meat, raw	354	3.33	15.2	33.5	9	6.23	29.7	20	14	2.43	0	47		
+usda:170170	usda:170170	SR Legacy	Nuts, coconut meat, dried (desiccated), not sweetened	660	6.88	23.6	64.5	16.3	7.35	57.2	37	26	3.32	0	3		
+usda:170173	usda:170173	SR Legacy	Nuts, coconut milk, canned (liquid expressed from grated meat and water)	197	2.02	2.81	21.3			18.9	13	18	3.3		72.9		
+usda:170174	usda:170174	SR Legacy	Nuts, coconut water (liquid from coconuts)	19	0.72	3.71	0.2	1.1	2.61	0.18	105	24	0.29	0	95		
+usda:170184	usda:170184	SR Legacy	Nuts, pistachio nuts, raw	560	20.2	27.2	45.3	10.6	7.66	5.91	1	105	3.92	0	4.37		
+usda:170187	usda:170187	SR Legacy	Nuts, walnuts, english	654	15.2	13.7	65.2	6.7	2.61	6.13	2	98	2.91	0	4.07		
+usda:170273	usda:170273	SR Legacy	Chocolate, dark, 70-85% cacao solids	598	7.79	45.9	42.6	10.9	24	24.5	20	73	11.9		1.37		
+usda:170284	usda:170284	SR Legacy	Barley, pearled, raw	352	9.91	77.7	1.16	15.6	0.8	0.24	9	29	2.5	0	10.1		
+usda:170379	usda:170379	SR Legacy	Broccoli, raw	34	2.82	6.64	0.37	2.6	1.7	0.11	33	47	0.73	0	89.3		
+usda:170393	usda:170393	SR Legacy	Carrots, raw	41	0.93	9.58	0.24	2.8	4.74	0.03	69	33	0.3	0	88.3		
+usda:170419	usda:170419	SR Legacy	Peas, green, raw	81	5.42	14.4	0.4	5.7	5.67	0.07	5	25	1.47	0	78.9		
+usda:170420	usda:170420	SR Legacy	Peas, green, cooked, boiled, drained, without salt	84	5.36	15.6	0.22	5.5	5.93	0.04	3	27	1.54	0	77.9		
+usda:170427	usda:170427	SR Legacy	Peppers, sweet, green, raw	20	0.86	4.64	0.17	1.7	2.4	0.06	3	10	0.34	0	93.9		
+usda:170440	usda:170440	SR Legacy	Potatoes, boiled, cooked without skin, flesh, without salt	86	1.71	20	0.1	1.8	0.89	0.03	5	8	0.31	0	77.5		
+usda:170457	usda:170457	SR Legacy	Tomatoes, red, ripe, raw, year round average	18	0.88	3.89	0.2	1.2	2.63	0.03	5	10	0.27	0	94.5		
+usda:170465	usda:170465	SR Legacy	Turnips, raw	28	0.9	6.43	0.1	1.8	3.8	0.01	67	30	0.3	0	91.9		
+usda:170483	usda:170483	SR Legacy	Drumstick pods, raw	37	2.1	8.53	0.2	3.2		0.03	42	30	0.36	0	88.2		
+usda:170497	usda:170497	SR Legacy	Peppers, hot chili, green, raw	40	2	9.46	0.2	1.5	5.1	0.02	7	18	1.2	0	87.7		
+usda:170554	usda:170554	SR Legacy	Seeds, chia seeds, dried	486	16.5	42.1	30.7	34.4		3.33	16	631	7.72		5.8		
+usda:170556	usda:170556	SR Legacy	Seeds, pumpkin and squash seed kernels, dried	559	30.2	10.7	49	6	1.4	8.66	7	46	8.82	0	5.23		
+usda:170562	usda:170562	SR Legacy	Seeds, sunflower seed kernels, dried	584	20.8	20	51.5	8.6	2.62	4.46	9	78	5.25	0	4.73		
+usda:170567	usda:170567	SR Legacy	Nuts, almonds	579	21.2	21.6	49.9	12.5	4.35	3.8	1	269	3.71	0	4.41		
+usda:170682	usda:170682	SR Legacy	Amaranth grain, uncooked	371	13.6	65.2	7.02	6.7	1.69	1.46	4	159	7.61	0	11.3		
+usda:170687	usda:170687	SR Legacy	Buckwheat flour, whole-groat	335	12.6	70.6	3.1	10	2.6	0.68	11	41	4.06	0	11.2		
+usda:170698	usda:170698	SR Legacy	Fast foods, potato, french fried in vegetable oil	312	3.43	41.4	14.7	3.8	0.3	2.34	210	18	0.81	0	38.6		
+usda:170757	usda:170757	SR Legacy	Fast Foods, Fried Chicken, Drumstick, meat and skin with breading	267	21.1	7.59	16.9	0.5	0	4.46	591	24	0.99	0	51.9		
+usda:170858	usda:170858	SR Legacy	Cream, fluid, light whipping	292	2.17	2.96	30.9	0	2.96	19.3	34	69	0.03	0	63.5		
+usda:170877	usda:170877	SR Legacy	Milk, dry, nonfat, regular, without added vitamin A and vitamin D	362	36.2	52	0.77	0	52	0.5	535	1260	0.32	0	3.16		
+usda:170886	usda:170886	SR Legacy	Yogurt, plain, low fat	63	5.25	7.04	1.55	0	7.04	1	70	183	0.08	0	85.1		
+usda:170894	usda:170894	SR Legacy	Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)	59	10.2	3.6	0.39	0	3.24	0.12	36	110	0.07	0	85.1		
+usda:170919	usda:170919	SR Legacy	Spices, cardamom	311	10.8	68.5	6.7	28		0.68	18	383	14		8.28		
+usda:170922	usda:170922	SR Legacy	Spices, coriander seed	298	12.4	55	17.8	41.9		0.99	35	709	16.3		8.86		
+usda:170923	usda:170923	SR Legacy	Spices, cumin seed	375	17.8	44.2	22.3	10.5	2.25	1.54	168	931	66.4	0	8.06		
+usda:170924	usda:170924	SR Legacy	Spices, curry powder	325	14.3	55.8	14	53.2	2.76	1.65	52	525	19.1	0	8.8		
+usda:170929	usda:170929	SR Legacy	Spices, mustard seed, ground	508	26.1	28.1	36.2	12.2	6.79	1.99	13	266	9.21	0	5.27		
+usda:170931	usda:170931	SR Legacy	Spices, pepper, black	251	10.4	64	3.26	25.3	0.64	1.39	20	443	9.71	0	12.5		
+usda:170932	usda:170932	SR Legacy	Spices, pepper, red or cayenne	318	12	56.6	17.3	27.2	10.3	3.26	30	148	7.8	0	8.05		
+usda:171009	usda:171009	SR Legacy	Salad dressing, mayonnaise, regular	680	0.96	0.57	74.8	0	0.57	11.7	635	8	0.21	0	21.6		
+usda:171016	usda:171016	SR Legacy	Oil, sesame, salad or cooking	884	0	0	100	0	0	14.2	0	0	0	0	0		
+usda:171052	usda:171052	SR Legacy	Chicken, broilers or fryers, meat only, raw	119	21.4	0	3.08	0	0	0.79	77	12	0.89	0	75.5		
+usda:171077	usda:171077	SR Legacy	Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw	120	22.5	0	2.62	0	0	0.56	45	5	0.37	0	73.9		
+usda:171116	usda:171116	SR Legacy	Chicken, ground, raw	143	17.4	0.04	8.1	0	0	2.3	60	6	0.82	0	73.2		
+usda:171206	usda:171206	SR Legacy	Beef, chuck for stew, separable lean and fat, all grades, raw	128	21.8	0.16	4.48	0	0	1.86	80	13	2.12	0	72.5		
+usda:171244	usda:171244	SR Legacy	Cheese, mozzarella, low moisture, part-skim	295	23.8	5.58	19.8	0	1.9	11.3	666	697	0.22	0	47.1		
+usda:171265	usda:171265	SR Legacy	Milk, whole, 3.25% milkfat, with added vitamin D	61	3.15	4.8	3.25	0	5.05	1.86	43	113	0.03	0	88.1		
+usda:171275	usda:171275	SR Legacy	Milk, canned, condensed, sweetened	321	7.91	54.4	8.7	0	54.4	5.49	127	284	0.19	0	27.2		
+usda:171278	usda:171278	SR Legacy	Milk, goat, fluid, with added vitamin D	69	3.56	4.45	4.14	0	4.45	2.67	50	134	0.05	0	87		
+usda:171280	usda:171280	SR Legacy	Milk, indian buffalo, fluid	97	3.75	5.18	6.89	0		4.6	52	169	0.12		83.4		
+usda:171284	usda:171284	SR Legacy	Yogurt, plain, whole milk	61	3.47	4.66	3.25	0	4.66	2.1	46	121	0.05	0	87.9		
+usda:171287	usda:171287	SR Legacy	Egg, whole, raw, fresh	143	12.6	0.72	9.51	0	0.37	3.13	142	56	1.75	0	76.2		
+usda:171304	usda:171304	SR Legacy	Yogurt, Greek, plain, whole milk	97	9	3.98	5	0	4	2.4	35	100	0	0	81.3		
+usda:171324	usda:171324	SR Legacy	Spices, fenugreek seed	323	23	58.4	6.41	24.6		1.46	67	176	33.5		8.84		
+usda:171330	usda:171330	SR Legacy	Spices, poppy seed	525	18	28.1	41.6	19.5	2.99	4.52	26	1440	9.76	0	5.95		
+usda:171410	usda:171410	SR Legacy	Oil, peanut, salad or cooking	884	0	0	100	0	0	16.9	0	0	0.03	0	0		
+usda:171411	usda:171411	SR Legacy	Oil, soybean, salad or cooking	884	0	0	100	0	0	15.6	0	0	0.05	0	0		
+usda:171412	usda:171412	SR Legacy	Oil, coconut	892	0	0	99.1	0	0	82.5	0	1	0.05	0	0.03		
+usda:171413	usda:171413	SR Legacy	Oil, olive, salad or cooking	884	0	0	100	0	0	13.8	2	1	0.56	0	0		
+usda:171477	usda:171477	SR Legacy	Chicken, broilers or fryers, breast, meat only, cooked, roasted	165	31	0	3.57	0	0	1.01	74	15	1.04	0	65.3		
+usda:171688	usda:171688	SR Legacy	Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)	52	0.26	13.8	0.17	2.4	10.4	0.03	1	6	0.12	0	85.6		
+usda:171697	usda:171697	SR Legacy	Apricots, raw	48	1.4	11.1	0.39	2	9.24	0.03	1	13	0.39	0	86.4		
+usda:171705	usda:171705	SR Legacy	Avocados, raw, all commercial varieties	160	2	8.53	14.7	6.7	0.66	2.13	7	12	0.55	0	73.2		
+usda:171726	usda:171726	SR Legacy	Dates, deglet noor	282	2.45	75	0.39	8	63.4	0.03	2	39	1.02	0	20.5		
+usda:171867	usda:171867	SR Legacy	Cookies, Marie biscuit	406	7.05	70.5	10.6	3.5	21.2	5.29	370	0	0	0	9.79		
+usda:171890	usda:171890	SR Legacy	Beverages, coffee, brewed, prepared with tap water	1	0.12	0	0.02	0	0	0	2	2	0.01	0	99.4		
+usda:171893	usda:171893	SR Legacy	Beverages, coffee, instant, regular, powder	353	12.2	75.4	0.5	0	0	0.2	37	141	4.41	0	3.1		
+usda:171917	usda:171917	SR Legacy	Beverages, tea, green, brewed, regular	1	0.22	0	0	0	0	0	1	0	0.02	0	99.9		
+usda:171919	usda:171919	SR Legacy	Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 86 proof	250	0	0.1	0	0	0	0	1	0	0.04	36	63.9		
+usda:171952	usda:171952	SR Legacy	Fish, carp, raw	127	17.8	0	5.6	0	0	1.08	49	41	1.24	0	76.3		
+usda:172183	usda:172183	SR Legacy	Egg, white, raw, fresh	52	10.9	0.73	0.17	0	0.71	0	166	7	0.08	0	87.6		
+usda:172186	usda:172186	SR Legacy	Egg, whole, cooked, poached	143	12.5	0.71	9.47	0	0.37	3.11	297	56	1.75	0	75.8		
+usda:172231	usda:172231	SR Legacy	Spices, turmeric, ground	312	9.68	67.1	3.25	22.7	3.21	1.84	27	168	55	0	12.8		
+usda:172337	usda:172337	SR Legacy	Oil, mustard	884	0	0	100	0		11.6	0	0	0		0		
+usda:172376	usda:172376	SR Legacy	Chicken, broilers or fryers, dark meat, drumstick, meat only, cooked, roasted	155	24.2	0	5.7	0	0	1.5	128	11	1.14	0	69.9		
+usda:172388	usda:172388	SR Legacy	Chicken, broilers or fryers, thigh, meat only, cooked, roasted	179	24.8	0	8.15	0	0	2.31	106	9	1.13	0	67		
+usda:172420	usda:172420	SR Legacy	Lentils, raw	352	24.6	63.4	1.06	10.7	2.03	0.15	6	35	6.51	0	8.26		
+usda:172421	usda:172421	SR Legacy	Lentils, mature seeds, cooked, boiled, without salt	116	9.02	20.1	0.38	7.9	1.8	0.05	2	19	3.33	0	69.6		
+usda:172425	usda:172425	SR Legacy	Mothbeans, mature seeds, raw	343	22.9	61.5	1.61			0.36	30	150	10.8		9.68		
+usda:172426	usda:172426	SR Legacy	Mothbeans, mature seeds, cooked, boiled, without salt	117	7.81	21	0.55			0.12	10	3	3.14		69.2		
+usda:172428	usda:172428	SR Legacy	Peas, green, split, mature seeds, raw	364	23.1	61.6	3.89	22.2	3.14	0.41	5	46	4.73	0	8.69		
+usda:172430	usda:172430	SR Legacy	Peanuts, all types, raw	567	25.8	16.1	49.2	8.5	4.72	6.28	18	92	4.58	0	6.5		
+usda:172470	usda:172470	SR Legacy	Peanut butter, smooth style, without salt	598	22.2	22.3	51.4	5	10.5	10.3	17	49	1.74	0	1.23		
+usda:172475	usda:172475	SR Legacy	Tofu, raw, firm, prepared with calcium sulfate	144	17.3	2.78	8.72	2.3		1.26	14	683	2.66		69.8		
+usda:172688	usda:172688	SR Legacy	Bread, whole-wheat, commercially prepared	252	12.4	42.7	3.5	6	4.34	0.72	455	161	2.47	0	39		
+usda:172796	usda:172796	SR Legacy	Rolls, hamburger or hotdog, plain	279	9.77	50.1	3.91	1.8	7.28	0.84	494	144	3.43	0	34.3		
+usda:173021	usda:173021	SR Legacy	Figs, raw	74	0.75	19.2	0.3	2.9	16.3	0.06	1	35	0.37	0	79.1		
+usda:173044	usda:173044	SR Legacy	Guavas, common, raw	68	2.55	14.3	0.95	5.4	8.92	0.27	2	18	0.26	0	80.8		
+usda:173180	usda:173180	SR Legacy	Beverages, Protein powder whey based	352	78.1	6.25	1.56	3.1	0	0.78	156	469	1.13	0	3.44		
+usda:173190	usda:173190	SR Legacy	Alcoholic beverage, wine, table, red	85	0.07	2.61	0	0	0.62	0	4	8	0.46	10.6	86.5		
+usda:173205	usda:173205	SR Legacy	Beverages, carbonated, lemon-lime soda, no caffeine	41	0.09	10.4	0	0	10.4	0	10	2	0.02	0	89.5		
+usda:173227	usda:173227	SR Legacy	Beverages, tea, black, brewed, prepared with tap water	1	0	0.3	0	0	0	0	3	0	0.02	0	99.7		
+usda:173414	usda:173414	SR Legacy	Cheese, cheddar (Includes foods for USDA's Food Distribution Program)	403	22.9	3.37	33.3	0	0.48	18.9	653	710	0.14	0	36.8		
+usda:173423	usda:173423	SR Legacy	Egg, whole, cooked, fried	196	13.6	0.83	14.8	0	0.4	4.32	207	62	1.89	0	69.5		
+usda:173424	usda:173424	SR Legacy	Egg, whole, cooked, hard-boiled	155	12.6	1.12	10.6	0	1.12	3.27	124	50	1.19	0	74.6		
+usda:173432	usda:173432	SR Legacy	Milk, nonfat, fluid, without added vitamin A and vitamin D (fat free or skim)	35	3.37	4.86	0.18	0	5.09	0.12	42	122	0.03	0	90.8		
+usda:173454	usda:173454	SR Legacy	Milk, dry, whole, without added vitamin D	496	26.3	38.4	26.7	0	38.4	16.7	371	912	0.47	0	2.47		
+usda:173468	usda:173468	SR Legacy	Salt, table	0	0	0	0	0	0	0	38800	24	0.33	0	0.2		
+usda:173475	usda:173475	SR Legacy	Spearmint, fresh	44	3.29	8.41	0.73	6.8		0.19	30	199	11.9		85.6		
+usda:173627	usda:173627	SR Legacy	Chicken, broilers or fryers, dark meat, thigh, meat only, raw	121	19.7	0	4.12	0	0	1.1	95	7	0.81	0	76.2		
+usda:173672	usda:173672	SR Legacy	Fish, mackerel, Pacific and jack, mixed species, raw	158	20.1	0	7.89	0	0	2.25	86	23	1.16	0	70.2		
+usda:173686	usda:173686	SR Legacy	Fish, salmon, Atlantic, wild, raw	142	19.8	0	6.34	0		0.98	44	12	0.8		68.5		
+usda:173709	usda:173709	SR Legacy	Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)	86	19.4	0	0.96	0	0	0.21	247	17	1.63	0	78.1		
+usda:173744	usda:173744	SR Legacy	Beans, kidney, red, mature seeds, raw	337	22.5	61.3	1.06	15.2	2.1	0.15	12	83	6.69	0	11.8		
+usda:173756	usda:173756	SR Legacy	Chickpeas (garbanzo beans, bengal gram), mature seeds, raw	378	20.5	63	6.04	12.2	10.7	0.6	24	57	4.31	0	7.68		
+usda:173757	usda:173757	SR Legacy	Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt	164	8.86	27.4	2.59	7.6	4.8	0.27	7	49	2.89	0	60.2		
+usda:173758	usda:173758	SR Legacy	Cowpeas, common (blackeyes, crowder, southern), mature seeds, raw	336	23.5	60	1.26	10.6	6.9	0.33	16	110	8.27	0	12		
+usda:173759	usda:173759	SR Legacy	Cowpeas, common (blackeyes, crowder, southern), mature seeds, cooked, boiled, without salt	116	7.73	20.8	0.53	6.5	3.3	0.14	4	24	2.51	0	70		
+usda:173806	usda:173806	SR Legacy	Peanuts, all types, dry-roasted, without salt	587	24.4	21.3	49.7	8.4	4.9	7.72	6	58	1.58	0	1.81		
+usda:173941	usda:173941	SR Legacy	Apricots, dried, sulfured, uncooked	241	3.39	62.6	0.51	7.3	53.4	0.02	10	55	2.66	0	30.9		
+usda:173944	usda:173944	SR Legacy	Bananas, raw	89	1.09	22.8	0.33	2.6	12.2	0.11	1	5	0.26	0	74.9		
+usda:174186	usda:174186	SR Legacy	Fish, catfish, channel, wild, raw	95	16.4	0	2.82	0		0.72	43	14	0.3	0	80.4		
+usda:174204	usda:174204	SR Legacy	Crustaceans, crab, blue, raw	87	18.1	0.04	1.08	0		0.22	293	89	0.74	0	79		
+usda:174223	usda:174223	SR Legacy	Mollusks, squid, mixed species, raw	92	15.6	3.08	1.38	0	0	0.36	44	32	0.68	0	78.6		
+usda:174256	usda:174256	SR Legacy	Mung beans, mature seeds, raw	347	23.9	62.6	1.15	16.3	6.6	0.35	15	132	6.74	0	9.05		
+usda:174257	usda:174257	SR Legacy	Mung beans, mature seeds, cooked, boiled, without salt	105	7.02	19.2	0.38	7.6	2	0.12	2	27	1.4	0	72.7		
+usda:174259	usda:174259	SR Legacy	Mungo beans, mature seeds, raw	341	25.2	59	1.64	18.3		0.11	38	138	7.57		10.8		
+usda:174270	usda:174270	SR Legacy	Soybeans, mature seeds, raw	446	36.5	30.2	19.9	9.3	7.33	2.88	2	277	15.7	0	8.54		
+usda:174277	usda:174277	SR Legacy	Soy sauce made from soy and wheat (shoyu)	53	8.14	4.93	0.57	0.8	0.4	0.07	5490	33	1.45	0	71.2		
+usda:174284	usda:174284	SR Legacy	Lentils, pink or red, raw	358	23.9	63.1	2.17	10.8		0.38	7	48	7.39		7.82		
+usda:174288	usda:174288	SR Legacy	Chickpea flour (besan)	387	22.4	57.8	6.69	10.8	10.8	0.69	64	45	4.86	0	10.3		
+usda:174370	usda:174370	SR Legacy	Lamb, ground, raw	282	16.6	0	23.4	0	0	10.2	59	16	1.55	0	59.5		
+usda:174648	usda:174648	SR Legacy	Cereals ready-to-eat, RALSTON Corn Flakes	384	5.9	88	0.91	2.7	7.84	0.23	571	2	19.4		3.31		
+usda:174665	usda:174665	SR Legacy	Figs, dried, uncooked	249	3.3	63.9	0.93	9.8	47.9	0.14	10	162	2.03	0	30		
+usda:174683	usda:174683	SR Legacy	Grapes, red or green (European type, such as Thompson seedless), raw	69	0.72	18.1	0.16	0.9	15.5	0.05	2	10	0.36	0	80.5		
+usda:174687	usda:174687	SR Legacy	Jackfruit, raw	95	1.72	23.2	0.64	1.5	19.1	0.2	2	24	0.23	0	73.5		
+usda:174852	usda:174852	SR Legacy	Beverages, carbonated, cola, regular	42	0	10.4	0.25	0	9.94	0	3	1	0.02	0	89.4		
+usda:174924	usda:174924	SR Legacy	Bread, white, commercially prepared (includes soft bread crumbs)	266	8.85	49.4	3.33	2.7	5.67	0.7	490	144	3.61	0	36.4		
+usda:175099	usda:175099	SR Legacy	Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine	2	0.11	0.29	0.03	0	0	0	8	3	0.11	0	99.5		
+usda:175122	usda:175122	SR Legacy	Fish, mackerel, king, raw	105	20.3	0	2	0		0.36	158	31	1.78		75.8		
+usda:175156	usda:175156	SR Legacy	Fish, tuna, fresh, skipjack, raw	103	22	0	1.01	0		0.33	37	29	1.25		70.6		
+usda:175179	usda:175179	SR Legacy	Crustaceans, shrimp, raw	85	20.1	0	0.51			0.1	119	64	0.52		78.4		
+usda:175194	usda:175194	SR Legacy	Beans, kidney, red, mature seeds, cooked, boiled, without salt	127	8.67	22.8	0.5	7.4	0.32	0.07	2	28	2.94	0	66.9		
+usda:175303	usda:175303	SR Legacy	Game meat, goat, raw	109	20.6	0	2.31	0		0.71	82	13	2.83		75.8		
+usda:175304	usda:175304	SR Legacy	Game meat, goat, cooked, roasted	143	27.1	0	3.03	0	0	0.93	86	17	3.73	0	68.2		
+usda:1999630	usda:1999630	Foundation	Soy milk, unsweetened, plain, shelf stable	38.5	3.55	1.29	2.12	0	0.56	0.31	34.3	101	0.54		92.4		
+usda:1999631	usda:1999631	Foundation	Almond milk, unsweetened, plain, shelf stable	14.6	0.56	0.34	1.22	0	0	0.1	59.6	173	0.29		97.4		
+usda:2710825	usda:2710825	Foundation	Rice, black, unenriched, raw	370	7.57	77.2	3.44	4.18			0	14.4	1.12		10.5		
+usda:2710838	usda:2710838	Foundation	Rice, red, unenriched, dry, raw	370	8.56	76.2	3.44	4.2			0.4	9.2	1.2		10.5		

@@ -26,6 +26,7 @@ def verify(path: Path) -> dict:
             "AndroidManifest.xml", "classes.dex", "assets/catalog.json",
             "assets/exercise-previews.json", "assets/licenses/CC-BY-SA-3.0.txt",
             "assets/fonts/OFL-Geist.txt", "assets/fonts/geist-provenance.json",
+            "assets/foods/catalog.tsv", "assets/foods/NOTICE.txt",
         ):
             if required not in names:
                 raise ValueError(f"Missing APK entry: {required}")
@@ -46,6 +47,7 @@ def verify(path: Path) -> dict:
             "assets/fonts/OFL-Geist.txt", "assets/fonts/geist-provenance.json",
             "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm",
             "assets/media-pack.json",
+            "assets/foods/catalog.tsv", "assets/foods/packaged.tsv", "assets/foods/words.txt", "assets/foods/NOTICE.txt",
         }
         for entry in manifest["entries"]:
             asset = "assets/" + entry["asset"]

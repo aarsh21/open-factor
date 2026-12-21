@@ -1,0 +1,23 @@
+# slug|name|Hindi|other names|category|region|measures|ingredients in grams > cooked weight
+chai|Chai with milk and sugar|चाय|tea, milk tea, doodh wali chai, masala chai, adrak chai, cutting chai|Drinks|All India|@tea|milk_toned 75,sugar 8,tea_black 75>150
+chai-strong|Chai, mostly milk|दूध वाली कड़क चाय|full milk tea, dudh patti, special chai|Drinks|North|@tea|milk_full 120,sugar 10,tea_black 40>150
+chai-no-sugar|Chai without sugar|बिना चीनी की चाय|sugar free tea, pheeki chai, less sugar tea|Drinks|All India|@tea|milk_toned 75,tea_black 75>150
+filter-coffee|Filter coffee|फिल्टर कॉफ़ी|kaapi, south indian coffee, milk coffee, degree coffee|Drinks|South|tumbler (150 ml)=153;small tumbler (100 ml)=102;mug (250 ml)=255|milk_toned 105,sugar 8,coffee_black 45>153
+coffee-milk|Instant coffee with milk and sugar|दूध वाली कॉफ़ी|nescafe, milk coffee, hot coffee, bru|Drinks|All India|cup (150 ml)=153;mug (250 ml)=255|milk_toned 100,sugar 8,coffee_powder 1.5>153
+cold-coffee|Cold coffee|कोल्ड कॉफ़ी|iced coffee, coffee shake|Drinks|All India|glass (200 ml)=208;large glass (350 ml)=360|milk_toned 180,sugar 16,coffee_powder 2,ice_cream 20>218
+black-tea-sugar|Black tea with sugar|काली चाय (चीनी वाली)|lal cha, sulaimani, lemon tea, black tea sweet|Drinks|East|@tea|tea_black 145,sugar 8>153
+haldi-doodh|Haldi doodh|हल्दी दूध|turmeric milk, golden milk|Drinks|All India|glass (200 ml)=206|milk_toned 200,sugar 6,turmeric 1,pepper 0.2>206
+milk-sugar|Milk with sugar|मीठा दूध|doodh cheeni, sweet milk|Drinks|All India|glass (200 ml)=206|milk_toned 198,sugar 8>206
+badam-milk|Badam milk|बादाम दूध|almond milk sweet, kesar badam doodh|Drinks|All India|glass (200 ml)=207|milk_toned 200,almond 10,sugar 14,cardamom 0.3>217
+salted-lassi|Salted lassi|नमकीन लस्सी|namkeen lassi, namkin lassi|Drinks|North|glass (200 ml)=205;large glass (350 ml)=360|dahi 130,cumin 0.5,salt 1>205
+sweet-lassi|Sweet lassi, home style|मीठी लस्सी (घर की)|meethi lassi, punjabi lassi, dahi lassi|Drinks|North|glass (200 ml)=207;large glass (350 ml)=362|dahi 140,sugar 18>207
+mango-lassi|Mango lassi|मैंगो लस्सी|aam lassi|Drinks|North|glass (200 ml)=210;large glass (350 ml)=367|dahi 110,mango 70,sugar 12>210
+mango-shake|Mango milkshake|मैंगो शेक|aam shake, mango shake|Drinks|All India|glass (200 ml)=210;large glass (350 ml)=367|milk_toned 130,mango 75,sugar 10>214
+banana-shake|Banana milkshake|बनाना शेक|kela shake, banana shake, gym shake|Drinks|All India|glass (200 ml)=210;large glass (350 ml)=367|milk_toned 140,banana 65,sugar 6>210
+masala-chaas|Masala chaas, home style|मसाला छाछ (घर की)|buttermilk, neer mor, majjiga, sambharam, mattha, tak|Drinks|All India|glass (200 ml)=203|dahi 55,cumin 0.4,coriander 1,ginger 0.5,salt 0.8>203
+nimbu-pani|Nimbu pani|नींबू पानी|shikanji, lemon water, lemonade, nimbu paani|Drinks|All India|glass (200 ml)=205|lemon_juice 15,sugar 14,salt 0.4>205
+aam-panna|Aam panna|आम पन्ना|kairi panha, raw mango drink|Drinks|West|glass (200 ml)=207|mango 35,sugar 22,cumin 0.4,mint 1,salt 0.8>207
+sattu-drink|Sattu sharbat, salted|सत्तू शरबत|sattu drink, sattu pani|Drinks|East|glass (300 ml)=310|sattu 40,lemon_juice 6,onion 8,cumin 0.5,salt 1.2>310
+jaljeera|Jaljeera|जलजीरा|jal jeera|Drinks|North|glass (200 ml)=202|lemon_juice 5,cumin 1.5,mint 3,tamarind 2,salt 1.2>202
+thandai|Thandai|ठंडाई|sardai, holi drink|Drinks|North|glass (200 ml)=210|milk_full 185,almond 8,melon_seeds 3,poppy 2,sugar 16,pepper 0.3>213
+ragi-malt|Ragi malt with milk|रागी माल्ट|ragi java, ragi porridge, ambali sweet, ragi kanji|Drinks|South|glass (200 ml)=210|ragi_flour 20,milk_toned 100,jaggery 14>220
