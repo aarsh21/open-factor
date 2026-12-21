@@ -10,9 +10,9 @@ class WorkoutCommands(
     scope: CoroutineScope,
     write: (AppData) -> Unit,
     private val catalog: () -> List<Exercise> = { emptyList() },
-    private val equipmentPreset: (String) -> Set<String> = { emptySet() },
+    internal val equipmentPreset: (String) -> Set<String> = { emptySet() },
     private val equipmentItems: () -> List<EquipmentItem> = { emptyList() },
-    private val nowMillis: () -> Long = System::currentTimeMillis,
+    internal val nowMillis: () -> Long = System::currentTimeMillis,
     private val requirePhotoFiles: (AppData) -> Unit = { require(it.photoReferences().isEmpty()) { "A photo store is required" } },
     private val onPublished: (AppData, AppData) -> Unit = { _, _ -> },
     onDeferredFailure: (Throwable) -> Unit = {},
@@ -51,7 +51,7 @@ class WorkoutCommands(
         if (d.gyms.size > 1) d.copy(gyms = d.gyms.filterNot { it.id == id }) else d
     }
 
-    fun exercises(d: AppData = _data.value) = catalog() + d.customExercises
+    fun exercises(d: AppData = _data.value) = if (d.customExercises.isEmpty()) catalog() else catalog() + d.customExercises
 
     /** The host calls this before its lifetime ends; failure remains observable and retryable. */
     fun flushPendingSaves(): Boolean = saver.flushQuietly()
@@ -61,6 +61,17 @@ class WorkoutCommands(
     fun dismissPersistenceFailure(): Boolean = saver.dismissFailure()
 
     @Synchronized fun <T> withSnapshot(block: (AppData) -> T): T = block(_data.value)
+
+    /** Commit a server page through the same writer as local changes, never replacing drafts or settings. */
+    @Synchronized fun installSyncedHistory(history: List<Workout>) {
+        val previous = _data.value
+        val editing = previous.pastWorkoutEdit?.original?.id
+        require(editing == null || previous.history.find { it.id == editing } == history.find { it.id == editing })
+        val next = previous.copy(history = history)
+        saver.saveNow(next)
+        _data.value = next
+        if (previous != next) onPublished(previous, next)
+    }
 
     /** Trusted storage adapters install attachments before replacing the durable snapshot. */
     @Synchronized fun replaceData(data: AppData, installAttachments: () -> Unit = {}) {
@@ -77,7 +88,8 @@ class WorkoutCommands(
         else data.copy(gyms = listOf(GymProfile(name = "Everything Gym", equipmentIds = equipmentIds)))
     }
 
-    @Synchronized private fun update(coalesce: (AppData, AppData) -> Boolean = { _, _ -> false }, block: (AppData) -> AppData) {
+    /** All feature commands use this one serialized, durable publication boundary. */
+    @Synchronized internal fun update(coalesce: (AppData, AppData) -> Boolean = { _, _ -> false }, block: (AppData) -> AppData) {
         val previous = _data.value
         val next = block(previous).withEffortPrompts(previous)
         if (next == previous) return
@@ -132,78 +144,6 @@ class WorkoutCommands(
         update { it.copy(progressPhotos = it.progressPhotos.filterNot { record -> record.id == id }) }
     }
 
-    fun editOnboarding(block: (OnboardingState) -> OnboardingState) = update {
-        it.copy(onboarding = block(it.onboarding))
-    }
-
-    fun ensureProfileSetup() = update { d ->
-        if (d.onboarding.profileDraft != null) d else d.copy(onboarding = d.onboarding.copy(profileDraft = d.profileSetupDraft()))
-    }
-    fun editProfileSetup(block: (ProfileSetupDraft) -> ProfileSetupDraft) = update { d ->
-        d.copy(onboarding = d.onboarding.copy(profileDraft = block(d.onboarding.profileDraft ?: d.profileSetupDraft())))
-    }
-    fun completeProfileSetup(): String? = saveProfile(_data.value.onboarding.profileDraft ?: _data.value.profileSetupDraft())
-    fun saveProfile(draft: ProfileSetupDraft): String? {
-        draft.validationError()?.let { return it }
-        update { it.withProfileSetup(draft) }
-        return null
-    }
-    fun skipProfileSetup() = update { d ->
-        d.copy(onboarding = d.onboarding.copy(deferred = true, profileDraft = d.onboarding.profileDraft ?: d.profileSetupDraft()))
-    }
-
-    fun restartOnboarding() = update { d ->
-        val setup =
-            if (d.onboarding.completed)
-                d.onboarding.copy(
-                    step = 0,
-                    completed = false,
-                    name = d.preferences.displayName,
-                    pounds = d.preferences.pounds,
-                    preset = "current",
-                    gymName = d.gyms.firstOrNull()?.name ?: "Everything Gym",
-                    gymId = null,
-                    profileDraft = d.profileSetupDraft(),
-                )
-            else d.onboarding
-        d.copy(onboarding = setup.copy(deferred = false))
-    }
-
-    fun applyOnboardingBasics() = update { d ->
-        if (!d.onboarding.validBasics()) d
-        else
-            d.copy(
-                preferences =
-                    d.preferences.copy(
-                        displayName = d.onboarding.name.trim(),
-                        pounds = d.onboarding.pounds,
-                    )
-            )
-    }
-
-    fun applyOnboardingGym() = update { d ->
-        val s = d.onboarding
-        val existing =
-            if (s.preset == "current") d.gyms.firstOrNull() else d.gyms.find { it.id == s.gymId }
-        val gym =
-            if (s.preset == "current" && existing != null) existing.copy(name = s.gymName.trim())
-            else
-                GymProfile(
-                    id = existing?.id ?: newId(),
-                    name = s.gymName.trim(),
-                    equipmentIds =
-                        if (s.preset == "blank") emptySet() else equipmentPreset(s.preset),
-                )
-        d.copy(
-            gyms = listOf(gym) + d.gyms.filterNot { it.id == gym.id },
-            onboarding = s.copy(gymId = gym.id),
-        )
-    }
-
-    fun finishOnboarding() = update {
-        it.copy(onboarding = it.onboarding.copy(completed = true, deferred = false))
-    }
-
     fun prepareWorkout() = update { d ->
         if (d.workoutDraft != null) d
         else d.copy(workoutDraft = WorkoutDraft(gymId = d.gyms.firstOrNull()?.id))
@@ -237,49 +177,6 @@ class WorkoutCommands(
             startedAt = nowMillis(),
             exercises = ids.map { id -> newSessionExercise(id, data.exerciseDefaults[id]) },
         ))
-    }
-
-    fun editProgramDraft(block: (TrainingProgram) -> TrainingProgram) = update { d ->
-        d.copy(programDraft = d.programDraft?.let(block))
-    }
-
-    fun beginProgram(program: TrainingProgram) = update { it.copy(programDraft = program) }
-
-    fun discardProgramDraft() = update { it.copy(programDraft = null) }
-
-    fun saveProgram(activate: Boolean) = update { d ->
-        val p = d.programDraft ?: return@update d
-        if (p.name.isBlank()) return@update d
-        d.copy(
-            programs = d.programs.filterNot { it.id == p.id } + p,
-            programDraft = null,
-            activeProgramId = if (activate) p.id else d.activeProgramId,
-        )
-    }
-
-    fun activateProgram(id: String?) = update { d ->
-        if (id == null || d.programs.any { it.id == id }) d.copy(activeProgramId = id) else d
-    }
-
-    fun deleteProgram(id: String) = update { d ->
-        d.copy(
-            programs = d.programs.filterNot { it.id == id },
-            activeProgramId = d.activeProgramId?.takeUnless { it == id },
-            programDraft = d.programDraft?.takeUnless { it.id == id },
-        )
-    }
-
-    fun startProgramDay(programId: String, dayId: String, cycle: Int): Boolean {
-        var started = false
-        update { data ->
-            if (data.active != null) data
-            else {
-                val workout = data.programs.find { it.id == programId }
-                    ?.toWorkout(dayId, cycle, nowMillis(), data.exerciseDefaults, exercises(data))
-                if (workout == null) data else data.copy(active = workout).also { started = true }
-            }
-        }
-        return started
     }
 
     fun startRest(seconds: Int) = editActive {
@@ -414,15 +311,6 @@ class WorkoutCommands(
         w.copy(exercises = w.exercises.map { if (it.id == id) it.copy(lastNoteDismissed = true) else it })
     }
 
-    fun saveTemplateNote(routineId: String, exerciseId: String, note: String): String? {
-        var error: String? = null
-        update { data ->
-            try { data.withTemplateNote(routineId, exerciseId, note) }
-            catch (failure: IllegalArgumentException) { error = failure.message; data }
-        }
-        return error
-    }
-
     fun workoutNotes(notes: String) = editActive { it.copy(notes = notes) }
 
     fun discard() = update { it.copy(active = null) }
@@ -473,54 +361,6 @@ class WorkoutCommands(
     }
     fun reviewExerciseEffort(exerciseId: String, setId: String, rir: Int?) =
         editSessionExercise(exerciseId) { it.withReviewedEffort(setId, rir) }
-
-    fun saveRoutine(name: String, ids: List<String>) = update {
-        it.copy(
-            routines =
-                it.routines + Routine(name = name.trim().ifBlank { "Routine" }, exerciseIds = ids)
-        )
-    }
-
-    fun saveRoutine(routine: Routine): String? {
-        var error: String? = null
-        update { data ->
-            try { data.withSavedRoutine(routine, exercises(data)) }
-            catch (failure: IllegalArgumentException) { error = failure.message; data }
-        }
-        return error
-    }
-
-    fun installStarterSplit(presetId: String): String? {
-        var error: String? = null
-        update { data ->
-            val catalog = exercises(data)
-            val preset = starterTemplateSplits(catalog).find { it.id == presetId }
-            if (preset == null) { error = "This split has unavailable exercises. Reload the library and try again."; data }
-            else try { data.withStarterSplit(preset, catalog) }
-            catch (failure: IllegalArgumentException) { error = failure.message; data }
-        }
-        return error
-    }
-
-    fun startRoutine(routineId: String): String? {
-        var error: String? = null
-        update { data ->
-            try { data.withStartedRoutine(routineId, exercises(data), nowMillis()) }
-            catch (failure: IllegalArgumentException) { error = failure.message; data }
-        }
-        return error
-    }
-
-    fun reorderRoutines(ids: List<String>) = update { data ->
-        val byId = data.routines.associateBy { it.id }
-        if (ids.size != data.routines.size || ids.toSet() != byId.keys) data
-        else data.copy(routines = ids.map { byId.getValue(it) })
-    }
-
-    fun deleteRoutine(id: String) = update {
-        it.copy(routines = it.routines.filterNot { r -> r.id == id },
-            templateSplits = it.templateSplits.filterNot { split -> id in split.days })
-    }
 
     fun favorite(id: String) = update {
         it.copy(favorites = if (id in it.favorites) it.favorites - id else it.favorites + id)

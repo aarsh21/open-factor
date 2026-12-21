@@ -2,12 +2,14 @@ package org.openfactor.app
 
 import android.app.Application
 import android.content.Context
+import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
 
 /** Configure the shared decoder before any screen, receiver or recreated activity requests art. */
-class OpenFactorApplication : Application(), SingletonImageLoader.Factory {
+class OpenFactorApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
     internal val exerciseLibrary = ExerciseLibraryRepository()
     override fun onCreate() {
         super.onCreate()

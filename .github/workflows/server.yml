@@ -1,0 +1,108 @@
+name: Open Factor Server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/server/**'
+      - 'contracts/sync/v1/**'
+      - '.github/workflows/server.yml'
+  pull_request:
+    paths:
+      - 'backend/server/**'
+      - 'contracts/sync/v1/**'
+      - '.github/workflows/server.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: open-factor-server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test and smoke (Go 1.25, CGO SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend/server
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.25.x'
+          cache: true
+          cache-dependency-path: backend/server/go.sum
+      - name: Check formatting, vet and scripts
+        run: make lint
+      - name: Run Go tests
+        run: make test
+      - name: Run race detector
+        run: make race
+      - name: Run synthetic CLI and HTTP smoke test
+        run: make smoke
+
+  image:
+    name: Build linux/amd64 and linux/arm64 images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build multi-architecture image (no publishing)
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: backend/server
+          file: backend/server/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Build local image and verify hardened runtime
+        working-directory: backend/server
+        run: |
+          set -eu
+          docker build --platform linux/amd64 -t open-factor-server:ci .
+          docker volume create open-factor-ci-data >/dev/null
+          cleanup() {
+            docker rm -f open-factor-ci >/dev/null 2>&1 || true
+            docker volume rm open-factor-ci-data >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          port=18080
+          docker run -d --name open-factor-ci \
+            --read-only --tmpfs /tmp:size=16m,mode=1777 \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --memory 128m --pids-limit 64 \
+            --mount source=open-factor-ci-data,target=/data \
+            -e OF_ADDR=:8080 -e OF_DB=/data/openfactor.db \
+            -e OF_LOG_FORMAT=json -e OF_LOG_LEVEL=info \
+            -p "127.0.0.1:${port}:8080" \
+            open-factor-server:ci serve >/dev/null
+          healthy=0
+          for _ in $(seq 1 60); do
+            if docker exec open-factor-ci /usr/local/bin/openfactor healthcheck >/dev/null 2>&1 \
+              && [ "$(docker inspect -f '{{.State.Health.Status}}' open-factor-ci)" = "healthy" ]; then
+              healthy=1
+              break
+            fi
+            sleep 1
+          done
+          test "$healthy" = 1
+          docker exec open-factor-ci /usr/local/bin/openfactor healthcheck
+          test "$(docker inspect -f '{{.Config.User}}' open-factor-ci)" = "10001:10001"
+          curl --fail --silent --show-error "http://127.0.0.1:${port}/healthz" >/dev/null
+          curl --fail --silent --show-error "http://127.0.0.1:${port}/readyz" >/dev/null
+          printf 'ci-smoke-passphrase-1234\n' | \
+            docker exec -i open-factor-ci /usr/local/bin/openfactor user add ci
+          test "$(docker exec open-factor-ci id -u)" = "10001"
+          docker logs open-factor-ci >/dev/null

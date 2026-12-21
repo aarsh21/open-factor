@@ -1,0 +1,72 @@
+package org.openfactor.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+@Stable
+internal class AppShellUiState(
+    exerciseInfoState: androidx.compose.runtime.MutableState<Boolean>,
+    shortcutsState: androidx.compose.runtime.MutableState<Boolean>,
+    quickWeightState: androidx.compose.runtime.MutableState<Boolean>,
+    configureShortcutsState: androidx.compose.runtime.MutableState<Boolean>,
+    workoutSettingsState: androidx.compose.runtime.MutableState<Boolean>,
+    healthConnectState: androidx.compose.runtime.MutableState<Boolean>,
+    autoConnectHealthState: androidx.compose.runtime.MutableState<Boolean>,
+    bodyDataTabState: androidx.compose.runtime.MutableState<Int>,
+    bodyChartMetricState: androidx.compose.runtime.MutableState<String>,
+    bodyChartRangeState: androidx.compose.runtime.MutableState<BodyChartRange>,
+    keypadInsetState: androidx.compose.runtime.MutableState<Dp>,
+) {
+    var exerciseInfo by exerciseInfoState
+    var shortcuts by shortcutsState
+    var quickWeight by quickWeightState
+    var configureShortcuts by configureShortcutsState
+    var workoutSettings by workoutSettingsState
+    var healthConnect by healthConnectState
+    var autoConnectHealth by autoConnectHealthState
+    var bodyDataTab by bodyDataTabState
+    var bodyChartMetric by bodyChartMetricState
+    var bodyChartRange by bodyChartRangeState
+    var keypadInset by keypadInsetState
+}
+
+@Composable
+internal fun rememberAppShellUiState(): AppShellUiState {
+    val exerciseInfo = rememberSaveable { mutableStateOf(false) }
+    val shortcuts = rememberSaveable { mutableStateOf(false) }
+    val quickWeight = rememberSaveable { mutableStateOf(false) }
+    val configureShortcuts = rememberSaveable { mutableStateOf(false) }
+    val workoutSettings = rememberSaveable { mutableStateOf(false) }
+    val healthConnect = rememberSaveable { mutableStateOf(false) }
+    val autoConnectHealth = rememberSaveable { mutableStateOf(false) }
+    val bodyDataTab = rememberSaveable { mutableIntStateOf(0) }
+    val bodyChartMetric = rememberSaveable { mutableStateOf("weight") }
+    val bodyChartRange = rememberSaveable { mutableStateOf(BodyChartRange.WEEK) }
+    val keypadInset = remember { mutableStateOf(0.dp) }
+    return remember(
+        exerciseInfo,
+        shortcuts,
+        quickWeight,
+        configureShortcuts,
+        workoutSettings,
+        healthConnect,
+        autoConnectHealth,
+        bodyDataTab,
+        bodyChartMetric,
+        bodyChartRange,
+        keypadInset,
+    ) {
+        AppShellUiState(
+            exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
+            healthConnect, autoConnectHealth, bodyDataTab, bodyChartMetric, bodyChartRange, keypadInset,
+        )
+    }
+}

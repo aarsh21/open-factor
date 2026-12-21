@@ -27,6 +27,11 @@ class PrepareMediaPackTest(unittest.TestCase):
         stale.write_bytes(b'old generated video')
         result = prepare(self.source, self.output, 'source')
         self.assertEqual('source', result['mode'])
+        pack = json.loads((self.output / 'media-pack.json').read_text())
+        self.assertEqual('remote-or-cache', pack['video_delivery'])
+        self.assertEqual(1831, len(set(pack['video_objects'])))
+        self.assertEqual(619, len({path.split('_')[0] for path in pack['video_objects']}))
+        self.assertIn('videos/19f5c6f170d8808bb424e98de4472a7e_a.mp4', pack['video_objects'])
         self.assertFalse(stale.exists())
         self.assertEqual([], json.loads((self.output / 'media-pack.json').read_text())['files'])
 

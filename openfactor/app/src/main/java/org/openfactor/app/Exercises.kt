@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -14,15 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,7 +41,9 @@ fun ExerciseLibrary(
     onSelectionChange: ((String) -> Unit)? = null,
     showMuscleShortcuts: Boolean = false,
     pickTitle: String = "Add exercises",
+    videoPolicy: VideoStreaming? = null,
 ) {
+    val guideLaunch = LocalGuideLaunch.current
     var gymId by rememberSaveable { mutableStateOf("") }
     var gymMenu by remember { mutableStateOf(false) }
     var type by rememberSaveable { mutableStateOf("All types") }
@@ -76,7 +72,8 @@ fun ExerciseLibrary(
     // Equipment availability and dropdown values depend only on the catalog and gym, not on the
     // query or filters, so they stay out of the per-keystroke path.
     val availableIds = remember(exercises, gym, equipmentCatalog) {
-        exercises.filter { equipmentCatalog?.available(it, gym) != false }.mapTo(HashSet()) { it.id }
+        if (gym == null || equipmentCatalog == null) null
+        else exercises.filter { equipmentCatalog.available(it, gym) }.mapTo(HashSet()) { it.id }
     }
     val types = remember(exercises) {
         listOf("All types") + exercises.mapNotNull { it.properties["Type"] }.distinct().sorted()
@@ -92,11 +89,15 @@ fun ExerciseLibrary(
         value = ExerciseSearchIndexes.cached(exercises)
             ?: withContext(Dispatchers.Default) { ExerciseSearchIndexes.forExercises(exercises) }
     }
+    // Keep keyboard input, scrolling and back gestures responsive while ranking fuzzy matches.
+    val results by produceState(searchIndex?.search(""), searchIndex, query) {
+        val index = searchIndex ?: return@produceState
+        value = if (query.isBlank()) index.search("") else withContext(Dispatchers.Default) { index.search(query) }
+    }
     val filtered: List<Exercise> =
         remember(
-            searchIndex,
+            results,
             exercises,
-            query,
             muscle,
             resistanceId,
             onlyFavorites,
@@ -111,14 +112,13 @@ fun ExerciseLibrary(
             modifiedIds,
             availableIds,
         ) {
-            val index = searchIndex ?: return@remember emptyList()
-            index.search(query)
+            results.orEmpty()
                 .filter { e ->
                     (if (scope == "Archived" && !picking) e.archived else !e.archived) &&
                     (scope == "All" || (scope == "Performed" && e.id in performedIds) ||
                         (scope == "Deprioritized" && e.id in deprioritizedIds) ||
                         (scope == "Modified" && e.id in modifiedIds) || scope == "Archived") &&
-                    (e.id in availableIds) &&
+                    (availableIds == null || e.id in availableIds) &&
                         (type == "All types" || e.properties["Type"] == type) &&
                         (laterality == "All lateralities" ||
                             e.properties["Laterality"] == laterality) &&
@@ -127,6 +127,7 @@ fun ExerciseLibrary(
                         (!onlyFavorites || e.id in favorites)
                 }
         }
+    if (videoPolicy == VideoStreaming.FAST_UNMETERED) PrefetchVisibleGuides(listState, filtered)
     val hasActiveFilters = gym != null || muscle != "All muscles" || resistanceId.isNotEmpty() ||
         onlyFavorites || type != "All types" || laterality != "All lateralities" || scope != "All"
     fun clearFilters() {
@@ -236,53 +237,8 @@ fun ExerciseLibrary(
                 Column(Modifier.padding(horizontal = 18.dp)) {
                     FilterChooser("Muscle group", muscleGroups, muscle) { muscle = it }
                 }
-            if ((!picking || (showMuscleShortcuts && pickerHeight >= 500.dp)) && query.isBlank() && !WindowInsets.isImeVisible) Row(
-                Modifier.horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                val muscles =
-                    listOf(
-                        "Chest",
-                        "Quads",
-                        "Upper Back",
-                        "Glutes",
-                        "Lats",
-                        "Biceps",
-                        "Triceps",
-                        "Hamstrings",
-                        "Abs",
-                        "Calves",
-                        "Side Delts",
-                    )
-                muscles.forEach { m ->
-                    Column(
-                        Modifier.width(72.dp).selectable(muscle == m, role = Role.Button) {
-                            muscle = if (muscle == m) "All muscles" else m
-                        },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.border(
-                                if (muscle == m) 2.dp else 1.dp,
-                                if (muscle == m) MaterialTheme.colorScheme.onSurface else OF.line,
-                                RoundedCornerShape(10.dp),
-                            )
-                        ) {
-                            MuscleImage(m, Modifier.size(72.dp))
-                        }
-                        Text(
-                            m,
-                            Modifier.padding(top = 4.dp),
-                            fontSize = 12.sp,
-                            minLines = 2,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = if (muscle == m) MaterialTheme.colorScheme.onSurface else OF.muted,
-                        )
-                    }
-                }
-            }
+            if ((!picking || (showMuscleShortcuts && pickerHeight >= 500.dp)) && query.isBlank() && !WindowInsets.isImeVisible)
+                ExerciseMuscleShortcuts(muscle) { m -> muscle = if (muscle == m) "All muscles" else m }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -311,22 +267,16 @@ fun ExerciseLibrary(
                     if (allowCustom) TextButton(onCustom, Modifier.fillMaxWidth()) { Text("Create custom exercise") }
                 }
                 items(filtered, key = { it.id }) { e ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onDetail(e.id) }.padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        ExerciseImage(e, Modifier.width(46.dp).height(62.dp))
-                        Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        RoundAction(
-                            if (picking && e.id in selectedIds) Icons.Rounded.Check
-                            else if (picking) Icons.Rounded.Add
-                            else if (e.id in favorites) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                            if (picking && e.id in selectedIds) "Remove ${e.name} from selection"
-                            else if (picking) "Add ${e.name}"
-                            else if (e.id in favorites) "Remove ${e.name} from favorites" else "Add ${e.name} to favorites",
-                        ) {
+                    ExerciseListRow(
+                        e = e,
+                        picking = picking,
+                        selected = e.id in selectedIds,
+                        favorite = e.id in favorites,
+                        onOpen = {
+                            if (videoPolicy != null) guideLaunch?.start(e, videoPolicy)
+                            onDetail(e.id)
+                        },
+                        onAction = {
                             if (picking && onSelectionChange != null) runPersistenceAction { onSelectionChange(e.id) }
                             else if (picking && onPick != null) {
                                 if (!pickInFlight) {
@@ -334,9 +284,8 @@ fun ExerciseLibrary(
                                     if (!runPersistenceAction { onPick(e.id) }) pickInFlight = false
                                 }
                             } else runPersistenceAction { onFavorite(e.id) }
-                        }
-                    }
-                    HorizontalDivider(Modifier.padding(start = 60.dp), color = OF.line.copy(alpha = 0.5f))
+                        },
+                    )
                 }
             }
         }
@@ -344,295 +293,4 @@ fun ExerciseLibrary(
     if (resistanceSheet) ResistanceFilterSheet(
         resistanceItems, resistanceId, { resistanceSheet = false },
     ) { resistanceId = it; resistanceSheet = false }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: String, dismiss: () -> Unit, select: (String) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val order = listOf("Personal", "Free Weights", "Loadable Bars", "Fixed Weight Bars", "Bands & Ropes", "Cable Machines", "Cardio", "Plate Loaded Machines", "Pin Loaded Machines")
-    val groups = remember(equipment, query) {
-        equipment.filter { it.name.contains(query, true) }.groupBy { it.category }
-            .toList().sortedBy { order.indexOf(it.first).takeIf { index -> index >= 0 } ?: order.size }
-    }
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(dismiss) { Icon(Icons.Rounded.Close, "Close Resistance") }
-                Text("Resistance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Spacer(Modifier.width(48.dp))
-            }
-            key(query) {
-                LazyColumn(Modifier.weight(1f)) {
-                    item {
-                        ListItem(
-                            headlineContent = { Text("All Resistance") },
-                            trailingContent = { RadioButton(selected.isEmpty(), null) },
-                            modifier = Modifier.clickable { select("") },
-                        )
-                    }
-                    if (groups.isEmpty()) item { Text("No matching equipment", Modifier.padding(18.dp), color = OF.muted) }
-                    groups.forEach { (category, items) ->
-                        item(key = "category-$category") {
-                            Box(Modifier.padding(horizontal = 16.dp)) { SectionTitle(if (category == "Personal") "Bodyweight" else category) }
-                        }
-                        items(items, key = { it.id }) { item ->
-                            ListItem(
-                                headlineContent = { Text(if (item.name.equals("Bodyweight only", true)) "Bodyweight Only" else item.name) },
-                                leadingContent = { SubcomposeAsyncImage("file:///android_asset/reference/equipment/${item.id}.png", null, Modifier.size(48.dp),
-                                    error = { Icon(Icons.Rounded.FitnessCenter, null, tint = OF.muted) }) },
-                                trailingContent = { RadioButton(item.id == selected, null) },
-                                modifier = Modifier.clickable { select(item.id) },
-                            )
-                            HorizontalDivider(color = OF.line)
-                        }
-                    }
-                }
-            }
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(12.dp),
-                placeholder = { Text("Filter equipment by name") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear equipment search") } },
-                singleLine = true, shape = RoundedCornerShape(50))
-        }
-    }
-}
-
-@Composable
-private fun FilterChooser(
-    title: String,
-    values: List<String>,
-    selected: String,
-    onSelect: (String) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton({ expanded = true }) {
-            Text(if (selected.startsWith("All ")) title else selected)
-            Icon(Icons.Rounded.ExpandMore, null)
-        }
-        DropdownMenu(expanded, { expanded = false }) {
-            values.forEach { v ->
-                DropdownMenuItem(
-                    text = { Text(v) },
-                    onClick = {
-                        expanded = false
-                        onSelect(v)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ExerciseDetail(
-    e: Exercise,
-    data: AppData,
-    vm: WorkoutViewModel,
-    onBack: () -> Unit,
-    onAdd: (() -> Unit)?,
-    closeable: Boolean = false,
-    onSettings: (() -> Unit)? = null,
-    onOpenWorkout: ((String) -> Unit)? = null,
-) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val detailListState = rememberLazyListState()
-    val mediaVisible by remember {
-        derivedStateOf { detailListState.layoutInfo.visibleItemsInfo.any { it.index == 0 } }
-    }
-    var collapsedSections by rememberSaveable(e.id) { mutableStateOf(emptyList<Int>()) }
-    val history = remember(data.history, e.id) {
-        data.history.filter { w -> w.exercises.any { entry ->
-            entry.exerciseId == e.id && entry.sets.any { it.completed }
-        } }.sortedByDescending { it.startedAt }
-    }
-    val strengthRecords = remember(history, e.id) { exerciseRecords(history, e.id) }
-    val instructions = rememberExerciseInstructions(e).orEmpty()
-    Column(Modifier.fillMaxSize()) {
-        PageHeading(
-            e.title,
-            if (closeable) null else onBack,
-            displayTitle = false,
-            compact = true,
-            actions = {
-                if (closeable) IconButton(onBack) { Icon(Icons.Rounded.Close, "Close Info") }
-                if (onSettings != null) IconButton(onSettings) { Icon(Icons.Rounded.Tune, "Exercise settings") }
-                // A toggle, so assistive technology announces whether this exercise is a favorite.
-                val favorite = e.id in data.favorites
-                IconToggleButton(favorite, { runPersistenceAction { vm.commands.favorite(e.id) } }) {
-                    Icon(
-                        if (favorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                        "Toggle favorite",
-                    )
-                }
-            },
-        )
-        SecondaryTabRow(tab, containerColor = OF.top) {
-            listOf("Guide", "Muscles", "History").forEachIndexed { i, s ->
-                Tab(tab == i, { tab = i }, text = { Text(s) })
-            }
-        }
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val mediaViewportHeight = maxHeight
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                state = detailListState,
-                contentPadding = if (tab == 0) PaddingValues(bottom = 18.dp) else PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (tab == 0) {
-                    item { ExerciseMedia(e, mediaViewportHeight, active = mediaVisible, streaming = data.preferences.videoStreaming) }
-                    if (instructions.isNotBlank())
-                        markdownItems(instructions).forEachIndexed { index, (heading, text) ->
-                            item {
-                                Column(
-                                    Modifier.padding(horizontal = 18.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    if (heading != null)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(heading, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                                            val collapsed = index in collapsedSections
-                                            TextButton(
-                                                onClick = {
-                                                    collapsedSections = if (collapsed) collapsedSections - index else collapsedSections + index
-                                                },
-                                                modifier = Modifier.semantics {
-                                                    contentDescription = "${if (collapsed) "Expand" else "Collapse"} $heading"
-                                                },
-                                            ) { Text(if (collapsed) "Expand" else "Collapse") }
-                                        }
-                                    if (index !in collapsedSections)
-                                        Text(text, style = MaterialTheme.typography.bodyLarge, color = OF.muted)
-                                }
-                            }
-                        }
-                } else if (tab == 1) {
-                    item { ExerciseAnatomy(e, if (data.onboarding.gender == ProfileGender.WOMAN) "female" else "male") }
-                    if (e.properties.isNotEmpty())
-                        item {
-                            SectionTitle("Properties")
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceAround,
-                            ) {
-                                listOf("Range of Motion", "Stability").forEach { p ->
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(p, color = OF.muted)
-                                        Text(
-                                            "${e.properties[p] ?: "–"}/5",
-                                            style = MaterialTheme.typography.headlineMedium,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    item {
-                        SectionTitle("Resistance Equipment")
-                        Text(
-                            e.equipmentOptions.ifEmpty { listOf(e.equipment) }.joinToString(if (e.custom) " or " else ", "),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                    if (e.custom && e.supportEquipment.isNotEmpty()) item {
-                        SectionTitle("Support Equipment")
-                        val names = vm.equipmentCatalog.items.associate { it.id to it.name }
-                        Text(e.supportEquipment.joinToString(" or ") { group ->
-                            group.map { names[it] ?: it }.sorted().joinToString(" + ")
-                        })
-                    }
-                    item {
-                        SectionTitle("Details")
-                        if (e.aliases.isNotEmpty()) {
-                            Text("Alternative Names", color = OF.muted)
-                            Text(e.aliases.joinToString(", "), Modifier.padding(bottom = 12.dp))
-                        }
-                        val type = e.infoTypeLabel
-                        e.properties
-                            .filterKeys { it !in listOf("Range of Motion", "Stability", "Movement Patterns") && (it != "Region" || type == null) }
-                            .forEach { (label, value) ->
-                                Text(label, color = OF.muted)
-                                Text(if (label == "Type") type ?: value else value, Modifier.padding(bottom = 12.dp))
-                            }
-                        Text("Body Weight Contribution", color = OF.muted)
-                        Text("${(e.bodyweight*100).toInt()}%")
-                    }
-                } else {
-                    if (history.isEmpty())
-                        item {
-                            EmptyContent(
-                                Icons.Rounded.History,
-                                "No exercise history",
-                                "Completed sets will appear here after your first workout.",
-                            )
-                        }
-                    if (!strengthRecords.isEmpty) item(key = "strength") { ExerciseStrengthCard(history, strengthRecords, e, data.preferences) }
-                    items(history, key = { it.id }) { w ->
-                        ExerciseHistoryCard(w, e, data.preferences, onOpenWorkout)
-                    }
-                }
-            }
-        }
-        if (onAdd != null) Box(Modifier.padding(18.dp)) {
-            PrimaryAction(
-                "Add Exercise",
-                { runPersistenceAction { onAdd() } },
-                icon = Icons.Rounded.Add,
-            )
-        }
-    }
-}
-
-private fun cleanMarkdown(text: String) =
-    text.replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1").replace("**", "").replace("__", "")
-
-private fun descriptionSection(text: String) =
-    cleanMarkdown(
-            text
-                .substringAfter("## Description", text.substringBefore("## Exercise technique"))
-                .trim()
-        )
-        .take(2400)
-
-private fun markdownItems(text: String): List<Pair<String?, String>> =
-    text
-        .split(Regex("\\n(?=##? )"))
-        .map { part ->
-            val lines = part.trim().lines()
-            if (lines.firstOrNull()?.startsWith("#") == true)
-                lines.first().trimStart('#', ' ') to cleanMarkdown(lines.drop(1).joinToString("\n")).trim()
-            else null to cleanMarkdown(part)
-        }
-        .filter { it.first != null || it.second.isNotBlank() }
-
-@Composable
-fun RoutineBuilder(
-    exercises: List<Exercise>,
-    onBack: () -> Unit,
-    onSave: (String, List<String>) -> Unit,
-) {
-    TemplateEditor(null, exercises, onBack, { routine ->
-        onSave(routine.name, routine.exerciseIds)
-        null
-    })
-}
-
-private val instructionCache = android.util.LruCache<String, String>(48)
-
-/** Bundled instructions are assets: read them on a worker, once per path, instead of during composition. */
-internal suspend fun loadExerciseInstructions(context: android.content.Context, e: Exercise): String {
-    if (!e.instructions.startsWith("reference/")) return e.instructions
-    instructionCache.get(e.instructions)?.let { return it }
-    return withContext(Dispatchers.IO) {
-        runCatching { context.assets.open(e.instructions).bufferedReader().use { it.readText() } }.getOrDefault("")
-    }.also { instructionCache.put(e.instructions, it) }
-}
-
-/** Null only while a not-yet-cached asset is being read. */
-@Composable
-internal fun rememberExerciseInstructions(e: Exercise): String? {
-    val context = LocalContext.current
-    val immediate = if (e.instructions.startsWith("reference/")) instructionCache.get(e.instructions) else e.instructions
-    return produceState(immediate, e.id, e.instructions) { value = loadExerciseInstructions(context, e) }.value
 }

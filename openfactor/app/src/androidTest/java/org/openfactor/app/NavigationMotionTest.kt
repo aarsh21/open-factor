@@ -79,7 +79,7 @@ class NavigationMotionTest {
         frame("01-home")
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Workout history").performClick()
-        // Early in the 220ms push: travel is a fraction of the width, so narrow screens move fewer pixels.
+        // Early in the push: travel is a fraction of the width, so narrow screens move fewer pixels.
         compose.mainClock.advanceTimeBy(48)
         frame("02-push-mid")
         assertTrue("Both screens share the frame mid-push", exists(HOME) && exists("Workout History"))

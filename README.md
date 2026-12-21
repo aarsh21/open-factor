@@ -2,7 +2,7 @@
 
 **A free, open-source workout tracker for Android.**
 
-Open Factor helps you log your gym sessions without the clutter. Pick an exercise, watch how it's done, write down your weight and reps, and save your workout. That's it. No account, no subscription, no ads.
+Open Factor helps you log your gym sessions without the clutter. Pick an exercise, watch how it's done, write down your weight and reps, and save your workout. That's it. No required account, no subscription, no ads.
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
@@ -23,9 +23,23 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. Open Factor only reads this data and never changes it.
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
-- **Your data stays on your phone.** Everything works offline, with no sign-up. You can save a backup file and restore it on any phone.
+- **Local by default.** Log offline without signing up. Export a full backup and restore it on another phone, or opt into syncing completed workouts with a server you control.
 
-> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; choose Always or Tap to play under Settings > Exercise videos. Everything else (logging, photos, instructions and muscle maps) works without a connection.
+> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Everything else (logging, photos, instructions and muscle maps) works without a connection.
+
+## Optional self-hosting (development build)
+
+Open Factor can sync finished workouts across Android devices. A [small Go server](backend/server/README.md) uses one SQLite volume and serves only the sync API and health checks. It doesn't require the exercise video service. An [optional Compose overlay](backend/server/README.md#run-sync-and-rustfs-as-one-compose-project) runs the video API and RustFS alongside Sync.
+
+```sh
+cd backend/server
+docker compose up -d --build
+docker compose exec server openfactor user add athlete
+```
+
+Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Continue offline** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. This feature is not in the linked 0.11.1 release.
+
+The server operator can read synced sessions, including notes. Active workouts, photos, body measurements, Health Connect data, templates and settings stay local. Edits and deletions sync too, so **keep independent backups**. See the [sync guide](docs/open-factor/SYNC.md).
 
 ## How to install
 

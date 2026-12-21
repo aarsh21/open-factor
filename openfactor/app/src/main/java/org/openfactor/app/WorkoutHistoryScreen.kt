@@ -141,10 +141,10 @@ private fun HistoryWorkoutCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     val totals = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
-    val names = remember(workout, catalog) { workout.exercises.map { catalog[it.exerciseId]?.name ?: "Custom exercise" } }
+    val names = remember(workout, catalog) { workout.exercises.map { catalog[it.exerciseId]?.name ?: it.exerciseName ?: "Custom exercise" } }
     val line = OF.line
     Column(Modifier.fillMaxWidth().drawBehind { drawLine(line, Offset(29.dp.toPx(), 0f), Offset(29.dp.toPx(), size.height), 1.dp.toPx()) }) {
-        Surface(color = OF.card, modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)
+        Surface(color = OF.card, modifier = Modifier.fillMaxWidth().actionRow(onClick = onOpen)
             .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" }) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

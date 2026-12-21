@@ -7,18 +7,24 @@ import java.util.Locale
 class ExerciseSearchIndex(exercises: List<Exercise>) {
     private data class Phrase(val text: String, val tokens: List<String>)
     private data class Document(val exercise: Exercise, val name: Phrase, val aliases: List<Phrase>, val metadata: Phrase, val combined: Phrase)
-    private val documents = exercises.distinctBy { it.id }.map { exercise ->
-        Document(exercise, phrase(exercise.name), exercise.aliases.map(::phrase).distinct(),
+    // Browsing only needs names. Aliases, equipment and muscles are indexed once on a worker.
+    private val names = exercises.distinctBy { it.id }.map { it to phrase(it.name) }
+    private val documents by lazy { names.map { (exercise, name) ->
+        Document(exercise, name, exercise.aliases.map(::phrase).distinct(),
             phrase((listOf(exercise.equipment) + exercise.equipmentOptions + exercise.muscles).joinToString(" ")),
             phrase((listOf(exercise.name, exercise.equipment) + exercise.aliases + exercise.equipmentOptions + exercise.muscles).joinToString(" ")))
-    }
-    private val defaultOrder = documents.sortedWith(
-        compareByDescending<Document> { it.exercise.searchBoost }.thenBy { it.name.text }.thenBy { it.exercise.id },
-    ).map { it.exercise }
+    } }
+    private val defaultOrder = names.sortedWith(
+        compareByDescending<Pair<Exercise, Phrase>> { it.first.searchBoost }.thenBy { it.second.text }.thenBy { it.first.id },
+    ).map { it.first }
+
+    fun warmSearch() { documents }
 
     fun search(query: String): List<Exercise> {
+        if (query.length > 160) return emptyList()
+        if (query.isEmpty()) return defaultOrder
         val q = phrase(query)
-        if (q.tokens.size > 12 || query.length > 160) return emptyList()
+        if (q.tokens.size > 12) return emptyList()
         if (q.tokens.isEmpty() && query.isNotBlank()) return emptyList()
         if (q.tokens.isEmpty()) return defaultOrder
         return documents.mapNotNull { doc ->
@@ -41,7 +47,14 @@ class ExerciseSearchIndex(exercises: List<Exercise>) {
         if (target.text == q.text) return exact
         val extra = (target.tokens.size - q.tokens.size).coerceAtLeast(0).coerceAtMost(24)
         if (target.text.startsWith(q.text)) return prefix - extra * 12
-        if ((" " + target.text + " ").contains(" " + q.text + " ")) return contains - extra * 12
+        if (q.tokens.size > target.tokens.size) return 0
+        var start = target.text.indexOf(q.text)
+        while (start >= 0) {
+            val end = start + q.text.length
+            if ((start == 0 || target.text[start - 1] == ' ') &&
+                (end == target.text.length || target.text[end] == ' ')) return contains - extra * 12
+            start = target.text.indexOf(q.text, start + 1)
+        }
         val used = BooleanArray(target.tokens.size)
         var fuzzyCount = 0
         for (token in q.tokens) {
@@ -83,12 +96,13 @@ class ExerciseSearchIndex(exercises: List<Exercise>) {
         )
 
         private fun phrase(value: String): Phrase {
-            var text = marks.replace(Normalizer.normalize(value, Normalizer.Form.NFKD), "")
-                .lowercase(Locale.ROOT)
+            val normalized = if (value.all { it.code < 128 }) value
+                else marks.replace(Normalizer.normalize(value, Normalizer.Form.NFKD), "")
+            var text = normalized.lowercase(Locale.ROOT)
             text = separators.replace(text, " ").trim()
-            text = compound.replace(text) { it.groupValues[1] + "up" }
-            text = pullDown.replace(text, "pulldown")
-            text = deadLift.replace(text, "deadlift")
+            if (" up" in text) text = compound.replace(text) { it.groupValues[1] + "up" }
+            if ("pull down" in text) text = pullDown.replace(text, "pulldown")
+            if ("dead lift" in text) text = deadLift.replace(text, "deadlift")
             val tokens = text.split(' ').filter(String::isNotEmpty).flatMap { abbreviations[it] ?: listOf(it) }
                 .map { singular[it] ?: it }
             return Phrase(tokens.joinToString(" "), tokens)
@@ -100,9 +114,11 @@ class ExerciseSearchIndex(exercises: List<Exercise>) {
         fun oneEditApart(a: String, b: String): Boolean {
             if (b.length < 4 || kotlin.math.abs(a.length - b.length) > 1) return false
             if (a.length == b.length) {
-                val differences = a.indices.filter { a[it] != b[it] }
-                return differences.size == 1 || (differences.size == 2 && differences[1] == differences[0] + 1 &&
-                    a[differences[0]] == b[differences[1]] && a[differences[1]] == b[differences[0]])
+                val first = a.indices.firstOrNull { a[it] != b[it] } ?: return false
+                val next = first + 1
+                if (a.regionMatches(next, b, next, a.length - next)) return true
+                return next < a.length && a[first] == b[next] && a[next] == b[first] &&
+                    a.regionMatches(next + 1, b, next + 1, a.length - next - 1)
             }
             val shorter = if (a.length < b.length) a else b
             val longer = if (a.length > b.length) a else b

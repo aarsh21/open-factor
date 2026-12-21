@@ -13,6 +13,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import subprocess
 
@@ -67,7 +68,13 @@ def prepare(source: Path, output: Path, mode: str, max_static_bytes: int = STATI
     manifest: dict = {"schema": SCHEMA, "mode": mode, "files": [], "equipment_edge_px": EQUIPMENT_EDGE}
     expected = {"media-pack.json"}
     if mode == "source":
-        manifest.update(static_bytes=0, bundled_videos=0, video_delivery="none",
+        # Keep only canonical remote identities. Never open the private pack in source mode.
+        index = json.loads((Path(__file__).resolve().parents[1] / "backend/media/video-index.json").read_text())
+        names = sorted(index["videos"])
+        if len(names) != index["count"] or not all(re.fullmatch(r"[0-9a-f]{32}_[a-z]\.mp4", name) for name in names):
+            raise ValueError("Invalid exercise video index")
+        manifest.update(static_bytes=0, bundled_videos=0, video_delivery="remote-or-cache",
+                        video_objects=["videos/" + name for name in names],
                         ownership="Reference media is excluded from this source-only build.")
     else:
         catalog_path = source / "catalog.json"

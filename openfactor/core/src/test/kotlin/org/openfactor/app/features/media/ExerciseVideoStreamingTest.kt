@@ -15,6 +15,8 @@ class ExerciseVideoStreamingTest {
         assertTrue(exerciseVideoAutoplayAllowed(VideoStreaming.UNMETERED_ONLY, locallyAvailable = false, unmetered = true))
         assertFalse(exerciseVideoAutoplayAllowed(VideoStreaming.UNMETERED_ONLY, locallyAvailable = false, unmetered = false))
         assertFalse(exerciseVideoAutoplayAllowed(VideoStreaming.TAP_TO_PLAY, locallyAvailable = false, unmetered = true))
+        assertTrue(exerciseVideoAutoplayAllowed(VideoStreaming.FAST_UNMETERED, locallyAvailable = false, unmetered = true))
+        assertFalse(exerciseVideoAutoplayAllowed(VideoStreaming.FAST_UNMETERED, locallyAvailable = false, unmetered = false))
     }
 
     @Test fun theDefaultIsUnmeteredOnlyAndUnknownNamesFallBackToIt() {

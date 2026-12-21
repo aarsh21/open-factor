@@ -1,0 +1,237 @@
+package org.openfactor.app
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The current archive pointer and its outbox share ONE SQLite commit. The large, immutable,
+ * checksummed history files are still written first, just as for standalone installs. A crash
+ * before commit can only orphan a new archive; the last committed pointer remains valid.
+ * SQL NULL means no change. JSON "null" is an explicit deletion.
+ */
+internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 1) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), snapshot TEXT NOT NULL, session TEXT, cursor INTEGER NOT NULL DEFAULT 0, synced INTEGER)")
+        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unsupported sync database")
+
+    private inline fun <T> transaction(action: SQLiteDatabase.() -> T): T {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.action().also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun snapshot(): String? = try {
+        readableDatabase.compileStatement("SELECT snapshot FROM state").use { it.simpleQueryForString() }
+    } catch (_: android.database.sqlite.SQLiteDoneException) {
+        // Missing SQLite state on a migrated install must take the recoverable checkpoint path.
+        null
+    }
+
+    private fun SQLiteDatabase.matches(session: String): Boolean =
+        rawQuery("SELECT 1 FROM state WHERE session=?", arrayOf(session)).use { it.moveToFirst() }
+
+    fun connected(session: String): Boolean = readableDatabase.matches(session)
+
+    fun attach(raw: String, session: String, history: List<Workout>, names: Map<String, String>) = transaction {
+        execSQL("DELETE FROM records")
+        execSQL("INSERT OR REPLACE INTO state(singleton,snapshot,session) VALUES(1,?,?)", arrayOf(raw, session))
+        queue(emptyList(), history, names)
+    }
+
+    fun detach() = transaction {
+        execSQL("UPDATE state SET session=NULL,cursor=0,synced=NULL")
+        execSQL("DELETE FROM records")
+    }
+
+    private fun SQLiteDatabase.queue(before: List<Workout>, after: List<Workout>, names: Map<String, String>) {
+        if (before === after) return
+        val old = before.associateByTo(mutableMapOf()) { it.id }
+        require(old.size == before.size && after.map { it.id }.toSet().size == after.size)
+        fun enqueue(id: String, body: String) {
+            execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(id))
+            execSQL("UPDATE records SET dirty=? WHERE id=?", arrayOf(body, id))
+        }
+        after.forEach { workout ->
+            val previous = old.remove(workout.id)
+            if (workout.finishedAt != null && previous != workout) {
+                val payload = DataCodec.workoutDocument(workout)
+                val entries = payload.getJSONArray("exercises")
+                workout.exercises.forEachIndexed { i, entry ->
+                    val name = entry.exerciseName ?: names[entry.exerciseId]
+                    if (name != null) entries.getJSONObject(i).put("exerciseName", name)
+                }
+                enqueue(workout.id, payload.toString())
+            }
+        }
+        old.values.filter { it.finishedAt != null }.forEach { enqueue(it.id, "null") }
+    }
+
+    // Only the synchronous commands writer consuming this page sees the download marker.
+    private val installing = ThreadLocal<SyncPage>()
+    val applyingRemote: Boolean get() = installing.get() != null
+
+    fun install(page: SyncPage, commit: () -> Unit) {
+        installing.set(page)
+        try { commit() } finally { installing.remove() }
+    }
+
+    fun save(raw: String, before: List<Workout>, data: AppData, names: () -> Map<String, String>) = transaction {
+        val page = installing.get()
+        if (page != null) {
+            check(matches(page.session))
+            page.changes.forEach { change ->
+                execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(change.id))
+                val args = arrayOf<Any>(change.version, change.id)
+                when (change.decision) {
+                    Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL WHERE id=?", args)
+                    Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL WHERE id=?", args)
+                    Decision.REVIEW -> execSQL("UPDATE records SET version=?,conflict=? WHERE id=?", arrayOf<Any>(change.version, change.body, change.id))
+                }
+            }
+            if (page.cursor != null) execSQL("UPDATE state SET cursor=?", arrayOf(page.cursor))
+        } else if (before !== data.history && rawQuery("SELECT 1 FROM state WHERE session IS NOT NULL", null).use { it.moveToFirst() }) {
+            queue(before, data.history, names())
+        }
+        execSQL("INSERT OR IGNORE INTO state(singleton,snapshot) VALUES(1,?)", arrayOf(raw))
+        execSQL("UPDATE state SET snapshot=?", arrayOf(raw))
+    }
+
+    /** Freeze the exact operation before putting bytes on the network; concurrent edits use dirty. */
+    fun batch(session: String): JSONArray = transaction {
+        check(matches(session))
+        val result = JSONArray()
+        var bytes = 0
+        rawQuery("SELECT id,version,flight,dirty FROM records WHERE conflict IS NULL AND (flight IS NOT NULL OR dirty IS NOT NULL) ORDER BY rowid LIMIT 16", null).use { rows ->
+            while (rows.moveToNext()) {
+                val id = rows.getString(0)
+                val operation = if (!rows.isNull(2)) JSONObject(rows.getString(2)) else {
+                    val body = rows.getString(3)
+                    JSONObject().put("opId", newId()).put("id", id).put("baseVersion", rows.getLong(1))
+                        .put("workout", if (body == "null") JSONObject.NULL else JSONObject(body))
+                }
+                val encoded = operation.toString()
+                bytes += encoded.toByteArray().size
+                if (bytes > 900_000 && result.length() > 0) break
+                if (rows.isNull(2)) execSQL("UPDATE records SET dirty=NULL,flight=? WHERE id=?", arrayOf(encoded, id))
+                result.put(operation)
+            }
+        }
+        result
+    }
+
+    fun acknowledge(session: String, batch: JSONArray, results: JSONArray) = transaction {
+        check(matches(session) && batch.length() == results.length())
+        repeat(batch.length()) { i ->
+            val op = batch.getJSONObject(i)
+            val result = results.getJSONObject(i)
+            val id = op.getString("id")
+            val version = result.getLong("version")
+            check(op.getString("opId") == result.getString("opId") && version > 0)
+            val attempted = op.get("workout").toString()
+            when (result.getString("status")) {
+                "ok" -> execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                "conflict" -> {
+                    val remote = result.get("workout").toString()
+                    if (decodeSyncedWorkout(remote, id) == decodeSyncedWorkout(attempted, id)) {
+                        execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                    } else {
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
+                    }
+                }
+                else -> error("Unrecognized sync result")
+            }
+        }
+    }
+
+    /** Nothing to install for our own echoed uploads. Do not rewrite the snapshot on these pages. */
+    fun advanceUnchanged(page: SyncPage) = transaction {
+        check(page.changes.isEmpty() && matches(page.session))
+        execSQL("UPDATE state SET cursor=?", arrayOf(checkNotNull(page.cursor)))
+    }
+
+    fun cursor(session: String): Long = readableDatabase.rawQuery("SELECT cursor FROM state WHERE session=?", arrayOf(session)).use {
+        check(it.moveToFirst()); it.getLong(0)
+    }
+
+    fun lastSync(): Long? = readableDatabase.rawQuery("SELECT synced FROM state", null).use {
+        if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+    }
+
+    fun markSynced(session: String) = writableDatabase.execSQL("UPDATE state SET synced=? WHERE session=?", arrayOf<Any>(System.currentTimeMillis(), session))
+
+    fun pending(): Int = readableDatabase.compileStatement("SELECT count(*) FROM records WHERE dirty IS NOT NULL OR flight IS NOT NULL").use { it.simpleQueryForLong().toInt() }
+
+    fun conflicts(): List<SyncConflict> = readableDatabase.rawQuery("SELECT id,dirty,conflict FROM records WHERE conflict IS NOT NULL ORDER BY rowid LIMIT 32", null).use {
+        buildList {
+            while (it.moveToNext()) {
+                val id = it.getString(0)
+                add(SyncConflict(id, decodeSyncedWorkout(it.getString(1), id), decodeSyncedWorkout(it.getString(2), id)))
+            }
+        }
+    }
+
+    fun resolve(session: String, conflict: SyncConflict, keep: Boolean): SyncPage {
+        val id = conflict.id
+        val change = readableDatabase.rawQuery("SELECT version,dirty,conflict FROM records WHERE id=? AND conflict IS NOT NULL", arrayOf(id)).use {
+            check(it.moveToFirst() && decodeSyncedWorkout(it.getString(1), id) == conflict.local && decodeSyncedWorkout(it.getString(2), id) == conflict.remote)
+            RecordChange(id, it.getLong(0), it.getString(2), if (keep) Decision.KEEP else Decision.ACCEPT)
+        }
+        return SyncPage(session, listOf(change), null)
+    }
+
+    fun page(session: String, json: JSONObject): SyncPage {
+        val rows = json.getJSONArray("changes")
+        val cursor = json.getLong("cursor")
+        val previous = cursor(session)
+        require(cursor >= previous && (rows.length() == 0 || cursor > previous))
+        val changes = buildList {
+            repeat(rows.length()) { i ->
+                val change = rows.getJSONObject(i)
+                val id = change.getString("id")
+                val version = change.getLong("version")
+                val body = change.get("workout").toString()
+                require(version > 0)
+                readableDatabase.rawQuery("SELECT version,dirty,flight FROM records WHERE id=?", arrayOf(id)).use { old ->
+                    val exists = old.moveToFirst()
+                    if (exists && version <= old.getLong(0)) return@use
+                    check(!exists || old.isNull(2))
+                    val localDirty = exists && !old.isNull(1)
+                    val review = localDirty && decodeSyncedWorkout(old.getString(1), id) != decodeSyncedWorkout(body, id)
+                    add(RecordChange(id, version, body, if (review) Decision.REVIEW else Decision.ACCEPT))
+                }
+            }
+        }
+        return SyncPage(session, changes, cursor)
+    }
+}
+
+internal enum class Decision { ACCEPT, KEEP, REVIEW }
+internal data class RecordChange(val id: String, val version: Long, val body: String, val decision: Decision)
+internal data class SyncPage(val session: String, val changes: List<RecordChange>, val cursor: Long?) {
+    fun merged(data: AppData): List<Workout> {
+        val accepted = changes.filter { it.decision == Decision.ACCEPT }
+        if (accepted.isEmpty()) return data.history
+        val history = data.history.associateByTo(linkedMapOf()) { it.id }
+        accepted.forEach {
+            require(it.id != data.active?.id && it.id != data.pastWorkoutEdit?.original?.id)
+            val workout = decodeSyncedWorkout(it.body, it.id)
+            if (workout == null) history.remove(it.id) else history[it.id] = workout
+        }
+        return history.values.sortedByDescending { it.startedAt }
+    }
+}
+
+internal fun decodeSyncedWorkout(body: String, id: String): Workout? {
+    if (body == "null") return null
+    return DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
+}

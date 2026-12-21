@@ -371,6 +371,9 @@ def initial_state():
         if any(n.get('content-desc') == 'Minimize workout' for n in visible):
             tap('Minimize workout', 'content-desc')
             continue
+        if any(n.get('text') == 'Continue offline' for n in visible):
+            tap('Continue offline')
+            continue
         if any(n.get('text') in (*STAGES, 'Start workout', 'Resume workout') for n in visible):
             return state()
         time.sleep(.3)

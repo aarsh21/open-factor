@@ -2,6 +2,7 @@ package org.openfactor.app
 
 import android.content.Context
 import android.os.SystemClock
+import org.json.JSONObject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +13,18 @@ internal sealed interface ExerciseLibraryLoad {
     data object Loading : ExerciseLibraryLoad
     data class Ready(val value: LoadedExerciseLibrary) : ExerciseLibraryLoad
     data class Failed(val message: String) : ExerciseLibraryLoad
+}
+
+/** Only join indexed objects to their exact public catalog ID. No network requests at startup. */
+private fun Context.withStreamingClips(catalog: List<Exercise>): List<Exercise> {
+    val paths = runCatching {
+        assets.open("media-pack.json").bufferedReader().use { JSONObject(it.readText()).optJSONArray("video_objects") }
+    }.getOrNull() ?: return catalog
+    val clips = (0 until paths.length()).mapNotNull { ExerciseVideoReference.parse(paths.optString(it)) }
+        .groupBy({ it.exerciseId }, { it.objectPath })
+    return catalog.map { exercise ->
+        clips[exercise.id]?.let { exercise.copy(clips = it, video = it.first()) } ?: exercise
+    }
 }
 
 /** One immutable asset snapshot per app process, loaded before any screen needs the catalog. */
@@ -33,10 +46,12 @@ internal class ExerciseLibraryRepository {
                 val imported = runCatching {
                     app.assets.open("reference/catalog.json").bufferedReader().use { DataCodec.catalog(it.readText(), bundled) }
                 }.getOrDefault(emptyList())
-                val exercises = withLicensedExercisePreviews(app, imported.ifEmpty { bundled })
+                val exercises = withLicensedExercisePreviews(app, imported.ifEmpty { app.withStreamingClips(bundled) })
                 check(exercises.isNotEmpty()) { "No exercises were found in this installation." }
                 mutable.value = ExerciseLibraryLoad.Ready(LoadedExerciseLibrary(exercises, EquipmentCatalog(app)))
                 android.util.Log.i("OpenFactorStartup", "Catalog ready: ${exercises.size} exercises in ${SystemClock.elapsedRealtime() - started}ms (background)")
+                // Publish first so search never delays the workout screen.
+                scope.launch(Dispatchers.Default) { ExerciseSearchIndexes.forExercises(exercises).warmSearch() }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { mutable.value = ExerciseLibraryLoad.Failed("The exercise library couldn’t load. Try again.") }
         }

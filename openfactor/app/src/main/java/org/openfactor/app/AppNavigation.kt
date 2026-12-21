@@ -25,7 +25,7 @@ internal fun AnimatedContentTransitionScope<AppScreen>.appTransition(motion: Boo
     val enter = tween<Float>(AppMotion.Step, easing = AppMotion.EaseOut)
     val transform = if (from == to) {
         // Tabs are core navigation: no delay and no decorative scale, just a quick fade through.
-        fadeIn(tween(150, easing = AppMotion.EaseOut)).togetherWith(fadeOut(tween(AppMotion.Quick - 30)))
+        fadeIn(tween(AppMotion.Quick, easing = AppMotion.EaseOut)).togetherWith(fadeOut(tween(AppMotion.Quick - 30)))
     } else if (to > from) {
         (fadeIn(enter) + slideInHorizontally(tween(AppMotion.Step, easing = AppMotion.EaseOut)) { it / 12 })
             .togetherWith(

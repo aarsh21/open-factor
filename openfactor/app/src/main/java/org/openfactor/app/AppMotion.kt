@@ -10,7 +10,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.*
@@ -28,10 +31,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /** One timing vocabulary. State changes never wait for their visual acknowledgement. */
 internal object AppMotion {
-    const val Quick = 120
-    const val State = 180
-    const val Step = 220
-    const val Enter = 280
+    const val Quick = 100
+    const val State = 150
+    const val Step = 190
+    const val Enter = 230
     /** Palette and light/dark cross-fade: rare, deliberate, quick. */
     const val Palette = 250
     val EaseOut = CubicBezierEasing(.16f, 1f, .3f, 1f)
@@ -67,6 +70,15 @@ internal fun rememberAppMotionEnabled(): Boolean {
     return enabled
 }
 
+/** One interaction source for the ripple and press. Scrolling away cancels both. */
+@Composable
+internal fun Modifier.actionRow(enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }
+    return pressFeedback(source, enabled).clickable(
+        source, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick,
+    )
+}
+
 /** Uses the component's own interactions: native ripple, cancellation and hit bounds survive. */
 @Composable
 internal fun Modifier.pressFeedback(source: MutableInteractionSource, enabled: Boolean = true): Modifier {
@@ -75,7 +87,11 @@ internal fun Modifier.pressFeedback(source: MutableInteractionSource, enabled: B
     val touch = LocalInputModeManager.current.inputMode == InputMode.Touch
     val pressScale = animateFloatAsState(
         if (enabled && motion && touch && pressed) .975f else 1f,
-        tween(if (motion) AppMotion.Quick else 0, easing = AppMotion.EaseOut),
+        tween(when {
+            !motion -> 0
+            pressed -> 70
+            else -> AppMotion.State
+        }, easing = AppMotion.EaseOut),
         label = "press acknowledgement",
     )
     // A draw transform, rather than a layout-layer transform, leaves the actual touch region
@@ -90,7 +106,9 @@ internal fun Modifier.pressFeedback(source: MutableInteractionSource, enabled: B
 @Composable
 internal fun Modifier.arrival(fresh: Boolean): Modifier {
     val motion = LocalAppMotionEnabled.current
-    val progress = remember { Animatable(if (fresh && motion) 0f else 1f) }
+    val animate = remember { fresh && motion }
+    if (!animate || !motion) return this
+    val progress = remember { Animatable(0f) }
     LaunchedEffect(progress) { progress.animateTo(1f, tween(AppMotion.State, easing = AppMotion.EaseOut)) }
     return graphicsLayer {
         alpha = progress.value

@@ -27,6 +27,7 @@ object DataCodec {
         JSONObject()
             .put("id", id)
             .put("exerciseId", exerciseId)
+            .put("exerciseName", exerciseName)
             .put("sets", JSONArray(sets.map { it.json() }))
             .put("notes", notes)
             .put("restSeconds", restSeconds)
@@ -208,6 +209,7 @@ object DataCodec {
             supersetId = if (isNull("supersetId")) null else getString("supersetId").also { require(it.isNotBlank()) },
             reviewedEffortSetIds = array("reviewedEffortSetIds").strings().toSet(),
             lastNoteDismissed = optBoolean("lastNoteDismissed"),
+            exerciseName = if (isNull("exerciseName")) null else getString("exerciseName"),
         ).validateSetLinks()
 
     private fun JSONObject.workout(): Workout =

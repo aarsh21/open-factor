@@ -1,6 +1,6 @@
 # Contributing to Open Factor
 
-Open Factor is a native Android workout app. Its application and Gradle project live in `openfactor/`; the optional exercise-media service lives in `backend/media/`.
+Open Factor is a native Android workout app. Its application and Gradle project live in `openfactor/`; the optional exercise-media service lives in `backend/media/`. The self-hosted Go sync API is in `backend/server/`. Start there with `make help`, `make dev` or `make watch`. Run `make lint test race smoke` before submitting server changes. See [sync verification](docs/open-factor/SYNC.md) for the Android ↔ Go integration test.
 
 ## Before changing code
 
@@ -9,6 +9,10 @@ Open Factor is a native Android workout app. Its application and Gradle project 
 - Preserve users' saved training and backup compatibility. Never replace real data with synthetic records without explicit consent.
 - Keep imported reference media, signing credentials, private captures, and generated build output out of Git.
 - Preserve the license and the attribution in [CREDITS.md](CREDITS.md). Code is MIT; media licenses are separate.
+
+## Organize by feature
+
+Keep implementation and tests close to their owners. Name files for a responsibility (`SyncLedger`, `ProgramTargetSetRow`, `push_store`), not an overflow bucket (`Utils2`, `PartB`). Prefer fewer than 300 lines. Above 450, extract a cohesive feature, state transition, or test fixture instead of compressing lines. Run `python3 -I tooling/verify_source_size.py` before review; it checks tracked and unignored new source files, not generated catalogs, API specifications, or prose.
 
 ## Build and test
 

@@ -1,0 +1,143 @@
+{
+  "id": "workout-synthetic-finished-1",
+  "name": "Upper body strength",
+  "startedAt": 1767225600000,
+  "finishedAt": 1767229200000,
+  "restUntil": 1767229200000,
+  "programId": "program-strength-1",
+  "selectedExerciseId": "entry-bench-1",
+  "pausedDurationMs": 120000,
+  "programDayId": "day-upper-a",
+  "programCycle": 3,
+  "gymId": "gym-home-1",
+  "routineId": "routine-upper-1",
+  "exercises": [
+    {
+      "id": "entry-bench-1",
+      "exerciseId": "dumbbell-bench-press",
+      "exerciseName": "Dumbbell Bench Press",
+      "sets": [
+        {
+          "id": "set-bench-warmup-1",
+          "weightKg": 20.0,
+          "reps": 10,
+          "completed": true,
+          "warmup": true,
+          "targetRepsMin": 10,
+          "targetRepsMax": 12,
+          "targetRir": 5,
+          "kind": "STANDARD"
+        },
+        {
+          "id": "set-bench-1-left",
+          "weightKg": 32.5,
+          "reps": 8,
+          "rir": 2,
+          "completed": true,
+          "warmup": false,
+          "targetRepsMin": 8,
+          "targetRepsMax": 10,
+          "targetRir": 2,
+          "kind": "STANDARD",
+          "side": "LEFT"
+        },
+        {
+          "id": "set-bench-1-right",
+          "weightKg": 32.5,
+          "reps": 7,
+          "rir": 1,
+          "completed": true,
+          "warmup": false,
+          "targetRepsMin": 8,
+          "targetRepsMax": 10,
+          "targetRir": 2,
+          "kind": "STANDARD",
+          "side": "RIGHT",
+          "pairId": "set-bench-1-left"
+        }
+      ],
+      "notes": "Left side slightly faster.",
+      "restSeconds": 90,
+      "supersetId": "superset-chest-row",
+      "reviewedEffortSetIds": [
+        "set-bench-1-left",
+        "set-bench-1-right"
+      ],
+      "lastNoteDismissed": true
+    },
+    {
+      "id": "entry-row-1",
+      "exerciseId": "seated-cable-row",
+      "exerciseName": "Seated Cable Row",
+      "sets": [
+        {
+          "id": "set-row-myo-root",
+          "weightKg": 45.25,
+          "reps": 12,
+          "rir": 1,
+          "completed": true,
+          "warmup": false,
+          "targetRepsMin": 10,
+          "targetRepsMax": 12,
+          "targetRir": 1,
+          "kind": "MYO"
+        },
+        {
+          "id": "set-row-myo-ext-1",
+          "weightKg": 30.0,
+          "reps": 5,
+          "rir": 0,
+          "completed": true,
+          "warmup": false,
+          "kind": "MYO",
+          "segmentOf": "set-row-myo-root"
+        }
+      ],
+      "notes": "",
+      "restSeconds": 75,
+      "reviewedEffortSetIds": []
+    },
+    {
+      "id": "entry-pullup-1",
+      "exerciseId": "assisted-pull-up",
+      "exerciseName": "Assisted Pull-up",
+      "sets": [
+        {
+          "id": "set-pullup-1",
+          "weightKg": null,
+          "reps": 6,
+          "rir": 2,
+          "completed": true,
+          "warmup": false,
+          "targetRepsMin": 6,
+          "targetRepsMax": 8,
+          "targetRir": 2,
+          "assistanceKg": 22.5,
+          "kind": "STANDARD"
+        }
+      ],
+      "notes": "",
+      "reviewedEffortSetIds": []
+    },
+    {
+      "id": "entry-run-1",
+      "exerciseId": "treadmill-run",
+      "exerciseName": "Treadmill Run",
+      "sets": [
+        {
+          "id": "set-run-1",
+          "weightKg": null,
+          "reps": null,
+          "completed": true,
+          "warmup": false,
+          "durationSeconds": 600.5,
+          "distanceMeters": 1234.56,
+          "kind": "STANDARD"
+        }
+      ],
+      "notes": "",
+      "reviewedEffortSetIds": []
+    }
+  ],
+  "notes": "Felt strong; left shoulder stable."
+}

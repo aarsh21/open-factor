@@ -29,15 +29,24 @@ import kotlinx.coroutines.runBlocking
  */
 class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
     private val store = WorkoutStore(application)
+    private val historySync = HistorySync(application, viewModelScope, store) { commands }
+    internal val sync: SyncActions get() = historySync
+    internal fun syncForeground() = historySync.foreground()
     val photoStore = ProgressPhotoStore(application)
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val library = (application as? OpenFactorApplication)?.exerciseLibrary
         ?: ExerciseLibraryRepository().also { it.load(application) }
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
+    private val welcome = MutableStateFlow(false)
+    internal val showSignIn = welcome.asStateFlow()
+    internal fun finishWelcome() { welcome.value = false }
+
     private fun readStorage(): StoredState {
         val data = store.load()
         // Recovery state is only known after load() has inspected (and preserved) unreadable data.
-        return StoredState(data, store.recovery())
+        val recovery = store.recovery()
+        welcome.value = recovery == null && !store.hasRecoveryPayloads() && getApplication<Application>().offerSignIn(data)
+        return StoredState(data, recovery)
     }
     private val createdOnMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
     private val initialLoad: Deferred<StoredState> =
@@ -60,6 +69,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             if (previous.active != next.active || (next.active != null && previous.preferences != next.preferences))
                 WorkoutNotifications.sync(getApplication(), next)
             if (previous.progressPhotos != next.progressPhotos) cleanPhotos()
+            if (previous.history !== next.history) historySync.historyChanged()
         },
         onDeferredFailure = { android.util.Log.w("WorkoutStore", "Deferred save failed; edits remain pending", it) },
     )
@@ -93,6 +103,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     }
 
     init {
+        store.catalogNames = { catalog.associate { it.id to it.name } }
         if (createdOnMain) {
             retryLibrary()
             viewModelScope.launch {
@@ -129,6 +140,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun dismissPersistenceFailure() { commands.dismissPersistenceFailure() }
 
     override fun onCleared() {
+        historySync.close()
         if (commandsHolder.isInitialized()) {
             WorkoutWallClock.detach(commands)
             commands.flushPendingSaves()
@@ -169,7 +181,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         val restored = if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
             GymProfile(name = "Everything Gym", equipmentIds = equipmentCatalog.prefill("everything")),
         )) else decoded
-        commands.replaceData(restored, backup::install)
+        commands.replaceData(restored) {
+            historySync.beforeRestore()
+            backup.install()
+        }
         cleanPhotos()
     }
 

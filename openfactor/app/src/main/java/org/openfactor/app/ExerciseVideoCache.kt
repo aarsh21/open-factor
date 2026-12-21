@@ -21,7 +21,7 @@ object ExerciseVideoCache {
     @Volatile private var instance: SimpleCache? = null
 
     @Synchronized
-    private fun cache(context: Context): SimpleCache = instance ?: newCache(
+    internal fun cache(context: Context): SimpleCache = instance ?: newCache(
         context, File(context.applicationContext.cacheDir, "exercise-stream-cache-v1"), MAX_BYTES,
     ).also { instance = it }
 

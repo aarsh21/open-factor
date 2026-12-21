@@ -98,7 +98,7 @@ private fun SummaryExercise(entry: SessionExercise, exercise: Exercise?, prefs: 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (exercise != null) ExerciseImage(exercise, Modifier.size(44.dp, 56.dp), contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(exercise?.title ?: "Exercise", style = MaterialTheme.typography.titleMedium)
+                    Text(exercise?.title ?: entry.exerciseName ?: "Exercise", style = MaterialTheme.typography.titleMedium)
                     if (entry.supersetId != null) Text("Superset", color = OF.muted, style = MaterialTheme.typography.labelMedium)
                 }
                 Text("$recorded ${if (recorded == 1) "set" else "sets"}", color = OF.muted, style = MaterialTheme.typography.labelMedium)

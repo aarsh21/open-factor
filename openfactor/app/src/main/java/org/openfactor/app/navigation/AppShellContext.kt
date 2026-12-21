@@ -1,0 +1,34 @@
+package org.openfactor.app
+
+import android.content.Context
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import kotlinx.coroutines.CoroutineScope
+
+internal class AppShellContext(
+    val vm: WorkoutViewModel,
+    val data: AppData,
+    val exercises: List<Exercise>,
+    val navigator: AppNavigator,
+    val navigationWorkouts: NavigationWorkoutActions,
+    val routeState: SaveableStateHolder,
+    val snackbar: SnackbarHostState,
+    val scope: CoroutineScope,
+    val context: Context,
+    val ui: AppShellUiState,
+    val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
+) {
+    fun actions(screen: AppScreen) = AppScreenActions(this, screen)
+}
+
+internal class AppScreenActions(
+    val ctx: AppShellContext,
+    val screen: AppScreen,
+) {
+    fun go(to: AppDestination) = ctx.navigator.navigateFrom(screen, to)
+    fun back() = ctx.navigator.back(screen)
+    fun openExercise(id: String) = ctx.navigator.openExercise(id, screen)
+    fun openCustom() = ctx.navigator.openCustom(screen)
+    fun editTemplate(routine: Routine? = null) = ctx.navigator.editTemplate(routine?.id, newId(), screen)
+    fun pickExercise(id: String) = ctx.navigator.pickExercise(id, screen, ctx.navigationWorkouts)
+}

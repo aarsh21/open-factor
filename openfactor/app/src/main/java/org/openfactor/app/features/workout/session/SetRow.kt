@@ -1,0 +1,208 @@
+package org.openfactor.app
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun SetRow(
+    index: Int,
+    set: LoggedSet,
+    prefs: Preferences,
+    metrics: List<SetMetric>,
+    exerciseName: String,
+    onChange: (LoggedSet) -> Unit,
+    onComplete: () -> Unit,
+    onRemove: () -> Unit,
+    onDelete: () -> Unit = {},
+    onKind: (SetKind, Boolean) -> Unit,
+    hasExtras: Boolean,
+    showTargets: Boolean,
+    displayNumber: Int,
+    keypad: WorkoutKeypad? = null,
+    /** The matching log from the last workout with this exercise, if any. */
+    previous: LoggedSet? = null,
+) {
+    TraceRecomposition("SetRow", set.id)
+    // Stable across recompositions so each field's KeypadField stays equal and unchanged fields skip.
+    val latestComplete by rememberUpdatedState(onComplete)
+    val stableComplete = remember { { latestComplete() } }
+    val focus = LocalFocusManager.current
+    var remove by rememberSaveable(set.id) { mutableStateOf(false) }
+    var options by remember { mutableStateOf(false) }
+    var pendingKind by rememberSaveable(set.id) { mutableStateOf<Pair<SetKind, Boolean>?>(null) }
+    val spokenKind = if (set.warmup) "warmup set" else "set"
+    val motionEnabled = LocalAppMotionEnabled.current
+    val completionDuration = if (motionEnabled) AppMotion.State else 0
+    val completionSource = remember { MutableInteractionSource() }
+    val rowColor by animateColorAsState(
+        if (set.completed) OF.green.copy(alpha = 0.08f) else Color.Transparent,
+        tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion row",
+    )
+    val completionColor by animateColorAsState(
+        if (set.completed) OF.green else OF.elevated,
+        tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion surface",
+    )
+    val checkColor by animateColorAsState(
+        if (set.completed) OF.onComplete else if (set.canComplete(metrics)) MaterialTheme.colorScheme.onSurface else OF.muted,
+        tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion check color",
+    )
+    val checkScale by animateFloatAsState(
+        if (set.completed || !motionEnabled) 1f else .92f,
+        tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion check",
+    )
+    val canLog = !set.completed && set.canComplete(metrics)
+    // With the keypad on this row, a swipe logs exactly like its Log set key; otherwise like the check button.
+    val logFromRow = {
+        if (keypad != null && keypad.target?.setId == set.id) { if (!keypad.log()) focus.clearFocus() } else onComplete()
+    }
+    // Clearing focus closes the keypad, so the Undo snackbar never covers its keys.
+    val swipe = rememberSetRowSwipe(canLog, logFromRow) { focus.clearFocus(); onDelete() }
+    // Swipe is never the only way: TalkBack offers both actions on every control in the row.
+    val rowActions = listOfNotNull(
+        if (set.completed) CustomAccessibilityAction("Mark set incomplete") { onComplete(); true }
+        else if (canLog) CustomAccessibilityAction("Log set") { logFromRow(); true } else null,
+        CustomAccessibilityAction("Delete set") { swipe.delete(); true },
+    )
+    Row(
+        Modifier.fillMaxWidth()
+            .setSwipeCollapse(swipe)
+            .padding(vertical = 4.dp)
+            .setRowSwipe(swipe)
+            .background(
+                rowColor,
+                RoundedCornerShape(8.dp),
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box {
+            TextButton(
+                { options = true },
+                Modifier.width(40.dp).semantics {
+                    contentDescription = "${spokenKind.replaceFirstChar { it.uppercase() }} $displayNumber options for $exerciseName"
+                    customActions = rowActions
+                },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(set.side?.label?.take(1) ?: if (set.warmup) "W" else "$displayNumber", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            DropdownMenu(options, { options = false }) {
+                SetKind.entries.forEach { kind -> DropdownMenuItem(
+                    text = { Text(kind.label) },
+                    trailingIcon = if (set.kind == kind && !set.warmup) { { Icon(Icons.Rounded.Check, null) } } else null,
+                    onClick = {
+                        options = false
+                        if (hasExtras && kind != SetKind.MYO) pendingKind = kind to false else onKind(kind, false)
+                    },
+                ) }
+                DropdownMenuItem(
+                    text = { Text(if (set.warmup) "Mark as Working Set" else "Mark as Warm-Up") },
+                    onClick = {
+                        options = false
+                        if (hasExtras) pendingKind = SetKind.STANDARD to !set.warmup else onKind(SetKind.STANDARD, !set.warmup)
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove Set") },
+                    onClick = {
+                        options = false
+                        remove = true
+                    },
+                )
+            }
+        }
+        if (showTargets) Text(
+            set.targetDescription().takeUnless { it == "No Target" } ?: "—", Modifier.width(48.dp),
+            color = OF.muted, style = MaterialTheme.typography.labelSmall,
+        )
+        metrics.forEach { metric ->
+            key(metric) {
+                var text by rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) {
+                    mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
+                }
+                // A logged set needs every value: emptying one while correcting it shows an error, never un-logs it.
+                val missing = set.completed && text.isBlank()
+                val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
+                val lastTime = previous?.let { metric.display(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
+                KeypadTextField(
+                    text,
+                    { entered ->
+                        text = entered
+                        onChange(set.withTypedActual(metric, entered, prefs.pounds, prefs.distanceImperial))
+                    },
+                    Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
+                        contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
+                            (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: "")
+                        customActions = rowActions
+                        if (invalid) error(when {
+                            missing -> "Logged set needs a value. Enter it or mark the set incomplete"
+                            metric.isReps -> "Enter a whole number from 1 to 9999"
+                            else -> "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value"
+                        })
+                    },
+                    isError = invalid,
+                    supportingText = if (invalid) {
+                        { Text(if (missing) "Required" else if (metric.isReps) "Use 1–9999" else "Invalid value") }
+                    } else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
+                    shape = RoundedCornerShape(10.dp),
+                    field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, set.canComplete(metrics), stableComplete) },
+                    placeholder = lastTime?.takeIf { text.isBlank() },
+                )
+            }
+        }
+        IconButton(
+            onComplete,
+            Modifier.size(48.dp)
+                .pressFeedback(completionSource, enabled = set.completed || set.canComplete(metrics))
+                .background(completionColor, RoundedCornerShape(8.dp))
+                .semantics { customActions = rowActions },
+            enabled = set.completed || set.canComplete(metrics),
+            interactionSource = completionSource,
+        ) {
+            Icon(
+                Icons.Rounded.Check,
+                if (set.completed) "Mark $spokenKind incomplete $displayNumber for $exerciseName"
+                else "Complete $spokenKind $displayNumber for $exerciseName",
+                modifier = Modifier.graphicsLayer { scaleX = checkScale; scaleY = checkScale },
+                tint = checkColor,
+            )
+        }
+    }
+    if (remove) ConfirmDialog(
+        "Remove set?", "This removes the set and its logged values.", "Remove",
+        { remove = false }, { onRemove(); remove = false },
+    )
+    pendingKind?.let { (kind, warmup) -> ConfirmDialog(
+        "Remove Myo components?", "Changing this set type removes its additional component values on both sides. The main set is kept.",
+        "Change set type", { pendingKind = null }, { onKind(kind, warmup); pendingKind = null },
+    ) }
+}
