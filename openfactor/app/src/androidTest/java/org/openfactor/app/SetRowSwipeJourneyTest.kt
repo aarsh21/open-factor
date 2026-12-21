@@ -91,7 +91,13 @@ class SetRowSwipeJourneyTest {
         // Android 8 cancels a pointer that leaves its compact window. Starting long leftward
         // swipes on reps still tests a real text field without crossing the system edge.
         val target = if (dx < 0f) reps(n) else weight(n)
-        target.performScrollTo().assertIsDisplayed().performTouchInput {
+        // The rest timer can push a row below the fold on a small screen, and a scroll never
+        // finishes on a frozen clock, so the clock runs until the row is in view.
+        val advancing = compose.mainClock.autoAdvance
+        compose.mainClock.autoAdvance = true
+        target.performScrollTo().assertIsDisplayed()
+        compose.mainClock.autoAdvance = advancing
+        target.performTouchInput {
             val step = 8L
             val perStep = speedDpPerMs * pxPerMs * step * kotlin.math.sign(dx)
             down(center)
