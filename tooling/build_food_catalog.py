@@ -53,7 +53,7 @@ class Catalog:
             self.fail(key, '; '.join(found))
         prominence = 0
         if key in self.popular:
-            prominence = 3 if self.popular.index(key) < 50 else 2 if self.popular.index(key) < 120 else 1
+            prominence = max(20, 100 - self.popular.index(key) // 2)
         self.foods.append({
             'id': 'of:' + key, 'name': name, 'hindi': hindi, 'aliases': aliases, 'category': category, 'region': region,
             'state': state, 'measures': self.measures(key, measures), 'prominence': prominence, 'note': self.notes.get(key, ''), **extra,
@@ -115,10 +115,10 @@ class Catalog:
         if not low <= water <= high:
             self.fail(key, f'{water:.0f}% water is outside {low}-{high}% for {cells[3]}')
         fats = [(FATS[k], g) for k, g in parts if k in FATS]
-        kinds = sorted({kind for kind, _ in fats}, key=lambda kind: -sum(g for k, g in fats if k == kind))
+        kinds = sorted(dict.fromkeys(kind for kind, _ in fats), key=lambda kind: -sum(g for k, g in fats if k == kind))
         self.add(key, cells, n, kind='recipe', cite='of:' + key, source='Worked out from the recipe card',
                  added_fat=text(100 * sum(g for _, g in fats) / cooked) if fats else '', added_fat_kind=' and '.join(kinds),
-                 recipe='; '.join(f'{self.singles[k][0]}={text(g)}' for k, g in parts) + f'>{text(cooked)}')
+                 recipe=';'.join(f'{k}={text(g)}' for k, g in parts) + f'>{text(cooked)}')
 
     def finish(self):
         seen = {}

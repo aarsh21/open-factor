@@ -1,0 +1,24 @@
+package org.openfactor.app
+
+import java.io.File
+import java.time.LocalDate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+
+/** The files the app ships, so these tests judge what people will really search. */
+internal object FoodTestData {
+    private val folder = generateSequence(File("").absoluteFile) { it.parentFile }
+        .map { File(it, "app/src/main/assets/foods") }.first { it.isDirectory }
+    fun text(name: String) = File(folder, name).readText()
+
+    val catalog: List<Food> by lazy { FoodCatalog.parse(text("catalog.tsv")) }
+    val packaged: List<Food> by lazy { FoodCatalog.parsePackaged(text("packaged.tsv")) }
+    val words by lazy { FoodWords(text("words.txt")) }
+    val index by lazy { FoodSearchIndex(catalog, words) }
+
+    fun food(key: String) = catalog.first { it.id == "of:$key" }
+    val today: LocalDate = LocalDate.of(2026, 12, 22)
+
+    fun commands(initial: AppData = AppData(), saved: MutableList<AppData> = mutableListOf(), now: () -> Long = { 1_000L }) =
+        WorkoutCommands(initial, CoroutineScope(Dispatchers.Unconfined), { saved += it }, nowMillis = now)
+}

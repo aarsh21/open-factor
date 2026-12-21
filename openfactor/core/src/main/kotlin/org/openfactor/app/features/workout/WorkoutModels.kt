@@ -121,6 +121,8 @@ data class Preferences(
     val workoutKeypad: Boolean = true,
     val weeklyWorkoutGoal: Int? = null,
     val videoStreaming: VideoStreaming = VideoStreaming.DEFAULT,
+    /** Off until the first food is logged or it is turned on in Settings. */
+    val foodTracking: Boolean = false,
 )
 
 data class AppData(
@@ -143,6 +145,7 @@ data class AppData(
     val healthConnect: HealthConnectSyncState = HealthConnectSyncState(),
     val pastWorkoutEdit: PastWorkoutEdit? = null,
     val templateSplits: List<TemplateSplit> = emptyList(),
+    val nutrition: NutritionLog = NutritionLog(),
 )
 
 fun newId() = UUID.randomUUID().toString()

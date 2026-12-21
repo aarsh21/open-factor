@@ -3,70 +3,94 @@ package org.openfactor.app
 import android.content.Context
 import android.util.AtomicFile
 import java.io.File
-import java.security.MessageDigest
+import java.time.YearMonth
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
-/** Keep immutable saved history out of the file synchronously rewritten for every logger edit. */
+/**
+ * Keep saved history out of the file synchronously rewritten for every logger edit: workouts in one
+ * archive, food in one archive per month, so logging a chai rewrites this month and nothing else.
+ */
 internal class WorkoutHistoryArchive(context: Context, name: String) {
-    private val directory = File(context.filesDir, "workout-history/${digest(name.toByteArray(Charsets.UTF_8))}")
+    private val directory = File(context.filesDir, "workout-history/${StorageRecoverySnapshot.digest(name.toByteArray(Charsets.UTF_8))}")
     private var cachedHistory: List<Workout>? = null
     private var cachedDigest: String? = null
+    private var cachedEntries: List<FoodEntry>? = null
+    private var cachedMonths: Map<YearMonth, Pair<List<FoodEntry>, String>> = emptyMap()
     private var lastPruned: Set<String>? = null
     // Identity caches: avoid re-parsing the snapshot just encoded, or an unchanged checkpoint, per save.
     private var encodedRaw: String? = null
-    private var encodedKey: String? = null
+    private var encodedKeys: Set<String> = emptySet()
     private var checkpointRaw: String? = null
-    private var checkpointKey: String? = null
+    private var checkpointKeys: Set<String> = emptySet()
+
+    fun read(digest: String): ByteArray? = File(directory, "$digest.json").takeIf { it.isFile }
+        ?.let { file -> AtomicFile(file).openRead().use { it.readBytes() } }
 
     fun decode(raw: String): AppData {
-        val key = reference(raw)
-        if (key == null) return DataCodec.decode(raw)
-        val bytes = AtomicFile(File(directory, "$key.json")).openRead().use { it.readBytes() }
-        require(digest(bytes) == key) { "Saved workout history is damaged" }
-        val history = DataCodec.decodeHistory(bytes.toString(Charsets.UTF_8))
-        return DataCodec.decode(raw, history).also {
-            cachedHistory = history
-            cachedDigest = key
-        }
+        val data = StorageRecoverySnapshot.decode(raw, ::read)
+        val references = StorageRecoverySnapshot.References(JSONObject(raw))
+        cachedHistory = data.history
+        cachedDigest = references.history
+        cachedEntries = data.nutrition.entries
+        cachedMonths = data.nutrition.entries.byMonth().mapNotNull { (month, entries) -> references.food[month]?.let { month to (entries to it) } }.toMap()
+        return data
     }
 
     fun encode(data: AppData): String {
-        if (data.history.isEmpty()) return DataCodec.encode(data, pretty = false).also { encodedRaw = it; encodedKey = null }
-        val key = if (data.history === cachedHistory && cachedDigest?.let { File(directory, "$it.json").isFile } == true) requireNotNull(cachedDigest) else {
-            val bytes = DataCodec.encodeHistory(data.history).toByteArray(Charsets.UTF_8)
-            val hash = digest(bytes)
-            check(directory.isDirectory || directory.mkdirs()) { "Could not create workout history archive" }
-            val file = File(directory, "$hash.json")
-            // Always rewrite when the list changes: an existing archive may itself be damaged.
-            val atomic = AtomicFile(file)
-            val output = atomic.startWrite()
-            try {
-                output.write(bytes)
-                atomic.finishWrite(output)
-            } catch (failure: Exception) {
-                atomic.failWrite(output)
-                throw failure
+        val history = if (data.history.isEmpty()) null else historyKey(data.history)
+        val food = foodKeys(data.nutrition.entries)
+        val document = DataCodec.document(data.copy(history = emptyList(), nutrition = data.nutrition.copy(entries = emptyList())))
+        if (history != null) document.put("storageHistory", history)
+        if (food.isNotEmpty()) document.put("storageFood", JSONObject(food.mapKeys { it.key.toString() }))
+        return document.toString().also { encodedRaw = it; encodedKeys = food.values.toSet() + listOfNotNull(history) }
+    }
+
+    private fun historyKey(history: List<Workout>): String {
+        cachedDigest?.takeIf { history === cachedHistory && stored(it) }?.let { return it }
+        return write(DataCodec.encodeHistory(history)).also { cachedHistory = history; cachedDigest = it }
+    }
+
+    private fun foodKeys(entries: List<FoodEntry>): Map<YearMonth, String> {
+        if (entries !== cachedEntries || cachedMonths.values.any { !stored(it.second) }) {
+            cachedMonths = entries.byMonth().mapValues { (month, own) ->
+                cachedMonths[month]?.takeIf { (saved, key) -> saved == own && stored(key) }
+                    ?: (own to write(NutritionCodec.encodeEntries(own).toString()))
             }
-            cachedHistory = data.history
-            cachedDigest = hash
-            hash
+            cachedEntries = entries
         }
-        // Same compact text as encoding, re-parsing and appending the reference, without the re-parse.
-        return DataCodec.document(data.copy(history = emptyList())).put("storageHistory", key).toString()
-            .also { encodedRaw = it; encodedKey = key }
+        return cachedMonths.mapValues { it.value.second }
+    }
+
+    private fun stored(digest: String) = File(directory, "$digest.json").isFile
+
+    /** Always rewrites when the records change: an existing archive may itself be damaged. */
+    private fun write(text: String): String {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val hash = StorageRecoverySnapshot.digest(bytes)
+        check(directory.isDirectory || directory.mkdirs()) { "Could not create workout history archive" }
+        val atomic = AtomicFile(File(directory, "$hash.json"))
+        val output = atomic.startWrite()
+        try {
+            output.write(bytes)
+            atomic.finishWrite(output)
+        } catch (failure: Exception) {
+            atomic.failWrite(output)
+            throw failure
+        }
+        return hash
     }
 
     /** Call only after the primary snapshot commits; the startup checkpoint remains recoverable. */
     fun prune(primary: String, checkpoint: String?, preserveOriginals: Boolean) {
         if (preserveOriginals) return
-        val primaryKey = if (primary === encodedRaw) encodedKey else reference(primary)
+        val primaryKeys = if (primary === encodedRaw) encodedKeys else references(primary)
         if (checkpoint !== checkpointRaw) {
-            checkpointKey = checkpoint?.let { runCatching { reference(it) }.getOrNull() }
+            checkpointKeys = checkpoint?.let { runCatching { references(it) }.getOrNull() }.orEmpty()
             checkpointRaw = checkpoint
         }
-        val keep = listOfNotNull(primaryKey, checkpointKey).toSet()
+        val keep = primaryKeys + checkpointKeys
         if (lastPruned == keep) return
         directory.listFiles()?.filter { it.name.endsWith(".json") && it.name.removeSuffix(".json") !in keep }
             ?.forEach { it.delete() }
@@ -81,14 +105,5 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
         }
     }
 
-    private fun reference(raw: String): String? {
-        val json = JSONObject(raw)
-        if (!json.has("storageHistory")) return null
-        return json.getString("storageHistory").also {
-            require(it.matches(Regex("[0-9a-f]{64}"))) { "Invalid workout history archive identity" }
-        }
-    }
-
-    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes)
-        .joinToString("") { "%02x".format(it) }
+    private fun references(raw: String): Set<String> = StorageRecoverySnapshot.References(JSONObject(raw)).all
 }

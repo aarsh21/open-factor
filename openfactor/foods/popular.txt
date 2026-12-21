@@ -1,4 +1,4 @@
-# Everyday foods, most common first. Order only decides ties in search; the first 50 rank highest.
+# Everyday foods, most common first. The order decides which of several matches search shows first.
 roti
 rice_cooked
 chai

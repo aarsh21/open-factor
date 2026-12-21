@@ -2,7 +2,7 @@
 roti|Roti / chapati, no ghee|रोटी|chapati, chapatti, phulka, fulka, poli, sukhi roti, tawa roti|Breads|All India|roti=40;small phulka=30;large roti=54|atta 100>134
 roti-ghee|Roti with ghee|घी वाली रोटी|chapati with ghee, ghee phulka, chupdi roti|Breads|All India|roti=42;small phulka=32;large roti=56|atta 100,ghee 7>141
 roti-oil|Chapati, dough with oil|तेल वाली चपाती|soft chapati, south indian chapati, poli with oil|Breads|All India|roti=45|atta 100,oil 8,salt 1>143
-paratha-plain|Plain paratha|सादा पराठा|parantha, paratha, parotha, triangle paratha, lachha paratha light|Breads|North|paratha=65;large paratha=90|atta 100,oil 18,salt 1.5>148
+paratha-plain|Paratha, plain|सादा पराठा|parantha, paratha, parotha, triangle paratha, lachha paratha light|Breads|North|paratha=65;large paratha=90|atta 100,oil 18,salt 1.5>148
 paratha-ajwain|Ajwain paratha with ghee|अजवाइन पराठा|namak ajwain paratha, desi ghee paratha|Breads|North|paratha=65|atta 100,ghee 20,cumin 1.5,salt 1.5>150
 aloo-paratha|Aloo paratha|आलू पराठा|potato stuffed paratha, aloo parantha, alu paratha|Breads|North|paratha=130;small paratha=95|atta 100,potato_boiled 130,oil 20,green_chilli 3,coriander 5,spices 3,salt 3>250
 gobi-paratha|Gobi paratha|गोभी पराठा|cauliflower paratha, gobhi parantha|Breads|North|paratha=125;small paratha=95|atta 100,cauliflower 110,oil 20,ginger 3,spices 3,salt 3>215
