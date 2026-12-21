@@ -78,11 +78,10 @@ class WorkoutShortcutJourneyTest {
         assertEquals(ShortcutColor.TEAL, WorkoutStore(context).load().preferences.shortcuts.colors[WorkoutShortcut.WEIGHT])
     }
 
-    private fun assertTealIcon() {
+    /** The sheet's window fades in outside Compose's clock, so wait for the settled colour. */
+    private fun assertTealIcon() = compose.waitUntil("the Log Weight icon is teal", 5_000) {
         val pixels = compose.onNodeWithText("Log Weight").captureToImage().toPixelMap()
         val expected = ShortcutColor.TEAL.argb.toInt()
-        assertTrue((0 until pixels.width).any { x -> (0 until pixels.height).any { y ->
-            pixels[x, y].toArgb() == expected
-        } })
+        (0 until pixels.width).any { x -> (0 until pixels.height).any { y -> pixels[x, y].toArgb() == expected } }
     }
 }

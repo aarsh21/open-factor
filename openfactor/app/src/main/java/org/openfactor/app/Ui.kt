@@ -160,7 +160,8 @@ fun WorkoutNavigation(
                     if (i == 2) Spacer(Modifier.weight(1f))
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(OF.action)
-                            .selectable(selected == i, role = Role.Tab, onClick = { onSelect(i) }),
+                            // The pill sets off at once; a ripple beside it would be a second highlight.
+                            .selectable(selected == i, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = { onSelect(i) }),
                     ) { NavigationLabel(item, selected == i, colors.navigationIcon, colors.navigationLabel) }
                 }
             }
