@@ -110,8 +110,7 @@ internal fun RestDock(
 
 @Composable
 private fun RestCountdown(restUntil: Long, clock: LongState) {
-    val remaining = ((restUntil - clock.longValue + 999) / 1000).coerceAtLeast(0)
-    Text("${remaining / 60}:${(remaining % 60).toString().padStart(2, '0')}", fontSize = 36.sp, lineHeight = 40.sp,
+    Text(restLeft(restUntil, clock), fontSize = 36.sp, lineHeight = 40.sp,
         fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp, maxLines = 1,
         style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"))
 }

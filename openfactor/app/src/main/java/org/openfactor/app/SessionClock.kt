@@ -38,8 +38,15 @@ internal fun SessionElapsedText(workout: Workout, clock: LongState) {
     )
 }
 
+/** Rest left as "1:59". The clock ticks once a second, so a rest started mid-tick must not read 2:01 at first. */
+@Composable
+internal fun restLeft(restUntil: Long, clock: LongState): String {
+    val since = remember(restUntil) { System.currentTimeMillis() }
+    val seconds = ((restUntil - maxOf(clock.longValue, since) + 999) / 1000).coerceAtLeast(0)
+    return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+}
+
 @Composable
 internal fun RestCountdownText(restUntil: Long, clock: LongState, modifier: Modifier = Modifier) {
-    val remaining = ((restUntil - clock.longValue + 999) / 1000).coerceAtLeast(0)
-    Text("Rest ${remaining/60}:${(remaining%60).toString().padStart(2,'0')}", modifier, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+    Text("Rest ${restLeft(restUntil, clock)}", modifier, maxLines = 1, style = MaterialTheme.typography.labelLarge)
 }
