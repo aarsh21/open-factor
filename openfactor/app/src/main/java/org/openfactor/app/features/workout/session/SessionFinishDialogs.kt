@@ -1,12 +1,20 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun FinishBlockedDialog(
@@ -29,20 +37,24 @@ internal fun FinishBlockedDialog(
     )
 }
 
+/** The only destructive end to a session, and the only place that asks for a hold. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DiscardWorkoutDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    ConfirmDialog(
-        "Discard Workout?",
-        "This removes the current session and its sets.",
-        "Discard",
-        onDismiss,
-        onConfirm,
-    )
+internal fun DiscardWorkoutDialog(workout: Workout, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val done = workout.completedSets()
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.card) {
+        SheetBody("Discard workout?", if (done == 0) "Nothing has been logged yet." else
+            "${counted(done, "logged set")} will be lost. This can't be undone.") {
+            HoldToConfirm("Hold to discard", "Discard workout", onConfirm)
+            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Keep Training") }
+        }
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FinishWorkoutDialog(
-    completedSets: Int,
+    workout: Workout,
     finishing: Boolean,
     finishError: String?,
     saveTemplate: Boolean,
@@ -50,25 +62,31 @@ internal fun FinishWorkoutDialog(
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Finish Workout?") },
-        text = {
-            Column {
-                Text("Save $completedSets completed sets to history?")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(saveTemplate, onSaveTemplateChange, enabled = !finishing)
-                    Text("Save as workout template")
-                }
-                if (finishing) LinearProgressIndicator(Modifier.fillMaxWidth())
-                finishError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    val done = workout.completedSets()
+    val open = remember(workout.exercises) { workout.exercises.sumOf { it.logicalSets().size } - done }
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.card) {
+        SheetBody("Finish Workout?", "${counted(done, "set")} logged." +
+            if (open > 0) " ${counted(open, "planned set")} not logged." else "") {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(saveTemplate, enabled = !finishing, role = Role.Switch, onValueChange = onSaveTemplateChange),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Save as workout template", Modifier.weight(1f))
+                Switch(saveTemplate, null, enabled = !finishing)
             }
-        },
-        confirmButton = {
-            TextButton(onSubmit, enabled = !finishing) {
-                Text(if (finishing) "Saving…" else "Finish")
-            }
-        },
-        dismissButton = { TextButton(onDismiss, enabled = !finishing) { Text("Keep Training") } },
-    )
+            finishError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            PrimaryAction(if (finishing) "Saving…" else "Finish", onSubmit, Modifier.padding(top = 4.dp), enabled = !finishing)
+            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !finishing) { Text("Keep Training") }
+        }
+    }
+}
+
+@Composable
+private fun SheetBody(title: String, detail: String, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(detail, Modifier.padding(bottom = 8.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+        content()
+    }
 }

@@ -52,6 +52,17 @@ class WorkoutKeypadTest {
     }
 
     @Test
+    fun steppersStartFromTheVisibleHintOnlyWhileTheFieldIsEmpty() {
+        fun step(text: String, key: KeypadKey, hint: String?) =
+            keypadEdit(KeypadEdit(text, true), key, SetMetric.WEIGHT, pounds = false, hint = hint).text
+        assertEquals("60", step("", KeypadKey.Increase, "57.5"))
+        assertEquals("55", step("", KeypadKey.Decrease, "57.5"))
+        assertEquals("42.5", step("40", KeypadKey.Increase, "57.5"))
+        assertEquals("2.5", step("", KeypadKey.Increase, null))
+        assertEquals("Typing never starts from the hint", "6", step("", KeypadKey.Digit(6), "57.5"))
+    }
+
+    @Test
     fun steppersUseUnitAwareStepsBoundsAndKeepValueSelected() {
         assertEquals(KeypadEdit("50", true), type(KeypadEdit("47.5", false), KeypadKey.Increase))
         assertEquals(KeypadEdit("105", true), type(KeypadEdit("100", false), KeypadKey.Increase, pounds = true))

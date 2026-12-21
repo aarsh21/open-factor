@@ -44,16 +44,7 @@ internal fun TrainingPeriodPanel(
     onOffset: (Int) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            TrainingPeriod.entries.forEachIndexed { index, value ->
-                SegmentedButton(
-                    selected = period == value,
-                    onClick = { onPeriod(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, TrainingPeriod.entries.size),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(value.label) }
-            }
-        }
+        SegmentedChoice(TrainingPeriod.entries.map { it to it.label }, period, onPeriod, Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val dateLabel = if (period == TrainingPeriod.MONTH) {
                 summary.first.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
@@ -186,10 +177,7 @@ internal fun TrainingMusclePanel(week: TrainingWeek, onDetails: () -> Unit, onMu
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Weighted sets", style = MaterialTheme.typography.labelMedium, color = OF.muted)
-                Text("Primary 1 · secondary ½", style = MaterialTheme.typography.labelSmall, color = OF.muted)
-            }
+            Text("Sets per muscle. Assisting muscles count as half.", style = MaterialTheme.typography.bodySmall, color = OF.muted)
         }
     }
 }

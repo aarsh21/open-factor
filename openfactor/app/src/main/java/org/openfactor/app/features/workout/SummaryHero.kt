@@ -1,0 +1,126 @@
+package org.openfactor.app
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.roundToLong
+import kotlinx.coroutines.launch
+
+private const val FreshMillis = 10 * 60 * 1000L
+
+/** Decided once per visit, so the screen never changes its main button while someone reads it. */
+@Composable
+internal fun rememberJustFinished(workout: Workout): Boolean = rememberSaveable(workout.id) {
+    workout.finishedAt?.let { System.currentTimeMillis() - it in 0..FreshMillis } == true
+}
+
+/** What was done and how it compares with last time. Finishing is rare enough to earn a flourish. */
+@Composable
+internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean) {
+    val today = rememberToday()
+    Column(Modifier.testTag("summary-hero"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (celebrate) FinishedMark()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(w.name, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp)
+            Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), color = OF.muted)
+        }
+        Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                val minutes = compared?.secondsDelta?.let { (it / 60.0).roundToLong() }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), minutes?.let { delta(it) { n -> "$n min" } },
+                        Modifier.weight(1f))
+                    SummaryStat("Sets", w.completedSets().toString(), compared?.let { delta(it.setsDelta.toLong()) { n -> "$n" } },
+                        Modifier.weight(.7f), "Completed sets")
+                    SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds),
+                        compared?.let { delta(it.volumeDeltaKg.roundToLong()) { _ -> abs(it.volumeDeltaKg).displayVolume(prefs.pounds) } }, Modifier.weight(1.2f))
+                }
+                compared?.let {
+                    Text("Compared with ${relativeDay(it.previous.localDate(), today).inSentence()}", color = OF.muted,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/** Direction in words of the same weight: more time or fewer sets is not a mistake to paint red. */
+private fun delta(value: Long, format: (Long) -> String): String =
+    if (value == 0L) "same" else (if (value > 0) "+" else "−") + format(abs(value))
+
+@Composable
+private fun SummaryStat(label: String, value: String, change: String?, modifier: Modifier, spokenLabel: String = label) {
+    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, color = OF.muted, style = MaterialTheme.typography.labelMedium)
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum", letterSpacing = (-.4).sp),
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (change != null) Text(change, color = OF.muted, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
+    }
+}
+
+/** The disc settles, then the tick is drawn as a hand would. Once per finished workout, never on return. */
+@Composable
+private fun FinishedMark() {
+    val motion = LocalAppMotionEnabled.current
+    var played by rememberSaveable { mutableStateOf(false) }
+    val start = if (motion && !played) 0f else 1f
+    val disc = remember { Animatable(start) }
+    val tick = remember { Animatable(start) }
+    LaunchedEffect(Unit) {
+        if (played) return@LaunchedEffect
+        launch { disc.animateTo(1f, spring(.62f, 320f)) }
+        tick.animateTo(1f, tween(360, delayMillis = 140, easing = AppMotion.EaseInOut))
+        played = true
+    }
+    val complete = OF.complete
+    val ink = OF.onComplete
+    Canvas(Modifier.size(60.dp).graphicsLayer {
+        val scale = .9f + .1f * disc.value
+        scaleX = scale; scaleY = scale
+        alpha = disc.value.coerceIn(0f, 1f)
+    }) {
+        drawCircle(complete)
+        val full = Path().apply {
+            moveTo(size.width * .30f, size.height * .52f)
+            lineTo(size.width * .44f, size.height * .66f)
+            lineTo(size.width * .71f, size.height * .37f)
+        }
+        val measure = PathMeasure().apply { setPath(full, false) }
+        val drawn = Path()
+        if (tick.value > 0f && measure.getSegment(0f, measure.length * tick.value, drawn, true))
+            drawPath(drawn, ink, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}

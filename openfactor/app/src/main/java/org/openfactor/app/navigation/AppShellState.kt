@@ -23,7 +23,7 @@ internal class AppShellUiState(
     bodyDataTabState: androidx.compose.runtime.MutableState<Int>,
     bodyChartMetricState: androidx.compose.runtime.MutableState<String>,
     bodyChartRangeState: androidx.compose.runtime.MutableState<BodyChartRange>,
-    keypadInsetState: androidx.compose.runtime.MutableState<Dp>,
+    sessionInsetState: androidx.compose.runtime.MutableState<Dp>,
 ) {
     var exerciseInfo by exerciseInfoState
     var shortcuts by shortcutsState
@@ -35,7 +35,7 @@ internal class AppShellUiState(
     var bodyDataTab by bodyDataTabState
     var bodyChartMetric by bodyChartMetricState
     var bodyChartRange by bodyChartRangeState
-    var keypadInset by keypadInsetState
+    var sessionInset by sessionInsetState
 }
 
 @Composable
@@ -50,7 +50,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val bodyDataTab = rememberSaveable { mutableIntStateOf(0) }
     val bodyChartMetric = rememberSaveable { mutableStateOf("weight") }
     val bodyChartRange = rememberSaveable { mutableStateOf(BodyChartRange.WEEK) }
-    val keypadInset = remember { mutableStateOf(0.dp) }
+    val sessionInset = remember { mutableStateOf(0.dp) }
     return remember(
         exerciseInfo,
         shortcuts,
@@ -62,11 +62,11 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         bodyDataTab,
         bodyChartMetric,
         bodyChartRange,
-        keypadInset,
+        sessionInset,
     ) {
         AppShellUiState(
             exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
-            healthConnect, autoConnectHealth, bodyDataTab, bodyChartMetric, bodyChartRange, keypadInset,
+            healthConnect, autoConnectHealth, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
         )
     }
 }

@@ -3,27 +3,22 @@ package org.openfactor.app
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,14 +45,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.collectLatest
@@ -77,7 +74,10 @@ object OF {
     // Original names, kept so existing callers follow the palette as well.
     val blue: Color @Composable get() = accent
     val green: Color @Composable get() = complete
-    val shape = RoundedCornerShape(16.dp)
+    /** Three radii, by role: a surface that groups, a control you press, a field you fill. */
+    val shape = RoundedCornerShape(18.dp)
+    val action = RoundedCornerShape(50)
+    val field = RoundedCornerShape(10.dp)
 }
 
 @Composable
@@ -120,17 +120,10 @@ fun WorkoutNavigation(
     modifier: Modifier = Modifier,
     onSelect: (Int) -> Unit,
 ) {
-    val labels = listOf("Dashboard", "Workout", "Exercises", "Settings")
     val motion = LocalAppMotionEnabled.current
     val colors = OF.palette
-    val textMeasurer = rememberTextMeasurer()
-    val icons =
-        listOf(
-            Icons.Rounded.Dashboard,
-            Icons.Rounded.FitnessCenter,
-            Icons.Rounded.Search,
-            Icons.Rounded.AccountCircle,
-        )
+    // The quick action occupies the middle slot, which the pill passes under and never rests on.
+    val position by slidingPosition(if (selected < 2) selected else selected + 1, "navigation pill")
     // Scroll energy changes every scroll frame. Follow it outside composition and read the drift
     // only in graphicsLayer, so scrolling animates the bar in the draw phase without recomposing.
     val scrollDrift = remember { Animatable(0f) }
@@ -147,18 +140,8 @@ fun WorkoutNavigation(
             .padding(horizontal = 12.dp).padding(bottom = 14.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        BoxWithConstraints(
-            Modifier.fillMaxWidth().height(66.dp).selectableGroup()
-        ) {
-            val slot = (maxWidth - 8.dp) / 5
-            val offset by
-                animateDpAsState(
-                    4.dp + slot * (if (selected < 2) selected else selected + 1),
-                    tween(if (motion) AppMotion.Step else 0, easing = AppMotion.EaseOut),
-                    label = "navigation pill",
-                )
-            // Only the material responds to scroll. The four touch targets stay at their fixed
-            // anchor.
+        // Only the material responds to scroll. The touch targets stay at their fixed anchor.
+        Box(Modifier.fillMaxWidth().height(66.dp).selectableGroup()) {
             Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer {
@@ -166,87 +149,70 @@ fun WorkoutNavigation(
                         translationY = drift * 2.dp.toPx()
                         scaleX = 1f - kotlin.math.abs(drift) * .008f
                         shadowElevation = (6.dp.toPx() + kotlin.math.abs(drift) * 3.dp.toPx())
-                        shape = RoundedCornerShape(50)
+                        shape = OF.action
                         clip = true
                     }
                     .background(colors.navigation)
-                    .border(
-                        1.dp,
-                        colors.navigationRim,
-                        RoundedCornerShape(50),
-                    )
-            ) {
-                Box(
-                    // Layout-phase read: the 300ms pill slide does not recompose the bar per frame.
-                    Modifier.offset { IntOffset(offset.roundToPx(), 4.dp.roundToPx()) }
-                        .width(slot)
-                        .height(58.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.navigationSelected)
-                )
-            }
+                    .border(1.dp, colors.navigationRim, OF.action),
+            )
             Row(Modifier.fillMaxSize().padding(4.dp)) {
-                labels.forEachIndexed { i, label ->
-                    if (i == 2)
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val interactions = remember { MutableInteractionSource() }
-                            FilledIconButton(
-                                onAdd,
-                                Modifier.size(48.dp).pressFeedback(interactions),
-                                interactionSource = interactions,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = colors.navigationAction,
-                                    contentColor = colors.onNavigationAction,
-                                ),
-                            ) {
-                                Icon(Icons.Rounded.Add, "Quick actions", Modifier.size(28.dp))
-                            }
-                        }
-                    val iconScale by
-                        animateFloatAsState(
-                            if (motion && i == selected) 1.04f else 1f,
-                            tween(if (motion) AppMotion.Quick else 0),
-                            label = "navigation icon",
-                        )
-                    val labelStyle = LocalTextStyle.current.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = if (i == selected) FontWeight.Bold else FontWeight.Normal,
-                        fontFamily =
-                            if (i == selected) MaterialTheme.typography.headlineMedium.fontFamily
-                            else MaterialTheme.typography.bodyLarge.fontFamily,
-                    )
-                    val labelWidth = textMeasurer.measure(label, labelStyle, softWrap = false).size.width
-                    val labelScale = minOf(1f, with(LocalDensity.current) { (slot - 16.dp).toPx() } / labelWidth)
-                    Column(
-                        Modifier.weight(1f)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(50))
+                NavigationItems.forEachIndexed { i, item ->
+                    if (i == 2) Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight().clip(OF.action)
                             .selectable(selected == i, role = Role.Tab, onClick = { onSelect(i) }),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            icons[i],
-                            null,
-                            Modifier.size(26.dp).graphicsLayer {
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            },
-                            tint = if (i == selected) colors.navigationSelectedContent else colors.navigationIcon,
-                        )
-                        Text(
-                            label,
-                            style = labelStyle.copy(fontSize = 12.sp * labelScale, lineHeight = 16.sp * labelScale),
-                            color = if (i == selected) colors.navigationSelectedContent else colors.navigationLabel,
-                            maxLines = 1,
-                        )
+                    ) { NavigationLabel(item, selected == i, colors.navigationIcon, colors.navigationLabel) }
+                }
+            }
+            // The pill carries its own lit copy of the labels: a glyph lights up exactly where the pill's
+            // edge crosses it, read while drawing, so a tab change never recomposes the bar per frame.
+            Row(
+                Modifier.fillMaxSize().padding(4.dp).clearAndSetSemantics { }.drawWithContent {
+                    drawInSlidingPill(position, NavigationItems.size + 1, colors.navigationSelected)
+                },
+            ) {
+                NavigationItems.forEachIndexed { i, item ->
+                    if (i == 2) Spacer(Modifier.weight(1f))
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        NavigationLabel(item, true, colors.navigationSelectedContent, colors.navigationSelectedContent)
                     }
                 }
             }
+            val interactions = remember { MutableInteractionSource() }
+            FilledIconButton(
+                onAdd,
+                Modifier.align(Alignment.Center).size(48.dp).pressFeedback(interactions),
+                interactionSource = interactions,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = colors.navigationAction,
+                    contentColor = colors.onNavigationAction,
+                ),
+            ) {
+                Icon(Icons.Rounded.Add, "Quick actions", Modifier.size(28.dp))
+            }
+        }
+    }
+}
+
+private val NavigationItems = listOf(
+    "Dashboard" to Icons.Rounded.Dashboard, "Workout" to Icons.Rounded.FitnessCenter,
+    "Exercises" to Icons.Rounded.Search, "Settings" to Icons.Rounded.AccountCircle,
+)
+
+/** The label shrinks to its slot rather than truncating, because a clipped tab name names nothing. */
+@Composable
+private fun NavigationLabel(item: Pair<String, ImageVector>, strong: Boolean, icon: Color, label: Color) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val style = LocalTextStyle.current.copy(
+            fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp,
+            fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,
+        )
+        val width = measurer.measure(item.first, style, softWrap = false).size.width
+        val scale = minOf(1f, with(LocalDensity.current) { (maxWidth - 8.dp).toPx() } / width)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(item.second, null, Modifier.size(26.dp), tint = icon)
+            Text(item.first, style = style.copy(fontSize = 12.sp * scale, lineHeight = 16.sp * scale), color = label, maxLines = 1)
         }
     }
 }

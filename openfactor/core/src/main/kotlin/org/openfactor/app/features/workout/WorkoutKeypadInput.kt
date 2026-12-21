@@ -46,6 +46,8 @@ fun keypadEdit(
     metric: SetMetric,
     pounds: Boolean,
     distanceImperial: Boolean = false,
+    /** What an empty field shows as last time's value: "+2.5" adds to what the lifter sees, not to zero. */
+    hint: String? = null,
 ): KeypadEdit {
     val base = if (state.replace) "" else state.text
     return when (key) {
@@ -62,7 +64,7 @@ fun keypadEdit(
         KeypadKey.Backspace -> KeypadEdit(base.dropLast(1), false)
         KeypadKey.Increase, KeypadKey.Decrease -> {
             val increase = key == KeypadKey.Increase
-            val current = state.text.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+            val current = state.text.ifBlank { hint.orEmpty() }.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
             if (current == null && !increase) return state
             val step = metric.keypadStep(pounds)
             // Snap to the step grid: 220.462 lb (a stored 100 kg) steps to 225, not 225.462.

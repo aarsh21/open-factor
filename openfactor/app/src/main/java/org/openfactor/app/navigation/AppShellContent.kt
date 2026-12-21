@@ -103,11 +103,11 @@ internal fun AppShellContent(ctx: AppShellContext) {
                 Modifier.padding(
                     bottom = when (currentDestination) {
                         is AppScreen.Root -> 94.dp
-                        is AppScreen.Session -> ctx.ui.keypadInset
+                        is AppScreen.Session -> ctx.ui.sessionInset
                         else -> 0.dp
                     }
                 ),
-            )
+            ) { UndoSnackbar(it) }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().background(OF.background)) {
@@ -126,6 +126,12 @@ internal fun AppShellContent(ctx: AppShellContext) {
                         AppScreenRoutes(ctx, screen)
                     }
             }
+            // Content dissolves under the floating bar instead of being cut by it.
+            screenTransition.AnimatedVisibility(
+                { it is AppScreen.Root }, Modifier.align(Alignment.BottomCenter),
+                enter = if (motion) fadeIn(tween(AppMotion.Step)) else EnterTransition.None,
+                exit = if (motion) fadeOut(tween(AppMotion.Quick)) else ExitTransition.None,
+            ) { ScrollEdgeFade(padding.calculateBottomPadding() + 104.dp) }
             // The bar belongs to the root screens, so it rides the same (scrubbable) transition:
             // it sinks away as a screen pushes over it and rises back when that screen pops.
             screenTransition.AnimatedVisibility(

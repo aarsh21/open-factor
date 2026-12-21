@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -9,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -30,6 +30,7 @@ internal fun SessionExerciseItem(
     onOpenGuidance: (String) -> Unit,
     onSwap: (String) -> Unit,
     onRate: (String) -> Unit,
+    onFinish: () -> Unit,
     onSetRemoved: (SetRemovalUndo, String) -> Unit,
 ) {
     val focus = LocalFocusManager.current
@@ -46,7 +47,7 @@ internal fun SessionExerciseItem(
     var templateNote by rememberSaveable(se.id) { mutableStateOf(false) }
     val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
     val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
-    // Last time's logs, paired row by row: shown as hints in empty fields, never copied in.
+    // Last time's logs, paired row by row: shown as hints in empty fields. Only the row's own ✓ accepts them.
     // The nth entry of an exercise today pairs with the nth entry of it last time.
     val occurrence = workout.exercises.asSequence().filter { it.exerciseId == se.exerciseId }.indexOfFirst { it.id == se.id }.coerceAtLeast(0)
     val previous = remember(data.history, se.exerciseId, workout.id, occurrence) {
@@ -67,7 +68,7 @@ internal fun SessionExerciseItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ExerciseImage(e, Modifier.size(42.dp, 54.dp))
+                ExerciseImage(e, Modifier.size(44.dp, 56.dp).clip(OF.field))
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                 TextButton({ focus.clearFocus(); onOpenGuidance(e.id) }) {
@@ -125,7 +126,7 @@ internal fun SessionExerciseItem(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Set", Modifier.width(40.dp), color = OF.muted, fontSize = 12.sp)
-                if (showTargets) Text("Target", Modifier.width(48.dp), color = OF.muted, fontSize = 12.sp)
+                if (showTargets) Text("Target", Modifier.width(48.dp), color = OF.muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 metrics.forEach { metric ->
                     Text(metric.label(data.preferences.pounds, data.preferences.distanceImperial), Modifier.weight(if (metric.isLoad) 1.3f else 1f), color = OF.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
@@ -145,6 +146,7 @@ internal fun SessionExerciseItem(
                         val seId = se.id
                         val workoutId = workout.id
                         val setId = s.id
+                        val lastTime = previousBySet[s.id]
                         val displayNumber = logicalSets.take(index + 1).count { it.root.warmup == group.root.warmup }
                         val removedLabel = when {
                             componentIndex > 0 -> "Myo component $componentIndex"
@@ -160,7 +162,7 @@ internal fun SessionExerciseItem(
                                 if (keypad?.logging != true) focus.clearFocus()
                                 val before = vm.data.value.active?.takeIf { it.id == workoutId }
                                     ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
-                                vm.commands.toggleSetCompletion(seId, setId)
+                                vm.commands.toggleSetCompletion(seId, setId, lastTime)
                                 val after = vm.data.value.active?.takeIf { it.id == workoutId }
                                     ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
                                 // Acknowledge a committed log, never undo, validation or restoration.
@@ -174,7 +176,7 @@ internal fun SessionExerciseItem(
                             showTargets = showTargets,
                             displayNumber = displayNumber,
                             keypad = keypad,
-                            previous = previousBySet[s.id],
+                            previous = lastTime,
                         )
                     } } }
                 }
@@ -190,30 +192,7 @@ internal fun SessionExerciseItem(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                 )
             }
-            if (se.sets.any { !it.completed }) {
-                val canLogAll = se.canLogAllSets(metrics)
-                PrimaryAction(
-                    "Log all sets",
-                    { runPersistenceAction {
-                        focus.clearFocus()
-                        val before = vm.data.value.active?.takeIf { it.id == workout.id }
-                            ?.exercises?.find { it.id == se.id }
-                        val pending = before?.sets?.filterNot { it.completed }?.map { it.id }.orEmpty()
-                        vm.commands.logAllSets(se.id)
-                        val after = vm.data.value.active?.takeIf { it.id == workout.id }
-                            ?.exercises?.find { it.id == se.id }
-                        if (pending.isNotEmpty() && after != null && pending.all { id -> after.sets.any { it.id == id && it.completed } })
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    } },
-                    Modifier.padding(top = 16.dp),
-                    enabled = canLogAll,
-                    icon = Icons.Rounded.DoneAll,
-                )
-                if (!canLogAll) Text(
-                    "Enter valid values for every set.",
-                    Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = OF.muted,
-                )
-            } else se.lastEffortSet(metrics)?.let { last ->
+            if (se.sets.all { it.completed }) se.lastEffortSet(metrics)?.let { last ->
                 TextButton(
                     { focus.clearFocus(); onRate(se.id) },
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp),
@@ -226,27 +205,39 @@ internal fun SessionExerciseItem(
             // Moving on is the most common navigation between sets; it goes through selectExercise.
             val done = se.workoutExerciseProgress().done
             val doneOnArrival = remember(se.id) { done }
-            if (done) workout.upNextExercise(se.id)?.let { next ->
-                NextExerciseAction(
-                    next, exercises.find { it.id == next.exerciseId }, fresh = !doneOnArrival,
-                    onClick = { focus.clearFocus(); runPersistenceAction { vm.commands.selectExercise(next.id) } },
-                    modifier = Modifier.padding(top = 12.dp),
-                )
+            val next = if (done) workout.upNextExercise(se.id) else null
+            if (next != null) NextExerciseAction(
+                next, exercises.find { it.id == next.exerciseId }, fresh = !doneOnArrival,
+                onClick = { focus.clearFocus(); runPersistenceAction { vm.commands.selectExercise(next.id) } },
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            // Nothing left anywhere: the one thing to do is finish, so it comes to the thumb.
+            else if (done) PrimaryAction("Finish workout", { focus.clearFocus(); onFinish() },
+                Modifier.padding(top = 12.dp).arrival(!doneOnArrival), icon = Icons.Rounded.Check)
+            // Logging happens on the rows. These only shape the list, so none of them is loud.
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuietAction("Warmup", Icons.Rounded.Add, { focus.clearFocus(); runPersistenceAction { vm.commands.addWarmupSet(se.id) } }, Modifier.weight(1f))
+                QuietAction("Add set", Icons.Rounded.Add, { focus.clearFocus(); runPersistenceAction { vm.commands.addSet(se.id) } }, Modifier.weight(1f))
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val warmupPress = remember { MutableInteractionSource() }
-                val addPress = remember { MutableInteractionSource() }
-                OutlinedButton({ focus.clearFocus(); runPersistenceAction { vm.commands.addWarmupSet(se.id) } },
-                    Modifier.weight(1f).heightIn(min = 48.dp).pressFeedback(warmupPress), interactionSource = warmupPress) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Warmup")
-                }
-                FilledTonalButton({ focus.clearFocus(); runPersistenceAction { vm.commands.addSet(se.id) } },
-                    Modifier.weight(1f).heightIn(min = 48.dp).pressFeedback(addPress), interactionSource = addPress) {
-                    Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Add set")
+            // Offered once every row holds a value; until then each row's own ✓ is the way.
+            if (se.canLogAllSets(metrics)) {
+                TextButton(
+                    { runPersistenceAction {
+                        focus.clearFocus()
+                        val before = vm.data.value.active?.takeIf { it.id == workout.id }
+                            ?.exercises?.find { it.id == se.id }
+                        val pending = before?.sets?.filterNot { it.completed }?.map { it.id }.orEmpty()
+                        vm.commands.logAllSets(se.id)
+                        val after = vm.data.value.active?.takeIf { it.id == workout.id }
+                            ?.exercises?.find { it.id == se.id }
+                        if (pending.isNotEmpty() && after != null && pending.all { id -> after.sets.any { it.id == id && it.completed } })
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    } },
+                    Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp),
+                ) {
+                    Icon(Icons.Rounded.DoneAll, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Log all sets")
                 }
             }
         }

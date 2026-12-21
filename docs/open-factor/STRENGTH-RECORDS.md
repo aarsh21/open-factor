@@ -28,7 +28,7 @@ On a tie, the earlier achievement stays the record.
 
 Each set row shows the matching log from the **most recent other saved workout with a completed set for that exercise** as muted placeholder text in its empty fields. If an exercise appears more than once in a workout, its second entry today pairs with its second entry last time (or the first entry, if last time had only one). Rows are paired by position among sets of the same kind (warmup or working) and side: the first working set with the first working set, the left warmup with the left warmup, and so on. If sidedness changed since last time, left and right sets pair with last time's unsided sets, and an unsided set pairs with last time's left sets. Myo components get no placeholder.
 
-A placeholder is only a hint. It is never written into the set, and an empty row still cannot be logged. While the field is empty, TalkBack reads it as "last time …" after the field's label.
+A placeholder is only a hint until you log the row. **Tapping ✓ (or swiping, or pressing Log set) accepts the hints in that row's empty fields as today's values**, so repeating last time's set takes one tap. A value you typed always wins, an invalid entry blocks logging instead of being replaced, and only the actuals are taken, never last time's effort rating. The keypad's +2.5 and −2.5 keys also start from the hint in an empty field. Nothing is written before you log, a row with neither a value nor a hint cannot be logged, and **Log all sets** appears only once every value is entered. Unchecking the set keeps the accepted values, ready to edit. While the field is empty, TalkBack reads it as "last time …" after the field's label.
 
 ## Add-weight cue
 

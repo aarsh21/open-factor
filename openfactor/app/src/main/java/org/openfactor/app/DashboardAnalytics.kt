@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -42,7 +43,7 @@ internal fun DashboardTiles(
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     selected.forEach { key ->
                         if (key == "trend") WeightTrendCard(data, { onChart("weight") }, onLogWeight ?: onBodyData)
-                        else DashboardRow("Workouts", "${data.history.distinctBy { it.id }.size} saved") { onHistory() }
+                        else Box(Modifier.clip(OF.shape)) { DashboardRow("Workouts", "${data.history.distinctBy { it.id }.size} saved") { onHistory() } }
                     }
                 }
             }

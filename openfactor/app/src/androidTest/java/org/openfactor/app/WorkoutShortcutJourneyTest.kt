@@ -34,24 +34,27 @@ class WorkoutShortcutJourneyTest {
         val exercises = catalog.distinctBy { it.title }.take(7)
         val routine = Routine(name = "Upper A", exerciseIds = exercises.map { it.id })
         launch(AppData(routines = listOf(routine))) {
-            val more = hasText("See more (+3 exercises)")
+            // The whole row is the disclosure: name and size first, exercises on tap.
+            val row = hasText("Upper A") and hasText("7 exercises", substring = true) and hasClickAction()
+            fun shown(state: String) = hasStateDescription(state)
             // Bring the following item into view first. Scrolling only to the tapped row
             // can leave it under the floating navigation bar on short screens.
             fun showTemplateEnd() {
                 compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("All templates (1)"))
             }
-            showTemplateEnd()
-            compose.onNode(more).performScrollTo().assertIsDisplayed().performClick()
-            showTemplateEnd()
             val last = exercises.last().title
+            showTemplateEnd()
+            compose.onNodeWithText(last).assertDoesNotExist()
+            compose.onNode(row).performScrollTo().assertIsDisplayed().assert(shown("Exercises hidden")).performClick()
+            showTemplateEnd()
             compose.onNodeWithText(last).performScrollTo().performClick()
             compose.onNodeWithText("Guide").assertIsSelected()
             compose.onNodeWithText(last).assertIsDisplayed()
             compose.onNodeWithContentDescription("Back").performClick()
             showTemplateEnd()
-            compose.onNodeWithText("See less").performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText(last).assertExists()
+            compose.onNode(row).performScrollTo().assert(shown("Exercises shown")).performClick()
             compose.onNodeWithText(last).assertDoesNotExist()
-            compose.onNode(more).assertExists()
         }
     }
 
