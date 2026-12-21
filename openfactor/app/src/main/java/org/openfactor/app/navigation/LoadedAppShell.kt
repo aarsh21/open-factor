@@ -24,7 +24,8 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         WelcomeSignIn(vm.sync, vm::finishWelcome)
         return
     }
-    val data by vm.data.collectAsState()
+    val dataState = vm.data.collectAsState()
+    val data by dataState
     val libraryReady by vm.libraryReady.collectAsState()
     val libraryLoad by vm.libraryLoad.collectAsState()
     // Each typed digit replaces data.active. The shell reads data only through these slices (routes
@@ -145,7 +146,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     }
     val ctx = AppShellContext(
         vm = vm,
-        data = data,
+        dataState = dataState,
         exercises = exercises,
         navigator = navigator,
         navigationWorkouts = navigationWorkouts,

@@ -55,6 +55,29 @@ internal fun SetRow(
     var remove by rememberSaveable(set.id) { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
     var pendingKind by rememberSaveable(set.id) { mutableStateOf<Pair<SetKind, Boolean>?>(null) }
+    // Held for the whole row: whether it can be logged depends on what every field shows.
+    val typed = metrics.associateWith { metric ->
+        key(metric) {
+            rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) {
+                mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
+            }
+        }
+    }
+    // An invalid entry is never quietly replaced by last time's value: the lifter has to fix it.
+    val typo = typed.any { (metric, text) ->
+        text.value.isNotBlank() && metric.parse(text.value, prefs.pounds, prefs.distanceImperial) == null
+    }
+    val ready = !typo && set.withLastTime(previous, metrics).canComplete(metrics)
+    val repeats = !set.completed && ready && !set.canComplete(metrics)
+    // Accepted hints become ordinary editable values in their fields. Until that lands the row shows
+    // the logged values, so logging never flashes an empty, invalid row.
+    var landed by remember(set.id) { mutableStateOf(set.completed) }
+    LaunchedEffect(set.id, set.completed) {
+        if (set.completed) typed.forEach { (metric, text) ->
+            if (text.value.isBlank()) text.value = metric.display(set, prefs.pounds, prefs.distanceImperial)
+        }
+        landed = set.completed
+    }
     val spokenKind = if (set.warmup) "warmup set" else "set"
     val motionEnabled = LocalAppMotionEnabled.current
     val completionDuration = if (motionEnabled) AppMotion.State else 0
@@ -68,14 +91,14 @@ internal fun SetRow(
         tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion surface",
     )
     val checkColor by animateColorAsState(
-        if (set.completed) OF.onComplete else if (set.canComplete(metrics)) MaterialTheme.colorScheme.onSurface else OF.muted,
+        if (set.completed) OF.onComplete else if (ready) MaterialTheme.colorScheme.onSurface else OF.muted,
         tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion check color",
     )
     val checkScale by animateFloatAsState(
         if (set.completed || !motionEnabled) 1f else .92f,
         tween(completionDuration, easing = AppMotion.EaseOut), label = "set completion check",
     )
-    val canLog = !set.completed && set.canComplete(metrics)
+    val canLog = !set.completed && ready
     // With the keypad on this row, a swipe logs exactly like its Log set key; otherwise like the check button.
     val logFromRow = {
         if (keypad != null && keypad.target?.setId == set.id) { if (!keypad.log()) focus.clearFocus() } else onComplete()
@@ -142,9 +165,8 @@ internal fun SetRow(
         )
         metrics.forEach { metric ->
             key(metric) {
-                var text by rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) {
-                    mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
-                }
+                var entry by typed.getValue(metric)
+                val text = if (set.completed && !landed && entry.isBlank()) metric.display(set, prefs.pounds, prefs.distanceImperial) else entry
                 // A logged set needs every value: emptying one while correcting it shows an error, never un-logs it.
                 val missing = set.completed && text.isBlank()
                 val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
@@ -152,7 +174,7 @@ internal fun SetRow(
                 KeypadTextField(
                     text,
                     { entered ->
-                        text = entered
+                        entry = entered
                         onChange(set.withTypedActual(metric, entered, prefs.pounds, prefs.distanceImperial))
                     },
                     Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
@@ -174,7 +196,7 @@ internal fun SetRow(
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
                     shape = RoundedCornerShape(10.dp),
-                    field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, set.canComplete(metrics), stableComplete) },
+                    field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, ready, stableComplete) },
                     placeholder = lastTime?.takeIf { text.isBlank() },
                 )
             }
@@ -182,10 +204,13 @@ internal fun SetRow(
         IconButton(
             onComplete,
             Modifier.size(48.dp)
-                .pressFeedback(completionSource, enabled = set.completed || set.canComplete(metrics))
+                .pressFeedback(completionSource, enabled = set.completed || ready)
                 .background(completionColor, RoundedCornerShape(8.dp))
-                .semantics { customActions = rowActions },
-            enabled = set.completed || set.canComplete(metrics),
+                .semantics {
+                    customActions = rowActions
+                    if (repeats) stateDescription = "Logs last time's values"
+                },
+            enabled = set.completed || ready,
             interactionSource = completionSource,
         ) {
             Icon(

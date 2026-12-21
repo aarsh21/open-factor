@@ -53,7 +53,7 @@ internal fun KeypadTextField(
     textStyle: TextStyle = LocalTextStyle.current,
     shape: Shape = OutlinedTextFieldDefaults.shape,
     field: KeypadField? = null,
-    /** A faint hint while empty, such as last time's value; never entered or logged on its own. */
+    /** A faint hint while empty, such as last time's value; entered only when the lifter logs the row. */
     placeholder: String? = null,
 ) {
     val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
@@ -72,6 +72,7 @@ internal fun KeypadTextField(
     val change by rememberUpdatedState(onValueChange)
     SideEffect {
         node.text = value
+        node.hint = placeholder
         node.onText = { change(it) }
         node.onLog = field.onLog
         node.pounds = field.prefs.pounds

@@ -101,7 +101,7 @@ class QuickWorkoutJourneyTest {
             awaitText("Finish Workout?")
             compose.onAllNodesWithText("Finish").onLast().performClick()
             awaitText("Workout Complete")
-            compose.onNodeWithText("Set 1 · Standard").assertExists()
+            compose.onNodeWithText("Set 1").assertExists()
             compose.runOnIdle {
                 val data = store.load()
                 assertNull(data.active)

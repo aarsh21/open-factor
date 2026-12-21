@@ -40,15 +40,13 @@ internal fun StepsCard(state: HealthConnectSyncState, onHealthConnect: (() -> Un
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Steps", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            if (onHealthConnect != null) TextButton(onHealthConnect) {
-                Text(if (state.lastSyncedAtMillis == null) "Connect" else "Health Connect")
-            }
+            if (onHealthConnect != null && state.lastSyncedAtMillis != null) TextButton(onHealthConnect) { Text("Health Connect") }
         }
         Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (state.lastSyncedAtMillis == null) {
-                    Text("Connect Health Connect to see your step history.", color = OF.muted)
-                    if (onHealthConnect != null) PrimaryAction("Connect Health Connect", onHealthConnect)
+                    Text("See your steps next to your training.", color = OF.muted)
+                    if (onHealthConnect != null) QuietAction("Connect Health Connect", null, onHealthConnect, Modifier.fillMaxWidth())
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(7 to "7 days", 30 to "30 days").forEach { (days, label) ->

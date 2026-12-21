@@ -290,12 +290,14 @@ class WorkoutCommands(
             )
         }
 
-    fun toggleSetCompletion(exerciseId: String, setId: String) = update { d ->
+    /** [lastTime] holds the values the row shows as hints; completing it accepts them where it is empty. */
+    fun toggleSetCompletion(exerciseId: String, setId: String, lastTime: LoggedSet? = null) = update { d ->
         d.copy(
             active =
-                d.active?.toggleSetCompletion(
+                d.active?.withSetRepeated(
                     exerciseId,
                     setId,
+                    lastTime,
                     d.preferences,
                     nowMillis(),
                     loggingMetricsOf(exercises(d).find { it.id == d.active?.exercises?.find { entry -> entry.id == exerciseId }?.exerciseId }),

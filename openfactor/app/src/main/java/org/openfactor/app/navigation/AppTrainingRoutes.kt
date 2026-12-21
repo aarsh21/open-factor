@@ -110,7 +110,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                     ctx.offerUndo("Swapped for $title", { it.canUndoExerciseSwap(undo) }) { runPersistenceAction { ctx.vm.commands.undoExerciseSwap(undo) } }
                 },
                 undoOffered = ctx.snackbar.currentSnackbarData != null,
-                onKeypadInset = { ctx.ui.keypadInset = it },
+                onBottomInset = { ctx.ui.sessionInset = it },
                 onSetRemoved = { undo, label ->
                     ctx.offerUndo("$label removed", { it.canUndoSetRemoval(undo) }) { runPersistenceAction { ctx.vm.commands.undoSetRemoval(undo) } }
                 },
@@ -156,6 +156,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                         repeatLabel = if (ctx.data.active != null) "Resume active workout" else "Repeat workout",
                         onEdit = { runPersistenceAction { ctx.vm.commands.beginPastWorkoutEdit(w.id); actions.go(AppScreen.HistoryEdit(screen)) } },
                         history = ctx.data.history,
+                        onDone = if (rememberJustFinished(w)) ({ actions.go(AppScreen.Root(AppTab.WORKOUT)) }) else null,
                     )
                 } ?: run { LaunchedEffect(Unit) { actions.go(AppScreen.History) } }
         is AppScreen.HistoryEdit -> ctx.data.pastWorkoutEdit?.takeIf { it.original.id == screen.workoutId }?.let { edit ->

@@ -1,15 +1,18 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +25,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,8 +77,11 @@ fun PageHeading(
 ) {
     val display = AppFonts.serif
     Row(
-        Modifier.fillMaxWidth().background(OF.top).padding(
-            horizontal = if (compact) 4.dp else 18.dp, vertical = if (compact) 4.dp else 16.dp,
+        // The page's own colour: a heading is type and space, not a band with an edge to notice.
+        Modifier.fillMaxWidth().background(OF.background).padding(
+            start = if (compact) 4.dp else if (back != null) 6.dp else 18.dp,
+            end = if (compact) 4.dp else 18.dp,
+            top = if (compact) 4.dp else 14.dp, bottom = if (compact) 4.dp else 10.dp,
         ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
@@ -84,9 +92,9 @@ fun PageHeading(
             Modifier.weight(1f),
             style = if (displayTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
             fontFamily = if (displayTitle) display else AppFonts.sans,
-            fontSize = if (compact) 16.sp else if (displayTitle) 28.sp else 20.sp,
-            lineHeight = if (compact) 20.sp else if (displayTitle) 40.sp else 26.sp,
-            letterSpacing = if (displayTitle) (-.35).sp else 0.sp,
+            fontSize = if (compact) 16.sp else if (displayTitle) 32.sp else 20.sp,
+            lineHeight = if (compact) 20.sp else if (displayTitle) 46.sp else 26.sp,
+            letterSpacing = if (displayTitle) (-.6).sp else (-.2).sp,
             fontWeight = if (displayTitle) FontWeight.Normal else FontWeight.SemiBold,
             maxLines = if (compact) 2 else 3,
             overflow = TextOverflow.Ellipsis,
@@ -95,10 +103,22 @@ fun PageHeading(
     }
 }
 
+/** An eased fade: a straight two-stop gradient would show its own edge. Never takes a touch. */
+@Composable
+internal fun ScrollEdgeFade(height: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val color = OF.background
+    val brush = remember(color) {
+        androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to color.copy(alpha = 0f), .15f to color.copy(alpha = .3f), .35f to color.copy(alpha = .8f), .5f to color.copy(alpha = .97f), .6f to color,
+        )
+    }
+    Spacer(modifier.fillMaxWidth().height(height).background(brush))
+}
+
 @Composable
 fun SectionTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 14.dp),
+        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -120,7 +140,7 @@ fun PrimaryAction(
         modifier.fillMaxWidth().heightIn(min = 52.dp).pressFeedback(interactions, enabled),
         interactionSource = interactions,
         enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
+        shape = OF.action,
         colors =
             ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
     ) {
@@ -129,6 +149,18 @@ fun PrimaryAction(
             Spacer(Modifier.width(8.dp))
         }
         Text(text, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** Present, reachable and never competing with the primary action beside or above it. */
+@Composable
+internal fun QuietAction(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val press = remember { MutableInteractionSource() }
+    OutlinedButton(onClick, modifier.heightIn(min = 48.dp).pressFeedback(press, enabled), enabled, interactionSource = press,
+        border = BorderStroke(0.5.dp, OF.line), contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+        if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) OF.muted else LocalContentColor.current); Spacer(Modifier.width(8.dp)) }
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun WorkoutSummary(
@@ -31,10 +30,14 @@ fun WorkoutSummary(
     onEdit: (() -> Unit)? = null,
     /** Saved history, for records this workout set over earlier ones. */
     history: List<Workout> = emptyList(),
+    /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
+    onDone: (() -> Unit)? = null,
 ) {
     var delete by remember { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val records = remember(w, history) { personalRecords(w, history) }
+    val compared = remember(w, history) { w.comparedWithLast(history) }
+    val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
     Column(Modifier.fillMaxSize()) {
         PageHeading("Workout Complete", onBack, actions = {
             if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
@@ -45,23 +48,15 @@ fun WorkoutSummary(
             contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(w.name, style = MaterialTheme.typography.headlineMedium)
-                    Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), color = OF.muted)
-                }
-            }
-            item {
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), Modifier.weight(1f))
-                    SummaryStat("Sets", w.completedSets().toString(), Modifier.weight(.7f), spokenLabel = "Completed sets")
-                    SummaryStat("Volume", "${w.volumeKg().displayWeight(prefs.pounds)} ${if (prefs.pounds) "lb" else "kg"}", Modifier.weight(1.3f))
-                }
-            }
+            item { SummaryHero(w, compared, prefs, celebrate = onDone != null) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
             item { Text("Workout Details", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
-            items(w.exercises, key = { it.id }) { entry ->
+            items(trained, key = { it.id }) { entry ->
                 SummaryExercise(entry, catalog[entry.exerciseId], prefs)
+            }
+            if (skipped.isNotEmpty()) item {
+                Text("Not logged: " + skipped.joinToString(", ") { catalog[it.exerciseId]?.title ?: it.exerciseName ?: "Exercise" },
+                    color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             }
             if (w.notes.isNotBlank()) item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -70,20 +65,14 @@ fun WorkoutSummary(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) { PrimaryAction(repeatLabel, onRepeat) }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+            if (onDone != null) PrimaryAction("Done", onDone) else PrimaryAction(repeatLabel, onRepeat)
+        }
     }
     if (delete) ConfirmDialog(
         "Delete Workout?", "This permanently removes this workout from your local history.", "Delete",
         { delete = false }, onDelete,
     )
-}
-
-@Composable
-private fun SummaryStat(label: String, value: String, modifier: Modifier, spokenLabel: String = label) {
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text(label, color = OF.muted, style = MaterialTheme.typography.labelMedium)
-    }
 }
 
 @Composable
@@ -136,7 +125,7 @@ internal fun RecordedSetTable(entry: SessionExercise, exercise: Exercise?, prefs
             groups.forEach { group ->
                 if (!group.root.warmup) working++
                 if (group.logs.any { it.completed }) {
-                    val label = if (group.root.warmup) "Warm-up" else "Set $working · ${group.root.kind.label}"
+                    val label = if (group.root.warmup) "Warm-up" else "Set $working" + if (group.root.kind == SetKind.STANDARD) "" else " · ${group.root.kind.label}"
                     group.components.forEachIndexed { component, logs ->
                         logs.forEach { log ->
                             val detail = listOfNotNull(if (component > 0) "Myo $component" else null, log.side?.label).joinToString(" · ")

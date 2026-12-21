@@ -25,8 +25,12 @@ internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
                 onHealthConnect = { ctx.ui.healthConnect = true },
             )
         AppTab.WORKOUT -> ctx.routeState.SaveableStateProvider("workout-home") {
+            // Starting a workout changes this page in the same tap that leaves it. Hold what was tapped
+            // while it slides away, instead of flashing "In progress" on the way out.
+            val held = remember { arrayOf(ctx.data) }
+            if (ctx.navigator.contentScreen is AppScreen.Root) held[0] = ctx.data
             WorkoutHome(
-                ctx.data,
+                held[0],
                 ctx.exercises,
                 onStart = { runPersistenceAction { ctx.navigator.startWorkout(ctx.navigationWorkouts, screen) } },
                 onResume = { actions.go(AppScreen.Session()) },
@@ -45,6 +49,7 @@ internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
                 onDraft = { actions.go(AppScreen.WorkoutDraft) },
                 onPrograms = { actions.go(AppScreen.Programs) },
                 onHistory = { actions.go(AppScreen.History) },
+                onOpenWorkout = { actions.go(AppScreen.HistoryDetail(it, screen)) },
             )
         }
         AppTab.EXERCISES -> ctx.routeState.SaveableStateProvider("exercise-library") {

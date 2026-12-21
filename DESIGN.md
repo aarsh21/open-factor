@@ -38,10 +38,10 @@ colors:
 typography:
   display:
     fontFamily: "Geist Serif, serif"
-    fontSize: "28sp"
+    fontSize: "32sp"
     fontWeight: 400
     lineHeight: "40sp"
-    letterSpacing: "-0.35sp"
+    letterSpacing: "-0.6sp"
   headline:
     fontFamily: "Geist Serif, serif"
     fontSize: "40sp"
@@ -64,7 +64,7 @@ rounded:
   metric: "10dp"
   settings-icon: "12dp"
   settings-group: "14dp"
-  surface: "16dp"
+  surface: "18dp"
   capsule: "50%"
 spacing:
   micro: "4dp"
@@ -80,11 +80,11 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.capsule}"
   button-primary-light:
     backgroundColor: "{colors.light-primary}"
     textColor: "{colors.light-on-primary}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.capsule}"
   button-outlined:
     textColor: "{colors.primary}"
   button-text:
@@ -144,6 +144,31 @@ The 0.6.0 behavior update follows `QuickStart.kt`, `ProfileSetup.kt`, `ProfileEd
 
 The 0.6.1 extension follows `TemplateScreens.kt`, `TemplateData.kt`, `MainActivity.kt`, `HealthConnectPanel.kt`, `HealthConnectSyncCommitter.kt`, `Data.kt` and `ScopedDataExport.kt`. It preserves the recorded tokens, sidecar, palette, type and navigation motion. The [0.6.1 release evidence](docs/open-factor/releases/v0.6.1.md) and `inspection/release-evidence/v0.6.1/finish-review.md` record a ship disposition for candidate captures 01–19 on an API35 phone in dark theme at normal and 1.35 font scale. The finish review's sampled source and native captures establish this extension's checkpoint; they do not extend the earlier review's device or accessibility scope.
 
+## The everyday loop
+
+These rules come first; where older text below disagrees, this section wins.
+
+1. **One loud action per screen.** Exactly one `PrimaryAction` (filled, pill) is visible at a time, and it is the next thing a lifter would do: *Start Push day* → *Log set* → *Finish workout* → *Done*. Everything else is a `QuietAction` (outline) or text. Nothing is shown disabled only to say it exists: **Log all sets** appears when it can work.
+2. **Home answers "what do I do today?"** `UpNextCard` names the next template in the rotation (`AppData.upNext()`), what it holds and when it was last done. With a workout open, that spot becomes the workout. Templates are one line until tapped.
+3. **Repeating last time costs one tap.** Hints accept on ✓, swipe or Log set, and ±2.5 steps from the hint. Typed values win; typos block. See [last-time values](docs/open-factor/STRENGTH-RECORDS.md#last-time-values-in-the-logger).
+4. **Time lives by the thumb.** `RestDock` holds a 36sp tabular countdown, +30s and Skip at the bottom edge. While the keypad is open it shrinks to the compact pill, so the two never compete for the space.
+5. **Finishing is the reward.** The rare moment gets the drawn tick; the numbers then compare with the last session of the same workout. Old workouts opened from history skip the ceremony.
+6. **Losing work takes a hold.** Discard is a 900ms linear hold with a 200ms release. Assistive technology gets a plain button behind the same confirmation.
+
+### Motion
+
+| What | How | Why |
+| --- | --- | --- |
+| Typing, logging, switching exercises | No travel; colour settles in 150ms | Done a hundred times a session |
+| Press | .97 scale, 100–150ms `EaseOut` | The control heard you |
+| Tabs and segmented choices | One pill slides (`EaseInOut`); lit labels are a clipped duplicate, so text colour changes exactly at the pill's edge | Two cross-fades never line up |
+| Undo | Spring in, drag or flick down to dismiss, rubber-band upward | Leaves the way it came |
+| Rest bar, hold to discard | Linear | They are clocks |
+
+Movement on the interface stays under 300ms; sheets and docks may take up to 500ms. Nothing grows from zero. With **Remove animations**, travel stops, while colour, countdowns and holds still work.
+
+Corners: 18dp for cards, 10dp for fields and photos, full pill for actions. Content fades under the floating navigation (`ScrollEdgeFade`) instead of colliding with it. Counts are pluralised and volumes are grouped for the phone's locale ("4,353 kg").
+
 ## Working-tree dashboard and import update
 
 Dashboard customization now groups ordered tiles into compact section cards with one Edit action, a selected count, and contextual reorder/remove menus. Choice sheets use one checkbox action per row; exercise search runs off the UI thread. Draft changes still apply only on Save. The Workout home weekly card uses one prominent working-set count, an explicit date range, secondary session/muscle totals and a whole-card History action—no invented progress ring or percentage. The charcoal/light surfaces, 18dp page gutter, 16dp card shape and floating navigation are unchanged; typography follows the Geist pairing below.
@@ -185,7 +210,7 @@ Changing palette or mode cross-fades every role together in Oklab over `AppMotio
 
 Geist Sans and Geist Serif are bundled as unmodified Android font resources under SIL OFL 1.1. `features/appearance/AppTypography.kt` owns every Material type role; Compose's font resolver caches the resource families. The source release, exact hashes and full license are bundled and verified by the APK tooling. No font download or platform-default fallback is required during ordinary offline use. Private MacroSans and the superseded DM Sans asset are not used.
 
-- **Display:** root `PageHeading` uses genuine regular Geist Serif at 28sp/40sp with −0.35sp tracking. Settings uses 40sp/58sp with −0.6sp tracking. These are the restrained editorial accents; numbers, buttons, navigation and everyday logging stay sans. Shared headings still allow three lines and reserve room for actions.
+- **Display:** root `PageHeading` uses genuine regular Geist Serif at 32sp/40sp with −0.6sp tracking on every tab, Settings included, directly on the page background. These are the restrained editorial accents; numbers, buttons, navigation and everyday logging stay sans. Shared headings still allow three lines and reserve room for actions.
 - **Headline:** Material `headlineLarge`, `headlineMedium` and `headlineSmall` use Geist Sans for metric summaries and functional headings. The serif display family is not applied globally to large workout numbers.
 - **Title:** exercise/section headings and detail/back headings use Geist Sans semibold. Primary-action and compact session titles use medium. The detail/back heading retains its compact 20sp size.
 - **Body:** Geist Sans regular retains the Material body sizes and line heights. Numeric set fields use tabular figures so digit changes do not shift the logger's rhythm. Settings row titles retain 17sp.
@@ -207,13 +232,13 @@ The session is a full-height IME-aware column: compact header, fixed-height time
 
 Ordinary surfaces use tonal fills and restrained outlines, with transparent theme surface tint. The navigation shell alone adds native `graphicsLayer.shadowElevation`: 6dp at rest plus up to 3dp from scroll energy. Its 1dp vertical-gradient rim gives the shell an edge. These native elevation values are not CSS shadow measurements. Menus, dialogs, sheets, ripple and focus behavior remain Material defaults.
 
-Navigation selection moves over 280ms with `FastOutSlowInEasing`; the shell responds over 180ms with the same easing. Selected icons scale to 1.04 over 180ms. Scroll energy affects shell translation by at most 2dp and width by at most 0.8%; the tab targets remain fixed. The root scroll-energy reset is 140ms. Android animation settings govern the native animation paths.
+Navigation selection is one pill that slides between tabs and lights each label as its edge passes. Scroll energy affects shell translation by at most 2dp and width by at most 0.8%; the tab targets remain fixed. The root scroll-energy reset is 140ms. Android animation settings govern the native animation paths.
 
 Screen changes use one depth-aware transition (`AppNavigation.kt`). Deeper routes push in from 1/12 of the width with a 220ms fade while the departing screen drifts 1/24 left and fades in 120ms; a tapped back mirrors it. Tabs and same-depth swaps fade through in place (150ms in, 90ms out) without delay, scale or sliding. The floating navigation rides the same transition, sinking away under pushed screens. Android 14+ predictive back scrubs the pop transition with the gesture (linear only while scrubbing, so half a swipe is half the travel) and cancelling returns the screen; programs keep their discard confirmation. In a workout, rest controls (countdown pill, +30s, Skip) cross-fade inside the fixed-height timer row, so completing a set never moves the sets; newly added sets settle in from 8dp above while existing and restored sets stay still; switching exercises is instant (the session body never fades or slides) and only an exercise new to the workout (added or swapped in) fades in. In the navigator, the selection indicator glides to the new exercise over `AppMotion.Quick` (120ms) `EaseOut`, including automatic superset/exercise advances; a logged set sweeps its ring segment in and a finished ring closes its gaps over `AppMotion.State` (180ms) `EaseOut`, with the done badge settling from 0.8 scale and full opacity; the Next exercise action settles in with `arrival` only when the exercise is finished in front of the person. The strip reads scroll and indicator positions in draw, so per-second clock ticks and scrolling never recompose it. Snackbars use the palette's inverse surface. User-ordered lists animate reorder and removal; search results update instantly. With Remove animations, screens swap without overlapping and nothing moves. `NavigationMotionTest` measures these at fixed clock times. The workout keypad enters by sliding up its own height with a fade over `AppMotion.Step` (220ms) `EaseOut` and leaves over `AppMotion.Quick` (120ms); moving focus between fields never replays it, Log set moves straight to the next unfinished set without closing it, keys acknowledge with an instant tint instead of a ripple, key presses use only the shared 0.975 press feedback plus a keyboard haptic tick, values change instantly, and Remove animations makes it appear and disappear without motion. A set-row swipe springs home critically damped (`StiffnessMediumLow`) from its release velocity; a log springs back while the row turns completed; a delete leaves at release speed (`StiffnessMedium`) and its slot then closes over `AppMotion.State` `EaseOut` while neighbours glide up; the commit colour arrives over `AppMotion.Quick`. With Remove animations the row does not travel: a tinted wash and a slight fade show progress and commits are instant.
 
 ## Shapes
 
-Shared cards use 16dp corners. `PrimaryAction` and exercise images use 8dp; numeric set fields use 10dp. `RoundAction`, search and navigation are capsules. Settings groups use 14dp corners and their 40dp icon wells use 12dp corners. Settings borders and inset separators measure 0.5dp. Native buttons and chips retain their Material shapes when no override is supplied; the logger Warmup/Add set controls are not the 8dp `PrimaryAction` variant.
+Shared cards use 18dp corners. `PrimaryAction` and `QuietAction` are pills; exercise images and numeric set fields use 10dp. `RoundAction`, search and navigation are capsules. Settings groups use 14dp corners and their 40dp icon wells use 12dp corners. Settings borders and inset separators measure 0.5dp. Native buttons and chips retain their Material shapes when no override is supplied; the logger Warmup/Add set controls are not the 8dp `PrimaryAction` variant.
 
 ## Components
 
@@ -235,7 +260,7 @@ The full-width template composer reuses the shared heading, tonal exercise rows,
 
 ### Buttons
 
-`PrimaryAction` fills its width with a minimum 52dp height, 8dp corners and `titleMedium` text. It uses theme `primary`/`onPrimary`, including light mode. An optional 20dp leading icon has an 8dp text gap. Internal padding, disabled state, ripple and keyboard focus come from Material; no custom hover token is inferred.
+`PrimaryAction` fills its width with a minimum 52dp height, a full pill and `titleMedium` text. It uses theme `primary`/`onPrimary`, including light mode. An optional 20dp leading icon has an 8dp text gap. Internal padding, disabled state, ripple and keyboard focus come from Material; no custom hover token is inferred.
 
 `RoundAction` is a 48dp elevated capsule with a 24dp icon and a supplied accessible description. Outlined and text buttons are subordinate native variants. Warmup is outlined and Add set is filled-tonal, side by side at 48dp minimum height. The session's compact header Finish button is enabled after at least one completed set and opens confirmation before saving. It remains directly visible as well as available in the overflow menu.
 

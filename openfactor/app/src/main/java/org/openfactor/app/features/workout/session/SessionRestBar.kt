@@ -28,11 +28,13 @@ internal fun SessionRestBar(
     workout: Workout,
     clock: LongState,
     resting: Boolean,
-    motion: Boolean,
+    /** The keypad has taken the dock's place, so the running timer moves up here. */
+    compact: Boolean,
     vm: WorkoutViewModel,
     onRestSettings: () -> Unit,
 ) {
     val restUntil = workout.restUntil
+    val motion = LocalAppMotionEnabled.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 18.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -42,7 +44,7 @@ internal fun SessionRestBar(
         }
         Spacer(Modifier.weight(1f))
         AnimatedContent(
-            resting,
+            resting && compact,
             transitionSpec = {
                 (if (motion) fadeIn(tween(AppMotion.Quick, easing = AppMotion.EaseOut)) else EnterTransition.None)
                     .togetherWith(if (motion) fadeOut(tween(AppMotion.Quick - 30)) else ExitTransition.None)

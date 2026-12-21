@@ -54,7 +54,7 @@ internal class WorkoutKeypad {
 
     fun press(key: KeypadKey) {
         val node = active() ?: return
-        val edit = keypadEdit(KeypadEdit(node.text, replace), key, node.target.metric, node.pounds, node.distanceImperial)
+        val edit = keypadEdit(KeypadEdit(node.text, replace), key, node.target.metric, node.pounds, node.distanceImperial, node.hint)
         replace = edit.replace
         if (edit.text != node.text) {
             node.text = edit.text
@@ -94,6 +94,7 @@ internal class KeypadFieldNode(val target: KeypadTarget) {
     var text = ""
     var onText: (String) -> Unit = {}
     var onLog: () -> Unit = {}
+    var hint: String? = null
     var pounds = false
     var distanceImperial = false
     var unit by mutableStateOf("")

@@ -48,7 +48,7 @@ class WorkoutEffortJourneyTest {
             ))
             activity = ActivityScenario.launch(MainActivity::class.java)
             awaitText("Warmup")
-            compose.onNodeWithText("Log all sets").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithText("Log all sets").assertDoesNotExist()
             compose.onNodeWithText("Rate your last set").assertDoesNotExist()
             compose.onNodeWithContentDescription("Barbell Bench Press set 2 reps (Reps)")
                 .performScrollTo().performTextReplacement("9")

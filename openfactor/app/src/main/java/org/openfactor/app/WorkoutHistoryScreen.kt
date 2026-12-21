@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -16,8 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,10 +57,10 @@ fun HistoryScreen(
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {
-                Column(Modifier.fillMaxWidth().background(OF.card).padding(horizontal = 18.dp).padding(bottom = 18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(first.format(DateTimeFormatter.ofPattern("MMMM yyyy")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         IconButton({ weekOffset--; selectedDate = null }, enabled = weekOffset > -520) {
@@ -114,19 +112,13 @@ fun HistoryScreen(
             }
             groups.forEach { (day, workouts) ->
                 item(key = "date:$day") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).background(OF.muted, CircleShape))
-                        Text(day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")), Modifier.padding(start = 18.dp), color = OF.muted,
-                            style = MaterialTheme.typography.titleSmall)
-                    }
+                    Text(day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "EEEE, d MMMM" else "EEEE, d MMMM yyyy")),
+                        Modifier.padding(horizontal = 18.dp).padding(top = 10.dp), color = OF.muted, style = MaterialTheme.typography.titleSmall)
                 }
                 items(workouts, key = { it.id }) { workout ->
                     HistoryWorkoutCard(workout, catalog, prefs, { onDetail(workout.id) }, onRepeat?.let { repeat -> { repeat(workout.id) } })
                 }
             }
-        }
-        if (onStart != null && history.isNotEmpty()) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-            PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
         }
     }
 }
@@ -142,48 +134,28 @@ private fun HistoryWorkoutCard(
     var menu by remember { mutableStateOf(false) }
     val totals = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
     val names = remember(workout, catalog) { workout.exercises.map { catalog[it.exerciseId]?.name ?: it.exerciseName ?: "Custom exercise" } }
-    val line = OF.line
-    Column(Modifier.fillMaxWidth().drawBehind { drawLine(line, Offset(29.dp.toPx(), 0f), Offset(29.dp.toPx(), size.height), 1.dp.toPx()) }) {
-        Surface(color = OF.card, modifier = Modifier.fillMaxWidth().actionRow(onClick = onOpen)
-            .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" }) {
-            Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Surface(shape = RoundedCornerShape(12.dp), color = OF.elevated) {
-                        TrainingMuscleMap(totals, Modifier.size(60.dp, 78.dp))
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(workout.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(historyDuration(workout.elapsedSeconds(workout.finishedAt ?: workout.startedAt)), color = OF.muted,
-                            style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Box {
-                        IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "Actions for ${workout.name}") }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(text = { Text("Open workout") }, onClick = { menu = false; onOpen() }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
-                            if (onRepeat != null) DropdownMenuItem(text = { Text("Repeat workout") }, onClick = { menu = false; onRepeat() }, leadingIcon = { Icon(Icons.Rounded.Replay, null) })
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HistoryMetric("Exercises", workout.exercises.size.toString(), Modifier.weight(1f))
-                    HistoryMetric("Working sets", workout.completedWorkingSets().toString(), Modifier.weight(1f))
-                    HistoryMetric("Volume", "${workout.volumeKg().displayWeight(prefs.pounds)} ${if (prefs.pounds) "lb" else "kg"}", Modifier.weight(1.25f))
-                }
-                HorizontalDivider(color = OF.line)
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(OF.shape).actionRow(onClick = onOpen)
+            .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" },
+        color = OF.card,
+    ) {
+        Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Surface(shape = OF.field, color = OF.elevated) { TrainingMuscleMap(totals, Modifier.size(56.dp, 74.dp)) }
+            Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(workout.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOf(counted(workout.completedWorkingSets(), "set"), workout.volumeKg().displayVolume(prefs.pounds),
+                    "${workout.elapsedSeconds(workout.finishedAt ?: workout.startedAt) / 60} min").joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
                 Text(names.take(3).joinToString(", ") + if (names.size > 3) " and ${names.size - 3} more" else "",
-                    color = OF.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                if (onRepeat != null) TextButton(onRepeat, Modifier.align(Alignment.End)) {
-                    Icon(Icons.Rounded.Replay, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Repeat")
+                    color = OF.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+            }
+            Box {
+                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "Actions for ${workout.name}", tint = OF.muted) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text("Open workout") }, onClick = { menu = false; onOpen() }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
+                    if (onRepeat != null) DropdownMenuItem(text = { Text("Repeat workout") }, onClick = { menu = false; onRepeat() }, leadingIcon = { Icon(Icons.Rounded.Replay, null) })
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HistoryMetric(label: String, value: String, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = OF.muted, style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }

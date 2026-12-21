@@ -144,7 +144,7 @@ fun ExerciseLibrary(
             searchModifier
                 .fillMaxWidth()
                 .then(if (onBack != null) Modifier.background(OF.top) else Modifier)
-                .padding(12.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

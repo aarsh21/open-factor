@@ -1,5 +1,7 @@
 package org.openfactor.app
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,7 +31,7 @@ internal fun WorkoutSessionHeader(
     val focus = LocalFocusManager.current
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().background(OF.top).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().background(OF.background).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -38,11 +40,17 @@ internal fun WorkoutSessionHeader(
             Text(workout.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val finishPress = remember { MutableInteractionSource() }
+        // Always reachable, but only the loudest thing here once there is nothing left to log.
+        val ready = remember(workout.exercises) { workout.completedSets() > 0 && workout.upNextExercise(null) == null }
+        val scheme = MaterialTheme.colorScheme
+        val fill by animateColorAsState(if (ready) scheme.primary else OF.elevated, tween(AppMotion.State), label = "finish surface")
+        val ink by animateColorAsState(if (ready) scheme.onPrimary else scheme.onSurface, tween(AppMotion.State), label = "finish label")
         Button(
             { focus.clearFocus(); onFinish() },
             Modifier.pressFeedback(finishPress, enabled = workout.completedSets() > 0),
             enabled = workout.completedSets() > 0,
             contentPadding = PaddingValues(horizontal = 16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = ink),
             interactionSource = finishPress,
         ) { Text("Finish") }
         Box {

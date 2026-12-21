@@ -28,16 +28,8 @@ fun ExerciseAnatomy(exercise: Exercise, initialFigure: String = "male") {
     var figure by rememberSaveable(exercise.id, initialFigure) { mutableStateOf(initialFigure) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val figureSelector: @Composable () -> Unit = {
-            SingleChoiceSegmentedButtonRow {
-                listOf("male" to "Male", "female" to "Female").forEachIndexed { index, (value, label) ->
-                    SegmentedButton(
-                        selected = figure == value,
-                        onClick = { figure = value },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                        modifier = Modifier.semantics { contentDescription = "$label anatomy figure" },
-                    ) { Text(label) }
-                }
-            }
+            SegmentedChoice(listOf("male" to "Male", "female" to "Female"), figure, { figure = it },
+                Modifier.widthIn(max = 208.dp), description = { "$it anatomy figure" })
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth < 380.dp || LocalDensity.current.fontScale > 1.15f) {

@@ -175,11 +175,8 @@ fun TemplateLibraryScreen(
     Column(Modifier.fillMaxSize()) {
         PageHeading(starter?.name ?: split?.name ?: "Templates", ::back,
             actions = { if (starter == null && split == null) IconButton(onCreate) { Icon(Icons.Rounded.Add, "Create template") } })
-        if (starter == null && split == null) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
-            listOf(false to "Your templates", true to "Starter splits").forEachIndexed { index, (value, label) ->
-                SegmentedButton(showStarters == value, { showStarters = value }, SegmentedButtonDefaults.itemShape(index, 2)) { Text(label) }
-            }
-        }
+        if (starter == null && split == null) SegmentedChoice(listOf(false to "Your templates", true to "Starter splits"),
+            showStarters, { showStarters = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp))
         if (starter != null || split != null) TemplateWeekStrip(
             starter?.days?.map { it?.name } ?: split!!.days.map { byId[it]?.name },
             selectedDay, { selectedDay = it }, Modifier.padding(horizontal = 18.dp, vertical = 8.dp))

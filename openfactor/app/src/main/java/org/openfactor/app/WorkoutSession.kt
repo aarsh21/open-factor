@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,8 +36,8 @@ fun WorkoutSession(
     onSetRemoved: (SetRemovalUndo, String) -> Unit = { _, _ -> },
     /** An Undo snackbar is showing; effort sheets wait so they never end it. */
     undoOffered: Boolean = false,
-    /** Live keypad height, so snackbars sit above the keys instead of over Log set. */
-    onKeypadInset: (Dp) -> Unit = {},
+    /** Live height of the rest dock or keypad, so snackbars sit above them instead of over the timer or Log set. */
+    onBottomInset: (Dp) -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
     val motion = LocalAppMotionEnabled.current
@@ -48,8 +49,12 @@ fun WorkoutSession(
     val finishError = (finishState as? WorkoutFinishState.Failed)?.takeIf { it.workoutId == workout?.id }
         ?.let { "Could not save workout. Please try again." }
     var timerSettingsError by remember { mutableStateOf(false) }
+    val opened = remember { workout != null }
     if (workout == null) {
-        Column {
+        // Finishing or discarding empties this screen while it is already leaving: go quietly.
+        var stayed by remember { mutableStateOf(!opened) }
+        LaunchedEffect(Unit) { delay(600); stayed = true }
+        if (stayed) Column {
             PageHeading("Workout", onBack)
             EmptyContent(
                 Icons.Rounded.FitnessCenter,
@@ -97,6 +102,10 @@ fun WorkoutSession(
     val clock = rememberSessionClock(workout.id, restUntil)
     var saveTemplate by rememberSaveable { mutableStateOf(false) }
     val resting by remember(clock, restUntil) { derivedStateOf { restUntil > clock.longValue } }
+    // The route rebuilds this callback on every edit; one identity keeps untouched set rows skippable.
+    val latestSetRemoved by rememberUpdatedState(onSetRemoved)
+    val setRemoved = remember { { undo: SetRemovalUndo, label: String -> latestSetRemoved(undo, label) } }
+    val rest = rememberRestSpan(workout, (selected?.restSeconds ?: data.preferences.restSeconds) * 1000L)
     TraceRecomposition("WorkoutSession")
     val seenExercises = remember(workout.id) { workout.exercises.mapTo(HashSet()) { it.id } }
     val keypadState = remember { WorkoutKeypad() }
@@ -118,7 +127,7 @@ fun WorkoutSession(
             workout = workout,
             clock = clock,
             resting = resting,
-            motion = motion,
+            compact = keypad?.open == true,
             vm = vm,
             onRestSettings = { restSettings = true },
         )
@@ -159,16 +168,16 @@ fun WorkoutSession(
                     onOpenGuidance = { guidanceExerciseId = it },
                     onSwap = { swapEntryId = it },
                     onRate = { rateExerciseId = it },
-                    onSetRemoved = onSetRemoved,
+                    onFinish = requestFinish,
+                    onSetRemoved = setRemoved,
                 )
             }
         }
-        keypad?.let {
-            val density = LocalDensity.current
-            DisposableEffect(Unit) { onDispose { onKeypadInset(0.dp) } }
-            Box(Modifier.onSizeChanged { size -> onKeypadInset(with(density) { size.height.toDp() }) }) {
-                WorkoutKeypadPanel(it) { focus.clearFocus() }
-            }
+        val density = LocalDensity.current
+        DisposableEffect(Unit) { onDispose { onBottomInset(0.dp) } }
+        Column(Modifier.onSizeChanged { size -> onBottomInset(with(density) { size.height.toDp() }) }) {
+            RestDock(workout, clock, resting && keypad?.open != true, rest, vm) { restSettings = true }
+            keypad?.let { WorkoutKeypadPanel(it) { focus.clearFocus() } }
         }
     }
     // First match wins, as with the linear find it replaces.
@@ -263,6 +272,7 @@ fun WorkoutSession(
     }
     if (confirm == "discard")
         DiscardWorkoutDialog(
+            workout = workout,
             onDismiss = { confirm = "" },
             onConfirm = {
                 runPersistenceAction {
@@ -274,7 +284,7 @@ fun WorkoutSession(
         )
     if (confirm == "finish")
         FinishWorkoutDialog(
-            completedSets = workout.completedSets(),
+            workout = workout,
             finishing = finishing,
             finishError = finishError,
             saveTemplate = saveTemplate,

@@ -269,6 +269,11 @@ fun Double.displayWeight(pounds: Boolean): String {
     else "%.1f".format(java.util.Locale.US, value)
 }
 
+/** Totals are read at a glance: grouped thousands and no decimals ("4,353 kg"). */
+fun Double.displayVolume(pounds: Boolean, locale: java.util.Locale = java.util.Locale.getDefault()): String =
+    java.text.NumberFormat.getIntegerInstance(locale).format(Math.round(if (pounds) this * 2.2046226218 else this)) +
+        if (pounds) " lb" else " kg"
+
 fun String.toWeightKg(pounds: Boolean): Double? =
     replace(',', '.')
         .toDoubleOrNull()

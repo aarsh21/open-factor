@@ -2,12 +2,13 @@ package org.openfactor.app
 
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import kotlinx.coroutines.CoroutineScope
 
 internal class AppShellContext(
     val vm: WorkoutViewModel,
-    val data: AppData,
+    private val dataState: State<AppData>,
     val exercises: List<Exercise>,
     val navigator: AppNavigator,
     val navigationWorkouts: NavigationWorkoutActions,
@@ -18,6 +19,9 @@ internal class AppShellContext(
     val ui: AppShellUiState,
     val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
 ) {
+    /** Read by the route that needs it: passing the value here would recompose the shell on every typed digit. */
+    val data: AppData get() = dataState.value
+
     fun actions(screen: AppScreen) = AppScreenActions(this, screen)
 }
 

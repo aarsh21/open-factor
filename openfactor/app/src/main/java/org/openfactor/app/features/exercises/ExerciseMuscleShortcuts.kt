@@ -23,7 +23,7 @@ internal fun ExerciseMuscleShortcuts(
 ) {
     Row(
         Modifier.horizontalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val muscles =

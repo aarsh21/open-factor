@@ -126,7 +126,7 @@ class TwoPhoneSyncTest {
         ui.waitUntil(15_000) { ui.onAllNodesWithContentDescription("Open Workout,", substring = true).fetchSemanticsNodes().isNotEmpty() }
         pause(1000)
         ui.onNodeWithContentDescription("Open Workout,", substring = true).performClick()
-        waitText("Set 1 · Standard")
+        waitText("Set 1")
     }
 
     /** Read back through a new store, not the view model or the network response. */

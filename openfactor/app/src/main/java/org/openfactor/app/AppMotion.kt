@@ -37,7 +37,15 @@ internal object AppMotion {
     const val Enter = 230
     /** Palette and light/dark cross-fade: rare, deliberate, quick. */
     const val Palette = 250
+    /** Sheets, docks and toasts: larger surfaces travel further, so they may take longer. */
+    const val Surface = 320
+    /** Entering and leaving: fast where the eye is looking, then settling. */
     val EaseOut = CubicBezierEasing(.16f, 1f, .3f, 1f)
+    /** Something already on screen moving to another place. */
+    val EaseInOut = CubicBezierEasing(.77f, 0f, .175f, 1f)
+    /** The platform drawer curve. */
+    val Drawer = CubicBezierEasing(.32f, .72f, 0f, 1f)
+    const val PressScale = .97f
 }
 
 internal val LocalAppMotionEnabled = staticCompositionLocalOf { true }
@@ -86,7 +94,7 @@ internal fun Modifier.pressFeedback(source: MutableInteractionSource, enabled: B
     val motion = LocalAppMotionEnabled.current
     val touch = LocalInputModeManager.current.inputMode == InputMode.Touch
     val pressScale = animateFloatAsState(
-        if (enabled && motion && touch && pressed) .975f else 1f,
+        if (enabled && motion && touch && pressed) AppMotion.PressScale else 1f,
         tween(when {
             !motion -> 0
             pressed -> 70

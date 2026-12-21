@@ -163,18 +163,15 @@ fun SettingsScreen(
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .background(OF.palette.settingsBackground)
+            .background(OF.background)
             .padding(horizontal = 18.dp)
-            .padding(top = 42.dp, bottom = 112.dp)
+            .padding(bottom = 112.dp)
     ) {
+        // Same place and size as every other tab, so switching tabs moves nothing but the content.
         Text(
-            "Settings",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.displaySmall,
-            fontSize = 40.sp,
-            lineHeight = 58.sp,
-            fontWeight = FontWeight.Normal,
-            letterSpacing = (-.6).sp,
+            "Settings", Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
+            style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
+            fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
         )
         SettingsSection("YOU") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {

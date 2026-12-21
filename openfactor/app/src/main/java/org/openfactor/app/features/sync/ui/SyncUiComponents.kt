@@ -197,7 +197,7 @@ internal fun BusyAction(
             .semantics { if (busy) stateDescription = busyText },
         interactionSource = interactions,
         enabled = enabled || busy,
-        shape = RoundedCornerShape(8.dp),
+        shape = OF.action,
         colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)

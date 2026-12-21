@@ -118,13 +118,8 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
     val heightEntered = draft.heightText.isNotBlank() || (draft.heightInFeet && draft.heightInchesText.isNotBlank())
     val heightError = heightEntered && draft.heightCm() == null
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf(false to "Kilograms", true to "Pounds").forEachIndexed { index, (pounds, label) ->
-                SegmentedButton(draft.pounds == pounds, { focus.clearFocus(); onChange(draft.withPounds(pounds)) },
-                    SegmentedButtonDefaults.itemShape(index, 2), enabled = !weightError,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
-            }
-        }
+        SegmentedChoice(listOf(false to "Kilograms", true to "Pounds"), draft.pounds,
+            { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = !weightError)
         OutlinedTextField(
             draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) },
             Modifier.fillMaxWidth().semantics { contentDescription = "Profile weight" },
@@ -137,13 +132,8 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
         if (!draft.weightEdited && draft.weightSourceDate != null) {
             Text("Latest reading · ${draft.weightSourceDate}", style = MaterialTheme.typography.labelMedium, color = OF.muted)
         }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf(false to "Centimeters", true to "Feet and inches").forEachIndexed { index, (feet, label) ->
-                SegmentedButton(draft.heightInFeet == feet, { focus.clearFocus(); onChange(draft.withHeightInFeet(feet)) },
-                    SegmentedButtonDefaults.itemShape(index, 2), enabled = !heightError,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
-            }
-        }
+        SegmentedChoice(listOf(false to "Centimeters", true to "Feet and inches"), draft.heightInFeet,
+            { focus.clearFocus(); onChange(draft.withHeightInFeet(it)) }, Modifier.fillMaxWidth(), enabled = !heightError)
         if (draft.heightInFeet) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
                 draft.heightText, { onChange(draft.copy(heightText = it)) },
