@@ -36,6 +36,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val library = (application as? OpenFactorApplication)?.exerciseLibrary
         ?: ExerciseLibraryRepository().also { it.load(application) }
+    internal val foodLibrary = (application as? OpenFactorApplication)?.foodLibrary ?: FoodLibraryRepository()
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)
     internal val showSignIn = welcome.asStateFlow()

@@ -24,6 +24,7 @@ fun DashboardScreen(
     onBodyData: () -> Unit,
     onLogWeight: (() -> Unit)? = null,
     onHealthConnect: (() -> Unit)? = null,
+    onLogFood: (() -> Unit)? = null,
 ) {
     val today = rememberToday()
     var customize by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +98,9 @@ fun DashboardScreen(
                 OutlinedButton(onWorkout, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Templates") }
                 OutlinedButton(onHistory, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("History") }
             }
+        }
+        if (onLogFood != null && !data.preferences.foodTracking && "food" !in data.preferences.dismissedTutorials) item {
+            FoodInvitation(onLogFood) { runPersistenceAction { vm.commands.settings { it.copy(dismissedTutorials = it.dismissedTutorials + "food") } } }
         }
     }
 }

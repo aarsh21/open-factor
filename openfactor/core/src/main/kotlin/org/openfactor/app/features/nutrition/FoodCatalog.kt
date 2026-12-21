@@ -53,4 +53,12 @@ object FoodCatalog {
     }
 
     private val COLUMNS = listOf("kcal", "protein", "carbs", "fat", "fibre", "sugars", "satfat", "sodium", "calcium", "iron")
+
+    /** What a first day is likely to need, across regions, until the person's own habits take over. */
+    fun common(meal: Meal): List<String> = when (meal) {
+        Meal.BREAKFAST -> listOf("chai", "poha", "idli", "aloo-paratha", "dosa-plain", "egg_boiled", "upma", "filter-coffee", "bread_white", "banana")
+        Meal.LUNCH -> listOf("roti", "rice_cooked", "dal-tadka", "mixed-veg", "dahi", "sambar", "rajma-masala", "curd-rice", "chicken-curry", "salad-kachumber")
+        Meal.SNACKS -> listOf("chai", "samosa", "banana", "marie", "roasted_chana", "filter-coffee", "bhel-puri", "apple", "vada-pav", "almond")
+        Meal.DINNER -> listOf("roti", "dal-tadka", "rice_cooked", "paneer", "aloo-gobi", "chicken-curry", "khichdi", "egg-curry", "veg-biryani", "dahi")
+    }.map { "of:$it" }
 }

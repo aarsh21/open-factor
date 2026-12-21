@@ -155,14 +155,14 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
     }
 }
 
-private enum class KeyTone { Digit, Function, Primary }
+internal enum class KeyTone { Digit, Function, Primary }
 
 @Composable
-private fun KeyRow(content: @Composable RowScope.() -> Unit) =
+internal fun KeyRow(content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
 
 @Composable
-private fun KeyLabel(text: String) = BasicText(
+internal fun KeyLabel(text: String) = BasicText(
     text, style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current),
     maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
 )
@@ -172,7 +172,7 @@ private fun KeyLabel(text: String) = BasicText(
  * press feedback; values change instantly. [repeat] fires on press and repeats while held.
  */
 @Composable
-private fun RowScope.KeypadButton(
+internal fun RowScope.KeypadButton(
     description: String,
     height: Dp,
     tone: KeyTone = KeyTone.Digit,

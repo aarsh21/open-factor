@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -113,17 +114,19 @@ fun OpenFactorTheme(
 }
 
 @Composable
-fun WorkoutNavigation(
-    selected: Int,
+internal fun WorkoutNavigation(
+    tabs: List<AppTab>,
+    selected: AppTab,
     scrollEnergy: () -> Float,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
-    onSelect: (Int) -> Unit,
+    onSelect: (AppTab) -> Unit,
 ) {
+    val index = tabs.indexOf(selected).coerceAtLeast(0)
     val motion = LocalAppMotionEnabled.current
     val colors = OF.palette
     // The quick action occupies the middle slot, which the pill passes under and never rests on.
-    val position by slidingPosition(if (selected < 2) selected else selected + 1, "navigation pill")
+    val position by slidingPosition(if (index < 2) index else index + 1, "navigation pill")
     // Scroll energy changes every scroll frame. Follow it outside composition and read the drift
     // only in graphicsLayer, so scrolling animates the bar in the draw phase without recomposing.
     val scrollDrift = remember { Animatable(0f) }
@@ -156,26 +159,26 @@ fun WorkoutNavigation(
                     .border(1.dp, colors.navigationRim, OF.action),
             )
             Row(Modifier.fillMaxSize().padding(4.dp)) {
-                NavigationItems.forEachIndexed { i, item ->
+                tabs.forEachIndexed { i, tab ->
                     if (i == 2) Spacer(Modifier.weight(1f))
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clip(OF.action)
                             // The pill sets off at once; a ripple beside it would be a second highlight.
-                            .selectable(selected == i, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = { onSelect(i) }),
-                    ) { NavigationLabel(item, selected == i, colors.navigationIcon, colors.navigationLabel) }
+                            .selectable(selected == tab, remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = { onSelect(tab) }),
+                    ) { NavigationLabel(tab.item, selected == tab, colors.navigationIcon, colors.navigationLabel) }
                 }
             }
             // The pill carries its own lit copy of the labels: a glyph lights up exactly where the pill's
             // edge crosses it, read while drawing, so a tab change never recomposes the bar per frame.
             Row(
                 Modifier.fillMaxSize().padding(4.dp).clearAndSetSemantics { }.drawWithContent {
-                    drawInSlidingPill(position, NavigationItems.size + 1, colors.navigationSelected)
+                    drawInSlidingPill(position, tabs.size + 1, colors.navigationSelected)
                 },
             ) {
-                NavigationItems.forEachIndexed { i, item ->
+                tabs.forEachIndexed { i, tab ->
                     if (i == 2) Spacer(Modifier.weight(1f))
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                        NavigationLabel(item, true, colors.navigationSelectedContent, colors.navigationSelectedContent)
+                        NavigationLabel(tab.item, true, colors.navigationSelectedContent, colors.navigationSelectedContent)
                     }
                 }
             }
@@ -195,10 +198,13 @@ fun WorkoutNavigation(
     }
 }
 
-private val NavigationItems = listOf(
-    "Dashboard" to Icons.Rounded.Dashboard, "Workout" to Icons.Rounded.FitnessCenter,
-    "Exercises" to Icons.Rounded.Search, "Settings" to Icons.Rounded.AccountCircle,
-)
+private val AppTab.item: Pair<String, ImageVector> get() = when (this) {
+    AppTab.DASHBOARD -> "Dashboard" to Icons.Rounded.Dashboard
+    AppTab.WORKOUT -> "Workout" to Icons.Rounded.FitnessCenter
+    AppTab.FOOD -> "Food" to Icons.Rounded.Restaurant
+    AppTab.EXERCISES -> "Exercises" to Icons.Rounded.Search
+    AppTab.SETTINGS -> "Settings" to Icons.Rounded.AccountCircle
+}
 
 /** The label shrinks to its slot rather than truncating, because a clipped tab name names nothing. */
 @Composable

@@ -1,0 +1,48 @@
+package org.openfactor.app
+
+/** A pack label as typed. Text stays text until saving, so a blank can stay "not stated". */
+data class LabelDraft(
+    val name: String = "",
+    val perServing: Boolean = false,
+    val servingName: String = "",
+    val servingGrams: String = "",
+    /** In [Nutrient] order. */
+    val values: List<String> = List(Nutrient.entries.size) { "" },
+) {
+    fun with(nutrient: Nutrient, text: String) = copy(values = values.mapIndexed { index, old -> if (index == nutrient.ordinal) text else old })
+    fun number(nutrient: Nutrient): Double? = parse(values[nutrient.ordinal])
+    fun wrong(nutrient: Nutrient): Boolean = values[nutrient.ordinal].let { if (it.isBlank()) nutrient.required else parse(it) == null }
+
+    val grams: Double? get() = parse(servingGrams)?.takeIf { it > 0 && it <= MAX_FOOD_GRAMS }
+    val gramsWrong: Boolean get() = if (servingGrams.isBlank()) perServing else grams == null
+
+    private val typed: Nutrients? get() = if (Nutrient.entries.any(::wrong)) null else Nutrients(Nutrient.entries.map(::number))
+    val per100g: Nutrients? get() = typed?.let { if (!perServing) it else grams?.let { weight -> it * (100 / weight) } }
+
+    /** Stops the save: these numbers cannot be true of any food. */
+    val impossible: String? get() = per100g?.let {
+        when {
+            it.protein + it.carbs + it.fat > 105 -> "Protein, carbs and fat come to more than the food weighs. Check the numbers and the serving weight."
+            it.kcal > 910 -> "That is more energy than pure fat has. Check the calories and the serving weight."
+            else -> null
+        }
+    }
+
+    /** Only asks: alcohol, rounding and sugar alcohols can be real reasons. */
+    val doubtful: String? get() = typed?.takeIf { impossible == null && it.energyLooksWrong() }?.let {
+        "Protein, carbs and fat here usually come to about ${(4 * it.protein + 4 * it.carbs + 9 * it.fat).foodNumber(0)} kcal. Check for a slip, or save it as printed."
+    }
+
+    val ready: Boolean get() = name.isNotBlank() && !gramsWrong && per100g != null && impossible == null
+
+    fun build(id: String, base: Food?): Food = Food(id, name.trim(), requireNotNull(per100g),
+        measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty()).distinctBy { it.label },
+        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = base?.byVolume ?: false)
+
+    companion object {
+        fun from(food: Food) = LabelDraft(food.name, false, food.measures.firstOrNull()?.label.orEmpty(), food.measures.firstOrNull()?.grams?.foodNumber(1).orEmpty(),
+            food.per100g.values.map { it?.foodNumber(2).orEmpty() })
+
+        private fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100_000.0 }
+    }
+}

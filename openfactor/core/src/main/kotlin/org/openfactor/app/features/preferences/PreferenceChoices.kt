@@ -12,7 +12,8 @@ enum class AppTheme(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK(
 /** Source order from canonical ShortcutConfiguration, restricted to workout actions. */
 enum class WorkoutShortcut(val label: String) {
     WEIGHT("Log Weight"), PHOTOS("Log Photos"), MEASUREMENTS("Log Measurements"),
-    HISTORY("History"), EMPTY_WORKOUT("Start workout"), NEW_PROGRAM("New Program"), NEW_WORKOUT("Create template");
+    HISTORY("History"), EMPTY_WORKOUT("Start workout"), NEW_PROGRAM("New Program"), NEW_WORKOUT("Create template"),
+    FOOD("Log food");
 
     // Retain the legacy enum for backup compatibility; programs have their own destination.
     val availableInShortcuts: Boolean get() = this != NEW_PROGRAM
@@ -33,12 +34,16 @@ data class ShortcutPreferences(
         .put("order", JSONArray(order.map { it.name }))
         .put("colors", JSONObject().also { j -> colors.forEach { (id, color) -> j.put(id.name, color.name) } })
         .put("showUpNext", showUpNext)
+        .put("knowsFood", true)
 
     companion object {
         fun decode(j: JSONObject?): ShortcutPreferences {
             if (j == null) return ShortcutPreferences()
             val order = j.optJSONArray("order")?.let { a ->
                 (0 until a.length()).map { WorkoutShortcut.valueOf(a.getString(it)) }
+            }?.let { saved ->
+                // An order saved before food existed gains it once, at the end; hiding it afterwards is remembered.
+                if (j.optBoolean("knowsFood") || WorkoutShortcut.FOOD in saved) saved else saved + WorkoutShortcut.FOOD
             } ?: ShortcutPreferences().order
             require(order.distinct().size == order.size) { "Duplicate shortcut" }
             val colors = j.optJSONObject("colors")?.let { c ->

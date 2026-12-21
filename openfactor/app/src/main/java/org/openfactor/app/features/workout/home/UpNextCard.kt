@@ -67,7 +67,7 @@ internal fun ActiveWorkoutCard(active: Workout, catalog: Map<String, Exercise>, 
 }
 
 @Composable
-private fun HeroPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun HeroPanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
         modifier.fillMaxWidth().clip(HeroShape).background(OF.card).hairline(HeroShape).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),

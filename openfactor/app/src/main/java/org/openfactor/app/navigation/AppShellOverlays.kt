@@ -59,6 +59,9 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 }
             },
         )
+    if (ui.foodGoals) FoodGoalsSheet(data.nutrition.goals, onClose = { ui.foodGoals = false }, onSave = { goals ->
+        if (runPersistenceAction { vm.commands.saveNutritionGoals(goals) }) ui.foodGoals = false
+    })
     if (ui.workoutSettings)
         WorkoutSettings(data.preferences, vm) { ui.workoutSettings = false }
     if (ui.configureShortcuts)
@@ -90,6 +93,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                     runPersistenceAction { navigator.prepareOrResumeWorkout(ctx.navigationWorkouts) }
                 }
                 WorkoutShortcut.NEW_PROGRAM -> navigator.editTemplate(null, newId())
+                WorkoutShortcut.FOOD -> navigator.logFood()
                 WorkoutShortcut.NEW_WORKOUT -> navigator.editTemplate(null, newId())
             }
         }

@@ -6,7 +6,7 @@ enum class Nutrient(val label: String, val unit: String) {
     FIBRE("Fibre", "g"), SUGARS("Sugars", "g"), SATURATED_FAT("Saturated fat", "g"),
     SODIUM("Sodium", "mg"), CALCIUM("Calcium", "mg"), IRON("Iron", "mg");
 
-    /** Every record must have these four; the rest may be unknown. */
+    /** Every food must have these four; the rest may be unknown. Only a quick add may leave out all but calories. */
     val required: Boolean get() = ordinal < 4
 }
 
@@ -14,15 +14,16 @@ enum class Nutrient(val label: String, val unit: String) {
 data class Nutrients(val values: List<Double?>) {
     init {
         require(values.size == Nutrient.entries.size) { "Invalid nutrition values" }
-        require(values.take(4).none { it == null }) { "Calories, protein, carbs and fat are required" }
+        require(values[0] != null) { "Enter the calories" }
         require(values.all { it == null || it.isFinite() && it in 0.0..MAX_NUTRIENT }) { "Enter valid nutrition values" }
     }
 
     operator fun get(nutrient: Nutrient): Double? = values[nutrient.ordinal]
     val kcal: Double get() = values[0]!!
-    val protein: Double get() = values[1]!!
-    val carbs: Double get() = values[2]!!
-    val fat: Double get() = values[3]!!
+    /** The known part, for arithmetic; use [get] to show an amount, where null reads as "not stated". */
+    val protein: Double get() = values[1] ?: 0.0
+    val carbs: Double get() = values[2] ?: 0.0
+    val fat: Double get() = values[3] ?: 0.0
 
     operator fun times(factor: Double) = Nutrients(values.map { it?.times(factor) })
 

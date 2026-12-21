@@ -1,0 +1,132 @@
+package org.openfactor.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+
+/** Every food edit, each with its own way back. A rejected save changes nothing and offers nothing. */
+@Stable
+internal class FoodActions(
+    private val commands: WorkoutCommands,
+    private val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
+) {
+    fun log(servings: List<FoodServing>, date: LocalDate, meal: Meal): List<FoodEntry> {
+        var added = emptyList<FoodEntry>()
+        runPersistenceAction { added = commands.logFood(servings, date, meal) }
+        return added
+    }
+
+    fun logWithUndo(servings: List<FoodServing>, date: LocalDate, meal: Meal) {
+        val added = log(servings, date, meal).ifEmpty { return }
+        val what = added.singleOrNull()?.serving?.name ?: counted(added.size, "food")
+        offerUndo("Added $what to ${meal.label.lowercase()}", present(added)) { runPersistenceAction { remove(added) } }
+    }
+
+    fun remove(entries: List<FoodEntry>) { commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id }) }
+
+    fun deleteWithUndo(entries: List<FoodEntry>) {
+        var removed = emptyList<FoodEntry>()
+        if (!runPersistenceAction { removed = commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id }) } || removed.isEmpty()) return
+        offerUndo("${removed.singleOrNull()?.serving?.name ?: counted(removed.size, "food")} removed",
+            { data -> data.nutrition.entries.none { entry -> removed.any { it.id == entry.id } } },
+        ) { runPersistenceAction { commands.restoreFoodEntries(removed) } }
+    }
+
+    fun update(before: FoodEntry, after: FoodEntry) {
+        if (before.copy(updatedAt = 0) == after.copy(updatedAt = 0)) return
+        if (!runPersistenceAction { commands.updateFoodEntry(after) }) return
+        offerUndo("${after.serving.name} changed", { data -> data.nutrition.entries.any { it.id == after.id && it.serving == after.serving && it.meal == after.meal } },
+        ) { runPersistenceAction { commands.updateFoodEntry(before) } }
+    }
+
+    fun saveMeal(name: String, items: List<FoodServing>) {
+        var saved: SavedMeal? = null
+        runPersistenceAction { saved = commands.saveMeal(name, items) }
+        val meal = saved ?: return
+        offerUndo("${meal.name} saved", { data -> data.nutrition.meals.any { it.id == meal.id } }) { runPersistenceAction { commands.deleteSavedMeal(meal.id) } }
+    }
+
+    fun deleteMeal(meal: SavedMeal) {
+        if (!runPersistenceAction { commands.deleteSavedMeal(meal.id) }) return
+        offerUndo("${meal.name} deleted", { data -> data.nutrition.meals.none { it.id == meal.id } }) { runPersistenceAction { commands.restoreSavedMeal(meal) } }
+    }
+
+    fun saveFood(food: Food): Food? {
+        var saved: Food? = null
+        runPersistenceAction { saved = commands.saveOwnFood(food) }
+        return saved
+    }
+
+    fun deleteFood(food: Food) {
+        if (!runPersistenceAction { commands.deleteOwnFood(food.id) }) return
+        offerUndo("${food.name} deleted", { data -> data.nutrition.foods.none { it.id == food.id } }) { runPersistenceAction { commands.restoreOwnFood(food) } }
+    }
+
+    fun saveGoals(goals: NutritionGoals): Boolean = runPersistenceAction { commands.saveNutritionGoals(goals) }
+
+    private fun present(added: List<FoodEntry>): (AppData) -> Boolean = { data -> data.nutrition.entries.any { entry -> added.any { it.id == entry.id } } }
+}
+
+/** The person's foods first, then the bundled ones: what an id means right now. */
+internal class FoodFinder(private val log: NutritionLog, private val library: FoodLibrary?) {
+    private val mine = log.foods.associateBy { it.id }
+    private val last by lazy { HashMap<String, FoodServing>().apply { for (entry in log.entries) entry.serving.foodId?.let { put(it, entry.serving) } } }
+
+    fun find(id: String): Food? = mine[id] ?: library?.find(id)
+
+    fun usual(food: Food): FoodAmount = food.usualAmount(last[food.id])
+
+    /** An earlier serving logged again: same amount, with the food's present numbers when it still exists. */
+    fun again(serving: FoodServing): FoodServing = serving.foodId?.let(::find)?.usualAmount(serving)?.serving() ?: serving
+}
+
+/** Refreshes with the clock while visible, so an app left open since lunch offers dinner. */
+@Composable
+internal fun rememberMealNow(): Meal {
+    var meal by remember { mutableStateOf(Meal.at(LocalTime.now())) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                meal = Meal.at(LocalTime.now())
+                delay(60_000L)
+            }
+        }
+    }
+    return meal
+}
+
+internal fun Double.wholeNumber(): String = String.format(Locale.US, "%,d", roundToInt())
+internal fun Double.kcalText(): String = wholeNumber() + " kcal"
+
+/** "~" marks a number worked out from a typical recipe; the detail page says how. */
+internal val FoodServing.kcalShort: String get() = (if (kind.estimate) "~" else "") + nutrients.kcal.wholeNumber()
+
+internal fun Nutrient.amount(value: Double?): String = when {
+    value == null -> "Not stated"
+    this == Nutrient.KCAL -> value.kcalText()
+    else -> "${value.foodNumber()} $unit"
+}
+
+internal fun LocalDate.dayTitle(today: LocalDate): String = when (this) {
+    today -> "Today"
+    today.minusDays(1) -> "Yesterday"
+    today.plusDays(1) -> "Tomorrow"
+    else -> format(DateTimeFormatter.ofPattern(if (year == today.year) "EEE d MMM" else "d MMM yyyy"))
+}
+
+internal fun LocalDate.longDay(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))

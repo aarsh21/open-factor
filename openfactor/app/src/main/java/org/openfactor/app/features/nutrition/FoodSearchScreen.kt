@@ -1,0 +1,233 @@
+package org.openfactor.app
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.SoupKitchen
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal class FoodResults(val query: String, val mine: List<Food>, val everyday: List<Food>, val packaged: List<Food>) {
+    val isEmpty: Boolean get() = mine.isEmpty() && everyday.isEmpty() && packaged.isEmpty()
+}
+
+/** Earlier results stay until the new ones are ready: typing never flashes an empty list. */
+@Composable
+internal fun rememberFoodResults(query: String, log: NutritionLog, library: FoodLibrary?): FoodResults? {
+    val familiar = remember(log.entries) { log.familiarity() }
+    val mine = remember(log.foods, library?.words) { library?.let { FoodSearchIndex(log.foods, it.words) } }
+    val results = remember { mutableStateOf<FoodResults?>(null) }
+    LaunchedEffect(query, mine, library, familiar) {
+        val text = query.trim()
+        results.value = if (text.isEmpty() || library == null || mine == null) null else withContext(Dispatchers.Default) {
+            FoodResults(text, mine.search(text, familiar, 8), library.everyday(text, familiar, 40), library.packaged(text, familiar, 25))
+        }
+    }
+    return results.value.takeIf { query.isNotBlank() }
+}
+
+/** What one visit to the search page can do; the page itself owns no data. */
+internal class FoodSearchCallbacks(
+    val back: () -> Unit,
+    val done: () -> Unit,
+    val open: (Food) -> Unit,
+    val add: (FoodAmount) -> Unit,
+    val addAll: (List<FoodServing>, String) -> Unit,
+    val openMeal: (SavedMeal) -> Unit,
+    val quickAdd: () -> Unit,
+    val newFood: (String) -> Unit,
+    val newRecipe: (String) -> Unit,
+    val undo: () -> Unit,
+    val retry: () -> Unit,
+)
+
+@Composable
+internal fun FoodSearchScreen(
+    query: String, onQuery: (String) -> Unit, focus: FocusRequester,
+    log: NutritionLog, load: FoodLibraryLoad, finder: FoodFinder,
+    date: LocalDate, today: LocalDate, meal: Meal, onMeal: (Meal) -> Unit,
+    /** What was logged during this visit, newest last. */
+    added: List<FoodEntry>, addedName: String, on: FoodSearchCallbacks,
+) {
+    val library = (load as? FoodLibraryLoad.Ready)?.value
+    val results = rememberFoodResults(query, log, library)
+    val list = rememberLazyListState()
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(query) { list.scrollToItem(0) }
+    // Reading the list means the keyboard has done its job.
+    LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        FoodSearchField(query, onQuery, focus, on.back)
+        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (date == today) "Add to" else "Add to ${date.dayTitle(today).inSentence()},", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+            MealMenu(meal, onMeal)
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("Food results"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            when {
+                load == FoodLibraryLoad.Failed -> item {
+                    EmptyContent(Icons.Rounded.SoupKitchen, "The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry)
+                }
+                query.isBlank() -> startingPoints(log, finder, date, meal, on)
+                results != null && results.isEmpty -> item { NoFoodFound(results.query, on) }
+                results != null -> {
+                    foodSection("YOUR FOODS", results.mine, finder, on)
+                    foodSection(if (results.mine.isEmpty()) "" else "FOODS", results.everyday, finder, on)
+                    foodSection("PACKAGED", results.packaged, finder, on)
+                    item(key = "create") { CreateRows(results.query, on) }
+                }
+            }
+        }
+        VisitTray(added, addedName, meal, log, date, on.undo, on.done)
+    }
+}
+
+@Composable
+internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, onBack: () -> Unit, placeholder: String = "Search foods") {
+    val keyboard = LocalSoftwareKeyboardController.current
+    Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+        OutlinedTextField(
+            query, onQuery, Modifier.weight(1f).focusRequester(focus).background(OF.top, OF.action).semantics { contentDescription = placeholder },
+            placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") } },
+            singleLine = true, shape = OF.action,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
+        )
+    }
+}
+
+@Composable
+internal fun MealMenu(meal: Meal, onMeal: (Meal) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        TextButton({ open = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Text(meal.label.lowercase(), color = MaterialTheme.colorScheme.onSurface)
+            Icon(ExpandMoreIcon, "Change meal", tint = OF.muted)
+        }
+        DropdownMenu(open, { open = false }) {
+            Meal.entries.forEach { choice ->
+                DropdownMenuItem({ Text(choice.label) }, { open = false; onMeal(choice) },
+                    trailingIcon = if (choice == meal) ({ Icon(CheckIcon, "Selected") }) else null)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, date: LocalDate, meal: Meal, on: FoodSearchCallbacks) {
+    val earlier = log.earlierMeal(meal, date)
+    if (earlier != null) item(key = "earlier") {
+        FoodActionRow(Icons.Rounded.Replay, "Same as ${earlier.date.dayTitle(date).inSentence()}",
+            earlier.servings.joinToString { it.name } + " · " + earlier.kcal.kcalText()) { on.addAll(earlier.servings.map(finder::again), "${meal.label} copied") }
+    }
+    val usual = log.usuals(meal, date, 8)
+    if (usual.isNotEmpty()) {
+        item(key = "usual title") { FoodListTitle("USUAL AT ${meal.label.uppercase()}") }
+        items(usual, key = { "usual " + it.key }) { serving ->
+            val food = serving.foodId?.let(finder::find)
+            if (food != null) FoodRow(food, food.usualAmount(serving), { on.open(food) }) { on.add(food.usualAmount(serving)) }
+            else ServingRow(serving) { on.addAll(listOf(serving), "Added ${serving.name}") }
+        }
+    }
+    if (log.meals.isNotEmpty()) {
+        item(key = "meals title") { FoodListTitle("SAVED MEALS") }
+        items(log.meals.sortedByDescending { it.updatedAt }, key = { "meal " + it.id }) { saved -> SavedMealRow(saved, { on.openMeal(saved) }) { on.addAll(saved.items.map(finder::again), "Added ${saved.name}") } }
+    }
+    val shown = usual.mapNotNullTo(HashSet()) { it.foodId }
+    // Someone new sees dinner on the page before typing a letter; their own habits soon replace it.
+    val common = if (usual.size >= 5) emptyList() else FoodCatalog.common(meal).filterNot { it in shown }.mapNotNull(finder::find).take(10 - usual.size)
+    if (common.isNotEmpty()) {
+        item(key = "common title") { FoodListTitle("COMMON AT ${meal.label.uppercase()}") }
+        items(common, key = { "common " + it.id }) { food -> finder.usual(food).let { amount -> FoodRow(food, amount, { on.open(food) }) { on.add(amount) } } }
+    }
+    val mine = log.foods.filterNot { it.id in shown }.sortedByDescending { it.updatedAt }
+    if (mine.isNotEmpty()) {
+        item(key = "mine title") { FoodListTitle("YOUR FOODS") }
+        items(mine.take(30), key = { "mine " + it.id }) { food -> finder.usual(food).let { amount -> FoodRow(food, amount, { on.open(food) }) { on.add(amount) } } }
+    }
+    item(key = "create title") { FoodListTitle("ADD YOUR OWN") }
+    item(key = "create") { CreateRows("", on) }
+}
+
+private fun LazyListScope.foodSection(title: String, foods: List<Food>, finder: FoodFinder, on: FoodSearchCallbacks) {
+    if (foods.isEmpty()) return
+    if (title.isNotEmpty()) item(key = title) { FoodListTitle(title) }
+    items(foods, key = { it.id }, contentType = { "food" }) { food ->
+        val amount = remember(food, finder) { finder.usual(food) }
+        FoodRow(food, amount, { on.open(food) }) { on.add(amount) }
+    }
+}
+
+@Composable
+private fun CreateRows(query: String, on: FoodSearchCallbacks) {
+    Column {
+        FoodActionRow(Icons.Rounded.Bolt, "Quick add", "Just the calories, when that’s all you know", on.quickAdd)
+        FoodActionRow(Icons.Rounded.EditNote, if (query.isEmpty()) "New food" else "New food “${query.take(30)}”", "From a label, per 100 g or per serving") { on.newFood(query) }
+        FoodActionRow(Icons.Rounded.SoupKitchen, "New recipe", "Your ingredients, your oil, your servings") { on.newRecipe(query) }
+    }
+}
+
+@Composable
+private fun NoFoodFound(query: String, on: FoodSearchCallbacks) {
+    Column {
+        Text("Nothing called “$query”", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text("Try another name for it, or add it yourself.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
+        CreateRows(query, on)
+    }
+}
+
+/** Rises once something is logged and stays: several dishes make one meal, and Undo is right beside them. */
+@Composable
+private fun VisitTray(added: List<FoodEntry>, name: String, meal: Meal, log: NutritionLog, date: LocalDate, onUndo: () -> Unit, onDone: () -> Unit) {
+    val motion = LocalAppMotionEnabled.current
+    AnimatedVisibility(
+        added.isNotEmpty(),
+        enter = if (motion) slideInVertically(tween(AppMotion.Step, easing = AppMotion.EaseOut)) { it / 2 } + fadeIn(tween(AppMotion.State)) else EnterTransition.None,
+        exit = ExitTransition.None, label = "logged this visit",
+    ) {
+        val total = remember(log.entries, date, meal) { log.entries.filter { it.date == date && it.meal == meal }.sumOf { it.serving.nutrients.kcal } }
+        Row(Modifier.fillMaxWidth().background(OF.top).padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).testTag("Logged tray"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+                Text("${meal.label} ${total.kcalText()}", color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            }
+            TextButton(onUndo) { Text("Undo", color = OF.muted) }
+            PrimaryAction("Done", onDone, Modifier.width(96.dp))
+        }
+    }
+}

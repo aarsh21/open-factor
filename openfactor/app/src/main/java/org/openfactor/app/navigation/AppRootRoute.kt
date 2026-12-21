@@ -1,11 +1,20 @@
 package org.openfactor.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
+    val ctx = actions.ctx
+    // While Food has its place in the bar, every root heading carries the way to Settings.
+    val settings: (() -> Unit)? = if (ctx.data.preferences.foodTracking) ({ actions.go(AppScreen.Root(AppTab.SETTINGS, screen.tab.takeIf { it != AppTab.SETTINGS })) }) else null
+    CompositionLocalProvider(LocalOpenSettings provides settings) { RootTab(actions, screen) }
+}
+
+@Composable
+private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
     val ctx = actions.ctx
     when (screen.tab) {
         AppTab.DASHBOARD ->
@@ -23,7 +32,9 @@ internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
                 },
                 onLogWeight = { ctx.ui.quickWeight = true },
                 onHealthConnect = { ctx.ui.healthConnect = true },
+                onLogFood = { ctx.navigator.logFood(screen) },
             )
+        AppTab.FOOD -> ctx.routeState.SaveableStateProvider("food-day") { FoodDayRoute(actions, screen) }
         AppTab.WORKOUT -> ctx.routeState.SaveableStateProvider("workout-home") {
             // Starting a workout changes this page in the same tap that leaves it. Hold what was tapped
             // while it slides away, instead of flashing "In progress" on the way out.
@@ -72,6 +83,8 @@ internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
                 ctx.data.preferences,
                 ctx.vm,
                 ctx.snackbar,
+                onBack = if (screen.showsBar) null else actions::back,
+                onFoodGoals = { ctx.ui.foodGoals = true },
                 onProfile = { actions.go(AppScreen.Profile) },
                 onExercises = { actions.go(AppScreen.Root(AppTab.EXERCISES)) },
                 onHistory = { actions.go(AppScreen.History) },

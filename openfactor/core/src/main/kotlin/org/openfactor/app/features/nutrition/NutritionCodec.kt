@@ -45,6 +45,10 @@ object NutritionCodec {
         return NutritionLog(entries, foods, meals, goals)
     }
 
+    /** A recipe being written, before it is a valid food. */
+    fun encodeItems(items: List<RecipeItem>): String = JSONArray(items.map { it.json() }).toString()
+    fun decodeItems(text: String): List<RecipeItem> = JSONArray(text).objects().map { it.item() }
+
     private fun requireDistinct(ids: List<String>, what: String) = require(ids.toHashSet().size == ids.size) { "Duplicate $what" }
 
     private fun FoodServing.json() = JSONObject().put("foodId", foodId).put("name", name).put("kind", kind.name)
@@ -64,9 +68,7 @@ object NutritionCodec {
         .put("addedFat", addedFat?.name).put("addedFatPer100", addedFatPer100g.takeIf { addedFat != null }?.stored())
         .put("updatedAt", updatedAt)
         .put("recipe", recipe?.let { recipe ->
-            JSONObject().put("cooked", recipe.cookedGrams.stored()).put("items", JSONArray(recipe.items.map {
-                JSONObject().put("foodId", it.foodId).put("name", it.name).put("per100", it.per100g.json()).put("grams", it.grams.stored())
-            }))
+            JSONObject().put("cooked", recipe.cookedGrams.stored()).put("items", JSONArray(recipe.items.map { it.json() }))
         })
 
     private fun JSONObject.food() = Food(
@@ -77,11 +79,12 @@ object NutritionCodec {
         addedFat = text("addedFat")?.let(CookingFat::valueOf), addedFatPer100g = if (isNull("addedFatPer100")) 0.0 else getDouble("addedFatPer100"),
         updatedAt = getLong("updatedAt"),
         recipe = if (isNull("recipe")) null else getJSONObject("recipe").let { recipe ->
-            FoodRecipe(recipe.getJSONArray("items").objects().map {
-                RecipeItem(it.text("foodId"), it.getString("name"), it.getJSONArray("per100").nutrients(), it.getDouble("grams"))
-            }, recipe.getDouble("cooked"))
+            FoodRecipe(recipe.getJSONArray("items").objects().map { it.item() }, recipe.getDouble("cooked"))
         },
     )
+
+    private fun RecipeItem.json() = JSONObject().put("foodId", foodId).put("name", name).put("per100", per100g.json()).put("grams", grams.stored())
+    private fun JSONObject.item() = RecipeItem(text("foodId"), getString("name"), getJSONArray("per100").nutrients(), getDouble("grams"))
 
     private fun Nutrients.json() = JSONArray(values.map { it?.stored() ?: JSONObject.NULL })
 

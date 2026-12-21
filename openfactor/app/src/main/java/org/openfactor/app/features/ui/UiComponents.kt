@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +68,9 @@ fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
         Icon(icon, description, Modifier.size(24.dp))
     }
 }
+
+/** Set around the root pages while Food holds the place Settings has in the bar. */
+internal val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun PageHeading(
@@ -100,6 +105,7 @@ fun PageHeading(
             overflow = TextOverflow.Ellipsis,
         )
         actions()
+        if (back == null) LocalOpenSettings.current?.let { RoundAction(Icons.Rounded.Settings, "Settings", it) }
     }
 }
 

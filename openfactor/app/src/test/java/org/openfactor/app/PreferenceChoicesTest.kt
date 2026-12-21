@@ -32,7 +32,12 @@ class PreferenceChoicesTest {
         assertEquals(AppPalette.CHARCOAL, DataCodec.decode("""{"schemaVersion":1,"preferences":{"palette":"FUTURE"}}""").preferences.palette)
         assertEquals(listOf(WorkoutShortcut.WEIGHT, WorkoutShortcut.PHOTOS, WorkoutShortcut.MEASUREMENTS,
             WorkoutShortcut.HISTORY, WorkoutShortcut.EMPTY_WORKOUT,
-            WorkoutShortcut.NEW_WORKOUT), legacy.shortcuts.order)
+            WorkoutShortcut.NEW_WORKOUT, WorkoutShortcut.FOOD), legacy.shortcuts.order)
+        // Someone who arranged their shortcuts before food existed gains it once, at the end.
+        val arranged = ShortcutPreferences.decode(JSONObject("""{"order":["HISTORY","WEIGHT"]}"""))
+        assertEquals(listOf(WorkoutShortcut.HISTORY, WorkoutShortcut.WEIGHT, WorkoutShortcut.FOOD), arranged.order)
+        val hidden = arranged.copy(order = arranged.order - WorkoutShortcut.FOOD)
+        assertEquals("hiding it is remembered", hidden, ShortcutPreferences.decode(hidden.json()))
         assertTrue(legacy.shortcuts.showUpNext)
         assertTrue(legacy.shortcuts.colors.isEmpty())
         val empty = data.copy(preferences = preferences.copy(shortcuts = ShortcutPreferences(order = emptyList())))

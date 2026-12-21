@@ -74,7 +74,7 @@ tofu|usda:172475|Tofu, firm|टोफू|soya paneer, bean curd|Pulses|ready to 
 moong_sprouts|usda:169957|Moong sprouts, raw|अंकुरित मूंग|sprouts, ankurit, bean sprouts, matki sprouts|Pulses|raw|katori=66
 
 ## Dairy, eggs
-milk_toned|label:toned milk;minerals=usda:171265|Milk, toned (3% fat)|टोंड दूध|doodh, dudh, toned milk, taaza, blue packet, paal|Dairy|ready to eat|@milk
+milk_toned|label:toned milk;fibre=usda:171265;minerals=usda:171265|Milk, toned (3% fat)|टोंड दूध|doodh, dudh, toned milk, taaza, blue packet, paal|Dairy|ready to eat|@milk
 milk_full|label:full cream milk|Milk, full cream (6% fat)|फुल क्रीम दूध|doodh, dudh, full fat milk, gold, whole milk, paal|Dairy|ready to eat|@milk
 milk_double|label:double toned milk|Milk, double toned (1.5% fat)|डबल टोंड दूध|doodh, dudh, low fat milk, slim|Dairy|ready to eat|@milk
 milk_cow|label:cow milk|Milk, cow|गाय का दूध|doodh, dudh, cow's milk, gai ka doodh|Dairy|ready to eat|@milk
@@ -86,7 +86,7 @@ almond_milk|usda:1999631|Almond milk, unsweetened|बादाम का दू�
 milk_powder|usda:173454|Milk powder, whole|दूध पाउडर|dairy whitener, doodh powder|Dairy|ready to eat|tbsp=8;tsp=2.7
 milk_powder_skim|usda:170877|Milk powder, skimmed|स्किम्ड दूध पाउडर|smp|Dairy|ready to eat|tbsp=7.5;tsp=2.5
 condensed_milk|usda:171275|Condensed milk, sweetened|कंडेंस्ड मिल्क|milkmaid, mithai mate|Dairy|ready to eat|tbsp=19
-dahi|label:dahi;minerals=usda:171284|Curd / dahi|दही|dahi, curd, yogurt, yoghurt, thayir, perugu, mosaru, doi, tairu|Dairy|ready to eat|@curd
+dahi|label:dahi;fibre=usda:171284;minerals=usda:171284|Curd / dahi|दही|dahi, curd, yogurt, yoghurt, thayir, perugu, mosaru, doi, tairu|Dairy|ready to eat|@curd
 dahi_low|usda:170886|Curd, low fat|लो फैट दही|dahi, skim curd, low fat yogurt|Dairy|ready to eat|@curd
 greek_yogurt|usda:171304|Greek yogurt, whole milk|ग्रीक योगर्ट|hung curd, chakka, strained yogurt, thick dahi|Dairy|ready to eat|katori=150;tbsp=15
 greek_yogurt_low|usda:170894|Greek yogurt, fat free|ग्रीक योगर्ट (फैट फ्री)|hung curd, high protein curd|Dairy|ready to eat|katori=150;tbsp=15

@@ -33,6 +33,7 @@ private val WorkoutShortcut.icon: ImageVector get() = when (this) {
     WorkoutShortcut.EMPTY_WORKOUT -> Icons.Rounded.FitnessCenter
     WorkoutShortcut.NEW_PROGRAM -> Icons.Rounded.EventNote
     WorkoutShortcut.NEW_WORKOUT -> Icons.Rounded.Add
+    WorkoutShortcut.FOOD -> Icons.Rounded.Restaurant
 }
 
 @Composable

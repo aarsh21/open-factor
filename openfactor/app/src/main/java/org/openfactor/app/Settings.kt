@@ -3,10 +3,12 @@ package org.openfactor.app
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Timer
@@ -62,6 +65,8 @@ fun SettingsScreen(
     onGyms: () -> Unit,
     onBodyData: () -> Unit,
     onProfile: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    onFoodGoals: () -> Unit = {},
     integrationSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -156,6 +161,10 @@ fun SettingsScreen(
         ServerSyncScreen(vm.sync, p.clock24Hour) { dialog = "" }
         return
     }
+    if (dialog == "food") {
+        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }, onFoodGoals) { dialog = "" }
+        return
+    }
     if (dialog == "media-credits") {
         MediaCreditsScreen { dialog = "" }
         return
@@ -167,8 +176,9 @@ fun SettingsScreen(
             .padding(horizontal = 18.dp)
             .padding(bottom = 112.dp)
     ) {
+        if (onBack != null) Box(Modifier.offset(x = (-18).dp)) { PageHeading("Settings", onBack) }
         // Same place and size as every other tab, so switching tabs moves nothing but the content.
-        Text(
+        else Text(
             "Settings", Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
             style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
             fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
@@ -186,6 +196,9 @@ fun SettingsScreen(
             SettingsRow(Icons.Rounded.Warehouse, "Gym equipment", "", onClick = onGyms)
             SettingsRow(Icons.Rounded.Search, "Exercise library", "", onClick = onExercises)
             SettingsRow(Icons.Rounded.History, "Workout history", "", onClick = onHistory)
+        }
+        SettingsSection("FOOD") {
+            SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
         }
         SettingsSection("APP") {
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }

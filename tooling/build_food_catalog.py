@@ -67,9 +67,10 @@ class Catalog:
         record = self.records[parts[0]]
         n, source = nutrients(record), f"{record['dataset']}: {record['name']}"
         for part in parts[1:]:
-            minerals = self.records[part.removeprefix('minerals=')]
-            n.update({k: nutrients(minerals)[k] for k in ('calcium', 'iron')})
-            source += f". Calcium and iron from USDA {minerals['id']}, {minerals['name']}"
+            what, borrowed = part.split('=', 1)
+            other = self.records[borrowed]
+            n.update({k: nutrients(other)[k] for k in {'minerals': ('calcium', 'iron'), 'fibre': ('fibre',)}[what]})
+            source += f". {'Fibre' if what == 'fibre' else 'Calcium and iron'} from {other['dataset']} {other['id']}, {other['name']}"
         if record['fibre_method'] == 'NSP':
             source += '. Fibre measured as NSP, which reads lower than labels'
         elif n['fibre'] is None:

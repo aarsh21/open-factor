@@ -96,6 +96,7 @@ data class Food(
         require(id.isNotBlank()) { "Missing food ID" }
         require(name.isNotBlank()) { "Name the food" }
         require(name.length <= MAX_FOOD_NAME) { "Keep the name under $MAX_FOOD_NAME characters" }
+        require(per100g.values.take(4).none { it == null }) { "Calories, protein, carbs and fat are required" }
     }
 
     val unit: String get() = if (byVolume) "ml" else "g"

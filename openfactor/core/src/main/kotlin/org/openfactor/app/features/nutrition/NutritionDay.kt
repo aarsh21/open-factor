@@ -60,10 +60,10 @@ fun NutritionLog.familiarity(): Map<String, Int> = entries.mapNotNull { it.servi
 /** The serving last used for a food, so a repeat starts from the usual amount. */
 fun NutritionLog.lastServing(foodId: String): FoodServing? = entries.lastOrNull { it.serving.foodId == foodId }?.serving
 
-/** "2 roti", "1½ katori", "150 g": how the amount reads next to a food. */
+/** "2 rotis", "1½ katori", "150 g": how the amount reads next to a food. */
 fun FoodServing.amountLabel(): String {
     val measure = measure ?: return "Calories only"
-    val base = if (measure.isPlainWeight) "${grams.foodNumber()} $unit" else "${count.portionNumber()} ${measure.label}"
+    val base = if (measure.isPlainWeight) "${grams.foodNumber()} $unit" else "${count.portionNumber()} ${measure.spoken(count)}"
     val fat = fat ?: return base
     val spoons = kotlin.math.abs(extraFat) / fat.teaspoonGrams
     return "$base, ${spoons.portionNumber()} tsp ${if (extraFat > 0) "more" else "less"} ${fat.label}"

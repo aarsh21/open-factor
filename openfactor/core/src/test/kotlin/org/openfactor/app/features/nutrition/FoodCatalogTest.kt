@@ -70,11 +70,18 @@ class FoodCatalogTest {
 
     @Test fun amountsReadTheWayPeopleSayThem() {
         val roti = FoodTestData.food("roti")
-        assertEquals("2 roti", roti.serving(count = 2.0).amountLabel())
+        assertEquals("2 rotis", roti.serving(count = 2.0).amountLabel())
         assertEquals("1½ katori", FoodTestData.food("dal-tadka").serving(count = 1.5).amountLabel())
         assertEquals("150 g", roti.serving(gramMeasure(false), 150.0).amountLabel())
         assertEquals("½", .5.portionNumber())
         assertEquals("0.33", .333.portionNumber())
         assertEquals("Calories only", FoodServing.quick("", Nutrients.of(300.0, 0.0, 0.0, 0.0)).amountLabel())
+    }
+
+    @Test fun everyCommonFoodExistsWithAHomeMeasure() {
+        for (meal in Meal.entries) for (id in FoodCatalog.common(meal)) {
+            val food = FoodTestData.catalog.singleOrNull { it.id == id }
+            assertTrue("$id for $meal", food != null && food.measures.isNotEmpty() && food.state != "raw" || food!!.category in setOf("Fruit", "Dry fruit & nuts", "Dairy"))
+        }
     }
 }

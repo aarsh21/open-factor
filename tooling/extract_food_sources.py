@@ -30,8 +30,8 @@ def citations():
     for name in ('foods.txt', 'dishes-cofid.txt'):
         for _, cells in rows(FOODS / name):
             for cell in cells[:2]:
-                found |= {part.split('=', 1)[-1] if part.startswith('minerals=') else part
-                          for part in cell.split(';') if re.match(r'(minerals=)?(usda|fndds|cofid|label):', part)}
+                found |= {re.sub(r'^(minerals|fibre)=', '', part)
+                          for part in cell.split(';') if re.match(r'(minerals=|fibre=)?(usda|fndds|cofid|label):', part)}
     return found
 
 
