@@ -70,19 +70,15 @@ private fun Metric(label: String, value: Double, goal: Int?, unit: String, unkno
         append(value.wholeNumber()).append(if (unit.isEmpty()) " kilocalories" else " grams of protein")
         goal?.let { append(", goal ").append(it) }
     }
-    Column(modifier.clearAndSetSemantics { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(shown.toDouble().wholeNumber() + unit, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.2).sp,
-                maxLines = 1, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
-            if (unit.isEmpty()) Text(label, Modifier.padding(bottom = 5.dp), color = OF.muted, style = MaterialTheme.typography.bodySmall)
-        }
+    Column(modifier.clearAndSetSemantics { contentDescription = spoken }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(shown.toDouble().wholeNumber() + unit, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1.2).sp,
+            maxLines = 1, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
         if (goal != null) GoalBar(value / goal)
         Text(
             when {
-                goal == null && unit.isEmpty() -> "eaten"
                 goal == null -> label
                 else -> "${abs(goal - value.roundToInt()).toDouble().wholeNumber()}$unit ${if (value.roundToInt() <= goal) "left of" else "over"} " +
-                    goal.toDouble().wholeNumber() + if (unit.isEmpty()) "" else " $label"
+                    goal.toDouble().wholeNumber() + " $label"
             } + if (unknown > 0) " +" else "",
             color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2,
         )

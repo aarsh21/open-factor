@@ -88,7 +88,8 @@ internal fun FoodSearchScreen(
     val results = rememberFoodResults(query, log, library)
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(query) { list.scrollToItem(0) }
+    // The suggestions arrive above whatever was first; without this the list would hold its old place and hide them.
+    LaunchedEffect(query, library == null) { list.scrollToItem(0) }
     // Reading the list means the keyboard has done its job.
     LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     Column(Modifier.fillMaxSize().imePadding()) {
