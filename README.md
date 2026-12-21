@@ -6,7 +6,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.11.1](docs/open-factor/releases/v0.11.1.md)
+[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.12.0](docs/open-factor/releases/v0.12.0.md)
 
 [![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
 
@@ -28,7 +28,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 > **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Everything else (logging, photos, instructions and muscle maps) works without a connection.
 
-## Optional self-hosting (development build)
+## Optional self-hosting
 
 Open Factor can sync finished workouts across Android devices. A [small Go server](backend/server/README.md) uses one SQLite volume and serves only the sync API and health checks. It doesn't require the exercise video service. An [optional Compose overlay](backend/server/README.md#run-sync-and-rustfs-as-one-compose-project) runs the video API and RustFS alongside Sync.
 
@@ -38,7 +38,7 @@ docker compose up -d --build
 docker compose exec server openfactor user add athlete
 ```
 
-Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Continue offline** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. This feature is not in the linked 0.11.1 release.
+Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Continue offline** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. Sync is new in 0.12.0, so back up first.
 
 The server operator can read synced sessions, including notes. Active workouts, photos, body measurements, Health Connect data, templates and settings stay local. Edits and deletions sync too, so **keep independent backups**. See the [sync guide](docs/open-factor/SYNC.md).
 

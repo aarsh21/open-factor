@@ -66,13 +66,11 @@ android {
         applicationId = "org.openfactor.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 23
-        versionName = "0.11.1"
+        versionCode = 24
+        versionName = "0.12.0"
         resValue("string", "app_name", "Open Factor")
         // Public builds never suggest sending credentials to an operator by default.
-        val verification = providers.gradleProperty("openfactorVerificationBuild").orNull == "true"
-        val syncServer = providers.gradleProperty("openfactorSyncServer")
-            .getOrElse("")
+        val syncServer = providers.gradleProperty("openfactorSyncServer").getOrElse("")
         require(syncServer.isEmpty() || syncServer.matches(Regex("https://[a-zA-Z0-9.:-]+/?"))) {
             "openfactorSyncServer must be an HTTPS origin without credentials or a path"
         }

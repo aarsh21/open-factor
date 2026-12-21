@@ -1,6 +1,6 @@
 # Sync your workout history
 
-**You can skip this entirely.** On Android the logger, timer, history and backups do not depend on a server. Use sync to keep finished workouts on more than one Android device. This is a new development-build feature; back up first.
+**You can skip this entirely.** On Android the logger, timer, history and backups do not depend on a server. Use sync to keep finished workouts on more than one Android device. Sync is new in 0.12.0; back up first.
 
 ## Connect a phone
 
