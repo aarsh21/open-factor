@@ -2,6 +2,8 @@
 
 Open Factor remains a local-first native Android app. Its workout operations do not require an account, a network service, React, or a JavaScript SDK. The media service remains an independent HTTP streaming service.
 
+Optional [history sync](SYNC.md) uses a Go server with SQLite. It is disabled until a user signs in and confirms the merge. The [original plan](SELF-HOSTING-PLAN.md) explains the design; the implemented storage and deployment choices are documented in the sync guide.
+
 ## Ownership and dependency direction
 
 - `openfactor/core`: JVM Kotlin product code, organized under `features/<owner>`. It owns authoritative models/codecs, workout commands, program generation, training calculations, persistence ordering/status, and automatic Health Connect synchronization policy. It has no Android, Compose, asset, or application-project dependency.

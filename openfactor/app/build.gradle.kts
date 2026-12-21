@@ -43,6 +43,7 @@ val referenceMedia = tasks.register<Exec>("prepareReferenceMediaPack") {
             "--output", preparedReference.get().asFile.absolutePath)
     } else {
         inputs.file(mediaPackScript)
+        if (mediaMode == "source") inputs.file(rootProject.file("../backend/media/video-index.json"))
         if (mediaMode != "source") inputs.files(fileTree(referenceDirectory) {
             if (mediaMode != "full") exclude("videos/**")
         })
@@ -68,6 +69,14 @@ android {
         versionCode = 23
         versionName = "0.11.1"
         resValue("string", "app_name", "Open Factor")
+        // Public builds never suggest sending credentials to an operator by default.
+        val verification = providers.gradleProperty("openfactorVerificationBuild").orNull == "true"
+        val syncServer = providers.gradleProperty("openfactorSyncServer")
+            .getOrElse("")
+        require(syncServer.isEmpty() || syncServer.matches(Regex("https://[a-zA-Z0-9.:-]+/?"))) {
+            "openfactorSyncServer must be an HTTPS origin without credentials or a path"
+        }
+        buildConfigField("String", "SYNC_SERVER", "\"$syncServer\"")
         val mediaBaseUrl = providers.gradleProperty("exerciseMediaBaseUrl").getOrElse("https://factor-media.zabimaru.me/v1/")
         buildConfigField("String", "EXERCISE_MEDIA_BASE_URL", "\"${mediaBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -113,6 +122,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("io.coil-kt.coil3:coil-compose:3.1.0")
     implementation("io.coil-kt.coil3:coil-svg:3.1.0")
     implementation("androidx.media3:media3-exoplayer:1.9.4")

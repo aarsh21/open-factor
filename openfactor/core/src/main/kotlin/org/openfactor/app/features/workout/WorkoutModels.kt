@@ -59,6 +59,8 @@ data class SessionExercise(
     val reviewedEffortSetIds: Set<String> = emptySet(),
     // The "Last time" note is a placeholder; hiding it never touches the historical note.
     val lastNoteDismissed: Boolean = false,
+    /** Human-readable fallback when a synced exercise is missing from the local catalog. */
+    val exerciseName: String? = null,
 )
 
 data class Workout(

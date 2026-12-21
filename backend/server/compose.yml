@@ -1,0 +1,49 @@
+name: open-factor-server
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: open-factor-server:local
+    restart: unless-stopped
+    init: true
+    ports:
+      # Loopback only by default. Put TLS/reverse proxy in front; never publish on 0.0.0.0 without it.
+      - "${OF_BIND_ADDR:-127.0.0.1}:${OF_PORT:-8080}:8080"
+    environment:
+      OF_ADDR: ":8080"
+      OF_DB: "/data/openfactor.db"
+      OF_LOG_FORMAT: "${OF_LOG_FORMAT:-json}"
+      OF_LOG_LEVEL: "${OF_LOG_LEVEL:-info}"
+      # Optional Cloudflare Tunnel origin hostname; leave empty for a normal reverse proxy.
+      OF_TUNNEL_HOST: "${OF_TUNNEL_HOST:-}"
+      GOMEMLIMIT: "${OF_GOMEMLIMIT:-64MiB}"
+    volumes:
+      - openfactor-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: "${OF_MEM_LIMIT:-128m}"
+    mem_reservation: "${OF_MEM_RESERVATION:-24m}"
+    cpus: "${OF_CPUS:-1.0}"
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/openfactor", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  openfactor-data:

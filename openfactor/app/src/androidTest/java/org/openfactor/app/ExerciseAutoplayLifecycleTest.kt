@@ -58,6 +58,37 @@ class ExerciseAutoplayLifecycleTest {
         return result
     }
 
+    /** Opt in on a disposable emulator. A visible play button is not proof that a stream decodes. */
+    @Test fun liveCatalogStreamsAllBenchPressAngles() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("ofLiveMedia") == "true")
+        val app = instrumentation.targetContext.applicationContext as OpenFactorApplication
+        val catalog = kotlinx.coroutines.runBlocking { app.exerciseLibrary.await().catalog }
+        val demo = catalog.single { it.id == "19f5c6f170d8808bb424e98de4472a7e" }
+        val references = catalog.flatMap { e -> e.clips.mapNotNull { ExerciseVideoReference.parse(it) } }
+        assertEquals(1831, references.distinct().size)
+        assertEquals(619, references.map { it.exerciseId }.distinct().size)
+        compose.setContent { OpenFactorTheme { ExerciseMedia(demo, viewportHeight = 480.dp, active = true) } }
+        for (index in 0..2) {
+            if (index > 0) compose.onNodeWithContentDescription("Camera view ${index + 1}").performClick()
+            compose.waitUntil(30_000) { currentFrame()?.let { it.playing && it.index == index && it.position > 250 } == true }
+            assertEquals(3, requireNotNull(currentFrame()).count)
+            // The studio floor is light across every angle. A fit-mode black gutter would
+            // cover both outer columns below the speed and camera controls.
+            // Capture the compositor, not just Compose: the decoder has a separate SurfaceView.
+            val bounds = compose.onNodeWithContentDescription(demo.name).fetchSemanticsNode().boundsInWindow
+            val image = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+            try {
+                for (x in listOf(bounds.left.toInt() + 2, bounds.right.toInt() - 3)) {
+                    val light = (70..90).count {
+                        val y = (bounds.top + bounds.height * it / 100).toInt()
+                        android.graphics.Color.red(image.getPixel(x, y)) > 64
+                    }
+                    assertTrue("Black gutter at x=$x on camera $index", light >= 10)
+                }
+            } finally { image.recycle() }
+        }
+    }
+
     @Test fun visibleGuideAutoplaysRealFramesLoopsAnglesAndHonorsPauseAcrossBackground() {
         // Keep the shared image loader tied to the production application, not this test's asset wrapper.
         SingletonImageLoader.get(instrumentation.targetContext)

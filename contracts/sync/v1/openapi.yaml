@@ -1,0 +1,697 @@
+openapi: 3.0.3
+info:
+  title: Open Factor Sync API
+  version: 1.0.0
+  description: |
+    Open Factor sync v1 wire contract. All traffic uses HTTPS and JSON. Send
+    `Authorization: Bearer <token>` on every endpoint except login, info, and
+    health checks. Failures are non-2xx JSON objects with a machine-readable
+    `{"error":"machine_code"}` body. Never log request bodies, tokens, query
+    strings, names, or exercise details.
+
+    Limits: HTTP requests are at most 1 MiB, a single workout JSON object is at
+    most 256 KiB, and a push batch contains at most 32 operations. Supported API
+    version is 1. IDs are strings (not necessarily UUIDs); timestamps and cursors
+    are epoch milliseconds / opaque integer positions.
+  x-maxRequestBodyBytes: 1048576
+  x-maxWorkoutBytes: 262144
+  x-maxPushOperations: 32
+  x-supportedApiVersion: 1
+servers:
+  - url: https://sync.example.invalid
+    description: Deployment-specific HTTPS origin
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+  - name: info
+  - name: sessions
+  - name: sync
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness check
+      security: []
+      responses:
+        '200':
+          description: Server process is alive.
+  /readyz:
+    get:
+      tags: [health]
+      summary: Readiness check
+      security: []
+      responses:
+        '200':
+          description: Server is ready to serve sync traffic.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /v1/info:
+    get:
+      tags: [info]
+      summary: Server identity and supported API version
+      security: []
+      responses:
+        '200':
+          description: Stable server identity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerInfo'
+              example:
+                serverId: stable-random-server-id
+                version: 1
+  /v1/sessions:
+    post:
+      tags: [sessions]
+      summary: Sign in and create a device session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: athlete
+              password: correct horse battery staple
+              device: Pixel
+      responses:
+        '200':
+          description: New session token and account identity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+              example:
+                token: opaque-session-token
+                sessionId: session-1
+                accountId: account-1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      tags: [sessions]
+      summary: List sessions for the authenticated account
+      responses:
+        '200':
+          description: Account-scoped sessions, newest or creation order as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/sessions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    delete:
+      tags: [sessions]
+      summary: Revoke an account-scoped session
+      responses:
+        '204':
+          description: Session revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/sync/summary:
+    get:
+      tags: [sync]
+      summary: Read remote record count and generation
+      description: |
+        `generation` is stable until a server restore or reset. Clients check it
+        before an initial merge and require explicit re-consent on mismatch.
+      responses:
+        '200':
+          description: Current account-scoped summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSummary'
+              example:
+                count: 1
+                generation: generation-2026-01
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /v1/sync/push:
+    post:
+      tags: [sync]
+      summary: Push a bounded batch of workout operations
+      description: |
+        Explicit `workout: null` deletes a workout. `baseVersion: 0` means the
+        workout has never been synced. Reusing an `opId` with different content
+        is rejected. A stale base returns `status: conflict` with the current
+        server version and workout (`workout: null` when deleted). Preserve both
+        copies until explicit resolution unless they are identical. A push never
+        advances the client's pull cursor. Request body is at most 1 MiB and each
+        workout is at most 256 KiB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushRequest'
+              example:
+                generation: generation-2026-01
+                operations:
+                  - opId: op-synthetic-1
+                    id: workout-synthetic-finished-1
+                    baseVersion: 0
+                    workout:
+                      id: workout-synthetic-finished-1
+                      name: Upper body strength
+                      startedAt: 1767225600000
+                      finishedAt: 1767229200000
+                      exercises: []
+                      notes: ''
+      responses:
+        '200':
+          description: Per-operation push results in request order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /v1/sync/pull:
+    get:
+      tags: [sync]
+      summary: Pull changes after a cursor
+      description: |
+        Returns the latest record per workout (including `workout: null`
+        deletion markers), ordered by strictly increasing account change position
+        after `after`, paginated to bound memory. Start at `after=0`. No missing
+        item implies a deletion. Invalid `generation` or `cursor` returns HTTP 409.
+      parameters:
+        - name: generation
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: after
+          in: query
+          required: true
+          description: Last successfully applied account change position; first pull uses 0.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 16
+      responses:
+        '200':
+          description: Changes after the supplied cursor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque session token
+  responses:
+    BadRequest:
+      description: Malformed request or invalid parameters.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing, invalid, or revoked bearer token.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Account-scoped resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Generation mismatch, invalid cursor, operation-ID reuse, or stale push conflict envelope.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: Request or workout exceeds its byte limit.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UnprocessableEntity:
+      description: Workout or operation violates the v1 validation rules.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Authentication attempts are throttled.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ServiceUnavailable:
+      description: Server is not ready.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalServerError:
+      description: Unexpected server failure without sensitive details.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          minLength: 1
+          description: Machine-readable error code.
+    ServerInfo:
+      type: object
+      required: [serverId, version]
+      properties:
+        serverId:
+          type: string
+          minLength: 1
+          description: Stable random persistent server identity.
+        version:
+          type: integer
+          enum: [1]
+          description: Supported API version.
+    LoginRequest:
+      type: object
+      required: [username, password, device]
+      properties:
+        username:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        device:
+          type: string
+          minLength: 1
+          description: Human-readable device label, e.g. Pixel.
+    SessionResponse:
+      type: object
+      required: [token, sessionId, accountId]
+      properties:
+        token:
+          type: string
+          minLength: 1
+        sessionId:
+          type: string
+          minLength: 1
+        accountId:
+          type: string
+          minLength: 1
+    Session:
+      type: object
+      required: [id, device, createdAt]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        device:
+          type: string
+          minLength: 1
+        createdAt:
+          type: integer
+          format: int64
+          description: Epoch milliseconds.
+    SessionListResponse:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+    SyncSummary:
+      type: object
+      required: [count, generation]
+      properties:
+        count:
+          type: integer
+          minimum: 0
+          description: Number of current account-scoped workout records.
+        generation:
+          type: string
+          minLength: 1
+          description: Stable until a server restore or reset.
+    PushRequest:
+      type: object
+      required: [generation, operations]
+      properties:
+        generation:
+          type: string
+          minLength: 1
+        operations:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/PushOperation'
+    PushOperation:
+      type: object
+      required: [opId, id, baseVersion, workout]
+      properties:
+        opId:
+          type: string
+          minLength: 1
+          description: Idempotency key; reuse with different content is rejected.
+        id:
+          type: string
+          minLength: 1
+          description: Workout ID.
+        baseVersion:
+          type: integer
+          minimum: 0
+          description: 0 means never synced.
+        workout:
+          nullable: true
+          description: Finished workout document, or null for explicit deletion.
+          allOf:
+            - $ref: '#/components/schemas/Workout'
+    PushResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushResult'
+    PushResult:
+      oneOf:
+        - $ref: '#/components/schemas/PushResultOk'
+        - $ref: '#/components/schemas/PushResultConflict'
+    PushResultOk:
+      type: object
+      required: [opId, status, version]
+      properties:
+        opId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: integer
+          minimum: 1
+    PushResultConflict:
+      type: object
+      required: [opId, status, version, workout]
+      properties:
+        opId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [conflict]
+        version:
+          type: integer
+          minimum: 1
+          description: Current server version that conflicted with baseVersion.
+        workout:
+          nullable: true
+          description: Current server workout, or null when deleted.
+          allOf:
+            - $ref: '#/components/schemas/Workout'
+    PullResponse:
+      type: object
+      required: [changes, cursor, more]
+      properties:
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PullChange'
+        cursor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Cursor to pass as `after` on the next pull.
+        more:
+          type: boolean
+          description: Whether further changes remain after this page.
+    PullChange:
+      type: object
+      required: [id, version, workout]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        version:
+          type: integer
+          minimum: 1
+        workout:
+          nullable: true
+          description: Firmware v1 workout document, or null for a deletion marker.
+          allOf:
+            - $ref: '#/components/schemas/Workout'
+    EffortPrompt:
+      type: object
+      required: [exerciseId, afterRest]
+      properties:
+        exerciseId:
+          type: string
+          minLength: 1
+        afterRest:
+          type: boolean
+          default: false
+    Workout:
+      type: object
+      description: |
+        Existing Kotlin `DataCodec.workoutDocument` shape of a FINISHED workout
+        (`finishedAt` required and non-null). Only these fields are allowed; never
+        full AppData, drafts, photos, Health Connect, or preferences. Arrays keep
+        their order; optional nulls and numbers are preserved without rounding.
+        Workout IDs are nonempty and unique; session exercise and set IDs are
+        nonempty and unique within their respective collections. Measured values
+        use kg, meters, and seconds.
+      required:
+        - id
+        - name
+        - startedAt
+        - finishedAt
+        - restUntil
+        - pausedDurationMs
+        - exercises
+        - notes
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+        startedAt:
+          type: integer
+          format: int64
+          description: Epoch milliseconds.
+        finishedAt:
+          type: integer
+          format: int64
+          description: Required non-null epoch milliseconds for finished workouts.
+        restUntil:
+          type: integer
+          format: int64
+          default: 0
+        programId:
+          type: string
+          minLength: 1
+        selectedExerciseId:
+          type: string
+          minLength: 1
+        pausedAt:
+          type: integer
+          format: int64
+          nullable: true
+          description: Epoch milliseconds.
+        pausedDurationMs:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+        programDayId:
+          type: string
+          minLength: 1
+        programCycle:
+          type: integer
+          nullable: true
+        gymId:
+          type: string
+          minLength: 1
+        routineId:
+          type: string
+          minLength: 1
+        effortPrompts:
+          type: array
+          description: Omitted when empty by DataCodec.
+          items:
+            $ref: '#/components/schemas/EffortPrompt'
+        exercises:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionExercise'
+        notes:
+          type: string
+          default: ''
+    SessionExercise:
+      type: object
+      required:
+        - id
+        - exerciseId
+        - sets
+        - notes
+        - reviewedEffortSetIds
+      properties:
+        id:
+          type: string
+          minLength: 1
+        exerciseId:
+          type: string
+          minLength: 1
+        exerciseName:
+          type: string
+          nullable: true
+          description: Optional display fallback for a synced exercise missing from the local catalog.
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoggedSet'
+        notes:
+          type: string
+          default: ''
+        restSeconds:
+          type: integer
+          minimum: 0
+          nullable: true
+        supersetId:
+          type: string
+          minLength: 1
+          nullable: true
+        reviewedEffortSetIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        lastNoteDismissed:
+          type: boolean
+          default: false
+          description: Omitted when false by DataCodec.
+    LoggedSet:
+      type: object
+      required:
+        - id
+        - weightKg
+        - reps
+        - completed
+        - warmup
+        - kind
+      properties:
+        id:
+          type: string
+          minLength: 1
+        weightKg:
+          type: number
+          minimum: 0
+          maximum: 5000
+          nullable: true
+          description: Kilograms; null when not applicable.
+        reps:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          nullable: true
+        rir:
+          type: integer
+          minimum: 0
+          maximum: 10
+          nullable: true
+        completed:
+          type: boolean
+        warmup:
+          type: boolean
+        targetRepsMin:
+          type: integer
+          minimum: 0
+          nullable: true
+        targetRepsMax:
+          type: integer
+          minimum: 0
+          nullable: true
+        targetRir:
+          type: integer
+          minimum: 0
+          maximum: 10
+          nullable: true
+        assistanceKg:
+          type: number
+          minimum: 0
+          maximum: 5000
+          nullable: true
+          description: Kilograms.
+        durationSeconds:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Seconds.
+        distanceMeters:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Meters.
+        kind:
+          type: string
+          enum: [STANDARD, MYO, FAILURE]
+        side:
+          type: string
+          enum: [LEFT, RIGHT]
+          nullable: true
+        pairId:
+          type: string
+          minLength: 1
+          nullable: true
+          description: For RIGHT sets, ID of the paired LEFT set.
+        segmentOf:
+          type: string
+          minLength: 1
+          nullable: true
+          description: For Myo extra components, ID of the MYO root set.

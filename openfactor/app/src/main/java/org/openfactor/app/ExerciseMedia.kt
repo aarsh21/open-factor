@@ -33,19 +33,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.compose.ui.graphics.Brush
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.Locale
-
-private data class CameraVideo(val camera: Int, val location: ExerciseVideoLocation)
 
 /**
  * One muted player plays the visible guide and loops its ordered camera playlist. Bundled or fully cached clips
@@ -74,6 +67,7 @@ fun ExerciseMedia(
     var position by rememberSaveable(e.id) { mutableLongStateOf(0L) }
     var playbackError by rememberSaveable(e.id) { mutableStateOf<String?>(null) }
     var player by remember(e.id) { mutableStateOf<ExoPlayer?>(null) }
+    var frameReady by remember(e.id) { mutableStateOf(false) }
     var buffering by remember(e.id) { mutableStateOf(false) }
     var actuallyPlaying by remember(e.id) { mutableStateOf(false) }
     val context = LocalContext.current
@@ -82,33 +76,25 @@ fun ExerciseMedia(
     val latestPlaying by rememberUpdatedState(playing)
     val latestSpeed by rememberUpdatedState(speed)
     val cameras = maxOf(e.frames.size, e.clips.size, if (e.video != null) 1 else 0)
-    val cameraVideos by produceState<List<CameraVideo>?>(null, e.id, e.clips, e.video) {
-        value = withContext(Dispatchers.IO) {
-            (0 until cameras).mapNotNull { camera ->
-                val path = e.clips.getOrNull(camera) ?: e.video.takeIf { camera == 0 }
-                val ref = ExerciseVideoReference.parse(path)?.takeIf { it.exerciseId == e.id }
-                    ?: return@mapNotNull null
-                val bundled = runCatching { context.assets.open(ref.assetPath).use { } }.isSuccess
-                exerciseVideoLocation(ref, bundled, BuildConfig.EXERCISE_MEDIA_BASE_URL)
-                    ?.let { CameraVideo(camera, it) }
-            }
-        }
-    }
-    val videos = cameraVideos.orEmpty()
+    val launch = LocalGuideLaunch.current
+    var sources by remember(e, streaming) { mutableStateOf<GuideSources?>(null) }
+    val videos = sources?.cameras.orEmpty()
     val hasVideo = videos.any { it.camera == selected }
     var resumes by remember(e.id) { mutableIntStateOf(0) }
-    // Re-decided on each return to the app: the network may have changed while away.
-    val autoplayAllowed by produceState<Boolean?>(null, cameraVideos, streaming, resumes) {
-        value = null
-        val sources = cameraVideos ?: return@produceState
-        value = withContext(Dispatchers.IO) {
-            val offline = sources.all { it.location.bundled } ||
-                (streaming != VideoStreaming.ALWAYS && sources.all { ExerciseVideoCache.isAvailableOffline(context, it.location) })
-            exerciseVideoAutoplayAllowed(streaming, offline,
-                unmetered = streaming == VideoStreaming.UNMETERED_ONLY && !offline && ExerciseVideoCache.onUnmeteredNetwork(context))
+    var autoplayAllowed by remember(e.id) { mutableStateOf<Boolean?>(null) }
+    // Capture the generation used as the effect key. Registering a resumed lifecycle observer
+    // can increment it before this coroutine starts; reading the mutable state here starts two players.
+    val generation = resumes
+    LaunchedEffect(e, streaming, generation, active) {
+        autoplayAllowed = null
+        if (generation == 0 || !active || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        val resolved = launch?.sources(e, streaming) ?: resolveGuide(context, e, streaming)
+        if (latestActive && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            sources = resolved
+            autoplayAllowed = resolved.autoplay
+            playback = playback.allowAutoplay(resolved.autoplay)
         }
     }
-    LaunchedEffect(e.id, autoplayAllowed) { autoplayAllowed?.let { playback = playback.allowAutoplay(it) } }
     LaunchedEffect(e.id, cameras) { if (selected >= cameras && cameras > 0) selected = 0 }
     fun stopPlayback() {
         player?.let { engine ->
@@ -121,6 +107,7 @@ fun ExerciseMedia(
             // generation prevents a released engine from being reused on the next foreground.
             retry++
         }
+        frameReady = false
         actuallyPlaying = false
         buffering = false
         playback = playback.background()
@@ -160,38 +147,37 @@ fun ExerciseMedia(
             TextButton({ playbackError = null; retry++; playback = playback.play() }) { Text("Retry") }
         } }
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val original = e.frames.firstOrNull()?.startsWith("reference/") == true
-            val ratio = if (original) 9f / 16f else 1f
+            val portrait = e.frames.firstOrNull()?.startsWith("reference/") == true || e.clips.isNotEmpty()
+            val ratio = if (portrait) 9f / 16f else 1f
             val height = minOf(maxWidth / ratio, viewportHeight)
-            Box(Modifier.fillMaxWidth().height(height).clipToBounds().semantics {
+            // Fill phone widths. On short or landscape windows cap the crop so feet and hands
+            // remain in view, continuing the neutral studio backdrop behind the side controls.
+            val frame = if (portrait) Modifier.width(minOf(maxWidth, height * .72f)).fillMaxHeight()
+                else Modifier.fillMaxSize()
+            val backdrop = if (portrait) Modifier.background(Brush.verticalGradient(
+                listOf(Color(0xFFBCBCC7), Color(0xFFE0E1E6), Color(0xFFCED0D9)),
+            )) else Modifier
+            Box(Modifier.fillMaxWidth().height(height).clipToBounds().then(backdrop).semantics {
                 stateDescription = when {
                     playbackError != null -> "Video unavailable"
-                    actuallyPlaying -> "Playing exercise video"
-                    buffering -> "Loading exercise video"
+                    actuallyPlaying && frameReady -> "Playing exercise video"
+                    buffering || (actuallyPlaying && !frameReady) -> "Loading exercise video"
                     playback.pausedByUser -> "Exercise video paused"
                     hasVideo && playback.awaitingTap && autoplayAllowed == false -> "Exercise video ready to stream"
                     else -> "Exercise video preview"
                 }
             }, contentAlignment = Alignment.Center) {
-                AsyncImage(
-                    e.frames.getOrNull(selected)?.let { "file:///android_asset/$it" }, e.name,
-                    Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
-                )
-                if (requested && hasVideo && playbackError == null && videos.isNotEmpty()) {
-                    val factory by produceState<DataSource.Factory?>(null, videos, retry) {
-                        value = withContext(Dispatchers.IO) {
-                            ExerciseVideoCache.dataSourceFactory(context, videos.firstOrNull { !it.location.bundled }?.location ?: videos.first().location)
-                        }
-                    }
-                    val readyFactory = factory
-                    if (readyFactory != null) {
-                        val engine = remember(e.id, videos, retry, readyFactory) {
-                            ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
-                                .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(10_000, 30_000, 500, 1_000).build())
-                                .setMediaSourceFactory(DefaultMediaSourceFactory(readyFactory)).build()
-                        }
-                        DisposableEffect(engine) {
+                val showingVideo = requested && hasVideo && playbackError == null && videos.isNotEmpty()
+                if (showingVideo) {
+                    val ready = checkNotNull(sources)
+                    key(e.id, retry, ready) {
+                        DisposableEffect(Unit) {
+                            val early = if (selected == 0 && position == 0L) launch?.take(ready) else null
+                            val engine = early ?: ready.newPlayer(context, selected, position)
                             val listener = object : Player.Listener {
+                                override fun onRenderedFirstFrame() {
+                                    if (player === engine) frameReady = true
+                                }
                                 override fun onPlaybackStateChanged(state: Int) {
                                     buffering = state == Player.STATE_BUFFERING && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                                 }
@@ -212,20 +198,16 @@ fun ExerciseMedia(
                             }
                             player = engine
                             engine.addListener(listener)
-                            engine.repeatMode = Player.REPEAT_MODE_ALL
-                            engine.volume = 0f
                             engine.setPlaybackSpeed(latestSpeed)
-                            engine.setMediaItems(videos.map { camera ->
-                                MediaItem.Builder().setMediaId(camera.camera.toString()).setUri(camera.location.uri)
-                                    .setCustomCacheKey(camera.location.cacheKey).build()
-                            }, videos.indexOfFirst { it.camera == selected }.coerceAtLeast(0), position)
+                            buffering = engine.playbackState == Player.STATE_BUFFERING
                             if (latestActive && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                                 engine.playWhenReady = latestPlaying
-                                engine.prepare()
+                                if (early == null) engine.prepare()
                             } else playback = playback.background()
                             onDispose {
                                 if (player === engine) {
                                     position = engine.currentPosition.coerceAtLeast(0)
+                                    frameReady = false
                                     engine.removeListener(listener)
                                     engine.release()
                                     player = null
@@ -237,22 +219,38 @@ fun ExerciseMedia(
                         AndroidView(
                             factory = { ctx -> PlayerView(ctx).apply {
                                 useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                player = engine
                                 accessibilityDelegate = object : View.AccessibilityDelegate() {
                                     override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
                                         super.onInitializeAccessibilityNodeInfo(host, info)
+                                        val engine = this@apply.player ?: return
                                         info.contentDescription = String.format(Locale.US, "Exercise video, view %d: %.1f seconds of %.1f", engine.currentMediaItemIndex + 1,
                                             engine.currentPosition.coerceAtLeast(0) / 1000f, engine.duration.coerceAtLeast(0) / 1000f)
                                     }
                                 }
-                            } }, modifier = Modifier.fillMaxSize(), update = { it.player = engine }, onRelease = { it.player = null },
+                            } }, modifier = frame, update = { it.player = player }, onRelease = { it.player = null },
                         )
                     }
-                    if (factory == null || buffering) CircularProgressIndicator(Modifier.size(44.dp).semantics { contentDescription = "Loading exercise video" })
+                }
+                // SurfaceView punches through anything drawn underneath it. Keep the opaque
+                // poster above it until the decoder delivers a frame, including on camera changes.
+                if (!showingVideo || !frameReady) {
+                    AsyncImage(
+                        e.frames.getOrNull(selected)?.let { "file:///android_asset/$it" }, e.name,
+                        frame.then(backdrop), contentScale = if (portrait) ContentScale.Crop else ContentScale.Fit,
+                    )
+                } else Box(frame.semantics { contentDescription = e.name })
+                if (showingVideo) {
+                    if (buffering) {
+                        val delayed by produceState(false) { kotlinx.coroutines.delay(300); value = true }
+                        if (delayed) CircularProgressIndicator(
+                            Modifier.align(Alignment.BottomCenter).padding(16.dp).size(24.dp)
+                                .semantics { contentDescription = "Loading exercise video" },
+                            color = Color(0xFF28282C), strokeWidth = 2.dp,
+                        )
+                    }
                 } else if (hasVideo && playbackError == null && (autoplayAllowed != null || !playback.awaitingTap)) {
                     // Until the policy verdict arrives nothing is offered, so an allowed clip never flashes a button.
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -265,42 +263,12 @@ fun ExerciseMedia(
                         }
                     }
                 }
-                if (videos.isNotEmpty()) Box(
-                    Modifier.align(Alignment.TopStart).fillMaxWidth()
-                        .padding(start = 10.dp, top = 10.dp, end = if (cameras > 1) 68.dp else 10.dp),
-                ) {
-                    Surface(
-                        modifier = Modifier.widthIn(max = 260.dp).fillMaxWidth(),
-                        color = Color(0xEB202020), contentColor = Color.White,
-                        shape = RoundedCornerShape(50),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            listOf(1f to "1X", 2.5f to "2.5X", 5f to "5X").forEach { (rate, label) ->
-                                TextButton(
-                                    { speed = rate }, Modifier.weight(1f).heightIn(min = 48.dp).semantics {
-                                        contentDescription = "Playback speed $label"; this.selected = speed == rate
-                                    }, contentPadding = PaddingValues(0.dp),
-                                    colors = ButtonDefaults.textButtonColors(
-                                        containerColor = if (speed == rate) Color.White else Color.Transparent,
-                                        contentColor = if (speed == rate) Color.Black else Color.White,
-                                    ),
-                                ) { Text(label, style = MaterialTheme.typography.labelLarge) }
-                            }
-                            IconButton({
-                                playback = if (playing) playback.pause() else playback.play()
-                            }, modifier = Modifier.weight(1f).height(48.dp).semantics {
-                                if (!requested) contentDescription = "Start playback"
-                            }, enabled = playbackError == null) {
-                                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    if (playing) "Pause exercise video" else if (requested) "Play exercise video" else null)
-                            }
-                            IconButton({ position = 0; player?.seekTo(0); playback = playback.play() },
-                                modifier = Modifier.weight(1f).height(48.dp), enabled = requested && playbackError == null) {
-                                Icon(Icons.Rounded.Replay, "Replay exercise video")
-                            }
-                        }
-                    }
-                }
+                if (videos.isNotEmpty()) GuideControls(
+                    cameras, speed, playing, requested, playbackError == null,
+                    setSpeed = { speed = it },
+                    toggle = { playback = if (playing) playback.pause() else playback.play() },
+                    replay = { position = 0; player?.seekTo(0); playback = playback.play() },
+                )
                 if (cameras > 1) Column(
                     Modifier.align(Alignment.TopEnd).padding(10.dp).width(48.dp)
                         .heightIn(max = (minOf(height, viewportHeight) - 24.dp).coerceAtLeast(80.dp))
@@ -308,23 +276,32 @@ fun ExerciseMedia(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     repeat(cameras) { camera ->
+                        val interactions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         Box(
-                            Modifier.size(48.dp, 80.dp).clip(RoundedCornerShape(4.dp))
+                            Modifier.size(48.dp, 80.dp).pressFeedback(interactions).clip(RoundedCornerShape(8.dp))
                                 .border(if (selected == camera) 2.dp else 0.dp,
-                                    if (selected == camera) Color.White else Color.Transparent, RoundedCornerShape(4.dp))
-                                .selectable(selected == camera, role = Role.Tab, onClick = {
+                                    if (selected == camera) Color.White else Color.Transparent, RoundedCornerShape(8.dp))
+                                .selectable(selected == camera, interactionSource = interactions,
+                                    indication = androidx.compose.foundation.LocalIndication.current, role = Role.Tab, onClick = {
                                     if (selected != camera) {
+                                        frameReady = false
                                         selected = camera; position = 0; playbackError = null
                                         val index = videos.indexOfFirst { it.camera == camera }
                                         playback = playback.selectCamera(index >= 0)
                                         if (index >= 0) player?.seekTo(index, 0)
                                     }
                                 }).semantics {
-                                    contentDescription = (if (e.frames.firstOrNull()?.startsWith("previews/") == true) "Preview " else "Camera view ") + (camera + 1)
+                                    contentDescription = (if (e.clips.isEmpty() && e.frames.firstOrNull()?.startsWith("previews/") == true) "Preview " else "Camera view ") + (camera + 1)
                                 }, contentAlignment = Alignment.Center,
                         ) {
-                            AsyncImage(e.frames.getOrNull(camera)?.let { "file:///android_asset/$it" }, null,
-                                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            val frame = e.frames.getOrNull(camera)
+                            if (frame != null) {
+                                AsyncImage("file:///android_asset/$frame", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            } else {
+                                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)), contentAlignment = Alignment.Center) {
+                                    Text((camera + 1).toString(), color = Color.White)
+                                }
+                            }
                         }
                     }
                 }

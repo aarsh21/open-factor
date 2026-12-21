@@ -4,7 +4,8 @@ package org.openfactor.app
 enum class VideoStreaming(val label: String, val description: String) {
     ALWAYS("Always", "Stream on any connection, including mobile data"),
     UNMETERED_ONLY("Unmetered networks only", "Stream automatically on Wi‑Fi or other unmetered networks"),
-    TAP_TO_PLAY("Tap to play", "Only stream after tapping Play");
+    TAP_TO_PLAY("Tap to play", "Only stream after tapping Play"),
+    FAST_UNMETERED("Fast start on Wi‑Fi", "On unmetered networks, preload up to 256 KB per visible guide while browsing Exercises");
 
     companion object {
         val DEFAULT = UNMETERED_ONLY
@@ -21,6 +22,6 @@ enum class VideoStreaming(val label: String, val description: String) {
 fun exerciseVideoAutoplayAllowed(policy: VideoStreaming, locallyAvailable: Boolean, unmetered: Boolean): Boolean =
     locallyAvailable || when (policy) {
         VideoStreaming.ALWAYS -> true
-        VideoStreaming.UNMETERED_ONLY -> unmetered
+        VideoStreaming.UNMETERED_ONLY, VideoStreaming.FAST_UNMETERED -> unmetered
         VideoStreaming.TAP_TO_PLAY -> false
     }

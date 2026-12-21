@@ -1,0 +1,23 @@
+# Local configuration and environment files (never commit credentials).
+.env
+.env.*
+!.env.example
+
+# Local SQLite databases, WAL/SHM sidecars and backups.
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Build, test, benchmark and coverage output.
+bin/
+dist/
+scripts/__pycache__/
+coverage*
+*.out
+*.test
+*.log
+tmp/

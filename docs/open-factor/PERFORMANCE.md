@@ -1,5 +1,40 @@
 # Performance and synthetic training data
 
+## Measuring exercise browsing and video playback
+
+Use a fresh, disposable verification installation with the static pack, its matching Android test APK and unmetered networking. The opt-in test seeds a completed onboarding state, opens Exercises, then visits Barbell Romanian Deadlift, Bent-Over Barbell Row and Cable Rope Triceps Pushdown three times. It streams from the configured media endpoint, not a local mock. It does not need a sync account.
+
+```sh
+adb shell am instrument -w -e ofGuideTiming true \
+  -e ofBrowseMs 1200 -e ofFast true \
+  -e class org.openfactor.app.GuidePerformanceTest \
+  org.openfactor.app.verification.test/androidx.test.runner.AndroidJUnitRunner
+adb logcat -d -s GuideTiming:I OpenFactorStartup:I
+adb exec-out run-as org.openfactor.app.verification cat files/guide-0.png > guide-0.png
+```
+
+`library_ms` runs from selecting the tab until the real catalog count is visible to Compose. `frame_ms` runs from the exercise row’s semantic click until Media3’s first rendered video frame on the first camera. It does not count the static photo as playback or measure display scanout. `attached_ms` is when the instrument first observes the player in the view tree. `decoder_ms` is decoder initialization (−1 if it happened before attachment). `playing_ms` is when the instrument observes `isPlaying`; that can precede the first picture. Use `frame_ms` for comparisons. Pass 0 includes fresh network requests; passes 1–2 revisit the same clips with the disk cache available. Separate these groups and alternate builds on the same emulator. Compare `-e ofFast false` (default) with `-e ofFast true` (explicit unmetered preloading) at the same dwell time. `ofBrowseMs` is the time spent looking at a row before tapping. Set it to zero to test immediate taps. With Fast start, `prefix_bytes` records bytes already cached before tapping, capped at 262144. The log includes instrumentation overhead and the network varies. For a visual check, the test captures the three guides as `guide-0.png` through `guide-2.png` after measuring each first visit. `ExerciseAutoplayLifecycleTest` also checks playback, camera changes and the studio floor at both edges with `-e ofLiveMedia true`.
+
+### First-frame check with player handoff
+
+Using the test above on an API 35 emulator (828 × 1804 at 410 dpi), the order was previous → new default → Fast start → Fast start → new default → previous, reinstalling from scratch each time. Median tap-to-render results, in milliseconds:
+
+| Mode | First visit (6) | Revisit (12) |
+| --- | ---: | ---: |
+| Previous verification APK | 1,051 | 434 |
+| Prepare on tap (new default) | 522 | 434 |
+| Prepare on tap + Fast start | 504 | 423 |
+
+This is a small sample with live network variability. The first guide after a fresh install was still slower than subsequent guides. Five of six Fast start first visits had the full prefix in cache before the tap. The default gets most of the measured benefit without contacting the media service during browsing. These timings are not guarantees on physical phones, immediate taps or slow connections.
+
+### Exercise picker and guide changes
+
+- The normal catalog keeps its list identity when there are no custom exercises. Name ordering is available without building fuzzy-search documents, and the repository warms those documents after publishing the library. Cache lookups do not wait on another list’s index construction. Nonempty queries run off the UI thread.
+- Opening Guide no longer scans workout history for personal records. That work runs when History is selected. The player keeps a poster **above** the Android video surface until a frame renders. Preloading from visible rows requires [explicit opt-in](MEDIA-PACKAGING.md#playback-and-cache).
+- Shared row feedback uses the same pointer interaction as the native ripple, with no delay before activation and no change in hit bounds. Tab changes fade in place; depth changes retain directional and predictive back behavior. Android’s reduced-motion setting disables these transitions.
+
+Before the player handoff and Fast start changes, in a small paired check using `isPlaying` on an API 35 emulator (828 × 1804 at 410 dpi), the median Exercises tab time was 1,932 → 1,095 ms (two fresh runs per build). Median player start was 787 → 879 ms on first visits and 558 → 585 ms on revisits (six and twelve observations per build, respectively). This shows a shorter wait to browse, **not** a playback speedup. Media delivery, device load and decoding vary. Do not use these samples as a production performance budget.
+
 ## Logging and scrolling pass, 2026-10-31
 
 This pass targeted work a person feels while logging sets and scrolling tabs. Every number below is a host-JVM median from `PerformanceEvidenceTest` (run with `:app:testDebugUnitTest`; lines start with `PERF`). In each case the "before" figure comes from a replica of the replaced code in the same run. These are relative CPU costs, not Android frame times. The heavy data is 2,000 workouts, 2,000 weight readings, the real 1,345-exercise catalog and an 8-exercise × 5-set active workout.
@@ -27,7 +62,7 @@ These tests were compiled but not run in this pass. Run them on an emulator you 
 
 - `ExerciseImage`: Coil 3 `AsyncImage` without an explicit size already decodes at the laid-out constraints (42–46 dp previews of 360×640 WebP frames).
 - Release already uses R8 and resource shrinking. `androidx.profileinstaller` is already a transitive runtime dependency of Compose UI, and the release APK already contains the libraries' `assets/dexopt/baseline.prof`. An app-specific baseline profile needs a device-generated profile, so none was hand-written.
-- The library search still runs in composition, at 1.8 ms median / 2.8 ms max per keystroke on the JVM. Moving it off-thread would change result timing for existing journeys.
+- At this baseline, library search ran in composition at 1.8 ms median / 2.8 ms max per keystroke on the JVM. The current picker ranks nonempty queries on a worker.
 - At startup, `store.load()` decodes the history archive on the main thread: 84 ms on the JVM for 2,000 workouts / 6.1 MB. Making it asynchronous needs a loading state for all data.
 - Catalog loading already runs in the background in `Application.onCreate`, gated by `ReportDrawnWhen`.
 - Lazy lists already have stable keys.

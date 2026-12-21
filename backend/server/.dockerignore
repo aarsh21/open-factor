@@ -1,0 +1,25 @@
+# Keep the build context to the Go sources and embedded migrations.
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+Makefile
+README.md
+compose*.yml
+scripts/
+
+# Local binaries, databases, WAL files, backups and test artifacts.
+bin/
+data/
+tmp/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.out
+*.test
+coverage*
+*.log

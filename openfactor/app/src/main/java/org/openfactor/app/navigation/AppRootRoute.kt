@@ -1,0 +1,83 @@
+package org.openfactor.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun AppRootRoute(actions: AppScreenActions, screen: AppScreen.Root) {
+    val ctx = actions.ctx
+    when (screen.tab) {
+        AppTab.DASHBOARD ->
+            DashboardScreen(
+                ctx.data,
+                ctx.exercises,
+                ctx.vm,
+                onWorkout = { actions.go(AppScreen.Root(AppTab.WORKOUT)) },
+                onHistory = { actions.go(AppScreen.History) },
+                onStart = { ctx.ui.shortcuts = true },
+                onResume = { actions.go(AppScreen.Session()) },
+                onBodyData = {
+                    ctx.ui.bodyDataTab = 0
+                    actions.go(AppScreen.BodyData)
+                },
+                onLogWeight = { ctx.ui.quickWeight = true },
+                onHealthConnect = { ctx.ui.healthConnect = true },
+            )
+        AppTab.WORKOUT -> ctx.routeState.SaveableStateProvider("workout-home") {
+            WorkoutHome(
+                ctx.data,
+                ctx.exercises,
+                onStart = { runPersistenceAction { ctx.navigator.startWorkout(ctx.navigationWorkouts, screen) } },
+                onResume = { actions.go(AppScreen.Session()) },
+                onExercise = actions::openExercise,
+                onRoutine = { r ->
+                    runPersistenceAction {
+                        val failure = ctx.vm.commands.startRoutine(r.id)
+                        if (failure == null) actions.go(AppScreen.Session())
+                        else ctx.scope.launch { ctx.snackbar.showSnackbar(failure) }
+                    }
+                },
+                onNewRoutine = { actions.editTemplate() },
+                onTemplates = { actions.go(AppScreen.Templates) },
+                onEditRoutine = { actions.editTemplate(it) },
+                onDeleteRoutine = ctx.vm.commands::deleteRoutine,
+                onDraft = { actions.go(AppScreen.WorkoutDraft) },
+                onPrograms = { actions.go(AppScreen.Programs) },
+                onHistory = { actions.go(AppScreen.History) },
+            )
+        }
+        AppTab.EXERCISES -> ctx.routeState.SaveableStateProvider("exercise-library") {
+            ExerciseLibrary(
+                ctx.exercises,
+                ctx.data.favorites,
+                ctx.vm.commands::favorite,
+                actions::openExercise,
+                videoPolicy = ctx.data.preferences.videoStreaming.takeIf { ctx.navigator.destination == screen },
+                onCustom = actions::openCustom,
+                gyms = ctx.data.gyms,
+                equipmentCatalog = ctx.vm.equipmentCatalog,
+                performedIds = remember(ctx.data.history) { ctx.data.history.flatMap { w -> w.exercises.filter { entry -> entry.sets.any { it.completed } }.map { it.exerciseId } }.toSet() },
+                deprioritizedIds = remember(ctx.data.exerciseDefaults) { ctx.data.exerciseDefaults.filterValues { it.doNotRecommend }.keys },
+                modifiedIds = remember(ctx.data.exerciseDefaults) { ctx.data.exerciseDefaults.filterValues { it.hasOverrides }.keys },
+            )
+        }
+        AppTab.SETTINGS ->
+            SettingsScreen(
+                ctx.data.preferences,
+                ctx.vm,
+                ctx.snackbar,
+                onProfile = { actions.go(AppScreen.Profile) },
+                onExercises = { actions.go(AppScreen.Root(AppTab.EXERCISES)) },
+                onHistory = { actions.go(AppScreen.History) },
+                onBodyData = { actions.go(AppScreen.BodyData) },
+                onGyms = {
+                    actions.go(AppScreen.Gyms(screen))
+                },
+                integrationSettings = {
+                    if (healthConnectAvailability(ctx.context) != HealthConnectAvailability.UNAVAILABLE)
+                        HealthConnectSettingsRow { ctx.ui.autoConnectHealth = false; ctx.ui.healthConnect = true }
+                },
+            )
+        }
+}

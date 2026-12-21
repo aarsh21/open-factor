@@ -61,7 +61,10 @@ class SettingsSubtitleJourneyTest {
             // The row behind the dialog repeats the current choice; address the dialog's radio options.
             fun option(choice: VideoStreaming) = compose.onNode(hasText(choice.label) and isSelectable())
             option(VideoStreaming.UNMETERED_ONLY).assertIsSelected()
-            option(VideoStreaming.TAP_TO_PLAY).assertIsNotSelected().performClick()
+            option(VideoStreaming.FAST_UNMETERED).performScrollTo().assertIsNotSelected().performClick()
+            option(VideoStreaming.FAST_UNMETERED).assertIsSelected()
+            compose.runOnIdle { assertEquals(VideoStreaming.FAST_UNMETERED, store.load().preferences.videoStreaming) }
+            option(VideoStreaming.TAP_TO_PLAY).performScrollTo().assertIsNotSelected().performClick()
             option(VideoStreaming.TAP_TO_PLAY).assertIsSelected()
             option(VideoStreaming.UNMETERED_ONLY).assertIsNotSelected()
             compose.runOnIdle { assertEquals(VideoStreaming.TAP_TO_PLAY, store.load().preferences.videoStreaming) }

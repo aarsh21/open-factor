@@ -1,0 +1,21 @@
+# Overlay: docker compose -f compose.yml -f compose.media.yml up -d --build --wait
+# Keep the Go server off the object-store network. Only the media API can reach RustFS.
+services:
+  rustfs:
+    extends:
+      file: ../media/compose.yml
+      service: rustfs
+    networks: [exercise-media]
+  api:
+    extends:
+      file: ../media/compose.yml
+      service: api
+    build:
+      context: ../media
+    networks: [exercise-media]
+    ports:
+      - "127.0.0.1:${OF_MEDIA_PORT:-18310}:3000"
+networks:
+  exercise-media:
+volumes:
+  exercise-videos:

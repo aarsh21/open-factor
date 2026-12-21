@@ -2,39 +2,64 @@ package org.openfactor.app
 
 import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.collectLatest
 
 object OF {
@@ -222,215 +247,6 @@ fun WorkoutNavigation(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    IconButton(onClick, Modifier.size(48.dp).pressFeedback(interactions).clip(RoundedCornerShape(50)).background(OF.elevated),
-        interactionSource = interactions) {
-        Icon(icon, description, Modifier.size(24.dp))
-    }
-}
-
-@Composable
-fun PageHeading(
-    title: String,
-    back: (() -> Unit)? = null,
-    displayTitle: Boolean = back == null,
-    compact: Boolean = false,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val display = AppFonts.serif
-    Row(
-        Modifier.fillMaxWidth().background(OF.top).padding(
-            horizontal = if (compact) 4.dp else 18.dp, vertical = if (compact) 4.dp else 16.dp,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
-    ) {
-        if (back != null) IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-        Text(
-            title,
-            Modifier.weight(1f),
-            style = if (displayTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
-            fontFamily = if (displayTitle) display else AppFonts.sans,
-            fontSize = if (compact) 16.sp else if (displayTitle) 28.sp else 20.sp,
-            lineHeight = if (compact) 20.sp else if (displayTitle) 40.sp else 26.sp,
-            letterSpacing = if (displayTitle) (-.35).sp else 0.sp,
-            fontWeight = if (displayTitle) FontWeight.Normal else FontWeight.SemiBold,
-            maxLines = if (compact) 2 else 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-        actions()
-    }
-}
-
-@Composable
-fun SectionTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-        if (action != null) TextButton(onAction) { Text(action, color = OF.muted) }
-    }
-}
-
-@Composable
-fun PrimaryAction(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: ImageVector? = null,
-) {
-    val interactions = remember { MutableInteractionSource() }
-    Button(
-        onClick,
-        modifier.fillMaxWidth().heightIn(min = 52.dp).pressFeedback(interactions, enabled),
-        interactionSource = interactions,
-        enabled = enabled,
-        shape = RoundedCornerShape(8.dp),
-        colors =
-            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
-    ) {
-        if (icon != null) {
-            Icon(icon, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-fun EmptyContent(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    action: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, Modifier.size(40.dp), tint = OF.muted)
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(
-            body,
-            color = OF.muted,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        if (action != null) TextButton(onAction) { Text(action) }
-    }
-}
-
-/** Compact previews fill their rounded frame; full demonstration media keeps its natural aspect. */
-@Composable
-fun ExerciseImage(
-    exercise: Exercise,
-    modifier: Modifier = Modifier,
-    frame: Int = 0,
-    contentScale: androidx.compose.ui.layout.ContentScale = androidx.compose.ui.layout.ContentScale.Crop,
-) {
-    val path = exercise.frames.getOrNull(frame.coerceIn(0, exercise.frames.lastIndex.coerceAtLeast(0)))
-    var failed by remember(path) { mutableStateOf(false) }
-    Box(
-        modifier.clip(RoundedCornerShape(8.dp)).background(
-            if (path?.startsWith("previews/") == true && !failed) Color.White else OF.elevated
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (path != null) AsyncImage(
-            model = "file:///android_asset/$path",
-            contentDescription = exercise.name,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = contentScale,
-            onSuccess = { failed = false },
-            onError = { failed = true },
-        )
-        if (path == null || failed)
-            Icon(Icons.Rounded.FitnessCenter, "Exercise image unavailable", Modifier.size(28.dp), tint = OF.muted)
-    }
-}
-
-@Composable
-fun ConfirmDialog(
-    title: String,
-    text: String,
-    confirm: String,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-fun NameDialog(
-    title: String,
-    initial: String = "",
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    var name by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-        },
-        confirmButton = {
-            TextButton({ onSave(name.trim()) }, enabled = name.isNotBlank()) { Text("Save") }
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-    )
-}
-
-/** Themed muscle art per asset path; an empty array records a missing asset. Tiles repeat across screens. */
-private val muscleArt = object : android.util.LruCache<String, ByteArray>(4 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: ByteArray) = maxOf(1, value.size)
-}
-
-private fun readMuscleArt(context: android.content.Context, asset: String): ByteArray = runCatching {
-    context.assets.open(asset).bufferedReader().use { it.readText() }
-        .replace("#EEEEEE", "#555555")
-        .replace("#DCDCDC", "#3A3A3A")
-        .toByteArray()
-}.getOrDefault(ByteArray(0))
-
-@Composable
-fun MuscleImage(muscle: String, modifier: Modifier = Modifier, figure: String = "male") {
-    val asset = "reference/muscle_groups/$figure/${muscle.lowercase().replace(' ', '_')}.svg"
-    val context = LocalContext.current
-    // Asset reads and recoloring stay off the main thread; the tile keeps its size while art loads.
-    val art by produceState(muscleArt.get(asset), asset) {
-        value = muscleArt.get(asset) ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            readMuscleArt(context, asset)
-        }.also { muscleArt.put(asset, it) }
-    }
-    Box(
-        modifier.clip(RoundedCornerShape(10.dp)).background(OF.elevated),
-        contentAlignment = Alignment.Center,
-    ) {
-        val bytes = art
-        when {
-            bytes == null -> Unit // Loading: the empty tile already holds the final size.
-            bytes.isNotEmpty() -> {
-                val themed = remember(bytes) { java.nio.ByteBuffer.wrap(bytes) }
-                AsyncImage(themed, muscle, Modifier.fillMaxSize())
-            }
-            else -> Icon(Icons.Rounded.AccessibilityNew, null, Modifier.size(40.dp), tint = OF.muted)
         }
     }
 }

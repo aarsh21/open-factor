@@ -1,0 +1,58 @@
+package org.openfactor.app
+
+fun WorkoutCommands.saveTemplateNote(routineId: String, exerciseId: String, note: String): String? {
+    var error: String? = null
+    update { data ->
+        try { data.withTemplateNote(routineId, exerciseId, note) }
+        catch (failure: IllegalArgumentException) { error = failure.message; data }
+    }
+    return error
+}
+
+fun WorkoutCommands.saveRoutine(name: String, ids: List<String>) = update {
+    it.copy(
+        routines =
+            it.routines + Routine(name = name.trim().ifBlank { "Routine" }, exerciseIds = ids)
+    )
+}
+
+fun WorkoutCommands.saveRoutine(routine: Routine): String? {
+    var error: String? = null
+    update { data ->
+        try { data.withSavedRoutine(routine, exercises(data)) }
+        catch (failure: IllegalArgumentException) { error = failure.message; data }
+    }
+    return error
+}
+
+fun WorkoutCommands.installStarterSplit(presetId: String): String? {
+    var error: String? = null
+    update { data ->
+        val catalog = exercises(data)
+        val preset = starterTemplateSplits(catalog).find { it.id == presetId }
+        if (preset == null) { error = "This split has unavailable exercises. Reload the library and try again."; data }
+        else try { data.withStarterSplit(preset, catalog) }
+        catch (failure: IllegalArgumentException) { error = failure.message; data }
+    }
+    return error
+}
+
+fun WorkoutCommands.startRoutine(routineId: String): String? {
+    var error: String? = null
+    update { data ->
+        try { data.withStartedRoutine(routineId, exercises(data), nowMillis()) }
+        catch (failure: IllegalArgumentException) { error = failure.message; data }
+    }
+    return error
+}
+
+fun WorkoutCommands.reorderRoutines(ids: List<String>) = update { data ->
+    val byId = data.routines.associateBy { it.id }
+    if (ids.size != data.routines.size || ids.toSet() != byId.keys) data
+    else data.copy(routines = ids.map { byId.getValue(it) })
+}
+
+fun WorkoutCommands.deleteRoutine(id: String) = update {
+    it.copy(routines = it.routines.filterNot { r -> r.id == id },
+        templateSplits = it.templateSplits.filterNot { split -> id in split.days })
+}

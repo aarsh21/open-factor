@@ -18,7 +18,7 @@ data class StorageRecovery(
     val historyUnavailable: Boolean = false,
 )
 
-class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
+class WorkoutStore(private val context: Context, private val preferencesName: String = "open_factor") {
     private val storageLock = storageLocks.computeIfAbsent("${context.filesDir.absolutePath}/$preferencesName") { Any() }
     private inline fun <T> locked(block: () -> T): T = synchronized(storageLock, block)
     private val historyArchive = WorkoutHistoryArchive(context, preferencesName)
@@ -26,6 +26,12 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
     // SharedPreferences rewrites its whole XML on commit: keep large checkpoints outside the hot file.
     private val recoveryPrefs = context.getSharedPreferences("${preferencesName}_recovery", Context.MODE_PRIVATE)
     // Originals whose preservation has not committed yet; save() commits them with the new data.
+    internal val ledger by lazy { SyncLedger(context.applicationContext, preferencesName) }
+    private val migrated get() = prefs.getBoolean("sync_storage_v1", false)
+    private fun primary(): String? = if (migrated) ledger.snapshot() else prefs.getString("data", null)
+    private var savedHistory: List<Workout>? = null
+    internal var catalogNames: () -> Map<String, String> = { emptyMap() }
+    private fun names(data: AppData) = catalogNames() + data.customExercises.associate { it.id to it.name }
     private var unreadable: List<String> = emptyList()
     private var restoredPreviousData = false
     private var historyUnavailable = false
@@ -39,8 +45,10 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
         try { DataCodec.decode(JSONObject(it), historyOverride = emptyList()) } catch (_: Exception) { null }
     }
 
-    fun load(): AppData = locked {
-        val raw = prefs.getString("data", null)
+    fun load(): AppData = locked { readSaved().also { savedHistory = it.history } }
+
+    private fun readSaved(): AppData {
+        val raw = primary()
         val checkpoint = recoveryPrefs.getString("data_last_good", null)
         if (raw == null && checkpoint == null) return AppData()
         val decoded = decode(raw)
@@ -51,6 +59,8 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
                 recoveryPrefs.edit().putString("data_last_good", raw).commit()
             return decoded
         }
+        // Never interpret a recovered (possibly partial) archive as a list of deletions.
+        if (migrated) ledger.detach()
         val previous = decode(checkpoint)
         // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
         // keep the newest readable settings and records, and flag the missing history.
@@ -73,7 +83,7 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
      * Returns null when no readable snapshot has an active workout.
      */
     fun loadActive(): Workout? = locked {
-        for (raw in listOf(prefs.getString("data", null), recoveryPrefs.getString("data_last_good", null))) {
+        for (raw in listOf(primary(), recoveryPrefs.getString("data_last_good", null))) {
             if (raw == null) continue
             try { return@locked DataCodec.decodeActive(raw) } catch (_: Exception) { }
         }
@@ -88,11 +98,34 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
             .putBoolean("recovery_history_unavailable", historyUnavailable)
     }
 
+    /** Opt-in migration. The standalone snapshot remains authoritative until the verified commit. */
+    internal fun connect(session: String, data: AppData) = locked {
+        check(!hasRecoveryPayloads() && recovery() == null)
+        val raw = historyArchive.encode(data)
+        check(WorkoutHistoryArchive(context, preferencesName).decode(raw) == data)
+        ledger.attach(raw, session, data.history, names(data))
+        check(ledger.snapshot() == raw)
+        if (!migrated) {
+            check(recoveryPrefs.edit().putString("data_last_good", raw).commit())
+            check(prefs.edit().putBoolean("sync_storage_v1", true).remove("data").commit())
+        }
+        savedHistory = data.history
+    }
+
+    internal fun pauseSync() = locked { if (migrated) ledger.detach() }
+
     fun save(data: AppData) = locked {
         val raw = historyArchive.encode(data)
-        check(preserveUnreadable(prefs.edit()).putString("data", raw).commit()) {
-            "Could not save workout data"
+        if (migrated) {
+            if (unreadable.isNotEmpty()) check(preserveUnreadable(recoveryPrefs.edit()).commit())
+            val before = savedHistory ?: checkNotNull(decode(primary())).history
+            ledger.save(raw, before, data) { names(data) }
+        } else {
+            check(preserveUnreadable(prefs.edit()).putString("data", raw).commit()) {
+                "Could not save workout data"
+            }
         }
+        savedHistory = data.history
         unreadable = emptyList()
         historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
     }
@@ -162,7 +195,7 @@ class WorkoutStore(context: Context, preferencesName: String = "open_factor") {
             it.edit().remove("recovery_pending").remove("recovery_restored_previous")
                 .remove("recovery_history_unavailable").commit()
         }
-        val current = prefs.getString("data", null)
+        val current = primary()
         if (unreadable.isEmpty() && current != null) {
             // A primary that cannot even name its archive keeps every archive until it is replaced.
             try { historyArchive.prune(current, recoveryPrefs.getString("data_last_good", null), false) } catch (_: Exception) { }

@@ -12,6 +12,28 @@ import java.util.UUID
 @androidx.annotation.OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class ExerciseVideoCacheTest {
+    @Test fun preloadingNeverOverwritesPlaybackOrClaimsAWholeClip() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(context.cacheDir, "prefetch-test-${UUID.randomUUID()}")
+        val cache = ExerciseVideoCache.newCache(context, directory, GUIDE_PREFIX_BYTES * 2L)
+        val bytes = ByteArray(GUIDE_PREFIX_BYTES) { 42 }
+        try {
+            val reading = cache.startReadWrite("busy", 0, bytes.size.toLong())
+            try {
+                storeGuidePrefix(cache, "busy", bytes)
+                assertEquals(0L, cache.cacheSpace)
+            } finally { cache.releaseHoleSpan(reading) }
+            storeGuidePrefix(cache, "guide", bytes)
+            storeGuidePrefix(cache, "guide", ByteArray(GUIDE_PREFIX_BYTES))
+            assertEquals(bytes.size.toLong(), cache.cacheSpace)
+            assertFalse(cache.isCached("guide", 0, bytes.size + 1L))
+            assertArrayEquals(bytes, checkNotNull(cache.getCachedSpans("guide").single().file).readBytes())
+        } finally {
+            cache.release()
+            directory.deleteRecursively()
+        }
+    }
+
     @Test
     fun streamingCacheEvictsOldClipsWithinItsByteBudget() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

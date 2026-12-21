@@ -26,6 +26,12 @@ class WorkoutKeypadJourneyTest {
     private fun field(set: Int, metric: String) = compose.onNodeWithContentDescription("Barbell Bench Press set $set $metric")
 
     @Test fun keypadTypesStepsAdvancesLogsAndYieldsToBackAndTheSystemKeyboardSetting() {
+        // A fresh verification install must not open the system notification dialog over the keypad.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                context.packageName, android.Manifest.permission.POST_NOTIFICATIONS,
+            )
+        }
         val store = WorkoutStore(context)
         val before = store.load()
         var activity: ActivityScenario<MainActivity>? = null
