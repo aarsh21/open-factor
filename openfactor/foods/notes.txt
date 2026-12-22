@@ -9,7 +9,6 @@ mutton-keema|Counted with lean goat. Bought keema is often fattier.
 nihari|Counted with lean goat. Fatty mutton has more.
 seekh-kebab|Counted with lean goat. Restaurant kebabs often add fat to the mince.
 bajra-roti|Bajra is counted with the USDA record for millet grain, which mixes millet kinds.
-suran-sabzi|Suran is counted as yam, the closest record we may use.
 kori-ghassi|Xacuti and gassi differ in coconut. Check the recipe card.
 maggi-veg|Fried noodle cake is counted as pasta plus the oil it holds. The packet itself is under packaged foods.
 jackfruit_raw|These values are for the ripe flesh. No free source gives unripe jackfruit, which has much less sugar.
@@ -17,7 +16,6 @@ kathal-sabzi|Unripe jackfruit is counted as ripe flesh, so the real dish may hav
 dragon_fruit|USDA has no analysis of its own for this fruit and uses its average for mixed fruit.
 bajra|USDA groups several millets in this record. Pearl millet alone may differ a little.
 bajra_flour|Counted as whole millet ground to flour, with nothing lost.
-orange|Closest record for mosambi (sweet lime) too. The weight is without peel.
 orange_juice|Closest record for mosambi juice too, with no sugar added.
 rose_apple|Counted from the rose apple, a close relative of the pink and white water apple.
 mayo_eggless|Eggless mayo varies a lot between brands, mainly in oil. Check your pack.
@@ -31,7 +29,6 @@ ghari|Mawa is counted as milk powder, milk and ghee.
 dudhi-halvo|Mawa is counted as milk powder and milk.
 kopra-pak|Mawa is counted as milk powder and milk.
 peda|Thabdi penda is browned longer and is often sweeter, so it can have a little more sugar.
-moraiyo-khichdi|Moraiyo (samo) is counted with the USDA record for millet, as no free source gives it on its own.
 methia-keri|Counts the oil that clings to a piece. Oil left in the jar is not counted.
 khichu|Oil makes most of the difference here. The salt does not include papad khar or soda.
 fafda|Counts besan and the oil it keeps. Papad khar adds sodium that is not counted.
@@ -42,3 +39,38 @@ locho|With butter and sev on top. Plain locho has much less fat.
 gathiya-shaak|Gathiya is counted as sev.
 ghughra-mawa|Mawa is counted as milk powder and milk.
 green_chana|From one maker’s label of a frozen pack, 2 g protein in 85 g. That looks low: another listing of it shows 5 g.
+kodo|Counted with the USDA record for mixed millets, as no free source gives kodo on its own.
+little_millet|Counted with the USDA record for mixed millets, as no free source gives little millet on its own.
+horse_gram|Counted as moth beans, its closest relative in the tables we may use.
+akhuni|Counted as Japanese natto, which is also whole soybean fermented without salt. Smoked and dried akhuni has more per gram.
+bamboo_ferment|Counted as plain tinned bamboo shoot. Fermenting changes the calories little, but salt added at home is not counted.
+sorrel_leaves|Counted as the raw roselle pod from the same plant family. The leaves may differ a little.
+banana_flower|Counted as cabbage, which has nearly the same calories and water.
+banana_stem|Counted as celery. The real stem holds a little more starch.
+tindora|Counted as cucumber, a close relative with nearly the same water and calories.
+suran|Counted as true yam. Elephant yam often has fewer calories.
+green_garlic|Counted as garlic shoots.
+sangri|Counted as yardlong bean pods, once soaked. Ker and sangri have no free record of their own.
+jackfruit_seed|Counted as breadfruit seeds, from the same family.
+kadachakka|Counted as ripe breadfruit, so the unripe vegetable may have fewer calories.
+karonda|Counted as natal plum, the same genus from Africa.
+kafal|Counted as Japanese bayberry, the same genus.
+fish_ferment|Counted as salted dried herring. Ngari, shidol and hidol are used by the teaspoon, so the difference is small.
+trotters|Counted as boiled chicken feet, which are also mostly skin and tendon. Meat only, without bone.
+kalari|Counted as mozzarella, which stretches and browns the same way.
+rice_beer|Counted as ordinary beer. Home brew varies a lot in strength, and a strong or sweet one has more calories.
+toddy|Counted as ordinary beer. Fresh sweet toddy has more sugar and less alcohol.
+feni|Counted as spirits of 43% alcohol. Yours may be weaker or stronger.
+chhurpi|Counted as low-fat cottage cheese, the closest free record for soft chhurpi. Hard, dried chhurpi has several times more calories.
+mrigal|Counted as carp, the nearest relative with a free record.
+bhetki|Counted as sea bass, the nearest relative with a free record.
+pearl_spot|Counted as tilapia, a relative in the same family.
+tendu|Counted as persimmon, which belongs to the same family.
+mosambi|Counted as sweet orange, its closest relative with a free record. The weight is without peel.
+meetha-paan|The betel leaf is counted as another leafy green. Gulkand and sugar make up nearly all the calories.
+buransh-sharbat|No free source measures the flower juice, so only the sugar and lemon are counted.
+laphing|Mung bean starch is counted as corn starch.
+kachri-chutney|Kachri is counted as cucumber.
+kakori-kabab|Counted with lamb mince. Fattier mince has more.
+mutton-burra|Counted with lean goat. Fatty mutton has more.
+rawas|Not related to salmon. Counted as mullet, the closest free record.

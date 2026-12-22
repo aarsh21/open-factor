@@ -21,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +40,7 @@ private const val LONGEST_NAME = 60
 /** The program's own poster, filled in directly: type the name where it will be read, then give it a colour and a mark. */
 @Composable
 fun ProgramSetup(program: TrainingProgram, vm: WorkoutViewModel, onBack: () -> Unit, onNext: () -> Unit) {
-    var name by rememberSaveable(program.id) { mutableStateOf(program.name) }
+    var name by rememberSavedText(program.id) { program.name }
     val focus = LocalFocusManager.current
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(OF.background).imePadding()) {

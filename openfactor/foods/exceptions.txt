@@ -1,1 +1,2 @@
 # Foods allowed to miss a check, and why. The build fails if one is no longer needed.
+vinegar|Acetic acid has calories that no macro shows.

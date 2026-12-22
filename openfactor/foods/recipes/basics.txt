@@ -1,0 +1,5 @@
+# Things cooks make first and then use in other cards. slug|name|Hindi|other names|category|region|measures|ingredients in grams > weight
+khoa|Khoa (mawa)|खोया / मावा|khoya, mava, khowa, kova, koa, khuwa, milk solids, માવો, খোয়া, ಖೋವಾ, కోవా|Dairy|All India|katori=130;tbsp=15|milk_full 500,milk_cow 500>200
+singhada_flour|Singhada flour (water chestnut)|सिंघाड़े का आटा|singhare ka atta, singoda flour, shingoda no lot, singada flour, shingada peeth, શિંગોડાનો લોટ, paniphal atta|Flours|All India|katori=76;tbsp=7.5|singhada 100>53
+rose_syrup|Rose sharbat syrup|गुलाब शरबत|rooh afza, roohafza, gulab sharbat, rose syrup, sharbat syrup, khus syrup, khus sharbat syrup|Condiments|All India|tbsp=20|sugar 70>100
+badi|Dal badi (sun-dried lentil dumplings)|बड़ी|wadi, bori, dal bori, vadiya, vadi, urad badi, moong badi, mungodi, mangodi, phula badi, badiyan, kohdori, kumhrauri, adauri, vadiyalu, vadagam lentil, sandige bale, બડી, Masyaura, masauyra, masaura, मस्यौरा|Pulses|All India|piece=8;handful=25|moong_dal 50,urad_dal 50,ash_gourd 40,salt 3,spices 2>98

@@ -53,7 +53,7 @@ internal fun NewGymDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, Set<String>) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("New gym") }
+    var name by rememberSavedText { "New gym" }
     var icon by rememberSaveable { mutableStateOf("gym") }
     var preset by rememberSaveable { mutableStateOf("everything") }
     var expanded by remember { mutableStateOf(false) }
@@ -141,7 +141,7 @@ internal fun WeightSelectionDialog(
     var lbJson by rememberSaveable { mutableStateOf(GymCodec.encodeWeights(initialLb).toString()) }
     var pounds by rememberSaveable { mutableStateOf(initialPounds) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    var newWeight by rememberSaveable { mutableStateOf("") }
+    var newWeight by rememberSavedText { "" }
     val kg = GymCodec.decodeWeights(JSONArray(kgJson))
     val lb = GymCodec.decodeWeights(JSONArray(lbJson))
     val rows = if (pounds) lb else kg

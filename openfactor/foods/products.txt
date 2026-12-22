@@ -9,12 +9,20 @@
 # sugars: total sugars. Blank when the label prints only added sugar or only sucrose.
 # Page: the maker's site, or an Indian shop page that shows the maker's label panel. Values from label photos were read twice.
 
+## 24 Mantra
+|Pearled foxtail millet|24 Mantra|500 g|g|45|100|330|12|60|4|0|0|0|5|||https://www.amazon.in/dp/B00PAGNJWU|2026-12-22|two different barcodes shown, so none is recorded
+
 ## 7 Up
 |7 Up lemon lime soft drink|7 Up|2.25 l|ml||100|47|0|11.7|0||11.7|0|27|||https://www.jiomart.com/product/7-up-225-l-mffn7y-7537948|2026-12-22|
 
 ## Aashirvaad
 |Atta with multigrains|Aashirvaad|5 kg|g||100|336|14.4|71.8|1.9|13|4.8|0.35|4.6||4.3|https://www.jiomart.com/product/aashirvaad-multigrain-atta-5-kg-mffna0-7542353|2026-12-22|
 |Organic whole wheat atta|Aashirvaad|1 kg|g||100|346|10.6|77.6|1.6|10.6|4.7|0.34|2.1|||https://www.jiomart.com/product/aashirvaad-organic-whole-wheat-atta-1kg-mffn4g-7530166|2026-12-22|
+8909081009280|Malaidar paneer|Aashirvaad|200 g|g|50|100|283|17.5|2.6|22.5||2.6|15.0|25.0|475.0||https://www.flipkart.com/aashirvaad-malaidar-paneer/p/itmf8938fbadcf1a|2026-12-22|
+8909081014529|Mango lassi|Aashirvaad|130 ml|ml||100|107|2.3|19.8|2.1||19.8|1.4|42.0|80.0||https://www.flipkart.com/aashirvaad-mango-sweet-lassi/p/itm61760e7ad6e44|2026-12-22|
+8901725117955|Mishti doi|Aashirvaad|400 g|g|100|100|179|4.5|24.9|6.8||24.9|4.5|81.0|160.0||https://www.flipkart.com/aashirvaad-mishti-doi-sweet-curd/p/itmb7be0f2e655d1|2026-12-22|
+8909081014895|Select dahi pouch|Aashirvaad|380 g|g|100|100|76|4.4|7.1|3.3||7.1|2.2|75.0|165.0||https://www.flipkart.com/aashirvaad-plain-curd/p/itm58717d0e4fcce|2026-12-22|
+8901725104696|Select toned milk|Aashirvaad|500 ml|ml|200|100|63|3.1|5.2|3.3||5.2|2.2|55.0|115.0||https://www.flipkart.com/aashirvaad-select-milk/p/itm459205e014476|2026-12-22|
 
 ## Act II
 |Classic salted popcorn, popped|Act II|30 g|g||100|520|5|61|28|11|0|13|1000|||https://www.jiomart.com/product/act-ii-classic-salted-instant-popcorn-30-g-mffn6l-7534980|2026-12-22|label is for popped corn; sodium printed as 1.0 g
@@ -25,6 +33,10 @@
 |Organic high protein milk|Akshayakalpa|250 ml|ml|100|100|65.10|10.0|5.60|0.30||5.60||44.5|340.6||https://www.flipkart.com/akshayakalpa-organic-high-protein-milk/p/itmc0c13b80e55d5|2026-12-22|
 |Organic malai paneer|Akshayakalpa|200 g|g|100|100|298.0|20.0|0.5|24.0||0.5|17.61|17.40|||https://www.flipkart.com/akshayakalpa-organic-malai-paneer/p/itmf7tn5892wzkh8|2026-12-22|
 |Organic spiced buttermilk|Akshayakalpa|180 ml|ml|180|100|28.3|1.45|2.82|1.25||2.82|0.88|287.0|51.45||https://www.flipkart.com/akshayakalpa-organic-spiced-buttermilk/p/itm4827d7a1aa1cd|2026-12-22|
+8908003249162|Organic artisanal set curd|Akshayakalpa|400 g|g|100|100|71.73|3.90|5.82|3.65||5.82|2.62|48.2|131.7||https://www.flipkart.com/akshayakalpa-artisanal-organic-plain-curd/p/itm4252e73c76ef2|2026-12-22|
+8908003249834|Organic plain buttermilk|Akshayakalpa|180 ml|ml|180|100|28.9|1.52|2.90|1.25||2.90|0.84|254.2|56.54||https://www.flipkart.com/akshayakalpa-organic-buttermilk/p/itmd450bc015bfba|2026-12-22|
+8908003249490|Organic probiotic buttermilk, plain|Akshayakalpa|180 ml|ml|180|180|50.71|2.50|5.00|2.30||5.00|1.62|408.1|||https://www.flipkart.com/akshayakalpa-organic-probiotic-buttermilk/p/itm2398f528b133e|2026-12-22|
+8908003249469|Organic probiotic buttermilk, spiced|Akshayakalpa|180 ml|ml|180|180|48.30|2.40|4.73|2.20||4.73|1.57|447.0|||https://www.flipkart.com/akshayakalpa-probiotic-spiced-buttermilk/p/itmab9106afc811d|2026-12-22|
 
 ## Alpino
 |Chocolate peanut butter, crunch|Alpino||g|32|100|591|26|16|47|7|10.5|11|70|||https://www.flipkart.com/alpino-chocolate-peanut-butter-crunch/p/itm6833102e3ba87|2026-12-22|
@@ -81,6 +93,13 @@
 |Taaza homogenised toned milk|Amul|200 ml|ml|200|200|116|6|9.6|6||9.6|4|74|220||https://www.jiomart.com/product/amul-taaza-homogenised-toned-milk-200-ml-mffmsf-7504209|2026-12-22|label is per 200 ml pack
 8901262202244|Tadka chhas|Amul|280 ml|ml|150|100|25|1.4|1.8|1.3||1.8|0.8|230|||https://www.flipkart.com/amul-tadka-chaas-buttermilk/p/itmc6161e1e8b50b|2026-12-22|
 |Unsalted cooking butter|Amul|500 g|g||100|740|0.6|0|82|||||||https://www.jiomart.com/product/amul-unsalted-cooking-butter-500-g-mffn9x-7542185|2026-12-22|
+8901262202220|Masti dahi tub|Amul|1 kg|g|100|100|65|4.0|4.6|3.1||4.6|2.0|50|140||https://www.flipkart.com/amul-masti-dahi-tub-plain-curd/p/itma4fbe89bede13|2026-12-22|
+8901262201025|Probiotic buttermilk|Amul|1 l|ml|200|100|23|1.3|2.5|0.7||2.5|0.4|30|||https://www.flipkart.com/amul-probiotic-buttermilk/p/itm51ee86e8fd4ca|2026-12-22|
+8901262200967|Probiotic masala buttermilk|Amul|200 ml|ml|200|200|46|2.8|3.4|2.4||3.4|1.4|640|||https://www.flipkart.com/amul-spiced-buttermilk/p/itmf92cfef826abb|2026-12-22|
+8901262152952|Protein buttermilk|Amul|200 ml|ml|200|200|108|15.0|8.0|1.0||8.0|0.6|100|||https://www.amazon.in/dp/B09RV8YWWT|2026-12-22|label is per 200 ml pack
+
+## Arokya
+8904057395770|Full cream milk|Arokya|500 ml|ml|100|100|85|3.2|4.7|6|0|4.7|3.5|45|||https://www.flipkart.com/arokya-full-cream-milk/p/itm3ac04d5382306|2026-12-22|
 
 ## AS-IT-IS
 |ATOM Beginners whey, all flavours|AS-IT-IS|1 kg|g|37|100|370|40.5|46|2.7||33.4|1.6|400|||https://www.flipkart.com/as-it-is-nutrition-atom-beginners-whey-protein-1kg-cookies-cream/p/itm4e421bdebdfe5|2026-12-22|
@@ -96,6 +115,9 @@
 |Isorich whey isolate, malai kulfi|Avvatar|1 kg|g|35|35|130|29.0|1.3|1.0|||0.7|100|130||https://www.flipkart.com/avvatar-isorich-whey-protein/p/itmd6e85a71a3b08|2026-12-22|only added sucrose printed, sugars left blank
 |Protein wafer bar, chocolate|Avvatar|40 g|g|40|100|332|25|31|12|5|0|6|300|200||https://www.flipkart.com/avvatar-wafer-protein-bars/p/itm0a60103b9a398|2026-12-22|
 |Whey protein (isolate + concentrate), malai kulfi|Avvatar|1 kg|g|35|35|138|28|2.9|1.7|||1.1|90|160||https://www.flipkart.com/avvatar-whey-protein/p/itm57d421b6de16c|2026-12-22|only added sucrose printed, sugars left blank
+
+## B Natural
+8901725008307|Tender coconut water|B Natural|750 ml|ml|150|100|22|0.0|5.4|0.0||5.4||20.0|||https://www.amazon.in/dp/B0BTP84FV6|2026-12-22|values are from the bottle photo; a separate panel in the listing prints 21 kcal and 5.3 g
 
 ## Balaji
 8906010503505|Aloo sev|Balaji|400 g|g|30|100|618|8.6|38.6|46.5||0.7|21.4|1206|||https://www.flipkart.com/balaji-wafers-aloo-sev-210g-pack-1/p/itm1d209e1abca55|2026-12-22|
@@ -128,6 +150,12 @@
 8905950003830|Nut cracker coated peanuts|Bikaji|200 g|g|40|100|615|22|26|47|7|3|10|1120|||https://www.flipkart.com/bikaji-nut-cracker-roasted-peanuts/p/itm6cb89c578fe7a|2026-12-22|
 |Plain boondi|Bikaji|150 g|g|30|100|534|7|55|33|4|0|16|765|||https://www.flipkart.com/bikaji-plain-boondi-pack/p/itm848d7dd5f0658|2026-12-22|
 
+## Bikanervala
+8901414029170|Kaju katli|Bikanervala|400 g|g||100|506.9|10.8|62.6|23.7||52.4|4.7|18|||https://www.amazon.in/dp/B0FF2BF9F7|2026-12-22|pack size is the one shown beside the label; the listing sells 200 g
+8901414029187|Karachi halwa|Bikanervala|400 g|g||100|449|1.9|73.9|16.2||58.8|7.9|18|||https://www.amazon.in/dp/B0FDWYBWWJ|2026-12-22|
+8901414029200|Milk cake|Bikanervala|200 g|g||100|250.6|2.50|33.60|11.80||29.50|8.00|36.00|||https://www.amazon.in/dp/B0H6M2PC4M|2026-12-22|
+8901414029217|Moong dal burfi|Bikanervala|400 g|g|30|100|426.1|8.9|52.4|20.1||45.6|12.8|87|||https://www.amazon.in/dp/B0H6MG58K9|2026-12-22|
+
 ## Bikano
 |Aloo bhujia|Bikano|200 g|g|30|100|2610kJ|8.7|41.4|47.1||2.2|12|835|||https://www.jiomart.com/product/bikano-aloo-bhujia-200-g-mffn4p-7530766|2026-12-22|energy printed in kJ only
 8901414000650|Bikaneri bhujia|Bikano|1 kg|g|30|100|609.7|13.5|33.4|46.9||0.0|11.9|1070|||https://www.flipkart.com/bikano-bikaneri-bhujia-sev/p/itm88eab78725786|2026-12-22|
@@ -136,6 +164,10 @@
 8901414001190|Moong dal|Bikano|1 kg|g|30|100|495.3|21.2|52.0|22.5||0.0|5.8|472|||https://www.flipkart.com/bikano-moong-dal/p/itm488045bee6d04|2026-12-22|
 8901414000438|Navratan mixture|Bikano|1 kg|g|30|100|591|14.6|42.1|40.4||0.0|10.1|600|||https://www.flipkart.com/bikano-navratan-mixture-namkeen/p/itma443bfbd88b7e|2026-12-22|
 8901414000216|Salted boondi|Bikano|400 g|g|30|100|569.2|10.6|40.8|40.4||1.4|10.1|867|||https://www.flipkart.com/bikano-boondi-salted/p/itmbcb9ccbf7acec|2026-12-22|
+8901414048201|Besan laddu|Bikano||g|33|100|472|9.6|60.8|21.1||41.5|7.9|26|||https://www.amazon.in/dp/B07HLVK7J7|2026-12-22|
+8901414060524|Kaju katli|Bikano|200 g|g|30|100|470|8.2|56.1|23.6||50.6|4.0|5.0|||https://www.amazon.in/dp/B0F3D1K8JX|2026-12-22|
+8901414039773|Royal gulab jamun|Bikano|1 kg|g|83.34|100|330|2.0|64.3|7.2||61.9|4.1|20|||https://www.amazon.in/dp/B0CFFNH13X|2026-12-22|includes syrup
+8901414039797|Royal rasgulla|Bikano|1 kg|g|62.5|100|199.6|0.7|48.3|0.4||48.0|0.2|35|||https://www.amazon.in/dp/B0CFFQY7WJ|2026-12-22|includes syrup
 
 ## Bingo
 |Mad Angles achaari masti|Bingo|117 g|g|20|100|526|5.6|61.2|29.5||6|13.8|758.8|||https://www.jiomart.com/product/bingo-mad-angles-achaari-masti-117g-mffn3h-7528035|2026-12-22|
@@ -144,6 +176,14 @@
 |Mad Angles tomato madness|Bingo|60 g|g|20|100|528|6.9|59.4|30.6||4.1|14.4|640|||https://www.jiomart.com/product/bingo-tomato-madness-mad-angles-60-g-mffn5d-7532237|2026-12-22|
 |Potato chips, chilli sprinkled|Bingo|85 g|g||100|531|7.1|50.5|33.4||1.5|14.2|824.6|||https://www.jiomart.com/product/bingo-original-chilli-sprinkled-potato-chips-85-g-mffn6a-7534275|2026-12-22|
 |Tedhe Medhe masala tadka|Bingo|75 g|g||100|565|6.1|54.1|36||1|17.8|717|||https://www.jiomart.com/product/bingo-masala-tadka-tedhe-medhe-75-g-mffmur-7509425|2026-12-22|
+
+## Bisk Farm
+8901928152500|Mast Jeera biscuits|Bisk Farm|200 g|g||100|487.68|9.53|65.41|22.90||5.70|10.85||16.75|1.82|https://www.amazon.in/dp/B01M6UP43S|2026-12-22|
+8901928412505|Petit Beurre sugar free biscuits|Bisk Farm|250 g|g|11.8|100|415|5.46|79.6|13.44||0.64|7.66|201.87|||https://www.amazon.in/dp/B01NB9SMC4|2026-12-22|
+8901928710007|Rich Marie biscuits|Bisk Farm|1 kg|g|10|100|413.17|7.40|67.25|13.01||18.73|6.20|138|||https://www.amazon.in/dp/B0D4HJYR4Z|2026-12-22|
+
+## Brahmins
+8906014080101|Puttu powder, rice|Brahmins|1 kg|g|30|100|1655kJ|8.2|87.7|0.2|2.2|0.3|0|17.3|||https://www.amazon.in/dp/B01EAXFWDC|2026-12-22|
 
 ## Britannia
 |50-50 Maska Chaska biscuits|Britannia|38 g|g||100|502|7|60|26||10|13||||https://www.jiomart.com/product/britannia-50-50-maska-chaska-biscuits-38-g-mffn55-7531750|2026-12-22|
@@ -159,11 +199,21 @@
 |NutriChoice sugar free cracker|Britannia|295 g|g|13.5|100|463|10|72|15|||7|605|||https://www.jiomart.com/product/britannia-nutrichoice-sugar-free-cracker-295-g-mffn5f-7532352|2026-12-22|natural sugars printed as <0.5
 |Pure Magic choco stars cookies|Britannia|68.9 g|g|15|100|522|6|66|26||30.9|17|304|||https://www.jiomart.com/product/britannia-pure-magic-choco-stars-chunky-topped-cookie-689-g-mffn9w-7542112|2026-12-22|
 |Treat croissant, cocoa creme|Britannia|45 g|g|45|100|430|5.8|52.2|22||20.6|11.7|225|||https://www.jiomart.com/product/britannia-treat-cocoa-creme-croissant-45-g-pack-mieeu1-24065077|2026-12-22|
+8901063146280|Winkin' Cow thick lassi, classic|Britannia|180 ml|ml||100|74|1.3|14.3|1.3|||0.8||45||https://www.flipkart.com/britannia-winkin-cow-sweet-lassi/p/itm8c5251eeaed78|2026-12-22|label prints only "Sugar", which on this range's mango pack is the added sugar, left blank
+8901063146297|Winkin' Cow thick lassi, mango|Britannia|180 ml|ml||100|75|1.4|14.5|1.3||14.5|0.8|26.3|46||https://www.flipkart.com/britannia-winkin-cow-mango-sweet-lassi/p/itmf0394048a1e2e|2026-12-22|
+
+## Briyas
+8908008563003|Tofu|Briyas|200 g|g|50|100|135|15.5|6.9|5||0.0|2.51|50|220||https://www.flipkart.com/briyas-soy-tofu/p/itmf7ha8zcyytahf|2026-12-22|made by Milky Mist
 
 ## Cadbury
 |Bournville classic 50% dark chocolate|Cadbury|75 g|g|20|100|543.5|5.6|56.9|34.3||45.1|23|15.8|||https://www.jiomart.com/product/cadbury-bournville-classic-50-dark-chocolate-75-g-mfpi35-7582899|2026-12-22|
 |Bournville intense 70% dark chocolate|Cadbury|75 g|g|20|100|598|7.6|40.7|47.4||24.4|32.1|18|||https://www.jiomart.com/product/cadbury-bournville-intense-70-rich-dark-chocolate-bar-75-g-mffn9d-7540931|2026-12-22|
 |Gems chocolate|Cadbury|7.11 g|g|7.11|100|469|3.5|75.9|17.5||70.77|17.1|38|||https://www.jiomart.com/product/cadbury-gems-chocolate-711-g-mffmu2-7508008|2026-12-22|
+7622202026683|Bournvita Shakti|Cadbury|75 g|g|20|100|381|7|86|1.8|3.5|46|0.9||500|23|https://www.amazon.in/dp/B0D9KSN4ZD|2026-12-22|sodium is blank: the label prints 175 g, an evident slip for mg
+
+## Cavin's
+8902979019415|Masala chaasa, buttermilk|Cavin's|1 l|ml|200|100|21.4|0.7|1.5|1.4||1.2|0.9|283|29||https://www.flipkart.com/cavin-s-masala-buttermilk/p/itmfee8e68955b9a|2026-12-22|
+8902979051071|Rose lassi|Cavin's|180 ml|ml|85|100|88.7|1.4|16.5|1.9||16.2|1.3|25|52||https://www.flipkart.com/cavin-s-rose-sweet-lassi/p/itm2abef969ab271|2026-12-22|
 
 ## Ching's Secret
 |Chilli soy sauce|Ching's Secret|500 g|g|7|100|119|2.8|22.2|2.2|1.8|12.4|0.6|5350|||https://www.flipkart.com/ching-s-secret-chilli-soy-red-chilli-zesty-bold-balanced-sauce/p/itma5cb1883a4286|2026-12-22|
@@ -179,6 +229,15 @@
 |Schezwan stir fry sauce|Ching's Secret|250 g|g|15|100|99|1.1|21.6|0.9|1|14.8|0.3|1268|||https://www.flipkart.com/ching-s-secret-schezwan-stir-fry-cooking-sauce-250g-sauce/p/itmb8bd695434127|2026-12-22|
 |Sriracha green chilli sauce|Ching's Secret|225 g|g|5|100|93|1.2|21.7|0.2|1.2|20.1|0.1|1967|||https://www.flipkart.com/ching-s-secret-sriracha-green-chilli-sauce/p/itm09dc18267c814|2026-12-22|
 
+## Chitale
+8906009501031|Cow milk|Chitale|500 ml|ml|100|100|69.0|3.6|5.1|3.8||4.7|2.7|15.1|||https://www.flipkart.com/chitale-cow-milk/p/itm07f1156a496cc|2026-12-22|
+8906009503080|Dahi, toned milk|Chitale||g|100|100|76.5|3.4|6.5|4.1||4.8|2.8||153.0|0.1|https://www.flipkart.com/chitale-dahi-plain-curd/p/itmdd1e9126ead74|2026-12-22|
+8906009501024|Full cream buffalo milk|Chitale|1 l|ml|100|100|93.6|3.8|5.2|6.4||4.8|4.7|14.7|||https://www.flipkart.com/chitale-full-cream-buffalo-milk/p/itm2bb51a0b48035|2026-12-22|
+
+## Chitale Bandhu
+|Bakarwadi|Chitale Bandhu|250 g|g||100|532|07|47|34|04|10|05|229|65|4|https://www.jiomart.com/product/chitale-bandhu-bakarwadi-250-g-mffmvj-7511089|2026-12-22|
+846203006704|Bingebar Kolhapuri bhadang namkeen bar|Chitale Bandhu|100 g|g|20|100|490|11|60|24|3|24|5|805|||https://www.amazon.in/dp/B0GYS6J6CM|2026-12-22|
+
 ## Coca-Cola
 |Coca-Cola|Coca-Cola|2.25 l|ml|200|100|44|0|10.9|0||10.6||8.5|||https://www.jiomart.com/product/coca-cola-225-l-mffmzp-7519683|2026-12-22|
 
@@ -187,9 +246,14 @@
 
 ## Country Delight
 |Taaza paneer (40 g protein)|Country Delight|200 g|g|100|100|269|20|2.3|20||2.3|14.4||||https://www.flipkart.com/country-delight-40g-protein-taaza-paneer/p/itm34b65e5e8827e|2026-12-22|printed sodium 482 and calcium 28 look swapped, both left blank
+8906117360360|Cow milk|Country Delight|450 ml|ml|250|100|63|3.2|4.4|3.5||4|2.9|40|150||https://www.flipkart.com/country-delight-cow-milk/p/itmd1d6f90f78093|2026-12-22|listing also shows an older pouch printing 61 kcal
+8906117360391|Taaza paneer|Country Delight|180 g|g|90|100|283|15.5|2.5|23.4||2.5|16.4|29|510||https://www.flipkart.com/country-delight-taaza-paneer/p/itm3a9f08dc56853|2026-12-22|
 
 ## D'lecta
 |Cheese cubes|D'lecta|200 g|g|20|100|322|19|3|26||3|16.4|1227|294||https://www.jiomart.com/product/dlecta-cheese-cubes-200-g-mffn44-7529460|2026-12-22|
+
+## Dabur
+|Hommade coconut milk|Dabur|200 ml|ml|30|100|123|1|2.8|12|0|0.4|11.9|11.4|||https://www.flipkart.com/dabur-hommade-coconut-milk-pack-4-ready-use-smooth-creamy/p/itmb8f90b170cbc2|2026-12-22|
 
 ## Del Monte
 |Arrabbiata pasta sauce|Del Monte|350 g|g||100|38.3|1.31|8.3|0||5.6|||||https://www.flipkart.com/del-monte-arrabbiata-pasta-sauce/p/itmewhfryhhksnv9|2026-12-22|
@@ -207,6 +271,12 @@
 
 ## Desi Farms
 8906084522181|High protein paneer|Desi Farms|200 g|g|50|100|171|25|2|7||2|4.5|100|210||https://www.flipkart.com/desi-farms-high-protien-paneer/p/itm01ec6f442b442|2026-12-22|
+8906084522129|Buffalo malai paneer|Desi Farms|200 g|g||100|334.6|13.14|7.5|28.0||1.3|17.2|75.7|500||https://www.flipkart.com/desi-farms-buffalo-malai-paneer/p/itm261a9feb5a567|2026-12-22|
+8906084521597|Low fat paneer|Desi Farms|200 g|g||100|156|17|4|8||1.2|4.7|62|210||https://www.flipkart.com/desi-farms-low-fat-paneer/p/itm3a6e9913c402c|2026-12-22|
+8906084521771|Malai dahi|Desi Farms|200 g|g||100|82|6.2|4.2|4.5||4.2|2.9|50|180||https://www.flipkart.com/desi-farms-malai-dahi-plain-curd/p/itm36acc43d72f96|2026-12-22|
+8906084522884|Masala chaas, buttermilk|Desi Farms|450 ml|ml|200|100|15|1.2|1.3|0.5||1.3|0.3|205.5|54.6||https://www.flipkart.com/desi-farms-masala-chaas-buttermilk/p/itm4d1a66fd4f628|2026-12-22|
+8906084522112|Masala chaas, buttermilk|Desi Farms|1 l|ml|200|100|15|1.2|1.3|0.5||1.3|0.3|205.5|54.6||https://www.flipkart.com/desi-farms-masala-chaas-buttermilk/p/itmd25cd9180d036|2026-12-22|
+8906084522891|Plain chaach, buttermilk|Desi Farms|450 ml|ml|450|100|15|1.2|1.3|0.5||1.3|0.3|205.5|54.6||https://www.flipkart.com/desi-farms-plain-chaach-buttermilk/p/itm1d7fc8d99cd16|2026-12-22|
 
 ## Doritos
 |Nacho cheese corn chips|Doritos|75 g|g|20|100|505|7.1|63.8|24.6||3.1||555|||https://www.jiomart.com/product/doritos-cheese-nachos-75-g-mffn0c-7521463|2026-12-22|saturated fat printed as 10.1 or 6.3 by oil used
@@ -272,20 +342,40 @@
 8906059636721|Turbo Greek yogurt, strawberry, 15 g protein|Epigamia|140 g|g|140|140|97|15|9|0.1||9|0|78|252||https://www.flipkart.com/epigamia-turbo-15g-protein-strawberry-greek-yogurt/p/itm82c0806809491|2026-12-22|
 |Turbo yogurt, natural, 17 g protein|Epigamia|140 g|g|140|140|91|17|5.6|0.1||5.6|0|87|280||https://www.flipkart.com/epigamia-turbo-17-g-protein-natural-plain-yogurt/p/itm3b342b0be698a|2026-12-22|
 8906059636752|Turbo yogurt, plain, 50 g protein tub|Epigamia|428 g|g|107|100|65|12|4|0.1||4|0|62|200||https://www.flipkart.com/epigamia-turbo-50-g-protein-plain-yogurt/p/itmd2ba9e5f869ef|2026-12-22|
+|Greek yogurt, natural|Epigamia|400 g|g||100|76.6|8|6.2|2.2|||1.6|55.0|175.5||https://www.flipkart.com/epigamia-natural-greek-yogurt/p/itm18a9f20d57f79|2026-12-22|label splits natural and added sugar without a total, left blank
 
 ## Fanta
 |Fanta orange|Fanta|2.25 l|ml|200|100|56|0|14|0||13.7||22.3|||https://www.jiomart.com/product/fanta-orange-225-l-mffn6w-7535655|2026-12-22|
 
+## Farmley
+8906120100663|Roasted makhana, Himalayan salt|Farmley|83 g|g|20|100|510.0|7.8|68.0|22.5|11.2|0.5|9.2|315.0|||https://www.amazon.in/dp/B0B2WZFTPQ|2026-12-22|
+8906120108119|Roasted makhana, cream and onion|Farmley|20 g|g|16|100|470.0|7.8|62.0|21.0|11.9|5.2|9.5|275.0|||https://www.amazon.in/dp/B0FBWMNVB2|2026-12-22|
+|Roasted makhana, minty pudina|Farmley|77 g|g|20|100|463.0|7.8|66.0|18.2|11.6|1.8|9.8|294.0|||https://www.amazon.in/dp/B0D4LGXMSM|2026-12-22|
+
+## Frubon
+8906129280311|Rose lassi|Frubon||ml|100|100|79|2.0|14.3|1.5||14.3||37|||https://www.flipkart.com/frubon-rose-pouch-sweet-lassi/p/itm2cb4619d55c8f|2026-12-22|saturated fat printed as an upper bound, left blank
+
 ## Glucon-D
 |Glucon-D orange, powder|Glucon-D|1 kg|g|35|100|368|0|92|0|||0||114||https://www.jiomart.com/product/glucon-d-orange-1-kg-mffmyk-7517556|2026-12-22|sugar printed as sucrose only, left blank
+
+## GM Foods
+8906122500546|Vegetable upma mix (dry)|GM Foods|400 g|g||100|407.73|10.15|69.62|9.85|8.60|8.88|4.51|1908|||https://www.flipkart.com/gm-foods-vegetable-upma-mix-400g-authentic-south-indian-breakfast-ready-cook-400-g/p/itmb155542991a73|2026-12-22|
 
 ## Go
 |Cheese slices|Go|200 g|g|20|100|280|14|2|24|0||15|600|||https://www.jiomart.com/product/go-cheese-slices-200-g-pouch-mffn9a-7540756|2026-12-22|
 |Pizza cheese block|Go|200 g|g|50|50|153|9|1|12|||7.5|500|300||https://www.jiomart.com/product/go-cheese-pizza-block-200-g-mffn7b-7536558|2026-12-22|
+8906001028444|Supremo cow milk|Go|1 l|ml|100|100|62|2.85|4.9|3.2|||1.9|50|80||https://www.flipkart.com/go-supremo-milk/p/itm2c945289a9a54|2026-12-22|
+
+## Godrej Jersey
+8906016411453|Super soft paneer|Godrej Jersey|200 g|g|100|100|294.0|18.0|4.2|22.8||4.2|14.6|24.3|440||https://www.flipkart.com/godrej-jersey-super-soft-paneer/p/itmfe8506eaee2fa|2026-12-22|
+8906016413358|Toned milk curd|Godrej Jersey|400 g|g||100|59.4|3.0|5.1|3.0|||||||https://www.flipkart.com/godrej-jersey-plain-curd/p/itme051bbe1d2422|2026-12-22|
 
 ## Gokul
 |Curd pouch|Gokul|1 kg|g|100|100|60.3|3.6|4.5|3.1||4.5|2.0|30.6|96.3||https://www.jiomart.com/product/gokul-curd-1-kg-pouch-mffmzs-7520135|2026-12-22|
 |Full cream milk|Gokul|1 l|ml||100|92|3.4|4.8|6.5|||||140||https://www.jiomart.com/product/gokul-full-cream-milk-1-l-pouch-mffmyj-7517500|2026-12-22|
+|Buttermilk pouch|Gokul|450 ml|ml|200|100|32|2.4|2.8|1.2||2.8|0.96|20.3|45.0||https://www.flipkart.com/gokul-buttermilk/p/itm196ccf842168b|2026-12-22|
+8908000794047|Cow milk, Satvik|Gokul|1 l|ml||100|67.2|3.1|4.7|4.0|||||110||https://www.flipkart.com/gokul-cow-milk-saatvik/p/itma624dbf394fc9|2026-12-22|
+8908000794672|Malai paneer|Gokul|200 g|g|25|100|297|17|6.5|22.5||6.5|17.8|7.6|327.4||https://www.flipkart.com/gokul-malai-paneer/p/itm5f56d7b907ec0|2026-12-22|
 
 ## Gopal
 8906078722207|Bhavnagari gathiya|Gopal|200 g|g|20|100|576|14.16|37.45|42.18|5.03|2.5|27.57|487.72|||https://www.flipkart.com/gopal-namkeen-bhavnagari-gathiya/p/itmcc6c2f9bc61c9|2026-12-22|
@@ -297,6 +387,12 @@
 
 ## Gowardhan
 8906001021278|Paneer|Gowardhan|200 g|g||100|287|18.0|2.0|23.0|||14.7|100|400||https://www.flipkart.com/gowardhan-block-paneer/p/itmf6smug73gewmj|2026-12-22|only added sucrose printed, sugars left blank
+
+## Gyan
+8908000911352|Classic salted butter|Gyan|500 g|g||100|723|0.5|0.4|80||0.0|52|836|||https://www.flipkart.com/gyan-classic-pasteurised-salted-butter/p/itmd3a626acd2fac|2026-12-22|
+8908012271581|Masala chaach|Gyan|270 ml|ml|140|100|21.4|1.2|1.9|1.0||1.9|0.8|311.4|49.0||https://www.flipkart.com/gyan-masala-chaach-buttermilk/p/itm613a993ffb4c1|2026-12-22|
+8908000911666|Paneer|Gyan|500 g|g|50|100|315|20.0|2.5|25.0||2.5|17.5|20.0|490.0||https://www.flipkart.com/gyan-soft-paneer/p/itmb72ccb8f352c7|2026-12-22|
+8908012271772|Plain chaach|Gyan|270 ml|ml|100|100|25.0|1.9|2.5|0.9||2.5|0.6|29.7|70.7||https://www.flipkart.com/gyan-plain-chaach-buttermilk/p/itm08512ba42af3e|2026-12-22|
 
 ## Haldiram's
 |All in one mixture|Haldiram's|200 g|g|20|100|558.7|22.4|34.7|36.7||2.2|7.9|745.0|||https://www.flipkart.com/haldiram-s-all-one-mixture/p/itm3526b01ad457d|2026-12-22|
@@ -324,6 +420,13 @@
 |Salted peanuts|Haldiram's Nagpur|200 g|g||100|637|20.62|21.85|51.91|3.33|0.5|10.76|425|||https://www.flipkart.com/haldiram-s-nagpur-salted-peanuts-standy/p/itm36819a665361d|2026-12-22|
 |Soya sticks|Haldiram's Nagpur|200 g|g||100|554|7.46|45.0|38.21|0.88|4.21|18.56|629|||https://www.flipkart.com/haldiram-s-nagpur-soya-sticks-standy-pack-2-200g-2-khara/p/itmc57dead386ad7|2026-12-22|
 
+## Happilo
+|Premium makhana|Happilo|100 g|g|20|100|359.8|10.4|78.5|0.5|7.4|0.0|0.1|1.7|||https://www.amazon.in/dp/B099T69Y1H|2026-12-22|
+
+## Hatsun
+|Jeera buttermilk cup|Hatsun|140 ml|ml|140|140|48|1.9|3.1|3|0|3.1|1.9|369|72|0|https://www.flipkart.com/hatsun-jeera-buttermilk/p/itm2f7bdec2f1ece|2026-12-22|label is per 140 ml cup
+8904057396395|Paneer|Hatsun|200 g|g|100|100|279|15|3|23|0|3|14|95|||https://www.flipkart.com/hatsun-paneer/p/itm7467d7ad4c64d|2026-12-22|
+
 ## Havmor
 |Aam ice candy|Havmor|70 ml|ml|70|70|82.5|0.2|20.2|0.1||19.8|0.0|1.8|||https://www.havmor.com/fruits/aam|2026-12-22|
 |Butterscotch cone|Havmor|110 ml|ml|110|110|197.4|2.9|24.1|10.1||18.2|6.7|34.5|||https://www.havmor.com/Butter-Scotch-Cone|2026-12-22|
@@ -346,18 +449,49 @@
 ## Heritage
 8904089995498|Nourish+ high protein paneer|Heritage|240 g|g||100|202.6|25|5.4|9.0||5.4|5.8|214|514||https://www.flipkart.com/heritage-nourish-high-protein-paneer/p/itm178afb25faa7d|2026-12-22|
 |Total curd|Heritage|1 kg|g||100|58.0|3.3|4.3|3.0|||2.0|45|126||https://www.jiomart.com/product/heritage-total-curd-1-kg-mffne3-7550224|2026-12-22|
+8904089993968|A-One probiotic spiced buttermilk|Heritage|180 ml|g||100|21.8|1.2|2.0|1.0|||0.65|205|||https://www.flipkart.com/heritage-a1-probiotic-buttermilk/p/itm07067b2665785|2026-12-22|label states values per 100 g on a pouch sold by ml
+8904089994491|Sweet lassi|Heritage|165 ml|g||100|95.0|2.0|17.6|1.9|||1.2|45|96||https://www.flipkart.com/heritage-sweet-lassi/p/itm877c2e4b4aeb5|2026-12-22|values are printed per 100 g though the pack is sold in ml
 
 ## Hershey's
 |Chocolate milkshake|Hershey's|180 ml|ml|180|180|166.2|3.94|29.27|3.71||21.24|||324||https://www.jiomart.com/product/hersheys-chocolate-milkshake-180-ml-tetra-pak-mffn4u-7531076|2026-12-22|
 
 ## Horlicks
 |Classic malt drink powder|Horlicks|500 g|g||100|358|11|77|2|6.1|45|1|175|741|26|https://www.jiomart.com/product/horlicks-classic-malt-nutritional-drink-mix-jar-500-g-mo7ckr-81190714|2026-12-22|
+|Junior Horlicks powder, vanilla|Horlicks|400 g|g|23|100|376|12|74|4|2|40|||833|16.6|https://www.amazon.in/dp/B08FK2L8JL|2026-12-22|saturated fat and sodium printed as upper bounds, left blank
+
+## iD
+8906020589278|Creamy thick dahi|iD|400 g|g||100|61|3.30|5.20|3|||1.9|48|125||https://www.flipkart.com/id-creamy-thick-dahi-plain-curd/p/itm1acf5e3a1ec17|2026-12-22|label prints sugar as 0 g although curd has milk sugar, so it is left blank
+8906020581876|High protein paneer|iD|200 g|g|50|100|163|28|4.88|3||0|2.5|122.4|||https://www.flipkart.com/id-fresh-high-protein-paneer/p/itmbcc7286d1ba84|2026-12-22|
+8906020580565|Thick curd, toned milk|iD|400 g|g||100|61|4.00|4.40|3.10|||1.90||183.00||https://www.flipkart.com/id-thick-plain-curd/p/itm02095a1686736|2026-12-22|
+
+## Induben
+|Jeera khakhra|Induben|200 g|g|40|40|190|4|26|8|1|1|4|330|78|1.44|https://www.amazon.in/dp/B0GYF5BBGP|2026-12-22|label is per 2 khakhra, 40 g
 
 ## Jabsons
 |Nut-Raja roasted salted peanuts|Jabsons|300 g|g|30|100|630|20|21|52||4|9|630|||https://www.flipkart.com/jabsons-nut-raja-roasted-salted-peanuts/p/itm681716bcc52da|2026-12-22|
 
+## Jain Dairy
+|High protein paneer|Jain Dairy|200 g|g|50|100|162.5|25|5.5|4.5||5.5|3.0|54|||https://www.flipkart.com/jain-dairy-high-protein-paneer/p/itmba5e4aaf97fcc|2026-12-22|
+8904280300312|Jeera masala chhash|Jain Dairy|200 ml|g||100|22.7|2|2.1|0.7||2.1|0.448|212|||https://www.flipkart.com/jain-dairy-chaash-jeera-buttermilk/p/itme4e76618625e3|2026-12-22|label states values per 100 g on a bottle sold by ml
+8904280300336|Mango lassi|Jain Dairy|200 g|g|200|100|140|2.70|17.21|6.67||17.21|4.13|56|||https://www.flipkart.com/jain-dairy-mango-sweet-lassi/p/itm809d62574280e|2026-12-22|
+8904280300787|Plain sweet lassi|Jain Dairy|200 g|g|200|100|151|2.92|18.59|7.21||18.59|4.46|61|||https://www.flipkart.com/jain-dairy-plain-lassi/p/itm6fbbd5c14d3fe|2026-12-22|
+8904280300909|Probiotic masala chhash|Jain Dairy|200 ml|g||100|22.7|2|2.1|0.7||2.1|0.45|212|||https://www.flipkart.com/jain-dairy-chhash-masala-buttermilk/p/itmea8b0da9e56de|2026-12-22|label states values per 100 g on a bottle sold by ml
+8904280300343|Rose lassi|Jain Dairy|200 g|g|200|100|151|2.92|18.58|7.20||18.58|4.46|61|||https://www.flipkart.com/jain-dairy-rose-sweet-lassi/p/itm63a7ee5478758|2026-12-22|
+8904280300084|Special malai paneer|Jain Dairy|200 g|g|25|100|279|16|2|23|||14.95||||https://www.flipkart.com/jain-dairy-malai-paneer/p/itm551d7603f0633|2026-12-22|
+8904280302170|Super soft paneer gold|Jain Dairy|200 g|g|50|100|328|14|4.1|28||4.1|18.1|40|||https://www.flipkart.com/jain-dairy-soft-paneer/p/itma6615e1fb5a6c|2026-12-22|
+8904280300855|Tofu, soya paneer|Jain Dairy|200 g|g||100|182|14.8|16.3|6.4|9.5||||110|6.6|https://www.flipkart.com/jain-dairy-tofu/p/itm971fa520a5a51|2026-12-22|
+
 ## Kellogg's
 |Muesli, fruit nut and seeds|Kellogg's|72 g|g|40|100|386|8.1|80.0|5.1|6.4|21.8|0.9|140||14.0|https://www.jiomart.com/product/kelloggs-fruit-and-nut-seeds-muesli-72-g-mffnbz-7546506|2026-12-22|
+
+## Keventer
+8901553001327|Mango lassi|Keventer|180 ml|ml|180|100|86|2.3|14.95|1.9|||1.2|54|||https://www.flipkart.com/keventer-mango-sweet-lassi/p/itm01a19baeb425e|2026-12-22|label gives added sugar only
+8901553222012|Metro dahi pouch|Keventer|370 g|g|100|100|71|4|7|3|||2.0|159|||https://www.flipkart.com/keventer-metro-plain-curd/p/itmf12d997faf69b|2026-12-22|
+8901553001624|Metro full cream milk|Keventer|500 ml|ml|100|100|88|3.3|5.1|6||5.1|3.9|32|||https://www.flipkart.com/keventer-metro-full-cream-milk/p/itm1c2a36a2eb3ee|2026-12-22|
+8901553001136|Metro malai paneer|Keventer|200 g|g|25|100|281|19|4|21||4|14|500|||https://www.flipkart.com/keventer-metro-malai-paneer/p/itm2cc80a7b6d23e|2026-12-22|
+8901553001358|Metro mango lassi pouch|Keventer|150 ml|g||100|86|2.3|14.95|1.9|||1.2|54|||https://www.flipkart.com/keventer-metro-mango-pouch-sweet-lassi/p/itm1d08ac4a2ed7b|2026-12-22|label states values per 100 g on a 150 ml pouch
+8901553000849|Metro mango sweet curd|Keventer||g||100|175|4|25|6||25|3.9|105|||https://www.flipkart.com/keventer-metro-mango-sweet-curd/p/itmc7a1f29738d6f|2026-12-22|
+8901553001310|Premium lassi, rose flavour|Keventer|180 ml|ml|180|100|86|2.3|14.95|1.9|||1.2|54|||https://www.flipkart.com/keventer-premium-plain-lassi/p/itmea36b8e4c9926|2026-12-22|label gives added sugar only
 
 ## Kinder
 |Kinder Joy|Kinder|20 g|g|20|100|550|8.2|56.5|32||51|15.4|125|||https://www.jiomart.com/product/kinder-joy-blue-edition-surprise-chocolate-20-g-mffn3u-7528761|2026-12-22|
@@ -419,6 +553,8 @@
 |Shahi paneer masala seasoning|Maggi||g||100|233|5.8|39.3|5.8|13.9|14.2|1.9|15120|||https://www.maggi.in/en/product/maggi-paneer-ae-magic-shahi-paneer-masala/|2026-12-22|
 |Vegetable spinach atta noodles|Maggi||g||100|427|10.6|63.5|14.2|6.0|2.9|6.5|1105.0||5.50|https://www.maggi.in/en/product/maggi-vegetable-spinach-atta-noodles/|2026-12-22|
 |Veggie masala noodles|Maggi||g||100|379|8|57.7|13.5|2.8|2.1||1137.1||7.70|https://www.maggi.in/en/product/maggi-veggie-masala-noodles/|2026-12-22|saturated fat printed as an upper bound, left blank
+8901058010619|Spicy cheesy noodles|Maggi|304 g|g|76|100|319|8.1|48.7|10.1||5.1||880.0|||https://www.amazon.in/dp/B0D9KNMMRJ|2026-12-22|saturated fat printed as an upper bound, left blank
+8901058010534|Spicy pepper noodles|Maggi|62 g|g|62|100|330|7.6|49.3|11.4||2.3||944.6|||https://www.amazon.in/dp/B0D9KS8CS1|2026-12-22|saturated fat printed as an upper bound, left blank
 
 ## McCain
 |Aloo tikki, frozen|McCain||g||100|164.5|2.7|23.8|6.5||||482|||https://www.mccainindia.com/products/perfect-family-snacks/mccain-aloo-tikki/|2026-12-22|values for the frozen product; saturated fat printed as an upper bound, left blank; same for sugars
@@ -464,9 +600,15 @@
 8904083302513|Skyr, plain, 77 g protein tub|Milky Mist|700 g|g|100|100|99.5|12.0|9.5|1.5||9.5||141|311||https://www.flipkart.com/milky-mist-skyr-77g-protein-plain-yogurt/p/itmea33af4272239|2026-12-22|saturated fat printed as <0.5
 |Spiced buttermilk|Milky Mist|180 ml|ml||100|21.6|1.2|1.5|1.2||0.0|||||https://www.flipkart.com/milky-mist-spiced-buttermilk/p/itmecf718ba94cf8|2026-12-22|
 8904083302063|Strawberry stirred fruit yogurt|Milky Mist|100 g|g|100|100|103.5|3.6|15.3|3.1||15.3||21|109||https://www.flipkart.com/milky-mist-stirred-strawberry-fruit-yogurt/p/itm91497a7619f9f|2026-12-22|saturated fat printed as <1.3
+8904083306085|Curd pouch|Milky Mist|400 g|g|100|100|60.2|3.5|4.8|3.0||4.8||26.0|132.0||https://www.flipkart.com/milky-mist-plain-curd/p/itmb9f328ac066d3|2026-12-22|saturated fat printed as an upper bound, left blank
+8904083302292|Greek yogurt, plain|Milky Mist|100 g|g|100|100|89.8|8.0|9.5|2.2||9.5||67.0|180.0||https://www.flipkart.com/milky-mist-8g-protein-greek-yogurt/p/itm4087b6b6a5cc9|2026-12-22|saturated fat printed as an upper bound, left blank
+8904083308065|Spiced buttermilk|Milky Mist|200 ml|ml|200|100|21.6|1.2|1.5|1.2||1.5|0.8|260.0|||https://www.amazon.in/dp/B0BYJPGW76|2026-12-22|
 
 ## MillD
 |High protein wheat atta, raw (33.3 g makes 1 roti)|MillD|2 kg|g|33.3|100|387.4|46.2|45.5|2.32|9||0.58||||https://www.flipkart.com/milld-high-protein-atta/p/itm84cbde69dbcfd|2026-12-22|serving printed as 33.3 g = 1 roti; fat and saturated fat are blurred on the pack photo but fit the printed energy and % RDA; sugars printed <1; sodium unreadable
+
+## MOM Meal of the Moment
+|Roasted makhana smoky BBQ|MOM Meal of the Moment|52 g|g|20|100|480|7|72|18|5|4|2|890|180|4.8|https://www.amazon.in/dp/B09RMV29KG|2026-12-22|
 
 ## Mother Dairy
 8901648014850|Blueberry fruit yogurt|Mother Dairy|100 g|g|100|100|136|4.1|19.5|4.6||19.5|3.2|54.2|170||https://www.flipkart.com/mother-dairy-blueberry-fruit-yogurt/p/itmbbd072162e6f9|2026-12-22|
@@ -484,8 +626,37 @@
 8901648001768|Sweet lassi|Mother Dairy|180 ml|ml|180|100|76.4|2.1|12.5|2.0||12.5|1.4|26.5|96||https://www.flipkart.com/mother-dairy-sweet-lassi/p/itmexaznsrazvzz8|2026-12-22|
 |Ultra premium milk|Mother Dairy|1 l|ml|200|100|98|3.2|5.1|7.2||5.1|5.1|55|116||https://www.jiomart.com/product/mother-dairy-ultra-premium-milk-1-l-pouch-mffn1r-7524611|2026-12-22|
 
+## Mr Makhana
+8906160650647|Roasted makhana Himalayan salt and pepper|Mr Makhana|55 g|g|25|100|519.94|7.30|57.12|29.14|2.95|4.52|3.55|930.00|48.0|13.2|https://www.amazon.in/dp/B0CMV2M9J9|2026-12-22|
+8906160650654|Roasted makhana cream and onion|Mr Makhana|55 g|g|25|100|492.64|8.32|63.90|22.64|3.96|10.56|10.70|625.00|49.0|18.3|https://www.amazon.in/dp/B0CMTZRZZX|2026-12-22|
+8906160650685|Roasted makhana pudina party|Mr Makhana|55 g|g|25|100|514.46|7.65|58.28|27.86|2.45|0.50|6.90|190.00|24.0|18.1|https://www.amazon.in/dp/B0CMV3D43P|2026-12-22|
+
 ## MTR
 |Gulab jamun instant mix (dry)|MTR|175 g|g||100|390|14|60|10.4|2.73||6|710|||https://www.jiomart.com/product/mtr-instant-gulab-jamun-ready-mix-175-g-buy-1-at-50-mffn2t-7526622|2026-12-22|only added sugar printed, sugars left blank
+8901042968957|3 Minute Breakfast magic masala upma (dry)|MTR|60 g|g|60|60|247|5|41|7|2.8||3.8|800|||https://www.amazon.in/dp/B06XY3KNCZ|2026-12-22|
+8901042969602|3 Minute Breakfast semiya upma (dry)|MTR|160 g|g||100|410|10.6|68.6|10|||4.0|1500|||https://www.amazon.in/dp/B0825C2F32|2026-12-22|
+8901042954622|Badam drink mix powder|MTR|200 g|g|15|15|57.4|0.72|12|0.72|0.17||0.06|8|||https://www.amazon.in/dp/B007L4MFRE|2026-12-22|
+8901042957968|Dosa instant mix (dry)|MTR|500 g|g|45|45|163|5.4|29.3|2.7|2.5||1.4|600|||https://www.amazon.in/dp/B0045YNVLW|2026-12-22|per serving column used, per 100 g energy smudged in the photo
+8901042970684|Khaman dhokla instant mix (dry)|MTR|160 g|g|40|100|373|16|66.1|3.5|6.4|15.3|0.4|1200|||https://www.amazon.in/dp/B00S4TM8PY|2026-12-22|
+8901042955278|Masala rava idli instant mix (dry)|MTR|500 g|g|40|100|370|11|62|8.6|4.8||4|1260|||https://www.amazon.in/dp/B00TIK7WL8|2026-12-22|
+8901042955964|Minute Meals bisibele bhath|MTR|300 g|g||100|98|2.5|9.9|5.4|||1.7|447|||https://www.amazon.in/dp/B0155ZZI2E|2026-12-22|
+8901042957319|Minute Meals paneer butter masala|MTR|300 g|g||100|106|3.5|3.8|8.5|||2.5|373|||https://www.amazon.in/dp/B0154VXO4I|2026-12-22|
+8901042956213|Minute Meals rajma masala|MTR|300 g|g||100|82|4.7|11.2|2.1|||0.8|480|||https://www.amazon.in/dp/B079H12TJZ|2026-12-22|
+8901042956800|Minute Meals veg pulao|MTR|250 g|g||100|90|1.9|13.9|3|||0.4|199|||https://www.amazon.in/dp/B00S4TRVBA|2026-12-22|
+8901042956923|Ragi dosa instant mix (dry)|MTR|500 g|g|50|100|390|10|74|6|7.5||3.2|1040|||https://www.amazon.in/dp/B00S4TLRWO|2026-12-22|
+8901042954530|Rava dosa instant mix (dry)|MTR|500 g|g|45|100|350.5|9|73|2.5|3.85||1|560|||https://www.amazon.in/dp/B007L4LLNI|2026-12-22|
+8901042957074|Rava idli instant mix (dry)|MTR|1 kg|g|40|100|404|10|73|8|4.25||3|860|29.8||https://www.amazon.in/dp/B00S4TKEKK|2026-12-22|
+8901042995595|Ready to eat palak paneer|MTR|300 g|g|150|100|107|3.1|4.5|8.4||1.9|1.8|326|||https://www.amazon.in/dp/B002OL6NT0|2026-12-22|
+|Ready to eat pongal|MTR|300 g|g|150|100|83|3|11|3||0|0.7|397|||https://www.amazon.in/dp/B0045YHH9O|2026-12-22|
+8901042954608|Rice idli instant mix (dry)|MTR|500 g|g|40|100|340.7|13|67|2.3|6.52||1.1|900|60||https://www.amazon.in/dp/B009M5PXYW|2026-12-22|
+|Upma instant mix (dry)|MTR||g|55|100|397|10|62.7|11|3.8|4.2|5|1470|||https://www.amazon.in/dp/B00NR8GA42|2026-12-22|pack size and barcode left blank, listing photos mix two packs
+8901042958439|Uttappam instant mix (dry)|MTR|500 g|g|40|100|351|11|70|3|6||1.5|1300|||https://www.amazon.in/dp/B009M4TXV2|2026-12-22|
+8901042957975|Vada instant mix (dry)|MTR|200 g|g|35|100|354|20|50|6|10|0.8|2.7|1200|||https://www.amazon.in/dp/B009M4Y6IC|2026-12-22|
+|Vermicelli payasam mix (dry)|MTR|180 g|g||100|400|5|86|4|||0.3||||https://www.amazon.in/dp/B00299OHRM|2026-12-22|
+
+## Mukharochak
+|Chira bhaja, fried flattened rice|Mukharochak|200 g|g|20|100|607|11|48|38|0|3|||||https://www.amazon.in/dp/B079L535MF|2026-12-22|saturated fat and sodium per 100 g not legible
+|Sweet and sour chanachur|Mukharochak|400 g|g|25|100|609|11|46|39|0|13|16|525|||https://www.amazon.in/dp/B07D5XYH4K|2026-12-22|
 
 ## Muscle Nectar
 |100% Whey concentrate, all flavours|Muscle Nectar|1 kg|g|33|33|126|23|4|2|||1|120|||https://www.flipkart.com/muscle-nectar-100-concentrated-whey-protein/p/itmf97jewrtvhzud|2026-12-22|one panel covers cappuccino, dutch chocolate, mango, peach and strawberry; only added sugar printed, sugars left blank
@@ -519,6 +690,16 @@
 |Whey Platinum isolate, all flavours|Nakpro|500 g|g|34|100|369|81.96|8.45|0.82||2.64|0.38|190|430||https://www.flipkart.com/nakpro-platinum-100-whey-protein-isolate-supplement-powder/p/itmc80964e2a37ff|2026-12-22|protein printed on dry basis
 |Whey Platinum isolate, unflavoured|Nakpro|500 g|g|34|100|373|90.00|2.50|0.30||0.40|0.05|200|450||https://www.flipkart.com/nakpro-platinum-100-whey-protein-isolate-supplement-powder/p/itmc80964e2a37ff|2026-12-22|protein printed on dry basis
 
+## Nandini
+8906153561714|GoodLife spiced buttermilk|Nandini|180 ml|ml|180|100|19.5|1.5|1.8|0.7||1.8||220|52||https://www.flipkart.com/nandini-good-life-spiced-buttermilk/p/itm00e40b0887f99|2026-12-22|saturated fat printed as not more than 0.4
+8906153561691|GoodLife sweet lassi|Nandini|180 ml|ml|180|100|74|1.9|15.3|0.6||15.3||25|65||https://www.flipkart.com/nandini-good-life-sweet-lassi/p/itm33bb659d5e579|2026-12-22|saturated fat printed as not more than 0.4
+8906153564104|Medium fat paneer|Nandini|200 g|g|50|100|216|25|5.2|10.6||5.2||35|570||https://www.flipkart.com/nandini-medium-fat-paneer/p/itmd49b35fd6203f|2026-12-22|
+8906036674524|Paneer|Nandini|200 g|g|50|100|344|21.4|1.5|28.0||1.5||20|500||https://www.flipkart.com/nandini-paneer/p/itmfbawz8bfwpuze|2026-12-22|saturated fat printed as an upper bound, left blank
+8906036670823|Salted butter|Nandini|500 g|g||100|722|0|0|80|||52|800|||https://www.flipkart.com/nandini-pasteurised-salted-butter/p/itmbe4a9e60785bc|2026-12-22|
+8906036670106|Shubham standardised milk|Nandini|1 l|ml|200|100|74|3.3|4.8|4.6||4.8||50|124||https://www.flipkart.com/nandini-shubham-standardised-milk/p/itm867b1c6f9e9a0|2026-12-22|
+8906036673138|Special toned milk|Nandini|500 ml|ml|200|100|71|3.5|5.1|4.1||5.1||50|127||https://www.flipkart.com/nandini-special-toned-milk/p/itm59b0cc72ac87e|2026-12-22|
+8906036672292|Unsalted butter|Nandini|200 g|g||100|745|0.5|0|82.5|||53.6||||https://www.flipkart.com/nandini-pasteurised-unsalted-butter/p/itm29688c2d63603|2026-12-22|
+
 ## Nimbooz
 |Lemon drink|Nimbooz|350 ml|ml|200|100|42|0|10.6|0||10.6|0|65|||https://www.jiomart.com/product/7-up-nimbooz-lemon-flavor-drink-350-ml-mffn8t-7539816|2026-12-22|
 
@@ -528,6 +709,13 @@
 
 ## Optimum Nutrition
 |Gold Standard 100% Whey, double rich chocolate|Optimum Nutrition|1.7 kg|g|30.4|100|385|79|10|3||3|2|164|||https://www.flipkart.com/optimum-nutrition-on-gold-standard-100-powder-primary-source-isolate-whey-protein/p/itm3f37c9e170913|2026-12-22|India label
+
+## Paper Boat
+8906080604751|Swing coconut water drink|Paper Boat|1.2 l|ml|200|100|28.8|0.0|7.2|0.0||6.9||31.0|||https://www.amazon.in/dp/B0D96DSK42|2026-12-22|
+
+## Parag
+8908006282135|Gold full cream milk|Parag|500 ml|ml||100|87|3.25|4.80|6.00|||||140||https://www.flipkart.com/parag-full-cream-milk/p/itmdb34909b1f527|2026-12-22|
+8908006824076|Paneer|Parag|100 g|g||100|335|22.0|4.0|26.0|||15.0|10.00|440.0||https://www.flipkart.com/prag-plain-paneer/p/itmd902fb1d9c854|2026-12-22|
 
 ## Parle
 |20-20 Gold cashew cookies|Parle||g|14.4|100|500|6.9|68|22.3||23.1|9.7|249|||https://www.jiomart.com/product/parle-20-20-gold-cashew-cookies-936-g-mo7cm1|2026-12-22|
@@ -542,6 +730,66 @@
 
 ## Parle Agro
 |Smoodh chocolate milk|Parle Agro|80 ml|ml|80|100|90.92|3.54|13.89|2.36||13.07|1.54|58.10|116.80||https://www.jiomart.com/product/parle-agro-smoodh-chocolate-flavoured-milk-80-ml-tetra-pak-mffnaq-7543983|2026-12-22|
+
+## Patanjali
+8904422715387|Aloo bhujia|Patanjali|200 g|g|30|100|599.12|10.39|37.60|45.24||3.42||825.10|||https://www.patanjaliayurved.net/product/natural-food-products/namkeen/patanjali-namkeen-aaloo-bhujia/3303|2026-12-22|
+8904422700338|Amla candy|Patanjali|500 g|g|10|100|336|0|84|0||70.5||440|||https://www.patanjaliayurved.net/product/natural-food-products/candy/patanjali-amla-candy/603|2026-12-22|
+|Atta doodh rusk|Patanjali|300 g|g|18.2|100|431.3|10.6|79.0|8.1|3.8|26.5||181|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-atta-doodh-rusk/1436|2026-12-22|
+8906032019169|Atta noodles chatpata|Patanjali|60 g|g|60|100|461|10.44|62.43|18.88||5.81||1410|||https://www.patanjaliayurved.net/product/natural-food-products/noodles/patanjali-atta-noodles-chatpata/620|2026-12-22|
+8906032019183|Atta noodles classic|Patanjali|60 g|g|60|100|461|10.49|62.34|18.93||5.23||1470|||https://www.patanjaliayurved.net/product/natural-food-products/noodles/patanjali-atta-noodles-classic/621|2026-12-22|
+8906032019213|Atta noodles yummy masala|Patanjali|60 g|g|60|100|460|10.96|61.24|19.08||5.68||1346|||https://www.patanjaliayurved.net/product/natural-food-products/noodles/patanjali-atta-noodles-yummy-masala/983|2026-12-22|
+8904422704237|Bajra atta|Patanjali|500 g|g|50|100|354.5|8.3|73.8|2.9||1.3||13|||https://www.patanjaliayurved.net/product/natural-food-products/flours/bajra-atta/4457|2026-12-22|
+8904422700147|Barley dalia|Patanjali|500 g|g|50|100|345|8.7|75.88|0.80|15.80|0||71|||https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-barley-dalia/700|2026-12-22|
+8904422700741|Besan|Patanjali|500 g|g|100|100|357|21.42|63.16|2.10||2.50||91|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-besan/793|2026-12-22|
+8904422702332|Chana papad|Patanjali|200 g|g|15|100|314|19.44|56.36|1.2||0||2331|||https://www.patanjaliayurved.net/product/natural-food-products/papad/patanjali-chana-papad/1023|2026-12-22|
+8904422701281|Chana sattu|Patanjali|500 g|g|25|100|418|23|68|6||1.6||54|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-chana-sattu/3841|2026-12-22|
+8904422700901|Dalia, broken wheat|Patanjali|500 g|g|50|100|359|11.45|75.96|1.04|13.86|0.12||15.67|||https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-dalia/702|2026-12-22|
+|Digestive biscuits|Patanjali|100 g|g|16.67|100|497.8|10.06|63.8|22.46|7.8|21.5||173|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-digestive-biscuits/4153|2026-12-22|
+8906032018810|Doodh biscuits|Patanjali|800 g|g|20|100|471.70|7.36|71.19|17.18|6.22|24.10||352.61|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-doodh-biscuits/3469|2026-12-22|
+8904422703254|Gluten free atta|Patanjali|1 kg|g|100|100|377.8|9.56|75.8|4.04||0||17|49|6.65|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-gluten-free-atta/3562|2026-12-22|
+8904422701656|Gulab jamun|Patanjali|1 kg|g|83.3|100|273.62|5.18|55.15|3.59||51.03||10|||https://www.patanjaliayurved.net/product/natural-food-products/sweets/patanjali-gulab-jamun/1337|2026-12-22|includes syrup
+8904422706699|High-nutri soy chunks|Patanjali|40 g|g|25|100|345|52|33|0.5||7.48||8|||https://www.patanjaliayurved.net/product/natural-food-products/dal-pulses/patanjali-soya-chunks/6637|2026-12-22|fibre is blank: the label prints 13 g beside the misprinted name Dietary Sugars
+8904422701649|Jau atta, barley flour|Patanjali|500 g|g|100|100|359|9.03|76.85|1.73|12.77|4.46||27|36|2.59|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-jau-atta/3456|2026-12-22|
+8904422702394|Jawar atta|Patanjali|500 g|g|100|100|367|8.7|75.73|3.3|10.34|2.1||1|16.8|2.59|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-jawar-atta/3457|2026-12-22|
+|Jeera biscuits|Patanjali|35 g|g|10|100|485|9.3|64.6|21.1|4.8|20.14||412|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-jeera-biscuit/4060|2026-12-22|
+|Kali mirch papad|Patanjali|200 g|g|15|100|326|21.9|50.9|3.88||0||1185|||https://www.patanjaliayurved.net/product/natural-food-products/papad/patanjali-kali-mirch-papad/772|2026-12-22|
+8904422714953|Khatta meetha namkeen|Patanjali|400 g|g|30|100|566.62|9.62|51.71|35.70||15.47||481.48|||https://www.patanjaliayurved.net/product/natural-food-products/namkeen/namkeen-khatta-meetha/3962|2026-12-22|
+8904422711150|Kodo atta, kodo millet flour|Patanjali|500 g|g|100|100|369.43|8.58|71.18|3.95|7.42|0||0.40|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-kodo-atta/7129|2026-12-22|
+8904422703278|Kuttu atta, buckwheat flour|Patanjali|500 g|g|100|100|345|10.15|73.49|1.21|8.98|3.6||11||4.13|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-kuttu-atta/3459|2026-12-22|
+8904422700444|Lemon pickle|Patanjali|500 g|g|10|100|106.02|1.06|7.49|7.78||0||4860|||https://www.patanjaliayurved.net/product/natural-food-products/sauces-and-pickles/patanjali-lemon-pickle/1321|2026-12-22|
+|Maida|Patanjali|1 kg|g|100|100|353|12.49|75.08|0.31||||3.29|1.81|0.56|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-maida/3539|2026-12-22|
+|Makhana|Patanjali|250 g|g|30|100|342|10.1|75.2|0.1||2.0||210|||https://www.patanjaliayurved.net/product/natural-food-products/dried-fruits-nuts/patanjali-makhana/3412|2026-12-22|
+8904422703209|Makka atta, maize flour|Patanjali|1 kg|g|100|100|389.27|8.14|78.66|4.67|15.37|1.8||15||3|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-makka-atta-maize-atta/3310|2026-12-22|
+|Mango pickle|Patanjali|500 g|g|10|100|124.98|0.96|12.33|7.98||11.0||3150|||https://www.patanjaliayurved.net/product/natural-food-products/sauces-and-pickles/patanjali-mango-pickle/4043|2026-12-22|
+8904422711341|Marie biscuits|Patanjali|70 g|g|14.0|100|430.1|9.0|70.77|10.98|6.1|14.5||145|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-marie-biscuits/6920|2026-12-22|
+8906032019336|Masala oats|Patanjali|200 g|g|40|100|342.6|11.50|59.35|4.28|10.34|7.43||2612.47|||https://www.patanjaliayurved.net/product/natural-food-products/oats/patanjali-masala-oats/855|2026-12-22|
+8904422703223|Methi atta|Patanjali|1 kg|g|100|100|373.3|13.8|73.0|2.9|14.38|0||15|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-methi-atta/1276|2026-12-22|
+8904422703230|Missi atta|Patanjali|1 kg|g|100|100|371|14|73.62|2.28|14.0|3.27||12|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-missi-atta/1275|2026-12-22|
+8904422701434|Mixed fruit jam|Patanjali|500 g|g|20|100|296|0|74|0||72||96|||https://www.patanjaliayurved.net/product/natural-food-products/jam/patanjali-mixed-fruit-jam/755|2026-12-22|
+|Mixed pickle|Patanjali|500 g|g|10|100|182.48|0.16|22.51|10.20||0.5||3670|||https://www.patanjaliayurved.net/product/natural-food-products/sauces-and-pickles/patanjali-mixed-pickle/1141|2026-12-22|page title says 1 kg; pack size is from the label shown
+8904422715417|Moong dal namkeen|Patanjali|200 g|g|30|100|478.98|21.92|51.07|20.78||3.28||868.93|||https://www.patanjaliayurved.net/product/natural-food-products/namkeen/patanjali-moong-dal-namkeen/825|2026-12-22|
+8904422711365|Nariyal biscuits|Patanjali|68 g|g|13.6|100|467.06|6.75|64.07|19.04|6.21|25.1||256|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-nariyal-biscuits/6909|2026-12-22|
+|Navratan mixture|Patanjali|35 g|g|20|100|590.4|14.6|42.1|40.4||0.0|10.1|600|||https://www.patanjaliayurved.net/product/natural-food-products/namkeen/patanjali-namkeen-navratan-mixture/1471|2026-12-22|
+8904422700468|Navratna atta, multigrain|Patanjali|2 kg|g|120|100|372.96|14.12|72.10|3.12|13.72|1.5||10|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-navratna-atta/1105|2026-12-22|
+8904422700888|Navratna elaichi soan papdi|Patanjali|250 g|g|30|100|517.5|7.37|63.87|25.84||51.0||29.52|||https://www.patanjaliayurved.net/product/natural-food-products/sweets/patanjali-navratna-elaichi-soan-papdi/745|2026-12-22|
+8904422702189|Peanut cream chikki|Patanjali|400 g|g|25|100|536|15.0|45.4|32.7||44.2||348|||https://www.patanjaliayurved.net/product/natural-food-products/sweets/patanjali-peanut-chikki/975|2026-12-22|
+|Poha|Patanjali|500 g|g|100|100|346|6.6|77.3|1.2|2.9|0||5|||https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-poha/1011|2026-12-22|
+8904422700260|Pushtahar dalia|Patanjali|500 g|g|50|100|368|12.87|72.29|3.09|4.23|0||28|||https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-pushtahar-dalia/701|2026-12-22|
+8904422700253|Ragi atta|Patanjali|1 kg|g|100|100|354.12|6.82|78.31|1.51|19.93|0.85||10|292.36|6.3|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-ragi-atta-madwa-atta/3317|2026-12-22|
+8904422706576|Ramdana atta, rajgira flour|Patanjali|400 g|g|50|100|383.23|14.07|68.98|5.67||0.5||0.7|||https://www.patanjaliayurved.net/product/natural-food-products/flours/ramdana-atta-rajgira-atta/6761|2026-12-22|
+8904422700871|Rasgulla|Patanjali|1 kg|g|66.6|100|261|5|53.50|3||50||10|||https://www.patanjaliayurved.net/product/natural-food-products/sweets/patanjali-rasgulla/1351|2026-12-22|includes syrup
+|Rava idli instant mix|Patanjali|400 g|g|50|100|404|10|73|8||0||385|||https://www.patanjaliayurved.net/product/natural-food-products/breakfast-cereals/patanjali-rava-idli-instant-mix/3724|2026-12-22|
+8904422701595|Rayta boondi|Patanjali|40 g|g|30|100|559.87|11.26|47.82|35.95||0||879.70|||https://www.patanjaliayurved.net/product/natural-food-products/namkeen/patanjali-rayta-boondi/3770|2026-12-22|
+|Rice idli instant mix|Patanjali|400 g|g|50|100|343|13|67|2.5||0||385|||https://www.patanjaliayurved.net/product/natural-food-products/breakfast-cereals/patanjali-rice-idli-instant-mix/3725|2026-12-22|
+8904422703315|Roasted vermicelli|Patanjali|900 g|g|50|100|385|13.4|82.03|0.42||0||0|||https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-roasted-vermicelli/1117|2026-12-22|
+|Sabudana|Patanjali|500 g|g|30|100|348|0.14|86.53|0.19|12.01|2.57||23|21|0.44|https://www.patanjaliayurved.net/product/natural-food-products/dalia-poha-and-vermicelli/patanjali-sabudana/3401|2026-12-22|
+|Samak rice, samo|Patanjali|500 g|g|50|100|348.48|7.74|77.76|0.72||0||0|21|0.45|https://www.patanjaliayurved.net/product/natural-food-products/rice/patanjali-samak-rice/3480|2026-12-22|
+|Sharbati whole wheat atta|Patanjali|5 kg|g|100|100|369|10.32|78.00|1.76||0.0||10|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-sharbati-whole-wheat-atta/2800|2026-12-22|
+|Singhada atta, water chestnut flour|Patanjali|500 g|g|100|100|345.58|9.42|73.45|1.58|7.88|2.0||8||6.66|https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-singhada-atta/3458|2026-12-22|saturated fat printed as not more than 0.36
+8904422701779|Sooji|Patanjali|500 g|g|100|100|352|11.64|74.88|0.71|3.71|0.12||3.61|||https://www.patanjaliayurved.net/product/natural-food-products/flours/patanjali-sooji/1031|2026-12-22|
+|Suji elaichi rusk|Patanjali|300 g|g|18.2|100|402.6|10|78.57|5.37|2.7|26.12||177|||https://www.patanjaliayurved.net/product/natural-food-products/biscuits-and-cookies/patanjali-suji-elaichi-rusk/1437|2026-12-22|
+8904422700727|Traditional whole wheat atta|Patanjali|5 kg|g|120|100|364.25|12.53|74.28|1.89||0.12||5|||https://www.patanjaliayurved.net/product/natural-food-products/flours/traditional-whole-wheat-atta/3873|2026-12-22|
+|Twisty tasty noodles|Patanjali|50 g|g|50|100|453.79|9.71|63.89|17.71||||1279|||https://www.patanjaliayurved.net/product/natural-food-products/noodles/twisty-tasty-noodles/3797|2026-12-22|sugars left blank: the digit is smudged in the photo
 
 ## Pepsi
 |Pepsi|Pepsi|2.25 l|ml|200|100|43|0|10.9|0||10.9|0|3|||https://www.jiomart.com/product/pepsi-225-l-mffn9a-7540751|2026-12-22|
@@ -558,18 +806,39 @@
 |High protein oats, unsweetened|Pintola|1 kg|g|50|100|392|28|54|7|11.6|3.4|1|97|||https://www.flipkart.com/pintola-28g-high-protein-oats-unsweetened-no-refined-sugar-pouch/p/itm80b785b62f4a1|2026-12-22|
 |High protein peanut butter, dark chocolate|Pintola|510 g|g|32|100|560.5|30|25.7|38.8|7.2|12.6|6.3|190.8|||https://www.flipkart.com/pintola-dark-chocolate-crunchy-peanut-butter/p/itm49e08f43688f0|2026-12-22|
 
+## Prabhuji
+|Khatta meetha|Prabhuji|400 g|g|25|100|570.51|10.12|46.09|38.41|3.12|20.89|17.00|236.35|25.47|0.00|https://www.amazon.in/dp/B0CG95PRTZ|2026-12-22|label photo is marked export pack
+
+## Pride of Cows
+8906041570088|Curd|Pride of Cows|320 g|g||100|71|3.8|6.0|3.0|||1.9|50|140||https://www.flipkart.com/pride-cows-plain-curd/p/itmf1febb1d16f40|2026-12-22|
+
 ## Priya
 |Refined sunflower oil|Priya|850 g|g|14|100|900|0|0|100||0||0|||https://www.jiomart.com/product/priya-fortified-refined-sunflower-oil-850-g-mffncb-7547045|2026-12-22|saturated fat printed as an upper bound, left blank
+
+## Proplant
+8908003398549|Masala tofu|Proplant|200 g|g||100|141.46|16|3.72|6.62||1.88|||255.22|13.72|https://www.flipkart.com/proplant-masala-tofu/p/itme40e5c0db6f1e|2026-12-22|
+
+## Purabi
+8908012365259|Dahi cup|Purabi|80 g|g|80|100|61.4|4.0|4.6|3.0||4.6|2.0|50|140.0||https://www.flipkart.com/purabi-dahi-plain-curd/p/itme4091ca14bdd3|2026-12-22|
+8908012365006|Paneer|Purabi|200 g|g|50|100|314|20.0|4.5|25.0||4.5|15.0|22|480.0||https://www.flipkart.com/purabi-paneer/p/itmc2eafcfd136f3|2026-12-22|
+8908012365013|Sweet dahi cup|Purabi|80 g|g|80|100|109.4|4.0|16.6|3.0||16.6|2.0|55|140.0||https://www.flipkart.com/purabi-sweet-curd/p/itmaf3236b18bad2|2026-12-22|
 
 ## Quaker
 |Oats|Quaker|1 kg|g|40|100|407|11.8|68.5|9.5|10|1.8|1.9|9.5||2.9|https://www.jiomart.com/product/quaker-oats-1-kg-mffmwx-7514067|2026-12-22|
 
+## Raw Pressery
+8904258701707|Coconut water|Raw Pressery|200 ml|ml|200|200|49.56|0.38|11.2|0.36|1.7|8.8||23|54.3|0.074|https://www.amazon.in/dp/B07ZG3L8J7|2026-12-22|
+
 ## Real
 |Fruit Power litchi juice|Real|180 ml|ml|150|100|56|0|14|0||14||3|||https://www.jiomart.com/product/real-fruit-power-litchi-juice-180-ml-mffn3v-7528876|2026-12-22|
 |Fruit Power mixed fruit juice|Real|1 l|ml|150|100|52|0.2|12.5|0||12.4||4.7|||https://www.jiomart.com/product/real-fruit-power-mixed-fruit-juice-1-l-mffn81-7538156|2026-12-22|
+8901207043772|Activ coconut water|Real|200 ml|ml|150|100|20|0|5|0||4.6||25|18||https://www.amazon.in/dp/B091QB17GP|2026-12-22|
 
 ## Red Bull
 |Energy drink|Red Bull|250 ml|ml||100|45|0|11|0||11|||||https://www.jiomart.com/product/red-bull-energy-drink-250-ml-4-pcs-mo7ckv-81190744|2026-12-22|
+
+## Red Cow
+8908002753073|Paneer|Red Cow|200 g|g|50|100|280.0|18.0|2.5|22.0||2.5|14.3|60.0|||https://www.flipkart.com/red-cow-paneer/p/itm3a1bb885d6fb0|2026-12-22|
 
 ## RiteBite
 |Max Protein choco chips cookie|RiteBite|55 g|g|55|55|263|10.0|24.8|13.7|4.0|10.0|8.1|121|300||https://www.flipkart.com/ritebite-max-protein-choco-chips-cookies-10g-4g-fiber-7-grain-breakfast-snack-cookie/p/itmb9f946b81fdde|2026-12-22|
@@ -582,6 +851,10 @@
 |Creamy oats|Saffola|1 kg|g|40|100|369|12.6|66.8|8|10.4|0.5|1.6|5||3.7|https://www.jiomart.com/product/saffola-natural-creamy-oats-1-kg-free-300-g-pack-mffms2-7503167|2026-12-22|
 |Veggie twist masala oats|Saffola|38 g|g|38|38|140|3.5|25|3.7|3.8|2.3|1.4|737.2|||https://www.jiomart.com/product/saffola-veggie-twist-instant-masala-oats-38-g-mffmzt-7520270|2026-12-22|
 
+## Saras
+8906009440682|Dahi cup|Saras|200 g|g|100|100|58.0|3.2|4.6|3.0||4.6|1.9|40|||https://www.flipkart.com/saras-dahi-plain-curd/p/itm30f4b281bc5e9|2026-12-22|row names partly out of the photo, so calcium is left blank
+8906009440378|Paneer|Saras|200 g|g||100|296|20.0|3.6|24.0|||15.4|40|400||https://www.flipkart.com/saras-fresh-paneer/p/itm987457a9e76fd|2026-12-22|
+
 ## Slice
 |Mango drink|Slice|1.75 l|ml|200|100|50|0|12.5|0||10.8|0|7.3|||https://www.jiomart.com/product/slice-mango-drink-175-l-mffnan-7543736|2026-12-22|
 
@@ -593,6 +866,18 @@
 
 ## Storia
 |Tender coconut water|Storia|1 l|ml|100|100|20|0.1|4.9|0.0||4.9||21|24||https://www.jiomart.com/product/storia-tender-coconut-water-1-l-mffmti-7506863|2026-12-22|
+
+## Sudha
+8906049970217|Dahi pouch|Sudha||g|100|100|69.4|4.4|6.2|3.0|||1.9|76|228||https://www.flipkart.com/sudha-dahi-plain-curd/p/itm0d7651c590687|2026-12-22|listing also shows a Smart Dahi pack with a different barcode; values are from the close-up panel with this barcode
+8906049972297|Mango lassi pouch|Sudha|140 ml|g||100|151|4.0|27.0|3.0|||1.9||||https://www.flipkart.com/sudha-mango-sweet-lassi/p/itm2f2d58aa3d938|2026-12-22|label is per 100 g; the panel is headed plain lassi but lists mango pulp
+8906049971801|Mattha, salted buttermilk|Sudha|180 ml|g||100|36|1.8|2.7|2.0|||1.2||||https://www.flipkart.com/sudha-mattha-buttermilk/p/itm435172b2c4510|2026-12-22|label is per 100 g
+8906049970439|Paneer|Sudha|200 g|g|50|100|310.4|20|3.6|24|||15.4|24|400||https://www.flipkart.com/sudha-paneer/p/itm6bc18949b4e39|2026-12-22|
+|Sweet lassi pouch|Sudha|140 ml|g||100|125|2.5|22|3|||1.9||||https://www.flipkart.com/sudha-sweet-lassi/p/itm6f2bdb6fe5b86|2026-12-22|label is per 100 g and gives the serving as 140 ml
+
+## Suhana
+8901662037859|Cuppa poha (dry)|Suhana|80 g|g|80|80|363|7.5|49|15.7||2.8|2.24|880|||https://www.amazon.in/dp/B072BSLQH3|2026-12-22|label is per 80 g dry cup
+8901662039563|Gulab jamun mix (dry)|Suhana|200 g|g|12.5|100|416|17.5|64|9.9||20.6|5.8|424|||https://www.amazon.in/dp/B07KK5CVSR|2026-12-22|
+8901662038115|Rice idli instant mix (dry)|Suhana|200 g|g||100|345|10.9|74|0.7||0.7|0.1|945|||https://www.flipkart.com/suhana-rice-idli-instant-mix-ready-cook-200g-box-1200-g/p/itm49fedc1d47f0b|2026-12-22|
 
 ## Sundrop
 |Honey roast crunchy peanut spread|Sundrop|200 g|g|30|100|588|21|32|44|6|21|9|338|||https://www.flipkart.com/sundrop-honey-roast-crunchy-peanut-spread-200-g/p/itm50e79b7fc1b76|2026-12-22|
@@ -614,6 +899,8 @@
 
 ## Tata Sampann
 |Unpolished toor dal|Tata Sampann|500 g|g|30|100|364|18.2|64.3|1.3|11.6|0.5|0.4|14.4|||https://www.jiomart.com/product/tata-sampann-unpolished-toor-arhar-dal-500-g-milckm-31047197|2026-12-22|
+8904043906515|High protein makhana|Tata Sampann|100 g|g|50|100|358|9.8|79.8|0.5|7.7|0.5||9.4|||https://www.amazon.in/dp/B0CC2YFKJC|2026-12-22|
+8901052011568|Unpolished barnyard millet|Tata Sampann|500 g|g|50|100|374|11.0|69.9|5.7|9.4|0|1.2|0||3.7|https://www.amazon.in/dp/B0FJF6BNMH|2026-12-22|
 
 ## The Whole Truth
 |5 grain muesli, no added sugar|The Whole Truth||g|50|50|236.4|6.2|31.0|9.8||||5.2|||https://thewholetruthfoods.com/products/no-added-sugar-5-grain-muesli-super-saver-1-5-kg|2026-12-22|
@@ -680,6 +967,9 @@
 ## Tops
 |Dark soya sauce|Tops|740 g|g|7|100|136|6.82|27.00|0.10||25.22|0.00|6200|||https://www.flipkart.com/tops-soya-sauce-sauces/p/itm0f914c7399043|2026-12-22|
 |Tomato ketchup|Tops|850 g|g|15|100|131|1.60|31.11|0.00||26.16|0.00|1200|||https://www.flipkart.com/tops-tomato-ketchup/p/itm7cbadc49c036d|2026-12-22|
+
+## Two Brothers
+8908030018328|Singhara flour, water chestnut|Two Brothers|500 g|g|50|100|353.20|8.00|78.45|0.80|7.15|6.00||3.14|||https://www.amazon.in/dp/B0HJZDTC68|2026-12-22|
 
 ## Uncle Chipps
 |Plain salted potato chips|Uncle Chipps||g|20|100|548|6.7|52.0|35.0||0.6|15.5|591|||https://www.flipkart.com/uncle-chips-plain-salted/p/itm51a9765992458|2026-12-22|

@@ -1,0 +1,589 @@
+# What people eat all over India, by kind, to test search with. FoodCoverageTest asks for every line.
+# The names were compiled from the public pages listed in sources.txt by helpers who had not seen the catalogue.
+# name;other names|foods that are a right answer, or ? why the food is missing
+[Fish and seafood]
+Rohu;rui;rahu;रोहू|rohu
+Katla;catla;catla fish;कतला|katla
+Hilsa;ilish;hilsa fish;इलिश|hilsa
+Mrigal;mrigala;naini;মৃগেল|mrigal
+Pangas;pangasius;basa;পাঙ্গাস|basa
+Tilapia;telapia;তেলাপিয়া|tilapia
+Common carp;cyprinus;american rui|carp
+Grass carp;grass carp fish|carp
+Bhetki;barramundi;koduva;sea bass;ভেটকি|bhetki
+Pabda;pabda catfish;পাবদা|catfish
+Tengra;tangra;ট্যাংরা|catfish
+Magur;walking catfish;মাগুর|catfish
+Singhi;shing;singi;শিঙি|catfish
+Koi;kawoi;climbing perch;কৈ|? climbing perch has no free source
+Shol;murrel;viral;snakehead;শোল|? snakehead has no free source
+Boal;wallago;boali;বোয়াল|boal
+Chitol;chital;চিতল|chital
+Parshe;parse;পার্শে|mullet
+Mourala;mola;morola;মৌরলা|small_fish
+Puti;punti;puthi;পুঁটি|small_fish
+Singhara fish;singhara machhli;seenghala;सिंघाड़ा मछली|ayr
+Mahseer;mahasheer;महाशीर|carp
+Trout;rainbow trout;ट्राउट|trout,trout-fry
+Surmai;seer fish;vanjaram;neymeen;king fish;सुरमई|kingfish,surmai-fry
+Bangda;mackerel;ayala;kanangeluthi;बांगडा|mackerel,bangda-fry
+Pomfret;paplet;vavval;avoli;पापलेट|pomfret
+Black pomfret;halwa;karutha avoli;हलवा|black_pomfret
+Bombil;bombay duck;loitta;bumla;बोंबील|bombil-fry
+Sardine;mathi;tarli;chaala;മത്തി|sardine,mathi-fry
+Anchovy;nethili;natholi;mandeli;நெத்திலி|anchovy
+Rawas;indian salmon;kaala;रावस|rawas
+Tuna;choora;kupa;soorai;ചൂര|tuna_canned,tuna
+Red snapper;sankara;chempalli;tambusa;சங்கரா|snapper
+Pearl spot;karimeen;കരിമീൻ|pearl_spot
+Mullet;boi;madavai;thirutha;மடவை|mullet
+Shark;sura;mori;sravu;சுறா|shark
+Lady fish;kilangan;kane;muddoshi;கிழங்கான்|ladyfish
+Threadfin bream;kilimeen;rani fish;കിളിമീൻ|snapper
+Ribbon fish;vaala;bale;wagti;वागटी|ribbon_fish
+Sole fish;manthal;lepo;மாந்தல்|sole
+Barracuda;seela;sheela fish;சீலா|barracuda
+Eel;vaam;vam;bam mach;वाम|eel
+Prawn;jhinga;kolambi;chemmeen;chingri;झींगा|prawn-masala,cofid-16-461,prawn
+Tiger prawn;bagda chingri;বাগদা চিংড়ি|prawn
+Giant freshwater prawn;golda chingri;scampi;গলদা চিংড়ি|prawn
+Crab;kekda;nandu;kakra;केकड़ा|crab-curry,crab
+Lobster;singi raal;shevand;शेवंड|lobster
+Squid;calamari;koonthal;kadamba;കൂന്തൽ|squid-roast,squid
+Cuttlefish;kanava;makul;கணவாய்|cuttlefish,squid,squid-roast
+Clams;tisrya;kakka;khube;तिसऱ्या|clam
+Mussels;kallumakkaya;kadukka;കല്ലുമ്മക്കായ|kallumakkaya,mussel
+Oyster;kalva;muru;കൽവ|oyster
+Octopus;octopus fish;neerali;നീരാളി|octopus
+Dried prawns;sukha jhinga;sode;sukat;सुकट|dry_prawn,sukat-chutney
+Dry fish;sukhi machhli;karuvadu;shutki;கருவாடு|dry_fish,smoked-fish
+Fish roe;fish eggs;macher dim;মাছের ডিম|fish_roe
+Canned tuna;tinned tuna;tuna can|tuna_canned
+Salmon;atlantic salmon|salmon
+[Greens and vegetables]
+Palak;spinach;paalak;पालक|palak-paneer
+Methi;fenugreek leaves;methi saag;मेथी|methi_leaves
+Sarson ka saag;mustard greens;sarson;सरसों का साग|sarson-saag,mustard_greens,mustard_seed
+Bathua;bathuwa;chakvat;बथुआ|bathua-saag,bathua
+Chaulai;amaranth leaves;lal saag;thotakura;चौलाई|xaak-bhaji,amaranth_leaves
+Moringa leaves;murungai keerai;munagaku;முருங்கைக்கீரை|drumstick_leaves
+Gongura;ambadi;pulicha keerai;pitwaa;గోంగూర|gongura-pappu,sorrel_leaves
+Ponnanganni;ponnanganni keerai;பொன்னாங்கண்ணி|? no free source has measured it
+Manathakkali keerai;manathakkali;makoy;மணத்தக்காளி கீரை|? no free source has measured it
+Vallarai keerai;gotu kola;brahmi;thankuni;வல்லாரை கீரை|? no free source has measured it
+Agathi keerai;agathi;agastya leaves;அகத்திக்கீரை|? only its flower has a free source
+Poi saag;malabar spinach;pui shaak;basale;पोई साग|pui-chingri,poi_leaves
+Kalmi saag;water spinach;kalmi shaak;कलमी साग|kalmi-saag,kalmi
+Suva bhaji;dill leaves;shepu;sowa;सोआ|suva_leaves
+Arbi ke patte;colocasia leaves;alu leaves;patra;अरबी के पत्ते|patra,taro_leaves
+Purslane;kulfa;luni bhaji;paruppu keerai;कुल्फा|purslane
+Cabbage;patta gobhi;band gobhi;पत्ता गोभी|cofid-15-671
+Cauliflower;phool gobhi;gobi;फूल गोभी|aloo-gobi
+Potato;aloo;batata;alu;आलू|aloo-paratha,potato,potato_boiled
+Sweet potato;shakarkandi;shakarkand;शकरकंद|sweet_potato_boiled,shakarkandi-chaat,shakarkandi-roasted
+Onion;pyaz;kanda;pyaaz;प्याज|onion
+Tomato;tamatar;टमाटर|tomato
+Baingan;brinjal;eggplant;kathirikkai;बैंगन|baingan-bharta
+Bhindi;okra;lady finger;vendakkai;भिंडी|bhindi-fry
+Lauki;bottle gourd;doodhi;ghiya;लौकी|lauki-sabzi
+Karela;bitter gourd;pavakkai;करेला|cofid-15-756,bitter_gourd
+Turai;ridge gourd;tori;peerkangai;तुरई|turai-sabzi,ridge_gourd
+Nenua;sponge gourd;gilki;ghia tori;नेनुआ|sponge_gourd
+Parwal;pointed gourd;potol;परवल|parval-shaak,parval
+Tinda;apple gourd;tinde;टिंडा|cofid-15-626,tinda
+Kundru;tindora;ivy gourd;kovakkai;tendli;कुंदरू|kovakkai-poriyal,tindora
+Kantola;kakora;spine gourd;kankoda;कंटोला|kantola-shaak,kantola
+Chichinda;snake gourd;padwal;pudalangai;चिचिंडा|snake-gourd-poriyal,snake_gourd
+Petha;ash gourd;winter melon;poosanikai;पेठा|petha,ash_gourd
+Kaddu;pumpkin;sitaphal;kumhra;कद्दू|kaddu-sabzi,pumpkin,sitaphal
+Chow chow;chayote;squash;iskus;चाऊ चाऊ|chayote
+Kathal;raw jackfruit;jackfruit;कटहल|jackfruit,kathal-sabzi
+Kacha kela;raw banana;plantain;vazhakkai;कच्चा केला|raw_banana
+Banana flower;mocha;vazhaipoo;kele ka phool;মোচা|banana_flower,cappuccino
+Banana stem;thor;vazhaithandu;வாழைத்தண்டு|banana_stem
+Drumstick;sahjan;murungakkai;saragva;सहजन|saragva-shaak,drumstick,drumstick_leaves
+Suran;jimikand;elephant foot yam;ol;जिमीकंद|suran-sabzi,suran
+Arbi;taro root;colocasia;seppankizhangu;अरबी|arbi-masala,arbi
+Tapioca;kappa;cassava;maravalli kizhangu;കപ്പ|tapioca,kappa-boiled
+Kamal kakdi;lotus root;nadru;bhee;कमल ककड़ी|nadru-yakhni,bhee-sabzi,lotus_root
+Mooli;radish;mullangi;mula;मूली|radish
+Gajar;carrot;गाजर|carrot
+Chukandar;beetroot;beet;चुकंदर|beet-halwa,beetroot
+Shalgam;turnip;शलजम|shalgam-sabzi,turnip
+Ganth gobhi;kohlrabi;knol khol;monji;गांठ गोभी|kohlrabi-sabzi,kohlrabi
+Gawar phali;cluster beans;guar;kothavarangai;ग्वार फली|gavar-sabzi
+Lobia phali;chawli beans;barbati;long beans;बोड़ा|chora-fali,barbati-sabzi,long_beans
+Sem phali;broad beans;avarakkai;papdi;सेम फली|sem-sabzi,valor,barbati-sabzi,surti_papdi
+French beans;green beans;farasbi;फ्रेंच बीन्स|beans-aloo,beans
+Matar;green peas;peas;vatana;मटर|peas
+Shimla mirch;capsicum;bell pepper;शिमला मिर्च|cofid-15-689,capsicum
+Kheera;cucumber;kakdi;खीरा|cucumber
+Mushroom;button mushroom;khumb;kumbh;मशरूम|mushroom-masala,matar-mushroom,mushroom
+Bamboo shoot;baans ki kopal;bastenga;बांस की कोपल|khorisa-chutney,bamboo_ferment,tama-curry
+Bhutta;sweet corn;makai;corn on the cob;भुट्टा|bhutta,corn,corn_boiled,makki_flour
+[Millets, grains and pulses]
+Ragi;finger millet;nachni;mandua;रागी|ragi-mudde,ragi_flour
+Bajra;pearl millet;kambu;sajje;बाजरा|bajra-roti,bajra
+Jowar;sorghum;cholam;jola;ज्वार|jowar-roti,jowar
+Foxtail millet;kangni;thinai;korralu;navane;कंगनी|foxtail
+Kodo millet;kodo;varagu;arikelu;कोदो|kodo
+Little millet;kutki;samai;saame;कुटकी|jhangora-cooked,little_millet
+Barnyard millet;sanwa;jhangora;kuthiraivali;sama ke chawal;सांवा|jhangora-cooked,moraiyo-khichdi,barnyard
+Proso millet;cheena;panivaragu;baragu;चीना|jhangora-cooked,proso
+Browntop millet;korale;andu korralu|? no free source has measured it
+Rajgira;amaranth seeds;ramdana;राजगिरा|rajgira
+Kuttu;buckwheat;kuttu ka atta;कुट्टू|kuttu-pakora,kuttu
+Singhare ka atta;water chestnut flour;singhara atta;सिंघाड़े का आटा|singhada_flour
+Gehun;wheat;whole wheat;गेहूं|roti
+Atta;wheat flour;gehun ka atta;आटा|atta
+Maida;refined flour;all purpose flour;मैदा|maida
+Suji;rava;semolina;sooji;सूजी|upma
+Dalia;broken wheat;bulgur;daliya;दलिया|dalia
+Jau;barley;जौ|barley
+Oats;rolled oats;jai;ओट्स|oats
+Makki ka atta;maize flour;makai atta;मक्की का आटा|makki_flour
+Chawal;white rice;rice;चावल|rice_cooked
+Basmati rice;basmati;basmati chawal;बासमती चावल|basmati_cooked
+Brown rice;brown chawal;ब्राउन राइस|brown_rice_cooked
+Matta rice;kerala red rice;rosematta;മട്ട അരി|parboiled_cooked,red_rice_raw
+Usna chawal;parboiled rice;sela chawal;ukda chawal;उसना चावल|parboiled_cooked
+Black rice;chak-hao;karuppu kavuni;கருப்பு கவுனி|black-rice,black_rice_raw,chakhao-kheer
+Gobindobhog rice;gobindobhog;gobindo bhog;গোবিন্দভোগ চাল|rice_cooked
+Rice flour;chawal ka atta;arisi maavu;चावल का आटा|rice_flour
+Poha;chivda;chura;aval;पोहा|poha,chivda,poha_raw
+Murmura;puffed rice;muri;kurmura;pori;मुरमुरा|murmura
+Sabudana;sago;javvarisi;साबूदाना|sabudana_raw
+Toor dal;arhar dal;tuvar dal;tur dal;तुअर दाल|dal-tadka
+Moong dal;yellow moong dal;mung dal;मूंग दाल|moong-dal,khichdi
+Sabut moong;green gram;whole moong;hara moong;साबुत मूंग|moong_boiled
+Masoor dal;red lentils;masur dal;मसूर दाल|masoor-dal
+Chana dal;bengal gram;channa dal;चना दाल|chana-dal-fry,chana_dal,cofid-15-641
+Urad dal;black gram;ulundu;उड़द दाल|cofid-15-736,cofid-12-468,urad,urad_boiled,urad_dal
+Kala chana;black chickpeas;brown chana;काला चना|kala-chana,chana,chana_boiled
+Kabuli chana;chickpeas;chole;काबुली चना|chole
+Bhuna chana;roasted chana;chana jor;भुना चना|roasted_chana,chana-jor
+Rajma;kidney beans;राजमा|rajma-masala,rajma,rajma_boiled
+Lobia;black eyed peas;chawli;raungi;लोबिया|cofid-15-738,cofid-15-095,lobia,lobia_boiled
+Moth beans;matki;moth dal;मोठ|moth_boiled
+Kulthi;horse gram;kollu;ulavalu;gahat;कुलथी|horse_gram
+Safed matar;dried white peas;safed vatana;सफेद मटर|peas_dry,ghugni-chaat
+Khesari dal;grass pea;lakhori dal;खेसारी दाल|? no free source has measured it
+Bhatt;black soybean;bhat ki dal;भट्ट|bhatt
+Soybean;soya bean;soyabean;सोयाबीन|soybean
+Soya chunks;soya badi;soya nuggets;सोया चंक्स|soya-chunks-curry
+Vaal;lima beans;val dal;field beans;वाल|valachi-usal,rangoon_val,rangoon_val_boiled,val_boiled,val_dry
+Rice bean;naurangi dal;masyang;नौरंगी दाल|rice_bean
+Besan;gram flour;chickpea flour;बेसन|besan
+Sattu;roasted gram flour;sattu atta;सत्तू|sattu
+Sprouts;ankurit moong;moong sprouts;अंकुरित मूंग|sprouts-salad,moong_sprouts
+Quinoa;kinwa;किनोआ|quinoa_cooked
+[Fruit, nuts and drinks]
+Aam;mango;alphonso mango;आम|mango
+Kela;banana;केला|banana
+Seb;apple;सेब|apple
+Amrud;guava;peru;अमरूद|guava
+Papita;papaya;पपीता|papaya
+Anar;pomegranate;अनार|pomegranate
+Santra;orange;narangi;संतरा|orange
+Mosambi;sweet lime;musambi;मौसंबी|mosambi,orange
+Angoor;grapes;अंगूर|grapes
+Tarbooj;watermelon;tarbuj;तरबूज|watermelon
+Kharbuja;muskmelon;kharbooja;खरबूजा|muskmelon
+Ananas;pineapple;अनानास|pineapple
+Litchi;lychee;lichi;लीची|litchi
+Chiku;sapota;chikoo;चीकू|chikoo
+Sitaphal;custard apple;sharifa;शरीफा|sitaphal
+Jamun;java plum;naaval pazham;जामुन|jamun
+Ber;indian jujube;bor;kul;बेर|ber
+Amla;indian gooseberry;awla;nellikai;आंवला|amla
+Bael;bel;wood apple;bilva;बेल|? no free source has measured it
+Ripe jackfruit;pakka kathal;chakka;palapazham;पका कटहल|jackfruit,greek_yogurt,jackfruit_raw
+Tadgola;ice apple;nungu;taal shaansh;ताड़गोला|? no free source has measured it
+Phalsa;falsa;फालसा|? no free source has measured it
+Karonda;carandas cherry;karamcha;करौंदा|karonda
+Kamrakh;star fruit;carambola;कमरख|starfruit
+Shahtoot;mulberry;toot;शहतूत|mulberry
+Nashpati;pear;नाशपाती|pear
+Aloo bukhara;plum;आलूबुखारा|plum
+Chakotra;pomelo;batabi lebu;चकोतरा|pomelo,grapefruit
+Khajur;dates;khajoor;खजूर|dates,khajur-pak
+Anjeer;fig;dried fig;अंजीर|fig_dry
+Kishmish;raisins;किशमिश|raisins
+Badam;almonds;almond;बादाम|almond
+Kaju;cashew;cashew nuts;काजू|cashew
+Akhrot;walnut;walnuts;अखरोट|walnut
+Pista;pistachio;pistachios;पिस्ता|pista
+Moongfali;peanuts;groundnut;mungfali;मूंगफली|peanut
+Makhana;fox nuts;phool makhana;lotus seeds;मखाना|makhana
+Nariyal;coconut;fresh coconut;नारियल|coconut
+Singhara;water chestnut;paniphal;सिंघाड़ा|singhada
+Til;sesame seeds;तिल|sesame,til-ladoo
+Alsi;flax seeds;flaxseed;tisi;अलसी|flax
+Chai;tea;masala chai;doodh chai;चाय|chai
+Black tea;kali chai;lal cha;काली चाय|tea_black,black-tea-sugar,sulaimani
+Green tea;hari chai;हरी चाय|green_tea
+Filter coffee;filter kaapi;degree coffee;ஃபில்டர் காபி|filter-coffee
+Nariyal pani;coconut water;tender coconut;elaneer;नारियल पानी|coconut_water
+Nimbu pani;lemonade;shikanji;nimbu paani;नींबू पानी|nimbu-pani,indori-shikanji,shikanji
+Ganne ka ras;sugarcane juice;गन्ने का रस|sugarcane_juice
+Chaas;buttermilk;mattha;chhachh;छाछ|chaas_plain
+Lassi;sweet lassi;लस्सी|sweet-lassi,cofid-12-373
+Aam panna;aam ka panna;kairi panha;आम पन्ना|aam-panna
+Jaljeera;jal jeera;जलजीरा|jaljeera
+Thandai;thandaai;ठंडाई|thandai
+Sol kadhi;solkadhi;kokum kadhi;सोलकढ़ी|sol-kadhi
+Kokum sharbat;kokum juice;कोकम शरबत|kokum-sharbat
+Haldi doodh;turmeric milk;golden milk;हल्दी दूध|haldi-doodh
+Badam milk;badam doodh;बादाम दूध|badam-milk
+Doodh;milk;cow milk;दूध|milk_toned
+Tadi;toddy;kallu;ताड़ी|toddy
+[Breads of India]
+Roti;chapati;phulka;fulka;रोटी|roti
+Paratha;parantha;plain paratha;पराठा|paratha-plain
+Aloo paratha;aloo parantha;आलू पराठा|aloo-paratha
+Gobhi paratha;gobi paratha;गोभी पराठा|gobi-paratha
+Methi paratha;methi parantha;मेथी पराठा|methi-paratha
+Paneer paratha;paneer parantha;पनीर पराठा|paneer-paratha
+Laccha paratha;lachha paratha;lachcha paratha;लच्छा पराठा|lachha-paratha,paratha-plain
+Puri;poori;पूरी|cofid-11-911
+Bhatura;bhature;bhatoora;भटूरा|bhatura
+Naan;nan;plain naan;नान|cofid-11-973
+Butter naan;makhan naan;बटर नान|naan-butter
+Garlic naan;lahsuni naan;गार्लिक नान|garlic-naan
+Kulcha;kulche;कुलचा|kulcha,kashmiri-kulcha
+Tandoori roti;tanduri roti;तंदूरी रोटी|tandoori-roti
+Rumali roti;roomali roti;रुमाली रोटी|rumali-roti
+Missi roti;missi rotti;मिस्सी रोटी|missi-roti
+Makki ki roti;makki di roti;maize roti;मक्की की रोटी|makki-roti
+Bajra roti;bajre ki roti;bajra rotla;rotlo;बाजरे की रोटी|bajra-roti
+Jowar roti;jowar bhakri;jolada rotti;jonna rotte;ज्वार की रोटी|jowar-roti
+Rice bhakri;tandalachi bhakri;bhakri;तांदळाची भाकरी|tandul-bhakri,pathiri,bajra-roti,bhakhri
+Ragi roti;ragi rotti;nachni bhakri;ರಾಗಿ ರೊಟ್ಟಿ|ragi-roti
+Akki roti;akki rotti;ಅಕ್ಕಿ ರೊಟ್ಟಿ|akki-roti
+Khameeri roti;khamiri roti;ख़मीरी रोटी|khameeri-roti
+Sheermal;shirmal;शीरमाल|sheermal
+Bakarkhani;baqarkhani;bakharkhani;बाकरखानी|sheermal
+Taftan;taftoon;ताफ़तान|sheermal,khameeri-roti
+Baati;bati;बाटी|baati
+Bafla;baafla;bafle;बाफला|rogani-baati,baati
+Litti;litthi;लिट्टी|litti
+Luchi;loochi;লুচি|luchi
+Radhaballabhi;radha ballavi;radhaballavi;রাধাবল্লভী|radhaballabhi
+Koraishutir kochuri;matar kachori;karaishutir kachuri;কড়াইশুঁটির কচুরি|koraishutir-kochuri
+Thepla;methi thepla;methi na thepla;થેપલા|thepla
+Dhebra;dhebara;methi dhebra;ઢેબરા|dhebra
+Bhakhri;bhakhari;gujarati bhakhri;ભાખરી|bhakhri
+Khakhra;khakra;ખાખરા|khakhra
+Puran poli;pooran poli;holige;obbattu;पुरणपोळी|puran-poli,bobbatlu
+Thalipeeth;thalipith;थालीपीठ|thalipeeth
+Kerala parotta;porotta;malabar parotta;barotta;പൊറോട്ട|parotta
+Pathiri;pathiri rotti;ari pathiri;പത്തിരി|pathiri
+Appam;aappam;palappam;അപ്പം|appam
+Neer dosa;neer dose;ನೀರ್ ದೋಸೆ|neer-dosa
+Pav;pao;ladi pav;पाव|pav
+Poi;poee;goan poi;पोई|poee
+Sanna;sannas;सान्ना|sanna
+Girda;tsot;kashmiri roti|poee
+Khambir;khambir roti;ladakhi bread|khambir
+Siddu;sidu;सिड्डू|siddu
+Mandua roti;madua roti;मंडुए की रोटी|ragi-roti,mandua-roti
+Khoba roti;khooba roti;खोबा रोटी|khoba-roti
+Angakar roti;angakar;अंगाकर रोटी|angakar
+Dhuska;dhooska;धुस्का|dhuska
+Chakuli pitha;chakuli;ଚକୁଳି ପିଠା|chilka-roti
+Kuttu ki roti;kuttu roti;buckwheat roti;कुट्टू की रोटी|kuttu-roti
+Besan chilla;besan cheela;besan ka chilla;बेसन का चीला|besan-chilla
+[Sweets of India]
+Gulab jamun;gulab jaman;गुलाब जामुन|gulab-jamun
+Rasgulla;rosogolla;rasagola;roshogolla;রসগোল্লা|rasgulla
+Rasmalai;ras malai;rasamalai;रसमलाई|rasmalai
+Jalebi;jilebi;jilapi;जलेबी|jalebi
+Imarti;jangiri;jaangiri;amriti;इमरती|imarti,jalebi
+Kaju katli;kaju barfi;kaju katri;काजू कतली|kaju-katli
+Barfi;burfi;mawa barfi;khoya barfi;बर्फी|milk-barfi
+Coconut barfi;nariyal barfi;kopra pak;नारियल बर्फी|nariyal-barfi,kopra-pak
+Kalakand;kalakhand;कलाकंद|milk-cake,sandesh
+Milk cake;alwar ka mawa;alwar milk cake;मिल्क केक|milk-cake
+Besan laddu;besan ladoo;besan ke laddoo;बेसन के लड्डू|besan-ladoo
+Motichoor laddu;motichoor ladoo;motichur laddoo;मोतीचूर लड्डू|motichoor-ladoo
+Boondi laddu;bundi laddu;boondi ladoo;बूंदी लड्डू|motichoor-ladoo
+Meethi boondi;boondi;bundi;मीठी बूंदी|meethi-boondi,boondi
+Coconut laddu;nariyal laddu;narkel naru;नारियल लड्डू|coconut-ladoo
+Peda;pedha;penda;पेड़ा|peda
+Dharwad peda;dharwad pedha;ಧಾರವಾಡ ಪೇಡ|dharwad-peda,peda
+Petha;agra petha;पेठा|petha
+Soan papdi;son papdi;sohan papdi;सोन पापड़ी|soan-papdi
+Mysore pak;mysore paak;ಮೈಸೂರು ಪಾಕ್|mysore-pak
+Mohanthal;mohan thal;મોહનથાળ|mohanthal
+Balushahi;badusha;badushah;बालूशाही|balushahi
+Ghevar;ghewar;घेवर|ghevar
+Gujiya;gujia;गुजिया|mawa-kachori,ghughra-mawa
+Malpua;malapua;मालपुआ|malpua
+Shahi tukda;shahi tukra;शाही टुकड़ा|double-ka-meetha
+Double ka meetha;double ka mitha;डबल का मीठा|double-ka-meetha
+Khubani ka meetha;qubani ka meetha;खुबानी का मीठा|qubani-meetha
+Gajar ka halwa;gajar halwa;carrot halwa;गाजर का हलवा|gajar-halwa
+Suji ka halwa;sooji halwa;sheera;rava kesari;सूजी का हलवा|sooji-halwa
+Moong dal halwa;mung dal halwa;मूंग दाल का हलवा|moong-halwa
+Atte ka halwa;aate ka halwa;आटे का हलवा|atta-halwa,sooji-halwa
+Sohan halwa;sohan halva;सोहन हलवा|sohan-halwa
+Tirunelveli halwa;tirunelveli alwa;wheat halwa;திருநெல்வேலி அல்வா|tirunelveli-halwa
+Rabri;rabdi;रबड़ी|rabri
+Kheer;chawal ki kheer;rice kheer;खीर|kheer-rice
+Seviyan kheer;semiya payasam;sevai kheer;सेवई खीर|cofid-11-915,sago-payasam
+Phirni;firni;फिरनी|phirni
+Payasam;paal payasam;pal payasam;பால் பாயசம்|kheer-rice
+Basundi;basoondi;बासुंदी|basundi
+Shrikhand;shreekhand;श्रीखंड|shrikhand
+Aamras;amras;आमरस|aam-ras
+Mishti doi;misti doi;meethi dahi;মিষ্টি দই|mishti-doi
+Sandesh;sondesh;shondesh;সন্দেশ|sandesh
+Cham cham;chomchom;chum chum;চমচম|chamcham
+Pantua;pantuya;পান্তুয়া|pantua
+Chhena poda;chhenapoda;chena poda;ଛେନା ପୋଡ଼|chhena-poda
+Kulfi;malai kulfi;कुल्फी|kulfi
+Falooda;faluda;phalooda;फालूदा|falooda
+Modak;ukadiche modak;kozhukattai;मोदक|modak,ukadiche-modak
+Ariselu;adhirasam;athirasam;kajjaya;అరిసెలు|arisa-pitha
+Pootharekulu;putharekulu;poothareku;పూతరేకులు|pootharekulu
+Bebinca;bibinca;bebinka|bebinca
+Bal mithai;baal mithai;बाल मिठाई|bal-mithai
+Khaja;silao khaja;खाजा|khaja
+Tilkut;tilkoot;तिलकुट|tilkut
+Peanut chikki;mungfali chikki;gud chikki;चिक्की|peanut-chikki
+Nankhatai;nan khatai;naan khatai;नानखटाई|nankhatai,kashmiri-kulcha
+Panjiri;panjeeri;पंजीरी|panjiri
+[Festival and fasting food]
+Sabudana khichdi;sabudana khichri;sago khichdi;साबूदाना खिचड़ी|sabudana-khichdi
+Sabudana vada;sabudana wada;साबूदाना वड़ा|sabudana-vada
+Sabudana kheer;sabudana ki kheer;साबूदाना खीर|sabudana-kheer
+Sabudana thalipeeth;sabudana thalipith;साबुदाणा थालीपीठ|sabudana-thalipeeth
+Sabudana papad;sago papad;साबूदाना पापड़|vadam
+Kuttu ki puri;kuttu ki poori;kuttu puri;कुट्टू की पूरी|kuttu-puri
+Kuttu ka paratha;kuttu paratha;कुट्टू का पराठा|kuttu-roti
+Kuttu ke pakode;kuttu pakora;kuttu ki pakodi;कुट्टू के पकोड़े|kuttu-pakora
+Kuttu dosa;kuttu ka dosa;कुट्टू का डोसा|kuttu-dosa
+Singhare ki puri;singhara puri;singhare ki poori;सिंघाड़े की पूरी|kuttu-puri
+Singhare ka halwa;singhara halwa;सिंघाड़े का हलवा|singhara-halwa
+Singhada;singhara;water chestnut;सिंघाड़ा|singhada
+Rajgira paratha;rajgira roti;rajgira thepla;राजगिरा पराठा|farali-thepla,kuttu-puri
+Rajgira puri;rajgira poori;राजगिरा पूरी|rajgira-puri
+Rajgira laddu;ramdana laddu;rajgira ladoo;राजगिरा लड्डू|lai-khubi
+Rajgira chikki;ramdana chikki;राजगिरा चिक्की|lai-khubi
+Rajgira kheer;ramdana kheer;राजगिरा खीर|rajgira-kheer
+Samak ke chawal;sama ke chawal;vrat ke chawal;samvat rice;समा के चावल|varai-bhat,moraiyo-khichdi
+Sama khichdi;samak khichdi;moraiyo khichdi;bhagar khichdi;समा की खिचड़ी|moraiyo-khichdi,varai-bhat
+Samak pulao;sama pulao;vrat ka pulao;समा का पुलाव|varai-bhat
+Samak ki kheer;sama kheer;vrat ki kheer;समा की खीर|samak-kheer
+Vrat wale aloo;vratwale aloo;vrat ke aloo;व्रत वाले आलू|vrat-aloo
+Jeera aloo;zeera aloo;jira aloo;जीरा आलू|jeera-aloo
+Dahi aloo;dahi wale aloo;दही आलू|dahi-aloo
+Vrat ki kadhi;farali kadhi;aloo kadhi;व्रत की कढ़ी|vrat-kadhi
+Arbi fry;sukhi arbi;sookhi arbi;अरबी फ्राई|arbi-masala,arbi-fry
+Kaddu ki sabzi;kaddu;vrat ka kaddu;कद्दू की सब्जी|kaddu-sabzi,pumpkin
+Farali pattice;farali pattis;farali petis;ફરાળી પેટીસ|farali-patties
+Farali chivda;farali chevdo;aloo chivda;ફરાળી ચેવડો|farali-chevdo
+Kela chips;banana chips;kele ke chips;केले के चिप्स|banana-chips
+Bhuna makhana;roasted makhana;phool makhana;भुना मखाना|roasted-makhana,makhana
+Makhana kheer;makhane ki kheer;मखाना खीर|makhana-kheer
+Lauki ki kheer;lauki kheer;dudhi kheer;लौकी की खीर|lauki-kheer
+Lauki ka halwa;lauki halwa;dudhi halwa;लौकी का हलवा|dudhi-halvo
+Shakarkandi;shakarkand;sweet potato;शकरकंदी|shakarkandi-roasted,sweet_potato_boiled
+Shakarkandi ka halwa;sweet potato halwa;shakarkand halwa;शकरकंदी का हलवा|shakarkandi-halwa
+Shakarkandi chaat;sweet potato chaat;शकरकंदी चाट|shakarkandi-chaat
+Fruit chaat;phalon ki chaat;फ्रूट चाट|fruit-chaat
+Kheere ka raita;vrat ka raita;cucumber raita;खीरे का रायता|raita-cucumber
+Mungfali;roasted peanuts;moongphali;मूंगफली|peanut
+Panchamrit;panchamrut;charnamrit;पंचामृत|prasad-panchamrit
+Dhaniya panjiri;dhania panjiri;dhaniye ki panjiri;धनिया पंजीरी|dhaniya-panjiri
+Makhan mishri;makhan misri;माखन मिश्री|makhan-mishri
+Halwa puri chana;halwa poori;kanjak prasad;हलवा पूरी चना|chana-poori
+Kala chana;sukhe kale chane;sookha kala chana;सूखे काले चने|kala-chana,chana,chana_boiled,sookha-kala-chana
+Thekua;khajuria;tikari;ठेकुआ|thekua
+Gujiya;gujia;गुजिया|mawa-kachori,ghughra-mawa
+Thandai;thandaai;ठंडाई|thandai
+Kanji vada;kanji bada;kanji wada;कांजी वड़ा|kanji-vada
+Til laddu;tilgul;til ke laddu;तिल के लड्डू|til-ladoo
+Gajak;til gajak;गजक|gajak
+Revdi;rewari;rewri;रेवड़ी|gajak
+Dahi chura;dahi chuda;doi chira;दही चूड़ा|dahi-chura
+Sakkarai pongal;chakkara pongal;sweet pongal;சர்க்கரை பொங்கல்|sweet-pongal
+Ukadiche modak;modak;steamed modak;उकडीचे मोदक|ukadiche-modak,modak
+Undhiyu;undhiyo;oondhiyu;ઊંધિયું|undhiyu
+Sheer khurma;sheer korma;sheer khorma;शीर खुरमा|sheer-khurma
+Haleem;daleem;हलीम|haleem
+Annakut sabzi;annakoot sabzi;annakut;अन्नकूट|mixed-veg
+Pheni;feni;sewai pheni;फेनी|pheni
+[Street food and snacks]
+Pani puri;golgappa;puchka;panipuri;पानी पूरी|pani-puri
+Bhel puri;bhelpuri;भेल पूरी|bhel-puri
+Sev puri;sevpuri;सेव पूरी|sev-puri
+Dahi puri;dahipuri;दही पूरी|dahi-puri
+Ragda pattice;ragda patties;ragda petis;रगड़ा पैटिस|ragda-pattice
+Papdi chaat;papri chaat;पापड़ी चाट|papdi-chaat
+Dahi vada;dahi bhalla;dahi wada;दही वड़ा|dahi-vada,dahi-bhalla
+Samosa;aloo samosa;समोसा|samosa
+Samosa chaat;samosa chat;समोसा चाट|samosa-chaat
+Kachori;khasta kachori;kachauri;कचौड़ी|kachori
+Raj kachori;raj kachauri;राज कचौड़ी|kadhi-kachori
+Aloo tikki;alu tikki;आलू टिक्की|aloo-tikki
+Aloo chaat;alu chaat;aloo chat;आलू चाट|aloo-chaat
+Vada pav;wada pav;vada pao;वडा पाव|vada-pav
+Pav bhaji;pao bhaji;पाव भाजी|pav-bhaji
+Misal pav;missal pav;मिसळ पाव|misal,misal-pav
+Dabeli;kutchi dabeli;દાબેલી|dabeli
+Batata vada;batata wada;aloo bonda;बटाटा वडा|batata-vada
+Onion pakoda;kanda bhaji;pyaz pakora;kanda bhajiya;प्याज पकोड़ा|pakora-pyaz,kanda-bhaji
+Mirchi bajji;mirchi bhajiya;मिर्ची बज्जी|mirchi-bajji
+Bread pakora;bread pakoda;ब्रेड पकोड़ा|bread-pakora
+Paneer pakora;paneer pakoda;पनीर पकोड़ा|paneer-pakora
+Moong dal pakoda;moong dal bhajiya;mangode;मूंग दाल पकोड़ा|moong-bhaji
+Chole bhature;chhole bhature;chola bhatura;छोले भटूरे|chole-bhature
+Chole kulche;chhole kulche;matar kulcha;छोले कुलचे|kulcha-chole
+Kathi roll;kati roll;काठी रोल|kathi-roll-paneer
+Egg roll;anda roll;एग रोल|kathi-roll-egg
+Frankie;veg frankie;bombay frankie;फ्रैंकी|frankie-veg
+Bun maska;bun muska;maska bun;बन मस्का|bun-maska
+Bombay sandwich;mumbai masala sandwich;bombay masala sandwich;बॉम्बे सैंडविच|veg-sandwich,masala-toast
+Bhutta;roasted corn;makai bhutta;भुट्टा|bhutta
+Masala corn;sweet corn cup;corn chaat;मसाला कॉर्न|corn-chaat,bhutta
+Medu vada;medu wada;मेदु वड़ा|medu-vada
+Masala dosa;masala dosai;मसाला डोसा|masala-dosa
+Idli sambar;idli sambhar;इडली सांभर|idli-sambar
+Masala puri;masala poori;ಮಸಾಲ ಪುರಿ|masala-puri-chaat
+Thattu vadai set;thattu vada set;தட்டு வடை செட்|thattu-vadai
+Kothu parotta;kottu parotta;கொத்து பரோட்டா|kothu-parotta
+Mysore bonda;mangalore bonda;ಮೈಸೂರು ಬೋಂಡಾ|goli-baje,bonda
+Masala peanuts;masala sing;masala moongfali;मसाला मूंगफली|masala-sing
+Chana jor garam;chana chor garam;चना जोर गरम|chana-jor
+Jhalmuri;jhal muri;ঝালমুড়ি|jhal-muri
+Momo;momos;veg momos;मोमो|momos-veg
+Veg puff;vegetable puff;veg patties;वेज पफ|veg-puff
+Egg puff;egg patties;एग पफ|egg-puff
+Egg bhurji;anda bhurji;bhurji pav;अंडा भुर्जी|egg-bhurji
+Omelette pav;omelet pav;anda pav;ऑमलेट पाव|bread-omelette,bhurji-pav
+Poha;pohe;pohay;पोहा|poha
+Jalebi;jilebi;jilapi;जलेबी|jalebi
+Namak para;namak pare;nimki;नमक पारा|namak-pare,mathri
+Shakarpara;shankarpali;shakkar para;शक्कर पारा|shakarpara,khurmi
+Aloo bhujia;alu bhujia;aloo sev;आलू भुजिया|aloo-bhujia,sev
+Mathri;mathari;methi mathri;मठरी|mathri
+Kulfi;malai kulfi;matka kulfi;कुल्फी|kulfi
+Falooda;faluda;फालूदा|falooda
+Baraf ka gola;barf gola;chuski;बर्फ का गोला|gola
+Ganne ka ras;sugarcane juice;गन्ने का रस|sugarcane_juice
+Masala chai;cutting chai;masala tea;मसाला चाय|chai
+Nimbu soda;fresh lime soda;masala soda;नींबू सोडा|lemon_soda,shikanji
+[Restaurant and Indo-Chinese]
+Paneer butter masala;butter paneer masala;पनीर बटर मसाला|paneer-butter-masala
+Paneer tikka masala;panir tikka masala;पनीर टिक्का मसाला|paneer-tikka-masala
+Shahi paneer;shahi panir;शाही पनीर|shahi-paneer
+Kadai paneer;kadhai paneer;karahi paneer;कड़ाही पनीर|kadai-paneer
+Palak paneer;saag paneer;पालक पनीर|palak-paneer
+Matar paneer;mutter paneer;मटर पनीर|matar-paneer
+Paneer bhurji;panir bhurji;पनीर भुर्जी|paneer-bhurji
+Paneer tikka;tandoori paneer tikka;पनीर टिक्का|paneer-tikka
+Malai kofta;malai kofta curry;मलाई कोफ्ता|malai-kofta
+Dal makhani;dal makhni;daal makhani;दाल मखनी|dal-makhani
+Dal tadka;tadka dal;dal fry;दाल तड़का|dal-tadka
+Butter chicken;murgh makhani;chicken makhani;बटर चिकन|butter-chicken
+Chicken tikka masala;murgh tikka masala;चिकन टिक्का मसाला|cofid-19-296
+Chicken tikka;murgh tikka;चिकन टिक्का|chicken-tikka
+Tandoori chicken;tandoori murgh;तंदूरी चिकन|cofid-19-540
+Kadai chicken;kadhai chicken;karahi chicken;कड़ाही चिकन|kadai-chicken
+Chicken curry;murgh curry;चिकन करी|chicken-curry
+Chicken korma;murgh korma;chicken qorma;चिकन कोरमा|cofid-19-565,chicken-korma
+Rogan josh;mutton rogan josh;roghan josh;रोगन जोश|rogan-josh-kashmiri,cofid-19-595
+Mutton keema;kheema;keema matar;मटन कीमा|mutton-keema,chicken-keema,qeema-matar
+Seekh kebab;seekh kabab;sheekh kebab;सीख कबाब|seekh-kebab
+Chicken malai tikka;murgh malai tikka;malai tikka;चिकन मलाई टिक्का|malai-tikka
+Veg kolhapuri;vegetable kolhapuri;वेज कोल्हापुरी|veg-kolhapuri
+Mix veg;mixed vegetable sabzi;mix vegetable;मिक्स वेज|mixed-veg
+Navratan korma;navaratan korma;नवरत्न कोरमा|navratan-korma
+Aloo gobi;aloo gobhi;alu gobi;आलू गोभी|aloo-gobi
+Chana masala;chole;chole masala;छोले मसाला|chole
+Butter naan;butter nan;naan;बटर नान|naan-butter
+Garlic naan;garlic nan;lehsuni naan;गार्लिक नान|garlic-naan
+Tandoori roti;tanduri roti;तंदूरी रोटी|tandoori-roti
+Rumali roti;roomali roti;रुमाली रोटी|rumali-roti
+Laccha paratha;lachha paratha;lachcha paratha;लच्छा पराठा|lachha-paratha,paratha-plain
+Jeera rice;zeera rice;जीरा राइस|jeera-rice
+Veg pulao;vegetable pulao;veg pulav;वेज पुलाव|veg-pulao
+Chicken biryani;chicken biriyani;murgh biryani;चिकन बिरयानी|chicken-biryani
+Veg biryani;vegetable biryani;veg biriyani;वेज बिरयानी|veg-biryani
+Chicken 65;chicken sixty five;चिकन 65|chicken-65
+Veg manchurian;vegetable manchurian;वेज मंचूरियन|manchurian-dry,veg-manchurian
+Gobi manchurian;gobhi manchurian;cauliflower manchurian;गोभी मंचूरियन|gobi-manchurian
+Chicken manchurian;chicken manchurian gravy;चिकन मंचूरियन|chicken-manchurian
+Chilli chicken;chili chicken;chilly chicken;चिली चिकन|chilli-chicken
+Chilli paneer;chili paneer;paneer chilli;चिली पनीर|chilli-paneer
+Honey chilli potato;chilli potato;honey chili potato;हनी चिली पोटैटो|honey-chilli-potato
+Hakka noodles;veg hakka noodles;हक्का नूडल्स|hakka-noodles
+Chowmein;chow mein;veg chowmein;चाउमीन|hakka-noodles
+Schezwan noodles;szechuan noodles;veg schezwan noodles;शेजवान नूडल्स|schezwan-noodles
+Veg fried rice;vegetable fried rice;वेज फ्राइड राइस|veg-fried-rice
+Egg fried rice;anda fried rice;एग फ्राइड राइस|egg-fried-rice
+Chicken fried rice;chinese chicken fried rice;चिकन फ्राइड राइस|chicken-fried-rice
+Schezwan fried rice;schezwan rice;szechuan fried rice;शेजवान फ्राइड राइस|schezwan-rice,veg-fried-rice
+Triple schezwan rice;triple schezwan fried rice;triple rice;ट्रिपल शेजवान राइस|triple-schezwan
+Manchow soup;veg manchow soup;मंचाऊ सूप|manchow-soup
+Hot and sour soup;hot n sour soup;हॉट एंड सॉर सूप|hot-sour-soup
+Sweet corn soup;veg sweet corn soup;sweet corn chicken soup;स्वीट कॉर्न सूप|sweet-corn-soup
+American chopsuey;american chop suey;अमेरिकन चॉप्सी|american-chopsuey
+Spring roll;spring rolls;veg spring roll;स्प्रिंग रोल|spring-roll
+Chicken lollipop;lollipop chicken;चिकन लॉलीपॉप|chicken-lollipop
+Chinese bhel;chinese bhel puri;चाइनीज भेल|chinese-bhel
+Boondi raita;bundi raita;raita;बूंदी रायता|raita-boondi,cofid-12-595
+Masala papad;masala papadum;मसाला पापड़|masala-papad
+[Pickles and chutneys]
+Aam ka achar;mango pickle;aam ka achaar;आम का अचार|mango-pickle
+Nimbu ka achar;lemon pickle;lime pickle;nimbu ka achaar;नींबू का अचार|lime-pickle
+Hari mirch ka achar;green chilli pickle;mirchi ka achar;हरी मिर्च का अचार|chilli-pickle
+Lal mirch ka bharwa achar;stuffed red chilli pickle;bharwa lal mirch ka achar;लाल मिर्च का भरवां अचार|chilli-pickle
+Gajar ka achar;carrot pickle;गाजर का अचार|gobi-gajar-achar
+Gobhi gajar shalgam ka achar;gobi gajar shalgam achar;गोभी गाजर शलगम का अचार|gobi-gajar-achar
+Lehsun ka achar;garlic pickle;lahsun ka achar;लहसुन का अचार|garlic-pickle
+Adrak ka achar;ginger pickle;अदरक का अचार|ginger-pickle
+Amla ka achar;amla pickle;gooseberry pickle;आंवले का अचार|amla-pickle
+Mixed pickle;mix achar;mix veg pickle;मिक्स अचार|mixed-pickle
+Kathal ka achar;jackfruit pickle;कटहल का अचार|kathal-pickle
+Karonde ka achar;karonda pickle;करौंदे का अचार|? karonda is only a stand-in, so a pickle of it would be a guess
+Chhundo;chundo;chhunda;છૂંદો|chhundo,cofid-17-343
+Gor keri;gol keri;gor keri nu athanu;ગોળ કેરી|gor-keri
+Methia keri;methiya keri;methia keri nu athanu;મેથિયા કેરી|methia-keri
+Gunda nu athanu;gunda pickle;ગુંદાનું અથાણું|? no free source has measured gunda
+Amla murabba;amla ka murabba;आंवले का मुरब्बा|murabba-amla
+Aam ka murabba;mango murabba;आम का मुरब्बा|cofid-17-343
+Aam ki launji;kairi ki launji;aam launji;आम की लौंजी|launji
+Kairiche lonche;ambyache lonche;कैरीचे लोणचे|mango-pickle
+Limbache lonche;limbu lonche;लिंबाचे लोणचे|lime-pickle
+Avakaya;avakai;aavakaya;ఆవకాయ|mango-pickle
+Magaya;maagaya;మాగాయ|mango-pickle
+Gongura pachadi;gongura pickle;gongura chutney;గోంగూర పచ్చడి|gongura-pachadi
+Allam pachadi;allam chutney;ginger chutney;అల్లం పచ్చడి|allam-pachadi
+Tomato pachadi;tomato pickle;tomato nilava pachadi;టమాటా పచ్చడి|thokku-tomato
+Dosakaya pachadi;dosakaya chutney;దోసకాయ పచ్చడి|dosakaya-pachadi
+Vadu mangai;mavadu;vadu manga;வடுமாங்காய்|vadu-mangai
+Midi uppinakayi;appemidi pickle;ಮಿಡಿ ಉಪ್ಪಿನಕಾಯಿ|vadu-mangai
+Kadumanga achar;kadumanga;kadu manga;കടുമാങ്ങ|mango-pickle
+Naranga achar;naranga curry;നാരങ്ങ അച്ചാർ|lime-pickle
+Puli inji;inji curry;injipuli;inji puli;ഇഞ്ചിക്കറി|allam-pachadi
+Prawn pickle;chemmeen achar;prawns pickle;ചെമ്മീൻ അച്ചാർ|balchao
+Fish pickle;meen achar;മീൻ അച്ചാർ|fish-pickle
+Green chutney;hari chutney;dhaniya pudina chutney;हरी चटनी|green-chutney
+Pudina chutney;mint chutney;पुदीना चटनी|green-chutney
+Imli chutney;tamarind chutney;khajur imli chutney;saunth chutney;इमली की चटनी|imli-chutney
+Coconut chutney;nariyal chutney;thengai chutney;தேங்காய் சட்னி|coconut-chutney
+Tomato chutney;tamatar ki chutney;thakkali chutney;टमाटर की चटनी|tomato-chutney
+Kara chutney;kaara chutney;கார சட்னி|tomato-chutney
+Onion chutney;vengaya chutney;வெங்காய சட்னி|onion-chutney
+Peanut chutney;palli chutney;groundnut chutney;పల్లీ చట్నీ|peanut-chutney
+Lasun chutney;lasnachi chutney;dry garlic chutney;लसूण चटणी|garlic-chutney,lasan-chutney
+Shengdana chutney;shengdanyachi chutney;dry peanut chutney;शेंगदाणा चटणी|peanut-chutney,metkut
+Thecha;mirchi thecha;kharda;ठेचा|thecha
+Kacche aam ki chutney;raw mango chutney;कच्चे आम की चटनी|launji
+Til ki chutney;til chutney;sesame chutney;तिल की चटनी|til-chutney
+Schezwan chutney;szechuan chutney;schezwan sauce;शेजवान चटनी|schezwan_sauce
+Idli podi;milagai podi;molagapodi;idli milagai podi;இட்லி பொடி|podi
+Chammanthi podi;chammanthipodi;ചമ്മന്തിപ്പൊടി|chammanthi-podi
+Tomato thokku;thakkali thokku;தக்காளி தொக்கு|thokku-tomato

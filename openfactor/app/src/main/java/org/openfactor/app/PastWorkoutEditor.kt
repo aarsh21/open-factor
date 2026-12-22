@@ -170,7 +170,7 @@ private fun PastSetEditor(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             metrics.forEach { metric -> key(set.id, metric) {
-                var text by rememberSaveable(set.id, metric, prefs.pounds, prefs.distanceImperial) { mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial)) }
+                var text by rememberSavedText(set.id, metric, prefs.pounds, prefs.distanceImperial) { metric.display(set, prefs.pounds, prefs.distanceImperial) }
                 val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
                 SideEffect { onInvalid("${set.id}:${metric.name}", invalid) }
                 InputField(text, { value ->
@@ -184,7 +184,7 @@ private fun PastSetEditor(
             } }
         }
         if (!set.warmup && metrics.any { it.isReps }) {
-            var effort by rememberSaveable(set.id, set.rir) { mutableStateOf(set.rir?.toString().orEmpty()) }
+            var effort by rememberSavedText(set.id, set.rir) { set.rir?.toString().orEmpty() }
             val invalid = effort.isNotBlank() && effort.toIntOrNull()?.let { it in 0..10 } != true
             SideEffect { onInvalid("${set.id}:RIR", invalid) }
             InputField(effort, { value ->

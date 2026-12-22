@@ -285,7 +285,7 @@ internal fun NoteDialog(
     supporting: String? = null,
     limit: Int? = null,
 ) {
-    var notes by rememberSaveable { mutableStateOf(initial) }
+    var notes by rememberSavedText { initial }
     var error by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     val tooLong = limit != null && notes.trim().length > limit

@@ -30,9 +30,9 @@ private val itemsSaver = Saver<List<RecipeItem>, String>({ NutritionCodec.encode
 @Composable
 internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder, onBack: () -> Unit, onSave: (Food) -> Unit) {
     val start = remember(id) { base?.takeIf { it.recipe != null }?.let(RecipeDraft::from) ?: RecipeDraft(suggestedName) }
-    var name by rememberSaveable(id) { mutableStateOf(start.name) }
-    var servings by rememberSaveable(id) { mutableStateOf(start.servings?.foodNumber(1).orEmpty()) }
-    var cooked by rememberSaveable(id) { mutableStateOf("") }
+    var name by rememberSavedText(id) { start.name }
+    var servings by rememberSavedText(id) { start.servings?.foodNumber(1).orEmpty() }
+    var cooked by rememberSavedText(id) { "" }
     var items by rememberSaveable(id, stateSaver = itemsSaver) { mutableStateOf(start.items) }
     var tried by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -106,7 +106,7 @@ private fun RecipeResult(draft: RecipeDraft) {
 
 @Composable
 private fun IngredientPicker(log: NutritionLog, library: FoodLibrary?, finder: FoodFinder, onBack: () -> Unit, onPick: (RecipeItem) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     BackHandler(onBack = onBack)

@@ -291,6 +291,14 @@ class AppNavigatorTest {
             AppScreen.Exercise("bench", root).depth)
     }
 
+    /** What a screen saved is found again by this key in a new process, where every enum has another hash. */
+    @Test fun screenKeysAreTheSameInEveryProcess() {
+        assertEquals("Root(tab=EXERCISES, from=null)", AppScreen.Root(AppTab.EXERCISES).transitionKey)
+        assertEquals("FoodSearch(day=20000, meal=LUNCH, returnTo=Root(tab=FOOD, from=null), scan=false)",
+            AppScreen.FoodSearch(20_000, Meal.LUNCH, AppScreen.Root(AppTab.FOOD)).transitionKey)
+        assertEquals("Profile", AppScreen.Profile.transitionKey)
+    }
+
     @Test fun startAndShortcutPrepareFlowsKeepTheExistingEntryPoints() {
         val navigator = AppNavigator()
         val workouts = Workouts()

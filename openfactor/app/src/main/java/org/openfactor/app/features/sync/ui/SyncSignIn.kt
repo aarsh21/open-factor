@@ -35,9 +35,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun ColumnScope.SignIn(state: SyncUiState, sync: SyncActions, welcome: Boolean = false) {
     val suggested = BuildConfig.SYNC_SERVER
-    var server by rememberSaveable { mutableStateOf(state.server.ifBlank { suggested }) }
+    var server by rememberSavedText { state.server.ifBlank { suggested } }
     var editingServer by rememberSaveable { mutableStateOf(!welcome || suggested.isBlank()) }
-    var username by rememberSaveable { mutableStateOf(state.username) }
+    var username by rememberSavedText { state.username }
     // Deliberately not saveable: a password never enters the saved-instance bundle.
     var password by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }

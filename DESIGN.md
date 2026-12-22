@@ -142,7 +142,7 @@ This section and *The everyday loop* come first. Where older text below disagree
 
 There are no cards. Content sits on the page, and things are grouped by type size, space and, at most, one hairline (`Rule`). Nothing is boxed to look important.
 
-1. **A fill means one of three things:** press me (`PrimaryAction`, `QuietAction`, `ChoiceChip`), type here (`InputField`, search, the focused set value), or I float above the page (sheets, the keypad, the rest dock, the navigation). If a fill means none of these, remove it. Controls have no outlines.
+1. **A fill means one of three things:** press me (`PrimaryAction`, `QuietAction`, `ChoiceChip`), type here (`InputField`, search, a set value that is empty or being typed), or I float above the page (sheets, the keypad, the rest dock, the navigation). If a fill means none of these, remove it. Controls have no outlines.
 2. **One colour plane per screen, drawn from the person's own data.** It runs from edge to edge: the workout poster on Workout, the week's columns on Dashboard, the day's ribbon on Food, the finished workout on the summary. The accent is used there and in small marks, not as decoration. Training planes use `accent`. Food has its own warm plane, `food`, so the two halves of the app are told apart at a glance.
 3. **The number is the headline.** The answer to a screen's question is set very large (`BigNumber`) with tabular figures, and its unit sits small beside it. Supporting numbers are `Figure`s on the same baseline.
 4. **Rows run past the margin.** Text starts on the 18dp gutter. Touch feedback, the logged-set stripe and charts reach both screen edges (`OpenRows`, `Modifier.bleed`).
@@ -155,7 +155,7 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Poster | `WorkoutPoster.kt`, `SummaryHero.kt` | Accent plane with the workout's name in 92sp serif, its exercises as plain lines and the one loud action |
 | Columns | `DayColumns.kt`, `TemplateWeekStrip.kt` | Seven bars that share the full width. An empty or rest day is a line on the floor |
 | Ribbon | `FoodDayHero.kt` | The day's energy from edge to edge, one stretch per meal, with the rest of the goal as open track |
-| Set table | `SetRow.kt` | Bare 22sp numbers under column labels. Only the value being typed has a fill, and a logged set is a full-width stripe |
+| Set table | `SetRow.kt` | Bare 22sp numbers under column labels. A value has a fill only while it is empty or being typed, so a number that is there stays bare; a logged set is a full-width stripe |
 | Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
 | Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
 | Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |

@@ -3,7 +3,7 @@ package org.openfactor.app
 /** Reads the tables written by tooling/build_food_catalog.py and tooling/extract_packaged_foods.py. */
 object FoodCatalog {
     private val kinds = mapOf("table" to FoodKind.TABLE, "analysed" to FoodKind.ANALYSED, "labels" to FoodKind.LABELS,
-        "published recipe" to FoodKind.PUBLISHED_RECIPE, "recipe" to FoodKind.RECIPE, "maker" to FoodKind.MAKER)
+        "published recipe" to FoodKind.PUBLISHED_RECIPE, "recipe" to FoodKind.RECIPE, "maker" to FoodKind.MAKER, "stand-in" to FoodKind.STAND_IN)
 
     fun parse(table: String): List<Food> {
         // Recipes come after the single foods they are made of.

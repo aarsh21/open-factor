@@ -1,8 +1,6 @@
 package org.openfactor.app
 
 import androidx.health.connect.client.records.BodyFatRecord
-import androidx.health.connect.client.records.ExerciseSegment
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -132,41 +130,4 @@ fun healthConnectScaleExport(
             metadata = Metadata.manualEntry("open-factor:fat:${record.id}", version),
         ))
     }
-}
-
-/**
- * Ten-second sequential WORKOUT segments and max(elapsed, count * 10s) follow the source.
- * Local eligibility uses completed actuals, not source persisted skipped flags. One segment represents
- * one logical set; repetitions sum its completed side/component logs (a local export policy).
- */
-fun healthConnectWorkoutExport(workout: Workout, zone: ZoneId, version: Long): ExerciseSessionRecord? {
-    val finished = workout.finishedAt ?: return null
-    val sets = workout.exercises.flatMap { it.logicalSets() }.filterNot { it.root.warmup }.map { group -> group.logs.filter {
-        it.completed && !it.warmup && (
-            (it.reps ?: 0) > 0 || (it.weightKg ?: 0.0) > 0 ||
-                (it.durationSeconds ?: 0.0) > 0 || (it.distanceMeters ?: 0.0) > 0
-            )
-    } }.filter { it.isNotEmpty() }
-    val elapsed = (finished - workout.startedAt - workout.pausedDurationMs).coerceAtLeast(0)
-    val duration = maxOf(elapsed, sets.size * 10_000L)
-    // Android rejects equal endpoints. Do not invent a time for a zero-set, zero-duration session.
-    if (duration == 0L) return null
-    val start = Instant.ofEpochMilli(workout.startedAt)
-    val end = start.plusMillis(duration)
-    val segments = sets.mapIndexed { index, set ->
-        ExerciseSegment(
-            startTime = start.plusSeconds(index * 10L),
-            endTime = start.plusSeconds((index + 1) * 10L),
-            segmentType = ExerciseSegment.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT,
-            repetitions = set.sumOf { it.reps ?: 0 },
-        )
-    }
-    return ExerciseSessionRecord(
-        startTime = start, startZoneOffset = zone.rules.getOffset(start),
-        endTime = end, endZoneOffset = zone.rules.getOffset(end),
-        exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT,
-        title = workout.name, notes = workout.notes.takeIf { it.isNotBlank() },
-        segments = segments,
-        metadata = Metadata.manualEntry("open-factor:workout:${workout.id}", version),
-    )
 }

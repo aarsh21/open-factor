@@ -49,7 +49,7 @@ fun ExerciseLibrary(
     var type by rememberSaveable { mutableStateOf("All types") }
     var laterality by rememberSaveable { mutableStateOf("All lateralities") }
     val gym = gyms.find { it.id == gymId }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     var muscle by rememberSaveable { mutableStateOf("All muscles") }
     var resistanceId by rememberSaveable { mutableStateOf("") }
     var resistanceSheet by rememberSaveable { mutableStateOf(false) }

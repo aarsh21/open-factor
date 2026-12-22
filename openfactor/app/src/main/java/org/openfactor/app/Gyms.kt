@@ -78,7 +78,7 @@ fun GymEditorScreen(
     onEdit: (String) -> Unit,
 ) {
     var dialog by rememberSaveable { mutableStateOf("") }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     var selectedOnly by rememberSaveable { mutableStateOf(true) }
     var weightItemId by rememberSaveable(gym.id) { mutableStateOf<String?>(null) }
     val catalog = vm.equipmentCatalog

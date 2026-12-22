@@ -1,3 +1,4 @@
+import re
 import unittest
 
 import build_food_catalog
@@ -50,6 +51,25 @@ class FoodCatalogTest(unittest.TestCase):
         expected = (float(atta['kcal']) * 100 + float(ghee['kcal']) * 7) / 141
         self.assertAlmostEqual(expected, float(roti['kcal']), delta=0.1)
         self.assertEqual(('ghee', '4.96'), (roti['added_fat_kind'], roti['added_fat']))
+
+    def test_a_card_made_from_another_card_uses_its_worked_out_values(self):
+        plate, poha, jalebi = (self.foods[key] for key in ('poha-jalebi', 'indori-poha', 'jalebi'))
+        for nutrient in ('kcal', 'protein', 'carbs', 'fat'):
+            expected = (float(poha[nutrient]) * 180 + float(jalebi[nutrient]) * 60) / 240
+            self.assertAlmostEqual(expected, float(plate[nutrient]), delta=0.1, msg=nutrient)
+
+    def test_a_stand_in_says_what_it_is_counted_as(self):
+        stand_ins = {key: food for key, food in self.foods.items() if food['kind'] == 'stand-in'}
+        self.assertGreater(len(stand_ins), 20)
+        for key, food in stand_ins.items():
+            self.assertRegex(food['note'], '[Cc]ounted|[Cc]losest', key)
+
+    def test_no_word_mixes_two_scripts(self):
+        def script(letter):
+            return 'Latin' if ord(letter) < 0x250 else ord(letter) // 0x80 if ord(letter) >= 0x900 else 'other'
+        for key, food in self.foods.items():
+            for word in re.findall(r'[^\W\d_]+', f"{food['name']} {food['hindi']} {food['aliases']}"):
+                self.assertEqual(1, len({script(letter) for letter in word}), f'{key}: {word}')
 
     def test_checks_catch_wrong_numbers(self):
         good = {'kcal': 340, 'protein': 10.7, 'carbs': 75.7, 'fat': 1.5, 'fibre': 10.4, 'sugars': None, 'satfat': None}

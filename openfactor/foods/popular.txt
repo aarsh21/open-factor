@@ -172,3 +172,4 @@ cofid-15-778
 cofid-15-771
 cofid-15-738
 pakora-pyaz
+rice_raw

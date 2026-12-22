@@ -11,7 +11,7 @@ The food log is built from these sources. [FOOD-DATA.md](docs/open-factor/FOOD-D
 - **USDA FoodData Central**, U.S. Department of Agriculture, Agricultural Research Service. Public domain (CC0 1.0).
 - **McCance and Widdowson's Composition of Foods Integrated Dataset 2021**, Public Health England. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - **[Open Food Facts](https://world.openfoodfacts.org)**, © Open Food Facts contributors, [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `catalog.tsv` and `packaged.tsv` are offered under the same licence.
-
+- **[Standard Tables of Food Composition in Japan 2020](https://www.mext.go.jp/a_menu/syokuhinseibun/mext_01110.html)** (Eighth Revised Edition), Ministry of Education, Culture, Sports, Science and Technology, Japan, used under the [MEXT website terms](https://www.mext.go.jp/b_menu/1351168.htm). We picked 28 foods, wrote their English names and changed the layout.
 - **Makers' labels.** `products.tsv` holds nutrition facts copied by hand from packets sold in India. Brand names belong to their owners and are used only to say which packet it is.
 
 None of them endorses Open Factor.

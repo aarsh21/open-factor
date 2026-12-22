@@ -2,60 +2,60 @@
 # source | name | Hindi | other names | category | region | measures | kind (analysed = laboratory samples, recipe = CoFID's own calculation)
 cofid:15-627|Bhindi sabzi, with onion and tomato|भिंडी की सब्ज़ी|bhindi subji, okra curry, bhindi masala gravy|Vegetable dishes|North|@dry|analysed
 cofid:15-628|Methi aloo|मेथी आलू|aloo methi, fenugreek potato|Vegetable dishes|North|@dry|analysed
-cofid:15-626|Tinda sabzi|टिंडे की सब्ज़ी|tinda subji, tinda masala|Vegetable dishes|North|@dry|analysed
-cofid:12-468|Urad dal, cooked (black)|उड़द दाल|kali dal, maah ki dal, black dal|Dals|North|@dal|analysed
+cofid:15-626|Tinda sabzi|टिंडे की सब्ज़ी|tinda subji, tinda masala, टिंडा|Vegetable dishes|North|@dry|analysed
+cofid:12-468|Urad dal, cooked (black)|उड़द दाल|kali dal, black dal|Dals|North|@dal|analysed
 cofid:12-467|Sambar, restaurant style|सांभर (होटल)|sambhar, sambaar, hotel sambar|Dals|South|@dal|analysed
-cofid:13-484|Mixed dal, very light|मिली दाल|panchmel dal, mix dal|Dals|North|@dal|analysed
-cofid:11-911|Puri|पूरी|poori, pooris|Breads|All India|puri=25|analysed
-cofid:11-912|Mooli paratha, light|मूली पराठा (कम तेल)|radish paratha, muli paratha|Breads|North|paratha=110|analysed
+cofid:13-484|Mixed dal, very light|मिली दाल|mix dal, mili juli dal, मिक्स दाल|Dals|North|@dal|analysed
+cofid:11-911|Puri|पूरी|poori, pooris, tan ngangbi|Breads|All India|puri=25|analysed
+cofid:11-912|Mooli paratha, light|मूली पराठा (कम तेल)|radish paratha, muli paratha, mula|Breads|North|paratha=110|analysed
 cofid:11-973|Naan, plain|नान|nan, tandoori naan|Breads|North|naan=120;half=60|analysed
 cofid:11-910|Peshawari naan|पेशावरी नान|sweet naan, kabuli naan|Breads|North|naan=130;half=65|analysed
 cofid:11-916|Cake rusk|केक रस्क|cake toast|Snacks|All India|piece=20|analysed
 cofid:11-915|Seviyan kheer|सेवई की खीर|sevaiya, vermicelli kheer, semiya payasam, sheer khurma light|Sweets|All India|@kheer|analysed
-cofid:12-373|Lassi, sweet|मीठी लस्सी|sweet lassi, meethi lassi|Drinks|North|glass (200 ml)=205;large glass (350 ml)=360|analysed
+cofid:12-373|Lassi, sweet|मीठी लस्सी|meethi lassi|Drinks|North|glass (200 ml)=205;large glass (350 ml)=360|analysed
 cofid:15-620|Vegetable pakora|सब्ज़ी के पकोड़े|pakoda, bhajiya, bhajji, pakore, restaurant pakora|Snacks|All India|piece=25;plate=100|analysed
 cofid:15-305|Vegetable samosa, baked or light|समोसा (कम तेल)|frozen samosa, small samosa|Snacks|All India|small samosa=40|analysed
 cofid:19-326|Meat samosa|कीमा समोसा|keema samosa, mutton samosa|Snacks|North|samosa=60|analysed
 cofid:11-998|Papad, fried|तला पापड़|papadum, appalam fried, poppadom|Snacks|All India|papad=13|analysed
-cofid:17-343|Mango chutney, sweet|आम की मीठी चटनी|chhunda, murabba, aam chutney|Condiments|All India|@chutney|analysed
+cofid:17-343|Mango chutney, sweet|आम की मीठी चटनी|chhunda, murabba, aam chutney, आम का मुरब्बा|Condiments|All India|@chutney|analysed
 cofid:12-472|Vegetable pulao, light|वेज पुलाव (हल्का)|veg pulav, pulao, pilaf|Rice|North|@rice_dish|analysed
 cofid:19-454|Chicken biryani, restaurant|चिकन बिरयानी (होटल)|takeaway biryani, dum biryani, hotel biryani, outside biryani|Rice|North|@rice_dish|analysed
 cofid:19-296|Chicken tikka masala|चिकन टिक्का मसाला|ctm, chicken tikka gravy|Chicken|North|@gravy|analysed
 cofid:19-322|Chicken curry, restaurant|चिकन करी (होटल)|takeaway chicken curry, hotel chicken gravy|Chicken|All India|@gravy|analysed
-cofid:19-540|Chicken tandoori, boneless pieces|तंदूरी चिकन (बोनलेस)|tandoori murgh|Chicken|North|piece=45;plate=180|analysed
+cofid:19-540|Chicken tandoori, boneless pieces|तंदूरी चिकन (बोनलेस)|tandoori murgh, Tandoori chicken, tanduri murga, ਤੰਦੂਰੀ ਚਿਕਨ|Chicken|North|piece=45;plate=180|analysed
 cofid:16-364|Fish curry, white fish|मछली करी|machli curry, macher jhol thick, fish gravy|Fish|All India|@gravy|analysed
-cofid:16-365|Prawn bhuna, restaurant|झींगा भुना|jhinga masala, prawn masala|Fish|All India|@gravy|analysed
+cofid:16-365|Prawn bhuna, restaurant|झींगा भुना|jhinga masala|Fish|All India|@gravy|analysed
 cofid:16-366|Prawn madras, restaurant|झींगा मद्रास|jhinga curry, prawn curry hotel|Fish|South|@gravy|analysed
-cofid:15-125|Masoor–moong dal, Punjabi|मसूर मूंग दाल|mix dal, mixed dal, punjabi dal|Dals|North|@dal|recipe
+cofid:15-125|Masoor–moong dal, Punjabi|मसूर मूंग दाल|mix dal, punjabi dal|Dals|North|@dal|recipe
 cofid:15-132|Moong dal with tomato, Punjabi|मूंग दाल टमाटर|yellow moong dal, dhuli moong|Dals|North|@dal|recipe
 cofid:15-768|Moong dal, Bengali|मूंग दाल (बंगाली)|bhaja moong dal, moog dal|Dals|East|@dal|recipe
-cofid:15-767|Palak moong dal, Gujarati|पालक मूंग दाल|dal palak, spinach dal|Dals|West|@dal|recipe
+cofid:15-767|Palak moong dal, Gujarati|पालक मूंग दाल|spinach dal|Dals|West|@dal|recipe
 cofid:15-758|Masoor dal, Punjabi|मसूर दाल|red lentil dal, lal masoor|Dals|North|@dal|recipe
 cofid:15-766|Whole masoor, Punjabi|साबुत मसूर|sabut masoor, brown lentil curry, kali masoor|Dals|North|@dal|recipe
 cofid:15-765|Whole masoor, Gujarati|साबुत मसूर (गुजराती)|masoor thick, akha masoor|Dals|West|@dal|recipe
 cofid:15-777|Toor dal, thin|पतली तूर दाल|arhar dal thin, dal pani, light dal|Dals|All India|@dal|recipe
 cofid:15-778|Gujarati dal with peanuts|गुजराती दाल|khatti meethi dal, khatti mithi dal, gujarati tuver dal, tuver ni dal, mithi dal, ગુજરાતી દાળ, toor dal peanut|Dals|West|@dal|recipe
-cofid:15-641|Chana dal, Punjabi|चना दाल|chana dal fry, lauki chana dal base|Dals|North|@dal|recipe
+cofid:15-641|Chana dal, Punjabi|चना दाल|lauki chana dal base|Dals|North|@dal|recipe
 cofid:15-771|Whole moong, Gujarati|साबुत मूंग (गुजराती)|mag nu shaak, green moong curry, thick|Dals|West|@dal|recipe
 cofid:15-490|Whole moong, Punjabi|साबुत मूंग (पंजाबी)|green moong dal, hari moong dal|Dals|North|@dal|recipe
 cofid:15-095|Lobia curry, Punjabi|लोबिया|chawli curry, raungi, black eyed bean curry|Dals|North|@gravy|recipe
 cofid:15-738|Chawli, Gujarati|चवली (गुजराती)|chora nu shaak, black eyed bean, lobia dry|Dals|West|@gravy|recipe
 cofid:15-737|Urad dal, Gujarati|अड़द दाल (गुजराती)|adad ni dal, thick urad|Dals|West|@dal|recipe
-cofid:15-736|Urad dal, Bengali|बिउलिर डाल|biulir dal, kalai dal|Dals|East|@dal|recipe
+cofid:15-736|Urad dal, Bengali|बिउलिर डाल|biulir dal, kalai dal, urad ki dal|Dals|East|@dal|recipe
 cofid:15-785|Rajma, Gujarati|राजमा (गुजराती)|kidney bean curry gujarati|Dals|West|@gravy|recipe
 cofid:15-745|Chana with potato, Gujarati|चना बटाटा|chana batata nu shaak, chickpea potato|Dals|West|@gravy|recipe
 cofid:15-511|Dal dhokli|दाल ढोकली|dal dhokari, varan phal, chakolya|Dals|West|bowl=250;katori=150|recipe
 cofid:15-774|Lauki kofta curry|लौकी कोफ्ता|dudhi kofta, ghiya kofta, bottle gourd kofta|Vegetable dishes|North|@gravy|recipe
 cofid:15-675|Cabbage potato sabzi, Punjabi|पत्ता गोभी आलू|patta gobi aloo, bandh gobi|Vegetable dishes|North|@dry|recipe
-cofid:15-671|Cabbage sabzi|पत्ता गोभी की सब्ज़ी|patta gobi, kobi nu shaak, cabbage bhaji|Vegetable dishes|All India|@dry|recipe
+cofid:15-671|Cabbage sabzi|पत्ता गोभी की सब्ज़ी|patta gobi, kobi nu shaak, cabbage bhaji, band gobhi|Vegetable dishes|All India|@dry|recipe
 cofid:15-677|Gajar aloo matar|गाजर आलू मटर|carrot potato pea sabzi|Vegetable dishes|North|@dry|recipe
 cofid:15-689|Aloo shimla mirch|आलू शिमला मिर्च|potato capsicum sabzi|Vegetable dishes|North|@dry|recipe
-cofid:15-690|Aloo bhaja with onion, Bengali|आलू प्याज़ भाजा|aloo pyaz, potato onion bhaji|Vegetable dishes|East|@dry|recipe
-cofid:15-693|Aloo bhaji, dry|आलू की सूखी सब्ज़ी|jeera aloo, sukhi aloo, batata bhaji|Vegetable dishes|All India|@dry|recipe
+cofid:15-690|Aloo bhaja with onion, Bengali|आलू प्याज़ भाजा|potato onion bhaji|Vegetable dishes|East|@dry|recipe
+cofid:15-693|Aloo bhaji, dry|आलू की सूखी सब्ज़ी|sukhi aloo|Vegetable dishes|All India|@dry|recipe
 cofid:15-694|Palak bhaji|पालक की सब्ज़ी|spinach sabzi, saag bhaji, palang shaak|Vegetable dishes|All India|@dry|recipe
 cofid:15-682|Sarson bhaji|सरसों भाजी|mustard leaves sabzi, shorshe shaak|Vegetable dishes|East|@dry|recipe
 cofid:15-685|Bhindi bhaji, Bengali|भिंडी भाजा|dharosh bhaja, okra fry, vendakkai poriyal|Vegetable dishes|East|@dry|recipe
-cofid:15-756|Karela sabzi, Punjabi|करेले की सब्ज़ी|bitter gourd, karela masala|Vegetable dishes|North|@dry|recipe
+cofid:15-756|Karela sabzi, Punjabi|करेले की सब्ज़ी|bitter gourd, karela masala, करेला|Vegetable dishes|North|@dry|recipe
 cofid:15-741|Aloo gobi, Gujarati, light|आलू गोभी (हल्की)|flower batata nu shaak|Vegetable dishes|West|@dry|recipe
 cofid:15-782|Batata nu shaak, Gujarati|बटाटा नू शाक|aloo rasedar, potato curry gujarati|Vegetable dishes|West|@gravy|recipe
 cofid:15-783|Aloo curry, Punjabi|आलू की तरी वाली सब्ज़ी|aloo rasedar, aloo tari, potato curry|Vegetable dishes|North|@gravy|recipe
@@ -68,7 +68,7 @@ cofid:19-565|Chicken korma, light|चिकन कोरमा|murgh korma, qorm
 cofid:19-567|Chicken vindaloo|चिकन विंडालू|vindalho|Chicken|West|@gravy|recipe
 cofid:19-595|Mutton rogan josh, light|रोगन जोश|lamb rogan josh, kashmiri mutton|Mutton|North|@gravy|recipe
 cofid:19-591|Mutton biryani|मटन बिरयानी|lamb biryani, gosht biryani, bakra biryani|Rice|North|@rice_dish|recipe
-cofid:16-446|Fish curry, Bengali style|माछेर झोल|macher jhol, rui macher jhol, rohu curry, maach|Fish|East|@gravy|recipe
+cofid:16-446|Fish curry, Bengali style|माछेर झोल|rui macher jhol, rohu curry, maach|Fish|East|@gravy|recipe
 cofid:16-461|Prawn pulao|झींगा पुलाव|jhinga pulao, chingri polao, prawn rice|Rice|West|@rice_dish|recipe
 cofid:15-528|Khichdi, thick with ghee|खिचड़ी (घी वाली)|khichadi, khichuri thick|Rice|North|katori=140;plate=300|recipe
 cofid:12-595|Boondi-style raita|बूंदी रायता|besan raita, boondi raita|Curd dishes|North|katori=150;tbsp=15|recipe

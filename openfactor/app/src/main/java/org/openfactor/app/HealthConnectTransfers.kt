@@ -5,6 +5,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -27,9 +28,8 @@ enum class HealthConnectAction(val label: String, val permissions: Set<String>) 
         HealthPermission.getWritePermission(WeightRecord::class),
         HealthPermission.getWritePermission(BodyFatRecord::class),
     )),
-    EXPORT_WORKOUTS("Export finished workouts", setOf(
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class),
-    )),
+    SHARE_FOOD("Share food", setOf(HealthPermission.getWritePermission(NutritionRecord::class))),
+    SHARE_WORKOUTS("Share workouts", setOf(HealthPermission.getWritePermission(ExerciseSessionRecord::class))),
 }
 
 val healthConnectReadPermissions: Set<String> = setOf(
@@ -190,7 +190,7 @@ class HealthConnectTransfers(
 
     suspend fun export(action: HealthConnectAction, records: () -> List<Record>) =
         withAccess(action) { connection ->
-            require(action == HealthConnectAction.EXPORT_SCALE || action == HealthConnectAction.EXPORT_WORKOUTS)
+            require(action == HealthConnectAction.EXPORT_SCALE)
             val batch = records()
             // Validate the entire batch before the single atomic provider insert. No range deletes.
             require(batch.size <= 1000) { "Export at most 1000 records at once" }

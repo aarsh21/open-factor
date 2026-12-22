@@ -43,7 +43,7 @@ internal fun BusyDialog(title: String, text: String) {
 
 @Composable
 internal fun RestTimerDialog(p: Preferences, vm: WorkoutViewModel, onDismiss: () -> Unit) {
-    var seconds by rememberSaveable { mutableStateOf(p.restSeconds.toString()) }
+    var seconds by rememberSavedText { p.restSeconds.toString() }
     var automatic by rememberSaveable { mutableStateOf(p.autoRest) }
     val validSeconds = seconds.toIntOrNull()?.let { it in 0..1800 } == true
     AlertDialog(
