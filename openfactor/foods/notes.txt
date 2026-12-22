@@ -16,7 +16,6 @@ kathal-sabzi|Unripe jackfruit is counted as ripe flesh, so the real dish may hav
 dragon_fruit|USDA has no analysis of its own for this fruit and uses its average for mixed fruit.
 bajra|USDA groups several millets in this record. Pearl millet alone may differ a little.
 bajra_flour|Counted as whole millet ground to flour, with nothing lost.
-orange|Closest record for mosambi (sweet lime) too. The weight is without peel.
 orange_juice|Closest record for mosambi juice too, with no sugar added.
 rose_apple|Counted from the rose apple, a close relative of the pink and white water apple.
 mayo_eggless|Eggless mayo varies a lot between brands, mainly in oil. Check your pack.
@@ -62,3 +61,16 @@ kalari|Counted as mozzarella, which stretches and browns the same way.
 rice_beer|Counted as ordinary beer. Home brew varies a lot in strength, and a strong or sweet one has more calories.
 toddy|Counted as ordinary beer. Fresh sweet toddy has more sugar and less alcohol.
 feni|Counted as spirits of 43% alcohol. Yours may be weaker or stronger.
+chhurpi|Counted as low-fat cottage cheese, the closest free record for soft chhurpi. Hard, dried chhurpi has several times more calories.
+mrigal|Counted as carp, the nearest relative with a free record.
+bhetki|Counted as sea bass, the nearest relative with a free record.
+pearl_spot|Counted as tilapia, a relative in the same family.
+tendu|Counted as persimmon, which belongs to the same family.
+mosambi|Counted as sweet orange, its closest relative with a free record. The weight is without peel.
+meetha-paan|The betel leaf is counted as another leafy green. Gulkand and sugar make up nearly all the calories.
+buransh-sharbat|No free source measures the flower juice, so only the sugar and lemon are counted.
+laphing|Mung bean starch is counted as corn starch.
+kachri-chutney|Kachri is counted as cucumber.
+kakori-kabab|Counted with lamb mince. Fattier mince has more.
+mutton-burra|Counted with lean goat. Fatty mutton has more.
+rawas|Not related to salmon. Counted as mullet, the closest free record.

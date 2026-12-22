@@ -24,3 +24,6 @@ jp:10074|Lizardfish, raw
 jp:10213|Loach, whole, raw
 jp:10238|Crucian carp, raw
 jp:10330|Shrimp, dried
+jp:10098|Barracuda, raw
+jp:10109|Sillago (whiting), raw
+jp:10198|Hairtail (ribbon fish), raw

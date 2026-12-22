@@ -144,6 +144,9 @@ jp:08054	jp:08054	Standard Tables of Food Composition in Japan 2020	Hairy wood e
 jp:10043	jp:10043	Standard Tables of Food Composition in Japan 2020	Round herring, whole, dried	219	45	0.3	5.1	0			2300	570	4.5		40.1	AOAC	＜魚類＞ （いわし類） うるめいわし 丸干し
 jp:10045	jp:10045	Standard Tables of Food Composition in Japan 2020	Anchovy, boiled and dried	298	64.5	0.3	6.2	0			1700	2200	18		15.7	AOAC	＜魚類＞ （いわし類） かたくちいわし 煮干し
 jp:10074	jp:10074	Standard Tables of Food Composition in Japan 2020	Lizardfish, raw	87	20.1	0.1	0.8	0			120	80	0.3		77.6	AOAC	＜魚類＞ えそ 生
+jp:10098	jp:10098	Standard Tables of Food Composition in Japan 2020	Barracuda, raw	137	18.9	0.1	7.2	0			120	41	0.3		72.7	AOAC	＜魚類＞ かます 生
+jp:10109	jp:10109	Standard Tables of Food Composition in Japan 2020	Sillago (whiting), raw	73	18.5	0	0.2	0			100	27	0.1		80.8	AOAC	＜魚類＞ きす 生
+jp:10198	jp:10198	Standard Tables of Food Composition in Japan 2020	Hairtail (ribbon fish), raw	238	16.5	0	20.9	0			88	12	0.2		61.6	AOAC	＜魚類＞ たちうお 生
 jp:10213	jp:10213	Standard Tables of Food Composition in Japan 2020	Loach, whole, raw	72	16.1	0	1.2	0			96	1100	5.6		79.1	AOAC	＜魚類＞ どじょう 生
 jp:10238	jp:10238	Standard Tables of Food Composition in Japan 2020	Crucian carp, raw	93	18.2	0.1	2.5	0			30	100	1.5		78	AOAC	＜魚類＞ ふな 生
 jp:10330	jp:10330	Standard Tables of Food Composition in Japan 2020	Shrimp, dried	213	48.6	0.3	2.8				1500	7100	15		24.2	AOAC	＜えび・かに類＞ （えび類） 加工品 干しえび
@@ -206,6 +209,7 @@ usda:167765	usda:167765	SR Legacy	Watermelon, raw	30	0.61	7.55	0.15	0.4	6.2	0.02
 usda:167784	usda:167784	SR Legacy	Guava nectar, canned, with added ascorbic acid	63	0.09	16.2	0.06	1	13	0.02	6	8	0.38		83.5		
 usda:167785	usda:167785	SR Legacy	Mango nectar, canned	51	0.11	13.1	0.06	0.3	12.4	0.01	5	17	0.36	0	86.6		
 usda:167787	usda:167787	SR Legacy	Pomegranate juice, bottled	54	0.15	13.1	0.29	0.1	12.6	0.08	9	11	0.1	0	86		
+usda:167853	usda:167853	SR Legacy	Pork, fresh, spareribs, separable lean and fat, raw	277	15.5	0	23.4	0	0	7.53	81	15	0.91	0	59.8		
 usda:167888	usda:167888	SR Legacy	Pork, fresh, composite of trimmed retail cuts (leg, loin, shoulder, and spareribs), separable lean and fat, raw	216	19	0	15	0		5.28	55	19	0.86		65.1		
 usda:168013	usda:168013	SR Legacy	Bread, multi-grain (includes whole-grain)	265	13.4	43.3	4.23	7.4	6.39	0.87	381	103	2.5	0	36.9		
 usda:168150	usda:168150	SR Legacy	Java-plum, (jambolan), raw	60	0.72	15.6	0.23				14	19	0.19		83.1		
@@ -309,6 +313,7 @@ usda:169914	usda:169914	SR Legacy	Nectarines, raw	44	1.06	10.6	0.32	1.7	7.89	0.0
 usda:169926	usda:169926	SR Legacy	Papayas, raw	43	0.47	10.8	0.26	1.7	7.82	0.08	8	20	0.25	0	88.1		
 usda:169928	usda:169928	SR Legacy	Peaches, yellow, raw	39	0.91	9.54	0.25	1.5	8.39	0.02	0	6	0.25	0	88.9		
 usda:169941	usda:169941	SR Legacy	Persimmons, japanese, raw	70	0.58	18.6	0.19	3.6	12.5	0.02	1	8	0.15	0	80.3		
+usda:169943	usda:169943	SR Legacy	Persimmons, native, raw	127	0.8	33.5	0.4				1	27	2.5		64.4		
 usda:169947	usda:169947	SR Legacy	Pineapple juice, canned or bottled, unsweetened, without added ascorbic acid	53	0.36	12.9	0.12	0.2	9.98	0.01	2	13	0.31	0	86.4		
 usda:169949	usda:169949	SR Legacy	Plums, raw	46	0.7	11.4	0.28	1.4	9.92	0.02	0	6	0.17	0	87.2		
 usda:169957	usda:169957	SR Legacy	Mung beans, mature seeds, sprouted, raw	30	3.04	5.94	0.18	1.8	4.13	0.05	6	13	0.91	0	90.4		
@@ -361,6 +366,7 @@ usda:170554	usda:170554	SR Legacy	Seeds, chia seeds, dried	486	16.5	42.1	30.7	34
 usda:170556	usda:170556	SR Legacy	Seeds, pumpkin and squash seed kernels, dried	559	30.2	10.7	49	6	1.4	8.66	7	46	8.82	0	5.23		
 usda:170562	usda:170562	SR Legacy	Seeds, sunflower seed kernels, dried	584	20.8	20	51.5	8.6	2.62	4.46	9	78	5.25	0	4.73		
 usda:170567	usda:170567	SR Legacy	Nuts, almonds	579	21.2	21.6	49.9	12.5	4.35	3.8	1	269	3.71	0	4.41		
+usda:170591	usda:170591	SR Legacy	Nuts, pine nuts, dried	673	13.7	13.1	68.4	3.7	3.59	4.9	2	16	5.53	0	2.28		
 usda:170599	usda:170599	SR Legacy	Beef, variety meats and by-products, tripe, raw	85	12.1	0	3.69	0	0	1.29	97	69	0.59	0	84.2		
 usda:170682	usda:170682	SR Legacy	Amaranth grain, uncooked	371	13.6	65.2	7.02	6.7	1.69	1.46	4	159	7.61	0	11.3		
 usda:170684	usda:170684	SR Legacy	Arrowroot flour	357	0.3	88.2	0.1	3.4		0.02	2	40	0.33		11.4		
@@ -385,6 +391,7 @@ usda:171016	usda:171016	SR Legacy	Oil, sesame, salad or cooking	884	0	0	100	0	0	
 usda:171052	usda:171052	SR Legacy	Chicken, broilers or fryers, meat only, raw	119	21.4	0	3.08	0	0	0.79	77	12	0.89	0	75.5		
 usda:171060	usda:171060	SR Legacy	Chicken, liver, all classes, raw	119	16.9	0.73	4.83	0	0	1.56	71	8	8.99	0	76.5		
 usda:171077	usda:171077	SR Legacy	Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw	120	22.5	0	2.62	0	0	0.56	45	5	0.37	0	73.9		
+usda:171079	usda:171079	SR Legacy	Squab, (pigeon), meat only, raw	142	17.5	0	7.5	0		1.96	51	13	4.51		72.8		
 usda:171116	usda:171116	SR Legacy	Chicken, ground, raw	143	17.4	0.04	8.1	0	0	2.3	60	6	0.82	0	73.2		
 usda:171119	usda:171119	SR Legacy	Chicken, feet, boiled	215	19.4	0.2	14.6	0	0	3.92	67	88	0.91	0	65.8		
 usda:171186	usda:171186	SR Legacy	Sauce, hot chile, sriracha	93	1.93	19.2	0.93	2.2	15.1		2120	18	1.64		71.8		
@@ -421,7 +428,9 @@ usda:171890	usda:171890	SR Legacy	Beverages, coffee, brewed, prepared with tap w
 usda:171893	usda:171893	SR Legacy	Beverages, coffee, instant, regular, powder	353	12.2	75.4	0.5	0	0	0.2	37	141	4.41	0	3.1		
 usda:171917	usda:171917	SR Legacy	Beverages, tea, green, brewed, regular	1	0.22	0	0	0	0	0	1	0	0.02	0	99.9		
 usda:171919	usda:171919	SR Legacy	Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 86 proof	250	0	0.1	0	0	0	0	1	0	0.04	36	63.9		
+usda:171952	usda:171952	SR Legacy	Fish, carp, raw	127	17.8	0	5.6	0	0	1.08	49	41	1.24	0	76.3		
 usda:171962	usda:171962	SR Legacy	Fish, grouper, mixed species, raw	92	19.4	0	1.02	0		0.23	53	27	0.89	0	79.2		
+usda:172181	usda:172181	SR Legacy	Cheese, cottage, nonfat, uncreamed, dry, large or small curd	72	10.3	6.66	0.29	0	1.85	0.17	372	86	0.15	0	81		
 usda:172183	usda:172183	SR Legacy	Egg, white, raw, fresh	52	10.9	0.73	0.17	0	0.71	0	166	7	0.08	0	87.6		
 usda:172186	usda:172186	SR Legacy	Egg, whole, cooked, poached	143	12.5	0.71	9.47	0	0.37	3.11	297	56	1.75	0	75.8		
 usda:172189	usda:172189	SR Legacy	Egg, duck, whole, fresh, raw	185	12.8	1.45	13.8	0	0.93	3.68	146	64	3.85	0	70.8		
@@ -452,6 +461,7 @@ usda:172521	usda:172521	SR Legacy	Game meat, rabbit, domesticated, composite of 
 usda:172525	usda:172525	SR Legacy	Lamb, variety meats and by-products, brain, raw	122	10.4	0	8.58	0		2.19	112	9	1.75		79.2		
 usda:172527	usda:172527	SR Legacy	Lamb, variety meats and by-products, heart, raw	122	16.5	0.21	5.68	0		2.25	89	6	4.6		76.7		
 usda:172531	usda:172531	SR Legacy	Lamb, variety meats and by-products, liver, raw	139	20.4	1.78	5.02	0		1.94	70	7	7.37		71.4		
+usda:172675	usda:172675	SR Legacy	Bread, french or vienna (includes sourdough)	272	10.8	51.9	2.42	2.2	4.62	0.53	602	52	3.91	0	33		
 usda:172688	usda:172688	SR Legacy	Bread, whole-wheat, commercially prepared	252	12.4	42.7	3.5	6	4.34	0.72	455	161	2.47	0	39		
 usda:172738	usda:172738	SR Legacy	Puff pastry, frozen, ready-to-bake, baked	558	7.4	45.7	38.5	1.5	0.75	5.5	253	10	2.6	0	7.4		
 usda:172790	usda:172790	SR Legacy	Puff pastry, frozen, ready-to-bake	551	7.3	45.1	38.1	1.5	0.74	9.64	249	10	2.56	0	8.5		
@@ -481,6 +491,7 @@ usda:173686	usda:173686	SR Legacy	Fish, salmon, Atlantic, wild, raw	142	19.8	0	6
 usda:173697	usda:173697	SR Legacy	Fish, shark, mixed species, raw	130	21	0	4.51	0	0	0.93	79	34	0.84	0	73.6		
 usda:173698	usda:173698	SR Legacy	Fish, snapper, mixed species, raw	100	20.5	0	1.34	0	0	0.28	64	32	0.18	0	76.9		
 usda:173709	usda:173709	SR Legacy	Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)	86	19.4	0	0.96	0	0	0.21	247	17	1.63	0	78.1		
+usda:173717	usda:173717	SR Legacy	Fish, trout, rainbow, farmed, raw	141	19.9	0	6.18	0	0	1.38	51	25	0.31	0	73.8		
 usda:173744	usda:173744	SR Legacy	Beans, kidney, red, mature seeds, raw	337	22.5	61.3	1.06	15.2	2.1	0.15	12	83	6.69	0	11.8		
 usda:173756	usda:173756	SR Legacy	Chickpeas (garbanzo beans, bengal gram), mature seeds, raw	378	20.5	63	6.04	12.2	10.7	0.6	24	57	4.31	0	7.68		
 usda:173757	usda:173757	SR Legacy	Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt	164	8.86	27.4	2.59	7.6	4.8	0.27	7	49	2.89	0	60.2		
@@ -497,10 +508,13 @@ usda:174182	usda:174182	SR Legacy	Fish, anchovy, european, raw	131	20.4	0	4.84	0
 usda:174186	usda:174186	SR Legacy	Fish, catfish, channel, wild, raw	95	16.4	0	2.82	0		0.72	43	14	0.3	0	80.4		
 usda:174192	usda:174192	SR Legacy	Fish, croaker, Atlantic, raw	104	17.8	0	3.17	0	0	1.09	56	15	0.37	0	78		
 usda:174193	usda:174193	SR Legacy	Fish, eel, mixed species, raw	184	18.4	0	11.7	0	0	2.36	51	20	0.5	0	68.3		
+usda:174196	usda:174196	SR Legacy	Fish, flatfish (flounder and sole species), raw	70	12.4	0	1.93	0	0	0.44	296	21	0.18	0	84.6		
 usda:174204	usda:174204	SR Legacy	Crustaceans, crab, blue, raw	87	18.1	0.04	1.08	0		0.22	293	89	0.74	0	79		
 usda:174208	usda:174208	SR Legacy	Crustaceans, lobster, northern, raw	77	16.5	0	0.75	0	0	0.18	423	84	0.26	0	81		
 usda:174214	usda:174214	SR Legacy	Mollusks, clam, mixed species, raw	86	14.7	3.57	0.96	0	0	0.19	601	39	1.62	0	79		
+usda:174215	usda:174215	SR Legacy	Mollusks, cuttlefish, mixed species, raw	79	16.2	0.82	0.7	0		0.12	372	90	6.02		80.6		
 usda:174216	usda:174216	SR Legacy	Mollusks, mussel, blue, raw	86	11.9	3.69	2.24	0	0	0.42	286	26	3.95	0	80.6		
+usda:174218	usda:174218	SR Legacy	Mollusks, octopus, common, raw	82	14.9	2.2	1.04	0	0	0.23	230	53	5.3	0	80.2		
 usda:174219	usda:174219	SR Legacy	Mollusks, oyster, Pacific, raw	81	9.45	4.95	2.3	0		0.51	106	8	5.11	0	82.1		
 usda:174223	usda:174223	SR Legacy	Mollusks, squid, mixed species, raw	92	15.6	3.08	1.38	0	0	0.36	44	32	0.68	0	78.6		
 usda:174252	usda:174252	SR Legacy	Lima beans, large, mature seeds, raw	338	21.5	63.4	0.69	19	8.5	0.16	18	81	7.51	0	10.2		
@@ -510,6 +524,7 @@ usda:174257	usda:174257	SR Legacy	Mung beans, mature seeds, cooked, boiled, with
 usda:174258	usda:174258	SR Legacy	Noodles, chinese, cellophane or long rice (mung beans), dehydrated	351	0.16	86.1	0.06	0.5	0	0.02	10	25	2.17	0	13.4		
 usda:174259	usda:174259	SR Legacy	Mungo beans, mature seeds, raw	341	25.2	59	1.64	18.3		0.11	38	138	7.57		10.8		
 usda:174270	usda:174270	SR Legacy	Soybeans, mature seeds, raw	446	36.5	30.2	19.9	9.3	7.33	2.88	2	277	15.7	0	8.54		
+usda:174271	usda:174271	SR Legacy	Soybeans, mature cooked, boiled, without salt	172	18.2	8.36	8.97	6	3	1.3	1	102	5.14	0	62.6		
 usda:174277	usda:174277	SR Legacy	Soy sauce made from soy and wheat (shoyu)	53	8.14	4.93	0.57	0.8	0.4	0.07	5490	33	1.45	0	71.2		
 usda:174284	usda:174284	SR Legacy	Lentils, pink or red, raw	358	23.9	63.1	2.17	10.8		0.38	7	48	7.39		7.82		
 usda:174288	usda:174288	SR Legacy	Chickpea flour (besan)	387	22.4	57.8	6.69	10.8	10.8	0.69	64	45	4.86	0	10.3		
@@ -531,7 +546,10 @@ usda:174987	usda:174987	SR Legacy	Croissants, butter	406	8.2	45.8	21	2.6	11.3	11
 usda:175099	usda:175099	SR Legacy	Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine	2	0.11	0.29	0.03	0	0	0	8	3	0.11	0	99.5		
 usda:175122	usda:175122	SR Legacy	Fish, mackerel, king, raw	105	20.3	0	2	0		0.36	158	31	1.78		75.8		
 usda:175123	usda:175123	SR Legacy	Fish, mullet, striped, raw	117	19.4	0	3.79	0	0	1.12	65	41	1.02	0	77		
+usda:175132	usda:175132	SR Legacy	Fish, roe, mixed species, raw	143	22.3	1.5	6.42	0	0	1.46	91	22	0.6	0	67.7		
+usda:175142	usda:175142	SR Legacy	Fish, sea bass, mixed species, raw	97	18.4	0	2	0	0	0.51	68	10	0.29	0	78.3		
 usda:175156	usda:175156	SR Legacy	Fish, tuna, fresh, skipjack, raw	103	22	0	1.01	0		0.33	37	29	1.25		70.6		
+usda:175176	usda:175176	SR Legacy	Fish, tilapia, raw	96	20.1	0	1.7	0	0	0.58	52	10	0.56	0	78.1		
 usda:175179	usda:175179	SR Legacy	Crustaceans, shrimp, raw	85	20.1	0	0.51			0.1	119	64	0.52		78.4		
 usda:175194	usda:175194	SR Legacy	Beans, kidney, red, mature seeds, cooked, boiled, without salt	127	8.67	22.8	0.5	7.4	0.32	0.07	2	28	2.94	0	66.9		
 usda:175210	usda:175210	SR Legacy	Hyacinth beans, mature seeds, raw	344	23.9	60.7	1.69	25.6		0.29	21	130	5.1	0	9.38		

@@ -22,13 +22,15 @@ class FoodWords(text: String) {
  * two wrong letters. Plain everyday foods and foods this person eats come first.
  */
 class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
-    private class Document(val food: Food, val name: List<String>, val all: Set<String>)
+    private class Document(val food: Food, val name: List<String>, val all: Set<String>, val fullNames: Set<String>)
     private class Hit(val document: Int, val weight: Int)
 
     private val documents = foods.map { food ->
         val name = foodWords(food.name)
+        val others = (food.aliases.split(',') + food.hindi.split(',', '/', '(')).map(::foodWords)
+        val fullNames = (others + listOf(foodWords(food.name.substringBefore('(')))).mapTo(HashSet()) { it.asked().joinToString(" ") }
         // Two words people run together: gulabjamun, vadapav.
-        Document(food, name, name.toSet() + name.zipWithNext { a, b -> a + b } + foodWords(food.aliases) + foodWords(food.hindi) + foodWords(food.brand))
+        Document(food, name, name.toSet() + name.zipWithNext { a, b -> a + b } + others.flatten() + foodWords(food.brand), fullNames)
     }
     private val postings = HashMap<String, MutableList<Hit>>()
     private val sounds = HashMap<String, MutableSet<String>>()
@@ -47,7 +49,7 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
     private val soundVocabulary = sounds.keys.toTypedArray().also { it.sort() }
 
     fun search(query: String, familiar: Map<String, Int> = emptyMap(), limit: Int = 40): List<Food> {
-        val wanted = foodWords(query.take(100)).filterNot { it in fillers }.distinct().take(8).ifEmpty { return emptyList() }
+        val wanted = foodWords(query.take(100)).asked().take(8).ifEmpty { return emptyList() }
         val scores = wanted.map(::matches)
         val shared = scores.minBy { it.size }.keys.filter { document -> scores.all { document in it } }
         return shared.map { index -> documents[index] to scores.sumOf { it.getValue(index) } + quality(documents[index], wanted, familiar) }
@@ -86,11 +88,12 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
     private fun quality(document: Document, wanted: List<String>, familiar: Map<String, Int>): Int {
         val food = document.food
         var score = food.prominence * 9 / 20 - (document.name.size - wanted.size).coerceIn(0, 6) * 5
-        if (document.name == wanted) score += 60
+        // A food that goes by exactly these words comes before one that only contains them: muri, khar, baati.
+        if (document.name == wanted || wanted.joinToString(" ") in document.fullNames) score += 60
         // Someone logging a meal means the cooked food, unless they say otherwise. Fruit and nuts are eaten as they are.
         if (food.state == "raw" && food.category !in eatenRaw) score += if (wanted.none { it in rawWords }) -34 else 24
         if (food.mine) score += 45
-        familiar[food.id]?.let { score += 50 + 4 * it.coerceAtMost(15) }
+        familiar[food.id]?.let { score += 90 + 4 * it.coerceAtMost(15) }
         return score
     }
 
@@ -100,6 +103,8 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
     }
 
     private companion object {
+        fun List<String>.asked() = filterNot { it in fillers }.distinct()
+
         val fillers = setOf("ki", "ka", "ke", "with", "and", "aur", "wali", "wala", "of", "nu", "no", "ni", "na", "की", "का", "के", "और", "નું", "નો", "ની", "ના", "અને")
         val eatenRaw = setOf("Fruit", "Dry fruit & nuts", "Dairy")
         val rawWords = setOf("raw", "uncooked", "kaccha", "kacha", "dry", "flour", "कच्चा", "कच्ची")
