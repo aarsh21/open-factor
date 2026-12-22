@@ -91,6 +91,9 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     var quick by rememberSaveable { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(screen.scan) }
     var scanned by rememberSaveable { mutableStateOf<String?>(null) }
+    // Straight from the day: closing the camera returns there, not to a search nobody asked for.
+    var straightToScan by rememberSaveable { mutableStateOf(screen.scan) }
+    fun endScan() { scanning = false; scanned = null; straightToScan = false }
     val added = remember(visit, page.log.entries) { visit.lastOrNull()?.split(' ')?.toSet()?.let { ids -> page.log.entries.filter { it.id in ids } }.orEmpty() }
 
     fun log(servings: List<FoodServing>, name: String) {
@@ -106,7 +109,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     LaunchedEffect(Unit) {
         // Coming back from the editor: the new food's amount is the next thing to choose.
         val made = ctx.ui.foodToLog
-        if (made.isNotEmpty()) { ctx.ui.foodToLog = ""; scanning = false; scanned = null; open = made }
+        if (made.isNotEmpty()) { ctx.ui.foodToLog = ""; endScan(); open = made }
         else if (open == null && openMeal == null && !quick && !scanning) focus.requestFocus()
     }
     val callbacks = FoodSearchCallbacks(
@@ -128,11 +131,11 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         val known = remember(code, page.finder) { code?.let(page.finder::withBarcode) }
         // The number is asked of every pack, so a list still loading is waited for rather than called unknown.
         val unknown = code != null && known == null && page.library?.packaged != null
-        LaunchedEffect(known) { if (known != null) { delay(FOUND_PAUSE); scanning = false; scanned = null; open = known.id } }
+        LaunchedEffect(known) { if (known != null) { delay(FOUND_PAUSE); endScan(); open = known.id } }
         BarcodeScanner(code, if (!unknown) null else when {
-            Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { scanning = false; scanned = null; focus.requestFocus() }
+            Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { endScan(); focus.requestFocus() }
             else -> ScanAnswer("Not in the app yet", "Add it once from the label. From then on, scanning finds it, and it stays in your backup.", "Add from the label") { editor("", false, barcode = code) }
-        }, { scanned = it }, { scanned = null }) { scanning = false; scanned = null }
+        }, { scanned = it }, { scanned = null }) { if (straightToScan) actions.back() else endScan() }
     }
     open?.let { id ->
         val food = page.finder.find(id)

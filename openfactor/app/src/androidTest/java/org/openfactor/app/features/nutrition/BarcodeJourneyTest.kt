@@ -82,6 +82,19 @@ class BarcodeJourneyTest {
         assertEquals(unknown, DataCodec.decode(DataCodec.encode(store.load())).nutrition.foods.single().barcode)
     }
 
+    @Test fun closingTheScannerGoesBackToWhereItWasOpened() = journey {
+        tap(hasText("Food"))
+        tap(hasContentDescription("Scan a barcode"))
+        tap(hasContentDescription("Close scanner"))
+        await(hasText("Log ", substring = true) and hasClickAction())
+        compose.onNode(hasContentDescription("Search foods")).assertDoesNotExist()
+        tap(hasText("Log ", substring = true))
+        await(hasContentDescription("Search foods"))
+        tap(hasContentDescription("Scan a barcode"))
+        tap(hasContentDescription("Close scanner"))
+        await(hasContentDescription("Search foods"))
+    }
+
     @Test fun aSlipOfTheFingerIsCaughtBeforeItIsLookedUp() = journey {
         tap(hasText("Food"))
         scan("8907003120465")
