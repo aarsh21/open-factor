@@ -45,12 +45,12 @@ import java.time.format.TextStyle
 @Composable
 internal fun PlaneRow(
     plane: () -> Rect, onPlane: Color, eyebrow: String, title: String, detail: String, icon: ImageVector, filledIcon: ImageVector,
-    filled: Boolean, modifier: Modifier = Modifier,
+    filled: Boolean, modifier: Modifier = Modifier, headline: (@Composable (Color) -> Unit)? = null,
 ) = OnPlane(plane, onPlane, MaterialTheme.colorScheme.onSurface, modifier.fillMaxSize()) { ink ->
     Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 20.dp).padding(vertical = 14.dp), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f)) {
             if (eyebrow.isNotEmpty()) Text(eyebrow, color = ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            FitText(title, PosterTitle.copy(fontSize = 68.sp), color = ink)
+            if (headline != null) headline(ink) else FitText(title, PosterTitle.copy(fontSize = 68.sp), color = ink)
             Text(detail, color = ink, style = MaterialTheme.typography.bodyMedium)
         }
         Icon(if (filled) filledIcon else icon, null, Modifier.padding(start = 12.dp, bottom = 2.dp).size(32.dp), tint = ink)

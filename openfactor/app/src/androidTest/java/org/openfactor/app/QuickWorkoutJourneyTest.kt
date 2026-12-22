@@ -50,6 +50,10 @@ class QuickWorkoutJourneyTest {
             // This journey builds its own workout, so it takes the empty app.
             compose.onNodeWithText("Full body").performClick()
             compose.onNodeWithText("Continue").performClick()
+            if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
+                awaitText("Health Connect")
+                compose.onNodeWithText("Continue").performClick()
+            }
             awaitText("Your weight")
             compose.onNodeWithText("Kilograms").performClick()
             compose.onNodeWithText("Continue").performClick()

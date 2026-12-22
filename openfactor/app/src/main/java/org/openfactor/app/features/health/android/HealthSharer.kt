@@ -49,6 +49,9 @@ class HealthSharer<L, T>(
         sync(log)
     }
 
+    /** Whether Android lets this kind be written at this moment. */
+    suspend fun allowed(): Boolean = withContext(Dispatchers.IO) { transfers.withAccess(action) { } } is HealthConnectResult.Success
+
     suspend fun turnOff() = change { it.turnedOff() }
 
     suspend fun shareEarlier(log: L) {

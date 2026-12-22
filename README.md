@@ -6,7 +6,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.15.1](docs/open-factor/releases/v0.15.1.md)
+[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.16.0](docs/open-factor/releases/v0.16.0.md)
 
 [![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
 
@@ -14,7 +14,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 ## What you can do with it
 
-- **Start in under a minute.** Pick training, food or both, tap the days you can train, and a ready-made week is waiting. Every question can be skipped.
+- **Start in under a minute.** Pick training, food or both, tap the days you can train, and a ready-made week is waiting. Connect Health Connect on the way, if you use it. Every question can be skipped.
 - **Log your workouts quickly.** Type your weight and reps on a built-in number pad made for the gym, then swipe a set to mark it done (or swipe the other way to delete it). Each empty set shows what you lifted last time: **one tap logs it again**, or press +2.5 to beat it. A plate calculator tells you what to load on the bar.
 - **Learn every exercise.** Search more than 1,300 exercises. Many come with demonstration videos from several camera angles, photos, step-by-step instructions, and a body map showing which muscles they work.
 - **Follow a plan.** Start from a ready-made weekly routine (Upper/Lower, Push/Pull/Legs, Bro split or Full body), build your own templates, or set up a longer program.

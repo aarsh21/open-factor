@@ -7,7 +7,7 @@ import org.junit.Test
 class ProfileSetupTest {
     private val today = LocalDate.of(2026, 10, 29)
     @Test fun rawDraftAndOptionalIdentitySurviveBackupWithoutApplyingBeforeFinish() {
-        val draft = ProfileSetupDraft(stage = 1, name = "Renée", gender = ProfileGender.NON_BINARY, weightText = "bad", heightText = "18.", weightEdited = true)
+        val draft = ProfileSetupDraft(step = SetupStep.WEEK, name = "Renée", gender = ProfileGender.NON_BINARY, weightText = "bad", heightText = "18.", weightEdited = true)
         val data = AppData(onboarding = OnboardingState(profileDraft = draft))
         assertEquals(data, DataCodec.decode(DataCodec.encode(data)))
         assertEquals("Athlete", data.preferences.displayName)

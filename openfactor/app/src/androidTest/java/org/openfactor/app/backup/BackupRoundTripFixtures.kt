@@ -77,7 +77,7 @@ internal fun backupRoundTripFixture(
             heightCm = "173.456789", weightKg = "67.123456789", preset = "current",
             gymName = "Garage · 東京", gymId = "gym", gender = ProfileGender.NON_BINARY,
             profileDraft = ProfileSetupDraft(
-                stage = 1, name = "Renée", gender = ProfileGender.NON_BINARY, pounds = true,
+                step = SetupStep.HEALTH, name = "Renée", gender = ProfileGender.NON_BINARY, pounds = true,
                 heightInFeet = true, weightText = "148.12345", heightText = "5", heightInchesText = "8.125",
                 weeklyGoal = 5, rateEffort = false, autoRest = false, restSeconds = 77,
                 weightEdited = true, weightSourceDate = FIRST_DATE.toString(), weightSourceId = "weight-0",

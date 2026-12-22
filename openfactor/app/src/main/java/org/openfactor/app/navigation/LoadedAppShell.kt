@@ -93,19 +93,14 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
             view.keepScreenOn = original
         }
     }
-    if (ui.healthConnect) HealthConnectPanel(
-        data, vm.commands::importHealthConnectWeights, onClose = { ui.healthConnect = false; ui.autoConnectHealth = false },
-        onSync = vm.commands::importHealthConnectSync,
-        autoConnectOnOpen = ui.autoConnectHealth,
-        onSuccessfulSync = if (ui.autoConnectHealth) { { ui.healthConnect = false; ui.autoConnectHealth = false } } else null,
-    )
+    if (ui.healthConnect) HealthConnectPanel(data, onClose = { ui.healthConnect = false }, onSync = vm.commands::importHealthConnectSync)
     if (ui.quickWeight) QuickWeightSheet(
         data.preferences.pounds,
         onClose = { ui.quickWeight = false },
         onSave = { vm.commands.saveScaleWeight(it); ui.quickWeight = false },
     )
     if (onboardingPending) {
-        QuickStartScreen(data, vm.commands, poster, onConnect = { ui.autoConnectHealth = true; ui.healthConnect = true }) {
+        QuickStartScreen(data, vm.commands, poster) {
             navigator.selectTab(if (it.eats && !it.trains) AppTab.FOOD else AppTab.WORKOUT)
         }
         return

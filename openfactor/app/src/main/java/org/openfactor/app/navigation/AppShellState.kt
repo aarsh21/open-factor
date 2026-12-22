@@ -19,7 +19,6 @@ internal class AppShellUiState(
     configureShortcutsState: androidx.compose.runtime.MutableState<Boolean>,
     workoutSettingsState: androidx.compose.runtime.MutableState<Boolean>,
     healthConnectState: androidx.compose.runtime.MutableState<Boolean>,
-    autoConnectHealthState: androidx.compose.runtime.MutableState<Boolean>,
     bodyDataTabState: androidx.compose.runtime.MutableState<Int>,
     bodyChartMetricState: androidx.compose.runtime.MutableState<String>,
     bodyChartRangeState: androidx.compose.runtime.MutableState<BodyChartRange>,
@@ -33,7 +32,6 @@ internal class AppShellUiState(
     var configureShortcuts by configureShortcutsState
     var workoutSettings by workoutSettingsState
     var healthConnect by healthConnectState
-    var autoConnectHealth by autoConnectHealthState
     var bodyDataTab by bodyDataTabState
     var bodyChartMetric by bodyChartMetricState
     var bodyChartRange by bodyChartRangeState
@@ -51,7 +49,6 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val configureShortcuts = rememberSaveable { mutableStateOf(false) }
     val workoutSettings = rememberSaveable { mutableStateOf(false) }
     val healthConnect = rememberSaveable { mutableStateOf(false) }
-    val autoConnectHealth = rememberSaveable { mutableStateOf(false) }
     val bodyDataTab = rememberSaveable { mutableIntStateOf(0) }
     val bodyChartMetric = rememberSaveable { mutableStateOf("weight") }
     val bodyChartRange = rememberSaveable { mutableStateOf(BodyChartRange.WEEK) }
@@ -65,7 +62,6 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         configureShortcuts,
         workoutSettings,
         healthConnect,
-        autoConnectHealth,
         bodyDataTab,
         bodyChartMetric,
         bodyChartRange,
@@ -75,7 +71,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     ) {
         AppShellUiState(
             exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
-            healthConnect, autoConnectHealth, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
+            healthConnect, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
             foodGoals, foodToLog,
         )
     }

@@ -38,7 +38,7 @@ internal class PosterPlanes {
 }
 
 /** One arrangement of the planes. A new [key] is a move worth seeing; the same key is only a layout change. */
-internal data class StageShape(val key: Any, val training: List<Rect>, val food: Rect)
+internal data class StageShape(val key: Any, val training: List<Rect>, val food: Rect, val share: Rect)
 
 /**
  * The first run is one picture that keeps changing: the poster's training plane is seven strips lying side by side,
@@ -48,6 +48,8 @@ internal data class StageShape(val key: Any, val training: List<Rect>, val food:
 internal class SetupStage(from: PosterPlanes?) {
     val training = List(7) { Animatable(from?.training?.strip(it) ?: Rect.Zero, Rect.VectorConverter) }
     val food = Animatable(from?.food ?: Rect.Zero, Rect.VectorConverter)
+    /** The second training plane, there only where workouts are a choice of their own. */
+    val share = Animatable(Rect.Zero, Rect.VectorConverter)
     private var placed = from?.training != null
     private var key: Any? = null
     private var move = 0
@@ -74,10 +76,11 @@ internal class SetupStage(from: PosterPlanes?) {
                 val moved = key != to.key
                 key = to.key
                 // Under a finger, or when only the layout changed, the plane is simply there.
-                if (!motion || !placed || finger || !moved && training.none { it.isRunning } && !food.isRunning) {
+                if (!motion || !placed || finger || !moved && training.none { it.isRunning } && !food.isRunning && !share.isRunning) {
                     move++
                     training.forEachIndexed { i, strip -> strip.snapTo(to.training[i]) }
                     food.snapTo(to.food)
+                    share.snapTo(to.share)
                 } else {
                     val mine = ++move
                     training.forEachIndexed { i, strip ->
@@ -87,11 +90,18 @@ internal class SetupStage(from: PosterPlanes?) {
                             if (mine == move) strip.animateTo(to.training[i], Settle)
                         }
                     }
-                    scope.launch { food.animateTo(to.food, Settle) }
+                    scope.launch { food.unfoldTo(to.food) }
+                    scope.launch { share.unfoldTo(to.share) }
                 }
                 placed = true
             }
         }
+    }
+
+    /** A folded plane rises from the floor in its own place and folds down where it stands. It never crosses the page. */
+    private suspend fun Animatable<Rect, *>.unfoldTo(to: Rect) {
+        if (value.height < 1f) snapTo(to.copy(top = to.bottom))
+        animateTo(if (to.height < 1f) value.copy(top = to.bottom, bottom = to.bottom) else to, Settle)
     }
 
     private companion object {
@@ -111,7 +121,7 @@ internal fun Modifier.setupPlanes(stage: SetupStage, training: Color, food: Colo
         val left = floor(rect.left); val top = floor(rect.top)
         drawRect(color, Offset(left, top), Size(ceil(rect.right) - left, ceil(rect.bottom) - top))
     }
-    fun planes() { plane(stage.food.value, food); stage.training.forEach { plane(it.value, training) } }
+    fun planes() { plane(stage.food.value, food); plane(stage.share.value, training); stage.training.forEach { plane(it.value, training) } }
     if (stage.scrolls) stage.page.let { clipRect(it.left, it.top, it.right, it.bottom) { planes() } } else planes()
 }
 

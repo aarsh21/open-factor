@@ -32,7 +32,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,14 +45,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The first run: four questions, each answered by touching the thing itself, on one picture that starts as the
+ * The first run: a few questions, each answered by touching the thing itself, on one picture that starts as the
  * welcome poster and ends as the app's own page. Every answer is saved as it is given.
  */
 @Composable
@@ -61,10 +58,10 @@ internal fun QuickStartScreen(
     data: AppData,
     commands: WorkoutCommands,
     poster: PosterPlanes? = null,
-    onConnect: () -> Unit = {},
+    health: SetupHealth = rememberSetupHealth(data, data.onboarding.profileDraft?.pounds ?: data.preferences.pounds, commands::importHealthConnectSync),
     onReady: (ProfileSetupDraft) -> Unit,
 ) {
-    val draft = data.onboarding.profileDraft ?: remember { data.profileSetupDraft() }
+    val draft = (data.onboarding.profileDraft ?: remember { data.profileSetupDraft() }).on(health.offered)
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val motion = LocalAppMotionEnabled.current
@@ -87,7 +84,7 @@ internal fun QuickStartScreen(
     fun edit(changed: ProfileSetupDraft) { if (!leaving) persist { commands.editProfileSetup { changed } } }
     fun settle() { focus.clearFocus(); keyboard?.hide() }
     fun skip() { settle(); persist { commands.skipProfileSetup(); onReady(draft.copy(eats = data.preferences.foodTracking)) } }
-    fun back() { settle(); if (draft.stage > 0) edit(draft.copy(stage = draft.stage - 1)) else skip() }
+    fun back() { settle(); draft.moved(-1, health.offered)?.let(::edit) ?: skip() }
     fun finish() {
         settle()
         if (leaving) return
@@ -104,7 +101,15 @@ internal fun QuickStartScreen(
     // A lambda, not ::back: a reference to a local function equals the one before it, and Back would keep the first answers.
     BackHandler { back() }
     // The stripe leans out once to say which way it goes. A finger always wins.
+    var healthLean by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(draft.step) {
+        healthLean = 0f
+        if (draft.step == SetupStep.HEALTH && motion) {
+            delay(700)
+            healthLean = .13f
+            delay(260)
+            healthLean = 0f
+        }
         if (draft.step != SetupStep.PRACTICE || !motion) return@LaunchedEffect
         delay(700)
         if (practice.held || practice.set || practice.food) return@LaunchedEffect
@@ -114,11 +119,12 @@ internal fun QuickStartScreen(
     }
     var window by remember { mutableStateOf(Size.Zero) }
     val measures = with(LocalDensity.current) { StageMeasures(10.dp.toPx(), 4.dp.toPx(), 3.dp.toPx(), LocalLayoutDirection.current == LayoutDirection.Rtl) }
-    stage.Follow({ practice.held }) { stage.plane?.let { draft.shape(it, window, measures, practice, leaving) } }
+    val planes = HealthPlanes(health.reading.on, if (health.busy) .3f else healthLean, health.week, draft.shares(health).isNotEmpty(), health.workouts?.on == true, health.food?.on == true)
+    stage.Follow({ practice.held }) { stage.plane?.let { draft.shape(it, window, measures, practice, leaving, planes) } }
     val content = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) AppMotion.Quick else 0), label = "leaving setup")
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Box(Modifier.fillMaxSize().background(OF.background).onSizeChanged { window = it.toSize() }.setupPlanes(stage, OF.accent, OF.food)) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = content.value }.safeDrawingPadding().imePadding()) {
-            SetupHeader(draft, ::back, ::skip)
+            SetupHeader(draft.steps(health.offered).let { it.indexOf(draft.step) to it.size }, ::back, ::skip)
             AnimatedContent(
                 draft.step, Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.page = Rect(it.positionInRoot(), it.size.toSize()) },
                 transitionSpec = {
@@ -126,22 +132,22 @@ internal fun QuickStartScreen(
                     (if (motion) fadeIn(tween(AppMotion.Enter, 90, AppMotion.EaseOut)) togetherWith fadeOut(tween(AppMotion.Quick))
                     else EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false) { _, _ -> tween(0) })
                 }, label = "setup step",
-            ) { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, ::edit) { settle(); onConnect() } }
+            ) { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, health, ::edit) }
             Column(Modifier.padding(horizontal = Gutter).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-                val last = draft.stage >= draft.steps.lastIndex
-                PrimaryAction(when { !last -> "Continue"; draft.trains -> "Start training"; else -> "Start logging" },
-                    { if (last) finish() else { settle(); edit(draft.copy(stage = draft.stage + 1)) } }, enabled = draft.canContinue())
+                val next = draft.moved(1, health.offered)
+                PrimaryAction(when { next != null -> "Continue"; draft.trains -> "Start training"; else -> "Start logging" },
+                    { if (next == null) finish() else { settle(); edit(next) } }, enabled = draft.canContinue())
             }
         }
     } }
 }
 
 @Composable
-private fun SetupHeader(draft: ProfileSetupDraft, onBack: () -> Unit, onSkip: () -> Unit) =
+private fun SetupHeader(at: Pair<Int, Int>, onBack: () -> Unit, onSkip: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack) { Icon(if (draft.stage > 0) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close, "Back") }
-        StepBar(draft.stage.coerceIn(draft.steps.indices), draft.steps.size, Modifier.weight(1f).padding(horizontal = 10.dp))
+        IconButton(onBack) { Icon(if (at.first > 0) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close, "Back") }
+        StepBar(at.first, at.second, Modifier.weight(1f).padding(horizontal = 10.dp))
         TextButton(onSkip) { Text("Skip", color = OF.muted) }
     }
 
@@ -149,12 +155,12 @@ private fun SetupHeader(draft: ProfileSetupDraft, onBack: () -> Unit, onSkip: ()
 @Composable
 private fun SetupPage(
     step: SetupStep, current: Boolean, stage: SetupStage, draft: ProfileSetupDraft, data: AppData, practice: Practice,
-    onChange: (ProfileSetupDraft) -> Unit, onConnect: () -> Unit,
+    health: SetupHealth, onChange: (ProfileSetupDraft) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val scale = LocalDensity.current.fontScale
     val typing = WindowInsets.isImeVisible && step == SetupStep.WEIGHT
-    val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 230.dp; else -> 116.dp }
-    val least = when (step) { SetupStep.WEIGHT -> 96.dp; SetupStep.WEEK -> 170.dp; else -> 200.dp } * scale.coerceIn(1f, 1.8f)
+    val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 190.dp; else -> 116.dp }
+    val least = when (step) { SetupStep.WEIGHT -> 96.dp; SetupStep.WEEK -> 170.dp; SetupStep.HEALTH -> if (draft.shares(health).isEmpty()) 150.dp else 270.dp; else -> 200.dp } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
     val room = maxHeight - words * scale >= least
     if (current) SideEffect { stage.scrolls = !room }
@@ -165,12 +171,14 @@ private fun SetupPage(
             FitText(when (step) {
                 SetupStep.CHOOSE -> "What will you log?"
                 SetupStep.WEEK -> "Pick your days"
+                SetupStep.HEALTH -> "Health Connect"
                 SetupStep.WEIGHT -> "Your weight"
                 SetupStep.PRACTICE -> if (practice.done(draft)) "That’s it" else "Try it once"
             }, PosterTitle.copy(fontSize = 52.sp), Modifier.semantics { heading() })
             if (!typing) Text(when (step) {
                 SetupStep.CHOOSE -> "One or both. Change it any time."
                 SetupStep.WEEK -> when (draft.days.size) { 0 -> "Tap the days you can train."; 7 -> "Every day. Rest is allowed, too."; else -> counted(draft.days.size, "workout") + " a week" }
+                SetupStep.HEALTH -> "Optional. Change it any time."
                 SetupStep.WEIGHT -> "Optional. It starts your chart."
                 SetupStep.PRACTICE -> when {
                     !practice.done(draft) -> "Just practice. Nothing is saved."
@@ -188,7 +196,8 @@ private fun SetupPage(
                     PreferenceSwitch(starterWeek(draft.days)?.name ?: "Ready-made workouts", "Workouts to start with. Miss a day and the next one waits for you.", draft.plan) { onChange(draft.copy(plan = it)) }
                 }
             }
-            SetupStep.WEIGHT -> WeightStep(draft, data, typing, onChange, onConnect, fill.planeHere(stage, current))
+            SetupStep.HEALTH -> HealthStep(stage, draft, health, fill.planeHere(stage, current))
+            SetupStep.WEIGHT -> WeightStep(draft, data, typing, onChange, fill.planeHere(stage, current))
             SetupStep.PRACTICE -> PracticeStep(stage, draft, practice, fill.planeHere(stage, current))
         }
     }
@@ -196,7 +205,7 @@ private fun SetupPage(
 
 /** One number, typed straight onto the plane at the size it will be read. */
 @Composable
-private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean, onChange: (ProfileSetupDraft) -> Unit, onConnect: () -> Unit, plane: Modifier) {
+private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean, onChange: (ProfileSetupDraft) -> Unit, plane: Modifier) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val ink = if (draft.trains) MaterialTheme.colorScheme.onPrimary else OF.onFood
@@ -214,20 +223,9 @@ private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean,
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         val short = LocalDensity.current.fontScale > 1.6f
         SegmentedChoice(listOf(false to if (short) "kg" else "Kilograms", true to if (short) "lb" else "Pounds"), draft.pounds, { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = error == null)
-        if (!typing) SetupHealthConnect(data, draft, onConnect)
+        if (!typing && !draft.weightEdited && draft.weightSourceDate != null && data.scaleWeights.any { it.id == draft.weightSourceId && it.healthConnectOrigin != null })
+            Text("From Health Connect, weighed ${LocalDate.parse(draft.weightSourceDate).dayTitle(rememberToday()).inSentence()}", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
-}
-
-/** Shown only on a phone that has it. */
-@Composable
-private fun SetupHealthConnect(data: AppData, draft: ProfileSetupDraft, onConnect: () -> Unit) {
-    val context = LocalContext.current
-    var availability by remember { mutableStateOf(healthConnectAvailability(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { availability = healthConnectAvailability(context) }
-    val synced = data.healthConnect.lastSyncedAtMillis != null
-    if (synced) Text(if (draft.weightSourceDate != null && !draft.weightEdited) "From Health Connect, weighed ${LocalDate.parse(draft.weightSourceDate).dayTitle(rememberToday()).inSentence()}"
-        else "Health Connect is connected", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-    else if (availability != HealthConnectAvailability.UNAVAILABLE) TextButton(onConnect, Modifier.fillMaxWidth()) { Text("Use Health Connect instead") }
 }
 
 /** Shared with Profile, so choices remain easy to find and change after first run. */
