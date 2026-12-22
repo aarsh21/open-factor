@@ -9,6 +9,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,6 +84,10 @@ private fun ProviderPage(
     var server by rememberSavedText { "" }
     var model by rememberSavedText { "" }
     var problem by remember(provider) { mutableStateOf(if (lost) AiProblem.LOST_KEY.detail(provider.label) else null) }
+    var badAddress by remember { mutableStateOf(false) }
+    val said = remember { BringIntoViewRequester() }
+    // What went wrong is worth nothing behind the keyboard or below the fold.
+    LaunchedEffect(problem) { if (problem != null) { keyboard?.hide(); withFrameNanos { }; said.bringIntoView() } }
     var asksModel by rememberSaveable { mutableStateOf(false) }
     var trying by remember { mutableStateOf<Job?>(null) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -89,6 +95,7 @@ private fun ProviderPage(
     fun connect(typed: String) {
         if (trying != null) return
         val address = if (custom) aiServer(server) else ""
+        badAddress = address == null
         problem = when { address == null -> "Enter an address that starts with https://"; aiKey(typed) == null -> "That isn’t a key. Copy it again."; else -> null }
         if (problem != null) return
         keyboard?.hide()
@@ -105,7 +112,7 @@ private fun ProviderPage(
     }
     fun paste() {
         val copied = context.copiedText()
-        if (aiKey(copied) == null) problem = "Copy the key first, then paste it here." else { key = copied.trim(); connect(copied) }
+        if (aiKey(copied) == null) { badAddress = false; problem = "Copy the key first, then paste it here." } else { key = copied.trim(); connect(copied) }
     }
     if (removing) ConfirmDialog("Remove the key?", "It is deleted from this phone. To use ${connection?.label ?: provider.label} again, paste it again.", "Remove", { removing = false }) { removing = false; onRemove() }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
@@ -120,12 +127,12 @@ private fun ProviderPage(
                     SettingsRow(Icons.Rounded.DeleteOutline, "Remove key", "", onClick = { removing = true })
                 } else Column(Modifier.padding(horizontal = Gutter).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val next = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
-                    if (custom) InputField(server, { server = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("Address") }, placeholder = { Text("https://") }, singleLine = true, keyboardOptions = next)
+                    if (custom) InputField(server, { server = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("Address") }, placeholder = { Text("https://") }, singleLine = true, isError = problem != null && badAddress, keyboardOptions = next)
                     if (asksModel) InputField(model, { model = it.trim(); problem = null }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true, keyboardOptions = next)
-                    InputField(key, { key = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true, isError = problem != null,
+                    InputField(key, { key = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true, isError = problem != null && !badAddress,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions { connect(key) })
-                    problem?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    problem?.let { Text(it, Modifier.bringIntoViewRequester(said).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     val whom = if (custom) "that server" else provider.company
                     Text("Photos and words you log go to $whom" + if (custom) "." else " and are charged to your account there.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                     if (provider == AiProvider.OPENCODE_GO) Text("OpenCode means Go for coding agents and may limit other use.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
