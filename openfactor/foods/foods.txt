@@ -182,6 +182,7 @@ mint|usda:173475|Mint leaves (pudina), raw|पुदीना|pudina, pudhina|Ve
 lemon_juice|usda:167747|Lemon juice|नींबू का रस|nimbu ras, limbu|Vegetables|ready to eat|small lemon=20;large lemon=48;tbsp=15;tsp=5
 curry_leaves|cofid:13-821|Curry leaves|करी पत्ता|kadi patta, karuveppilai|Vegetables|raw|sprig=1
 tamarind|usda:167763|Tamarind (imli)|इमली|imli, puli, chintapandu|Vegetables|raw|tbsp pulp=15
+green_chana|usda:2091230|Green chana (jinjra), fresh or frozen|हरा चना|jinjra, jinjara, zinjra, zinzra, jinjri, lila chana, leela chana, hara chana, cholia, chholia, chhola green, harbhara, green chickpeas, green channa, ઝીંઝરા, જીંજરા, લીલા ચણા|Vegetables|raw|katori=108
 tuver_lilva|usda:170025|Tuver lilva (fresh pigeon peas), raw|हरी अरहर (कच्ची)|lilva, lilwa, lili tuver, tuver na dana, green toor, fresh toor|Vegetables|raw|katori=97
 tuver_lilva_boiled|usda:170430|Tuver lilva (fresh pigeon peas), boiled|उबली हरी अरहर|lilva, lilwa, lili tuver, tuver na dana, green toor|Vegetables|cooked|katori=97
 surti_papdi|cofid:13-100|Surti papdi, raw|सूरती पापड़ी (कच्ची)|papdi, papri beans, undhiyu papdi, sem, flat beans|Vegetables|raw|katori=63
@@ -193,12 +194,12 @@ methi_leaves|cofid:13-243|Methi leaves (fresh fenugreek), raw|मेथी क�
 bathua|usda:169244|Bathua, raw|बथुआ|bathuva, bathua saag, chil ni bhaji, lambsquarters, chenopodium, parupu keerai|Vegetables|raw|katori=20
 suva_leaves|usda:172233|Suva (dill leaves), raw|सोआ|suva bhaji, suva ni bhaji, soya leaves, sowa, shepu, sabsige soppu, dill|Vegetables|raw|katori=6
 radish_leaves|cofid:13-332|Mooli leaves, raw|मूली के पत्ते|mula ni bhaji, mooli patta, radish greens|Vegetables|raw|katori=20
-raw_mango|cofid:13-273|Raw green mango (kachi keri)|कच्चा आम / कैरी|kachi keri, kairi, keri, kaccha aam, mangai, green mango|Vegetables|raw|katori=104;small (flesh)=100
+raw_mango|cofid:13-273|Raw green mango (kachi keri)|कच्चा आम / कैरी|kachi keri, kairi, kaccha aam, mangai, green mango|Vegetables|raw|katori=104;small (flesh)=100
 raw_papaya|cofid:13-311|Raw green papaya|कच्चा पपीता|kacha papaya, kachu papaiyu, sambharo papaya, green papaya|Vegetables|raw|katori=92
 
 ## Fruit
 banana|usda:173944|Banana|केला|kela, elaichi kela, robusta, vazhaipazham, arati pandu, kola|Fruit|raw|medium=118;small=101;large=136;elaichi (small)=50
-mango|usda:169910|Mango|आम|aam, alphonso, hapus, kesar, langra, dasheri, mampazham, mamidi pandu|Fruit|raw|medium (flesh)=170;large (flesh)=336;katori=104
+mango|usda:169910|Mango|आम|keri, paki keri, kesar keri, કેરી, aam, alphonso, hapus, kesar, langra, dasheri, mampazham, mamidi pandu|Fruit|raw|medium (flesh)=170;large (flesh)=336;katori=104
 apple|usda:171688|Apple|सेब|seb, safarchand|Fruit|raw|medium=182;small=149
 orange|usda:169097|Orange|संतरा|santra, narangi, mosambi, malta|Fruit|raw|medium=131;small=96
 mandarin|usda:169105|Kinnow / mandarin|किन्नू|kinnu, nagpur santra, tangerine|Fruit|raw|medium=88;large=120
@@ -213,7 +214,7 @@ chikoo|usda:167759|Chikoo (sapota)|चीकू|sapota, chiku, sapodilla|Fruit|r
 sitaphal|usda:168175|Sitaphal (custard apple)|सीताफल|custard apple, sharifa, sitaphal, sugar apple|Fruit|raw|medium (pulp)=90;large (pulp)=155
 litchi|usda:169086|Litchi|लीची|lychee, lichi|Fruit|raw|fruit=9.6;10 fruits=96
 jackfruit|usda:174687|Jackfruit, ripe|पका कटहल|kathal, phanas, chakka pazham|Fruit|raw|katori=95
-jamun|usda:168150|Jamun|जामुन|java plum, black plum, naval pazham, neredu|Fruit|raw|katori=85
+jamun|usda:168150|Jamun|जामुन|jambu, jambuda, જાંબુ, java plum, black plum, naval pazham, neredu|Fruit|raw|katori=85
 amla|cofid:14-001|Amla (Indian gooseberry)|आंवला|indian gooseberry, nellikai, usirikaya, awla|Fruit|raw|fruit=30
 ber|usda:168151|Ber (Indian jujube)|बेर|jujube, bor, elandai|Fruit|raw|fruit=20
 pear|usda:169118|Pear|नाशपाती|nashpati, babugosha|Fruit|raw|medium=178

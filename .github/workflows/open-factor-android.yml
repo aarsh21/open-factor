@@ -35,6 +35,9 @@ jobs:
       - name: Verify native architecture ownership
         working-directory: .
         run: python3 -I tooling/verify_android_architecture.py
+      - name: Rebuild the food catalog from its sources
+        working-directory: .
+        run: python3 tooling/build_food_catalog.py --check
       - run: ./gradlew :core:test :coreConsumer:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug -PopenfactorMediaMode=source
       - name: Test synthetic fixtures and storage snapshot resolver
         working-directory: .

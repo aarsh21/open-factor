@@ -41,3 +41,4 @@ sev-usal|Without pav. Add pav separately.
 locho|With butter and sev on top. Plain locho has much less fat.
 gathiya-shaak|Gathiya is counted as sev.
 ghughra-mawa|Mawa is counted as milk powder and milk.
+green_chana|From the label of one frozen pack, the only open figures found. Another listing of the pack shows about twice the protein, so the protein here may be low.

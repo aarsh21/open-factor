@@ -46,6 +46,32 @@ class FoodSearchTest {
         assertNear("bhindi-fry", "भिंडी")
     }
 
+    @Test fun gujaratiFoodIsFoundUnderItsOwnNames() {
+        assertNear("bhakhri", "bhakhri", "bhakri gujarati", "ભાખરી")
+        assertFirst("thepla", "thepla", "methi thepla", "methi na thepla")
+        assertNear("dhebra", "dhebra", "bajri na dhebra", "ઢેબરા")
+        assertNear("fafda", "fafda", "fafada", "ફાફડા")
+        assertNear("ringan-olo", "ringan no olo", "ringan olo", "રીંગણનો ઓળો")
+        assertNear("undhiyu", "undhiyu", "undhiu", "ઊંધિયું")
+        assertFirst("cofid-15-778", "gujarati dal", "khatti mithi dal")
+        assertNear("sev-tameta", "sev tameta nu shaak", "sev tamatar")
+        assertNear("khichu", "khichu", "ખીચું")
+        assertNear("handvo", "handvo", "handva", "હાંડવો")
+        assertNear("khandvi", "khandvi", "ખાંડવી")
+        assertNear("dhokla", "khaman", "nylon khaman", "ખમણ")
+        assertNear("green_chana", "jinjra", "jinjara", "zinzra", "green chana", "hara chana", "cholia", "લીલા ચણા")
+    }
+
+    @Test fun fruitIsFoundInEnglishHindiAndGujarati() {
+        assertFirst("banana", "kela", "kelu", "કેળું"); assertFirst("mango", "mango", "keri", "aam")
+        assertNear("sitaphal", "sitafal", "sitaphal", "custard apple"); assertNear("chikoo", "chikoo", "chiku", "sapota")
+        assertNear("guava", "guava", "jamfal", "amrud", "peru"); assertNear("pomegranate", "dadam", "anar", "pomegranate")
+        assertNear("papaya", "papaya", "papayu", "papita"); assertNear("watermelon", "tarbuch", "tarbooz", "watermelon")
+        assertNear("orange", "santra", "orange", "narangi", "mosambi"); assertNear("grapes", "draksh", "angoor", "grapes")
+        assertNear("apple", "apple", "safarjan", "seb"); assertNear("pineapple", "ananas", "pineapple")
+        assertNear("jamun", "jamun", "jambu"); assertNear("litchi", "litchi", "lychee"); assertNear("dragon_fruit", "dragon fruit", "kamalam")
+    }
+
     @Test fun slipsOfTheFingerStillFindTheFood() {
         assertNear("chicken-biryani", "chiken biryani", "chicken briyani", "chicken biriyani", "chikcen biryani")
         assertNear("paneer-butter-masala", "paner butter masala", "panner butter masala")

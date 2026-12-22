@@ -4,6 +4,16 @@ The public workout app bundles **Geist Sans** and **Geist Serif** by Vercel in c
 
 Open Factor is independently maintained by [aarsh21](https://github.com/aarsh21).
 
+## Food data
+
+The food log is built from these sources. [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md) explains how, and what the numbers cannot tell you.
+
+- **USDA FoodData Central**, U.S. Department of Agriculture, Agricultural Research Service. Public domain (CC0 1.0).
+- **McCance and Widdowson's Composition of Foods Integrated Dataset 2021**, Public Health England. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- **[Open Food Facts](https://world.openfoodfacts.org)**, © Open Food Facts contributors, [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `catalog.tsv` and `packaged.tsv` are offered under the same licence.
+
+None of them endorses Open Factor.
+
 ## Exercise videos
 
 A special thank you to **[Jeff Nippard](https://www.youtube.com/@JeffNippard)** for the exercise demonstration videos. The videos remain his and their original owners' property and are not relicensed by Open Factor.

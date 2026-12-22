@@ -87,8 +87,8 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
         val food = document.food
         var score = food.prominence * 9 / 20 - (document.name.size - wanted.size).coerceIn(0, 6) * 5
         if (document.name == wanted) score += 60
-        // Someone logging a meal means the cooked food, unless they say otherwise.
-        if (food.state == "raw" && wanted.none { it in rawWords }) score -= 34
+        // Someone logging a meal means the cooked food, unless they say otherwise. Fruit and nuts are eaten as they are.
+        if (food.state == "raw" && food.category !in eatenRaw && wanted.none { it in rawWords }) score -= 34
         if (food.mine) score += 45
         familiar[food.id]?.let { score += 50 + 4 * it.coerceAtMost(15) }
         return score
@@ -101,6 +101,7 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
 
     private companion object {
         val fillers = setOf("ki", "ka", "ke", "with", "and", "aur", "wali", "wala", "of", "nu", "no", "ni", "na", "की", "का", "के", "और", "નું", "નો", "ની", "ના", "અને")
+        val eatenRaw = setOf("Fruit", "Dry fruit & nuts", "Dairy")
         val rawWords = setOf("raw", "uncooked", "kaccha", "kacha", "dry", "flour", "कच्चा", "कच्ची")
     }
 }

@@ -1,6 +1,6 @@
 # Open Factor
 
-**A free, open-source workout tracker for Android.**
+**A free, open-source workout and food log for Android.**
 
 Open Factor helps you log your gym sessions without the clutter. Pick an exercise, watch how it's done, write down your weight and reps, and save your workout. That's it. No required account, no subscription, no ads.
 
@@ -20,6 +20,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **Swap exercises on the fly.** Machine taken? Pick a similar exercise for the same muscles, using the equipment your gym actually has.
 - **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
 - **Know what's next.** The home screen picks the next workout in your rotation and starts it with one tap.
+- **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 900 everyday foods and dishes under their Hindi, Gujarati and regional names, measured in rotis and katoris, plus thousands of packets sold in India. Your usual breakfast is one tap. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
 - **Rest timer.** A big countdown starts by your thumb after each set, with optional notifications.
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. Open Factor only reads this data and never changes it.
@@ -63,7 +64,7 @@ Install the new version over the old one the same way, and your workouts are kep
 
 ## What's next
 
-- **Calorie tracking**, so food and training live in one place.
+- **Better Indian food data**, if the National Institute of Nutrition lets us use its tables.
 - **A smoother app overall:** polishing the everyday experience based on your feedback.
 - **More platforms:** iOS, wearables and other integrations.
 

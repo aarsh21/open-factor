@@ -34,7 +34,7 @@ cofid:15-758|Masoor dal, Punjabi|मसूर दाल|red lentil dal, lal maso
 cofid:15-766|Whole masoor, Punjabi|साबुत मसूर|sabut masoor, brown lentil curry, kali masoor|Dals|North|@dal|recipe
 cofid:15-765|Whole masoor, Gujarati|साबुत मसूर (गुजराती)|masoor thick, akha masoor|Dals|West|@dal|recipe
 cofid:15-777|Toor dal, thin|पतली तूर दाल|arhar dal thin, dal pani, light dal|Dals|All India|@dal|recipe
-cofid:15-778|Gujarati dal with peanuts|गुजराती दाल|khatti meethi dal, toor dal peanut|Dals|West|@dal|recipe
+cofid:15-778|Gujarati dal with peanuts|गुजराती दाल|khatti meethi dal, khatti mithi dal, gujarati tuver dal, tuver ni dal, mithi dal, ગુજરાતી દાળ, toor dal peanut|Dals|West|@dal|recipe
 cofid:15-641|Chana dal, Punjabi|चना दाल|chana dal fry, lauki chana dal base|Dals|North|@dal|recipe
 cofid:15-771|Whole moong, Gujarati|साबुत मूंग (गुजराती)|mag nu shaak, green moong curry, thick|Dals|West|@dal|recipe
 cofid:15-490|Whole moong, Punjabi|साबुत मूंग (पंजाबी)|green moong dal, hari moong dal|Dals|North|@dal|recipe
