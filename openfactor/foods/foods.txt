@@ -391,3 +391,135 @@ chivda|label:chivda|Chivda|चिवड़ा|chiwda, chevda, poha mixture, namk
 mango-pickle|label:mango pickle|Mango pickle|आम का अचार|achar, aam ka achaar, avakaya, manga oorugai, pickle|Condiments|ready to eat|piece=10;tsp=6
 shrikhand|label:shrikhand|Shrikhand|श्रीखंड|amrakhand, matho|Sweets|ready to eat|katori=160;tbsp=16
 soan-papdi|label:soan papdi|Soan papdi|सोन पापड़ी|son papdi, patisa, sohan papdi|Sweets|ready to eat|piece=20
+
+## Millets, pulses and flours. A "~" before the source means the closest relative stands in, and notes.txt says so.
+foxtail|jp:01002|Foxtail millet, raw|कंगनी|kangni, kakum, thinai, tenai, korralu, korra, navane, rala, kang|Grains|raw|@grain_raw
+proso|jp:01011|Proso millet, raw|चेना|cheena, chena, barri, panivaragu, varigalu, varigulu, baragu, variga|Grains|raw|@grain_raw
+barnyard|jp:01139|Barnyard millet (moraiyo), raw|सांवा / समा के चावल|sanwa, samvat, vrat ke chawal, bhagar, varai, vari tandul, jhangora, kuthiraivali, oodalu, udalu, swang ke chawal, મોરૈયો|Grains|raw|@grain_raw
+kodo|~usda:169702|Kodo millet, raw|कोदो|kodri, kodon, kodra, varagu, arikelu, arikalu, harka, koden, કોદરી|Grains|raw|@grain_raw
+little_millet|~usda:169702|Little millet, raw|कुटकी|kutki, samai, saamai, samalu, saame, same akki, gajro, sava, suan|Grains|raw|@grain_raw
+sticky_rice|jp:01151|Sticky rice, raw|चिपचिपा चावल|bora saul, bora chaul, glutinous rice, kakiyo, bara chawal|Grains|raw|@grain_raw
+sticky_rice_cooked|jp:01154|Sticky rice, steamed|चिपचिपा चावल (पका)|bora saul bhat, glutinous rice cooked, khau niew, mandia khao|Rice|cooked|@rice
+tsampa|jp:01010|Tsampa / roasted barley flour|जौ का सत्तू|jau sattu, ngamphe, sampa, roasted barley sattu|Flours|ready to eat|@flour
+horse_gram|~usda:172425|Horse gram (kulthi), raw|कुलथी|kulath, kollu, ulavalu, huruli, hurali, muthira, gahat, gahath, kulith, hulga, કળથી, kadthi|Pulses|raw|@pulse_raw
+bhatt|jp:04077|Black soybean (bhatt), raw|भट्ट|bhat dal, kala bhatt, kali soyabean, black soya bean|Pulses|raw|@pulse_raw
+rice_bean|jp:04064|Rice bean, raw|नौरंगी दाल|navrangi, naurangi dal, masyam, mashyang, rayans, chak hawai, bete, rajmung|Pulses|raw|@pulse_raw
+arrowroot|usda:170684|Arrowroot flour (tikhur)|अरारोट / तीखुर|araroot, ararot, tikhur, teekhur, koova podi, paniphal|Flours|raw|@flour
+sticky_rice_flour|usda:1104867|Sticky rice flour|चिपचिपे चावल का आटा|bora saulor pithaguri, glutinous rice flour|Flours|raw|@flour
+lotus_seed|usda:170149|Lotus seeds, dried|कमल गट्टा|kamal gatta, thangjing, thamarai vidhai|Dry fruit & nuts|raw|handful=20
+akhuni|~jp:04046|Fermented soybean (akhuni, kinema)|किण्वित सोयाबीन|axone, akhone, kinema, hawaijar, tungrymbai, bekang, bekang um, peruyaan, piak|Pulses|ready to eat|tbsp=15;katori=130
+
+## Leaves, shoots, flowers and other vegetables cooked across the regions
+bamboo_shoot|usda:169210|Bamboo shoots, raw|बांस के करील|bans karil, baans, basta, kalale, kirlu, vasota, bah gaj, moya, muya, kaypay, mulankoombu, karadi|Vegetables|raw|katori=75
+bamboo_ferment|~usda:169212|Fermented bamboo shoot|खट्टा बांस|khorisa, soibum, soidon, mesu, bastenga, hikhu, ikhung, eup, lung siej, hendua, kardi, melye amiley|Vegetables|ready to eat|tbsp=12;katori=100
+fiddlehead|usda:169405|Fiddlehead fern (lingri)|लिंगड़ा|lingda, lingad, lungdu, dhekia xaak, dhekia saag, kasrod, ningro, niyuro, languda, fern shoots|Vegetables|raw|katori=60
+sorrel_leaves|~usda:168170|Gongura (sorrel leaves)|अंबाड़ी के पत्ते|ambadi, pulicha keerai, puntikura, gongoora, pitwa, kudrum, tenga mora, mestapat, khata palanga|Vegetables|raw|katori=30
+purslane|usda:169274|Kulfa (purslane)|कुलफा|kulfa saag, paruppu keerai, gangavalli kura, goni soppu, ghol, luni, nunia saag, લૂણી|Vegetables|raw|katori=30
+agati_flower|usda:168459|Agati flowers (bokful)|अगस्त के फूल|bok phool, bakful, agastha, hadga, agathi poo, avisa puvvu|Vegetables|raw|flower=3;katori=20
+pumpkin_leaves|usda:169272|Pumpkin leaves|कद्दू के पत्ते|kumro shaak, kakharu saga, ronga lau aag, mairen, lau dogar|Vegetables|raw|katori=30
+pumpkin_flowers|usda:169270|Pumpkin flowers|कद्दू के फूल|kumro phool, kakharu phula, ronga lau phul, konhda phool, bhopla phool|Vegetables|raw|flower=4;katori=30
+sweet_potato_leaves|usda:169303|Sweet potato leaves|शकरकंद के पत्ते|mitha alur xaak, ranga alu shaak, kangkong mitha|Vegetables|raw|katori=30
+cowpea_leaves|usda:169224|Cowpea leaves|बरबट्टी के पत्ते|barbatti bhaji, bohar, lobia saag|Vegetables|raw|katori=30
+taro_stem|jp:06109|Taro stem|अरबी की डंठल|kochur loti, kochu loti, saru, nal ka saag, dantu, alu dethi, kosu thuri, paan, kaloo|Vegetables|raw|katori=80
+taro_stem_dry|jp:06111|Taro stem, dried|सूखी अरबी डंठल|anishi, sukha kochu, dried taro, kesu patta dry|Vegetables|raw|handful=10
+poi_leaves|usda:170474|Malabar spinach (poi)|पोई साग|pui shaak, pui saag, poi saga, puroi xaak, basale soppu, bachali, pasalai, vasala, mayalu, valchi bhaji|Vegetables|raw|katori=30
+kalmi|usda:169301|Water spinach (kalmi)|कलमी साग|kolmou xaak, kolmi shaak, kalama saga, nadi saag, kolamni, vallai keerai, nalichi bhaji|Vegetables|raw|katori=30
+jute_leaves|usda:168419|Jute leaves|पटुआ साग|pat shaak, patua saag, nalta saag, nalita, mora pata, morapat xaak, koshta, mithapat|Vegetables|raw|katori=30
+chayote|usda:170402|Chayote (chow chow)|इस्कुस|iskus, iskut, squash, skush, chow chow, seeme badanekai, bangalore kathirikai, bengaluru vankaya, piskot, dasgoos|Vegetables|raw|medium=200;katori=130
+haakh_leaves|usda:170406|Haakh (collard greens)|हाक|haaq, haak, karam saag, kashmiri saag, kale, collard|Vegetables|raw|katori=36
+kohlrabi|usda:168424|Knol khol (ganth gobi)|गांठ गोभी|monji, kadam, noolkol, navalkol, naval kol, olkopi, gedde kosu, noolkool, knolkhol, nookal|Vegetables|raw|medium=150;katori=130
+jicama|usda:170073|Mishrikand (jicama)|मिश्रीकंद|shankalu, sankalu, shankh alu, kesaru, sakalu, yam bean, simla alu|Vegetables|raw|katori=130
+nettle|usda:169819|Nettle leaves|बिच्छू घास|kandali, kandalee, sisnu, sisun, soi, sisunak|Vegetables|raw|katori=40
+dock|usda:170076|Sorrel leaves (chuka)|चूका|chukka, chukkakura, chukka kura, khatta palak, ambat chuka, chuka pala, khatti buti|Vegetables|raw|katori=40
+celery|usda:169988|Celery|सेलरी|ajmoda, ajmod leaves, celery stalk|Vegetables|raw|katori=100
+banana_flower|~usda:169975|Banana flower|केले का फूल|mocha, mochar ghonto, koldil, kele ka phool, vazhaipoo, arati puvvu, balehoovu, kelphool, kadali bhanda, laphu|Vegetables|raw|katori=60;flower=250
+banana_stem|~usda:169988|Banana stem|केले का तना|thor, posola, vazhaithandu, arati dootta, baledindu, manja, laphu tharo, kanjal|Vegetables|raw|katori=80
+tindora|~usda:168409|Tindora (kundru), raw|कुंदरू|tendli, tondli, tindli, ivy gourd, kovakkai, dondakaya, tondekai, thondekai, kovakka, giloda, ghiloda, tindla, tindori, kunduri, kundri, ટીંડોરા, ઘીલોડા|Vegetables|raw|katori=100
+suran|~usda:170071|Suran (elephant yam), raw|सूरन / जिमीकंद|jimikand, zimikand, ol, oal, chena, chenai kizhangu, senai, kanda gadda, suvarna gadde, oluo, ઓલ, સૂરણ|Vegetables|raw|katori=100
+green_garlic|~jp:06224|Green garlic, raw|हरा लहसुन|lila lasan, lilu lasan, lasan patta, hara lahsun, લીલું લસણ|Vegetables|raw|tbsp=6;katori=60
+garlic_chives|jp:06207|Garlic chives (nakuppi)|लहसुन पत्ती|maroi, maroi nakuppi, maroi napakpi, dungdungle, jimbu|Vegetables|raw|tbsp=4;katori=40
+water_celery|jp:06117|Water celery (komprek)|जल अजवाइन|komprek, komprek tujombi, ziipiirii, pan dhania|Vegetables|raw|katori=30
+perilla_seed|jp:05004|Perilla seed (bhangjeera)|भंगजीरा|bhanjeera, bhangeera, thoiding, silam, nei lieh, akruti til|Dry fruit & nuts|raw|tbsp=9
+winged_bean|jp:06092|Winged bean pods|पंख सेम|tengnoumanbi, chaukoni sem, chaudhari phali, sirahu avarai|Vegetables|raw|katori=60
+wood_ear|jp:08054|Wood ear mushroom|काला मशरूम|uchina, kanchet, bans khumbi, black fungus|Vegetables|raw|katori=60
+capers|usda:172238|Capers|केपर|ker pickle, kair|Condiments|ready to eat|tbsp=8.6
+sangri|~usda:169222|Ker sangri beans, soaked|सांगरी (भिगोई)|sangari, sangri, saangri, khejri pods|Vegetables|raw|katori=80
+jackfruit_seed|~usda:170144|Jackfruit seeds|कटहल के बीज|kathal ke beej, chakkakuru, kanthal bichi, palakottai, kothal guti, panasa ginjalu|Vegetables|raw|seed=5;katori=80
+kadachakka|~usda:171714|Kadachakka (seemai chakka)|ब्रेडफ्रूट|bread fruit, jeegujje, nirphanas, seema panasa, kadaplavu|Vegetables|raw|katori=110
+
+## Regional fruit
+singhada|jp:05025|Singhada (water chestnut), fresh|सिंघाड़ा|singhara, shingara, pani phal, paniphal, heikak, shingada, pani singhara, શિંગોડા|Fruit|ready to eat|piece=10;katori=70
+karonda|~usda:173952|Karonda|करौंदा|karvanda, karamcha, kalakkai, karamardi, vakkaya, koromcha, karamda, કરમદા|Fruit|ready to eat|handful=40;piece=5
+kafal|~jp:07141|Kafal (bayberry)|काफल|kaphal, sohphie, soh phie, box myrtle, katphal|Fruit|ready to eat|katori=70
+
+## Fish, meat and eggs eaten in the regions
+ayr|cofid:16-001|Aar (ayr) fish, raw|आड़ मछली|aar mach, arii, ari mach, singhara fish, seenghala, tengra big|Fish|raw|piece=80
+boal|cofid:16-004|Boal fish, raw|बोआल मछली|borali, boyari, barali, wallago, mallee, pari machli, lanchi|Fish|raw|piece=80
+chital|cofid:16-011|Chital fish, raw|चीतल मछली|chitol, chital maach, knifefish, sitol|Fish|raw|piece=80
+kalbasu|cofid:16-081|Kalbasu fish, raw|कालबासु मछली|kalabeinsi, kalibaus, mali mach|Fish|raw|piece=80
+tilapia|cofid:16-154|Tilapia, raw|तिलापिया|telapia, chilapi, jilebi machli|Fish|raw|fillet=115
+black_pomfret|cofid:16-124|Black pomfret (halwa), raw|हलवा मछली|halwa fish, karuppu vavval, karutha avoli, nalla chanduva, kalo rupchanda|Fish|raw|piece=100
+mullet|usda:175123|Mullet (parshe), raw|परशे मछली|parshey, boi, kanambu, madavai, thirutha, khainga, shevto, koinga, boi machli|Fish|raw|piece=80
+milkfish|usda:173675|Milkfish (poomeen), raw|दूध मछली|paal kendai, poomeen, pal bonthalu, golsi, hoomeenu|Fish|raw|piece=80
+anchovy|usda:174182|Anchovy (nethili), raw|नेथिली|natholi, kozhuva, nethallu, bolinjir, mandeli, kati, velappara, moru|Fish|raw|katori=80
+snapper|usda:173698|Red snapper (tambusa), raw|लाल स्नैपर|sankara meen, tamb, tamoshi, rane, chempalli, sankara, murumeenu, pahari bhetki|Fish|raw|piece=100
+grouper|usda:171962|Grouper (hamour), raw|ग्रूपर|hamour, gobra, kalava, kalawa, hekru, bontoo, reef cod|Fish|raw|piece=100
+croaker|usda:174192|Croaker (ghol, dhoma), raw|घोल मछली|dhoma, bhola mach, ghol, kora, gorasa, koth, bhola bhetki, panna|Fish|raw|piece=80
+pompano|usda:173682|Trevally / pompano (parava), raw|परवा मछली|vatta, parai, parava, khavalya, kokar, vatte paarai|Fish|raw|piece=100
+shark|usda:173697|Shark (sura), raw|शार्क|mori, sorrah, sravu, sora, sura meen, mushi|Fish|raw|piece=80
+eel|usda:174193|Eel (kuchia), raw|कुचिया|kusia, kuchia, ngaprum, bam mach, vaam, kucia, vam|Fish|raw|piece=60
+loach|jp:10213|Loach, raw|बालूची मछली|botia, ngakijou, gutum, rani mach, ngatup|Fish|raw|katori=80
+small_fish|jp:10238|Small river carp, raw|छोटी मछली|puthi, punti, pothia, mourala, moa mach, chuno mach, mola, ngakha, chhoti machli, maurala|Fish|raw|katori=80
+lizardfish|jp:10074|Lizardfish, raw|छिपकली मछली|eso, chor bombil, arana|Fish|raw|piece=60
+bombay_duck_dry|cofid:16-005|Dried Bombay duck (sukha bombil)|सूखा बॉम्बिल|loita shutki, sukka bombil, bummalo, vangaravasi, suka bombil|Fish|raw|piece=8
+dry_fish|jp:10045|Dried anchovy (sukha nethili)|सूखी मछली|shutki, sukati, karuvadu, nethili karuvadu, sidra, sukhua, unakka meen, sukka masli, ngari dried, endu chepa, shidol dry, chepa shutki, suka machli|Fish|raw|handful=15;tbsp=5
+dry_prawn|jp:10330|Dried prawns (sukat)|सूखा झींगा|sukat, sukka jhinga, jawla, jawala, javla, unakka chemmeen, chingri shutki, endu royyalu, golmo, sode, kolim|Fish|raw|tbsp=5;handful=15
+fish_ferment|~jp:10043|Fermented dry fish (ngari, shidol)|किण्वित मछली|ngari, nngari, hidol, hukoti, shidal, sidol, berma, tungtap, hentaak, puthi shidol, namsing|Fish|ready to eat|piece=5
+mussel|usda:174216|Mussels (kallumakkaya), raw|सीप|kallummakkaya, tisrya big, kadukka, xinaneo, shinanio, khube|Fish|raw|katori=100
+clam|usda:174214|Clams (tisrya), raw|तिसऱ्या|tisryo, teesri, tisre, khube, marvai, kakka irachi, kakka, tisreo, teesrya, matti, shimplya|Fish|raw|katori=100
+oyster|usda:174219|Oysters, raw|कस्तूरी|kalwa, kalva, calvam, muru, chippi|Fish|raw|piece=20
+lobster|usda:174208|Lobster, raw|लॉबस्टर|shevand, shevandi, sigdi, singi raal, bagda chingri lobster, loplu|Fish|raw|tail=120
+snail|usda:167744|River snails, raw|घोंघा|ghonghi, samuk, hamuk, samuko, genda, guti samuk, nattai, geri, googli, gugli, tharoi, laditha|Fish|raw|katori=80
+duck|usda:172410|Duck, lean, raw|बत्तख|haah, hans, tharavu, vaathu, badak, haah mangxo, haanser mangsho|Meat|raw|piece=60
+duck_skin|usda:172408|Duck with skin, raw|बत्तख (चमड़ी सहित)|hans ka mans, tharavu with skin|Meat|raw|piece=60
+duck_egg|usda:172189|Duck egg|बत्तख का अंडा|haah koni, hanser dim, tharavu mutta, vaathu muttai, hans anda|Eggs|raw|egg=70
+quail|usda:172418|Quail with skin, raw|बटेर|bater, kaada, kaadai, kamju pitta, lava, lavva|Meat|raw|whole bird=109
+quail_egg|usda:172191|Quail egg|बटेर का अंडा|kaada mutta, kaadai muttai, bater ka anda, kamju egg|Eggs|raw|egg=9
+rabbit|usda:172521|Rabbit, raw|खरगोश|khargosh, muyal, kundelu, sasa, khorgosh, molu|Meat|raw|piece=60
+buffalo_meat|usda:175299|Buffalo meat (buff), raw|भैंस का मांस|bade ka gosht, buff, pothu irachi, erachi, bada mutton, bade ka mutton|Meat|raw|@pulse_raw
+tripe|usda:170599|Tripe, raw|ओझड़ी|ojhri, vajri, boti, kudal, ojri, khiri, borotir mangsho, bhuri|Meat|raw|katori=120
+chicken_liver|usda:171060|Chicken liver, raw|चिकन कलेजी|murgi kaleji, kaleja, kozhi eeral, chicken kaleji|Meat|raw|piece=40
+gizzard|usda:171456|Chicken gizzard, raw|चिकन पोटा|pota, sangdana, kandhaan, pathari, kozhi kudal|Meat|raw|piece=30
+mutton_liver|usda:172531|Mutton liver, raw|कलेजी|kaleji, kalija, mete, metuli, eeral, kaleja, karijja, liver|Meat|raw|piece=40
+mutton_kidney|usda:174354|Mutton kidney, raw|गुर्दा|gurda, gurde, kidneys, kapura|Meat|raw|piece=50
+mutton_brain|usda:172525|Mutton brain, raw|भेजा|bheja, magaj, moolai, mulai, maghaz|Meat|raw|whole=100
+mutton_heart|usda:172527|Mutton heart, raw|दिल|dil, gupchup, mutton dil|Meat|raw|piece=40
+trotters|~usda:171119|Paya (trotters), boiled, no bone|पाया (उबला)|siri paya meat, khurode, goat feet, aattukkal|Meat|cooked|piece=40
+
+## Bakery, noodles and pantry
+egg_noodles_raw|usda:169731|Egg noodles, dry|एग नूडल्स (कच्चे)|chowmein noodles raw, thukpa noodles, chinese noodles dry|Grains|raw|nest=60
+glass_noodles_raw|usda:174258|Glass noodles (phing), dry|फिंग|phing, bean thread, vermicelli glass, fing|Grains|raw|handful=20
+crispy_noodles|usda:168905|Fried crispy noodles|तले नूडल्स|chinese bhel noodles, fried noodles, crispy chow mein|Snacks|ready to eat|katori=30
+puff_pastry_raw|usda:172790|Puff pastry sheet, raw|पफ पेस्ट्री|puff dough, patty dough|Breads|raw|sheet=80
+khari|usda:172738|Khari biscuit|खारी|khari puff, puff khari, khari biskoot, butter khari, ખારી|Snacks|ready to eat|piece=15
+croissant|usda:174987|Croissant|क्रोसाँ|butter croissant|Breads|ready to eat|piece=57
+fruit_cake|usda:174939|Fruit cake|फ्रूट केक|plum cake, christmas cake, tutti frutti cake rich, allahabadi cake|Sweets|ready to eat|slice=43
+caramel_custard|usda:167574|Caramel custard|कैरेमल कस्टर्ड|caramel pudding, flan, creme caramel|Sweets|ready to eat|cup=130
+vinegar|usda:172237|Vinegar|सिरका|sirka, sirke, vinagre, synthetic vinegar, white vinegar|Condiments|ready to eat|tbsp=15;tsp=5
+agar|usda:170090|China grass (agar), dry|चाइना ग्रास|agar agar, falooda jelly, kadal paasi|Condiments|raw|10 g strip=10
+fennel_seed|usda:171323|Saunf (fennel seed)|सौंफ|variyali, valiyari, sombu, perunjeerakam, badishep, sopu, mouri, વરિયાળી|Spices|ready to eat|tsp=2;tbsp=6
+hemp_seed|usda:170148|Hemp seed (bhang seed)|भांग के बीज|bhangau, bhang jeera seed, bhangira|Dry fruit & nuts|raw|tbsp=10
+kalari|~usda:171244|Kalari cheese|कलाड़ी|kaladi, qudan, maish krej, dogri cheese, jammu cheese|Dairy|ready to eat|piece=60
+cream_heavy|usda:170859|Whipping cream|व्हिपिंग क्रीम|heavy cream, whipped cream, fresh cream thick|Dairy|ready to eat|tbsp=15
+rice_beer|~usda:168746|Rice beer (home brew)|चावल की बीयर|apong, aapong, handia, handi, hadiya, laopani, xaj pani, zutho, zu, chuwarak, chang, chhang, judima, kiad um, jou, bangla mod, haria, zawlaidi rice, laupani, tongba, sai mod, photika, poita beer, atingba, yu|Drinks|ready to eat|glass (200 ml)=200;mug (500 ml)=500
+toddy|~usda:168746|Toddy (kallu, tadi)|ताड़ी|kallu, kalu, tadi, taadi, thaati kallu, khajur tadi, eetha kallu, neera fermented, sur|Drinks|ready to eat|glass (200 ml)=200;mug (500 ml)=500
+feni|~usda:171919|Feni, mahua or arrack|फेनी / महुआ|cashew feni, coconut feni, urrak, mahua daru, mahuli, mohua, arrack, desi daru, tharra, santra desi, lugdi, sulai, desi sharab|Drinks|ready to eat|small peg (30 ml)=28;large peg (60 ml)=57
+mango_drink|usda:167785|Mango drink, packed|मैंगो ड्रिंक|frooti, maaza, slice, mango nectar, mango juice|Drinks|ready to eat|glass (200 ml)=211;pack (150 ml)=158
+guava_drink|usda:167784|Guava drink, packed|अमरूद जूस|amrud juice, guava nectar, peru juice, jamfal juice|Drinks|ready to eat|glass (200 ml)=211
+bitter_gourd_leaves|usda:168391|Bitter gourd leaves|करेले के पत्ते|karela leaves, titakorola paat, pavakka ila|Vegetables|raw|katori=30
+kulfi|label:kulfi|Kulfi|कुल्फी|malai kulfi, matka kulfi, kesar pista kulfi, qulfi, kulfi stick, કુલ્ફી|Sweets|ready to eat|stick=60;matka=80
+lime-pickle|label:lime pickle|Lime pickle|नींबू का अचार|nimbu achar, naranga achar, elumichai oorugai, nimmakaya pachadi, limbu nu athanu, limboo pickle, lemon pickle, lebur achar|Condiments|ready to eat|tsp=6;piece=8
+chilli-pickle|label:chilli pickle|Chilli pickle|मिर्च का अचार|mirchi ka achar, bharwa lal mirch achar, green chilli pickle, banarasi mirch achar, marcha nu athanu, bhut jolokia pickle|Condiments|ready to eat|tsp=6;piece=10
+garlic-pickle|label:garlic pickle|Garlic pickle|लहसुन का अचार|lahsun ka achar, poondu oorugai, vellulli pachadi, velluthulli achar, lasan nu athanu|Condiments|ready to eat|tsp=6;piece=5
+mixed-pickle|label:mixed pickle|Mixed pickle|मिक्स अचार|mix achar, punjabi achar, gobhi gajar achar dry, panchranga achar, pachranga, mixed veg pickle|Condiments|ready to eat|tsp=6;tbsp=18
+boondi|label:boondi|Boondi, salted|बूंदी|khara boondi, boondhi, raita boondi, kara boondhi, bundi|Snacks|ready to eat|@snack_dry

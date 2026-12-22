@@ -38,3 +38,9 @@ ketchup|ketchup\|tomato sauce|chil\|sweet\|no sugar\|no added\|not sugar\|sugar 
 eggless mayonnaise|(veg\|eggless).*mayo\|mayo.*(veg\|eggless)|tandoo?ri\|burger\|smart\|lite\|light\|low\|mint\|garlic\|chees\|peri\|chil\|spic\|flav\|sandwich\|vegan\|chipotle\|fat\|protein\|olive\|achari\|non.?veg\|schez\|mustard|f>20 c<30|total
 green chilli sauce|green chil+[iy]e?.*(sauce)|pickle\|paste\|noodle\|chips\|mayo|c<30 f<4|total
 schezwan sauce|(schezw?an\|sch?ezuan\|szechw?an\|szechuan).*(sauce\|chutney)|noodle\|ramen\|soya\|soy\|stir\|paste\|chips\|mayo\|maggi\|masala\|rice\|mix\|momo\|pasta\|chowmein\|jain|c>5 c<35 f<20|total
+kulfi|kulfi|mix\|powder\|lassi\|milk ?shake\|bar.*protein\|masala|c>12 f>5|total
+lime pickle|(lime\|lemon\|nimbu).*(pickle\|achar\|achaar)|sweet\|mix\|chips\|flav\|masala\|chat|c<40|total
+chilli pickle|(chil+[iy]\|mirch\|mirchi).*(pickle\|achar\|achaar)|mango\|lemon\|lime\|mix\|garlic\|chips\|flav\|masala|c<40|total
+garlic pickle|garlic.*(pickle\|achar\|achaar)|mango\|lemon\|lime\|mix\|chips\|flav\|chutney|c<45|total
+mixed pickle|mix(ed)?.*(pickle\|achar\|achaar)|chips\|flav\|masala\|dry ?fruit|c<40|total
+boondi|\bboondi\b\|\bbundi\b|laddu\|ladoo\|laddoo\|mix\|raita\|sweet|c>30 f>20|total

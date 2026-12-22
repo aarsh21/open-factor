@@ -23,6 +23,7 @@ enum class Meal(val label: String) {
 enum class FoodKind(val label: String, val estimate: Boolean) {
     TABLE("Food composition table", false),
     ANALYSED("Laboratory analysis of the dish", false),
+    STAND_IN("Estimate from the closest food", true),
     LABELS("Median of Indian pack labels", false),
     PUBLISHED_RECIPE("Published recipe calculation", true),
     RECIPE("Estimate from a typical recipe", true),

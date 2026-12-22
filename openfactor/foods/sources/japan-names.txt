@@ -1,0 +1,26 @@
+# English names we wrote for the rows we use from the Japanese table, which is published in Japanese: record | name
+jp:01002|Foxtail millet, milled
+jp:01010|Barley, roasted flour
+jp:01011|Proso millet, milled
+jp:01139|Japanese barnyard millet, milled
+jp:01151|Rice, glutinous, milled, raw
+jp:01154|Rice, glutinous, milled, cooked
+jp:04046|Soybeans, fermented whole (natto)
+jp:04064|Rice beans, whole, dried
+jp:04077|Soybeans, black, whole, dried
+jp:05004|Perilla seeds, dried
+jp:05025|Water chestnuts (Trapa), raw
+jp:06092|Winged beans, immature pods, raw
+jp:06109|Taro stalks, raw
+jp:06111|Taro stalks, dried
+jp:06117|Water dropwort, leaves and stems, raw
+jp:06207|Garlic chives, leaves, raw
+jp:06224|Garlic shoots, raw
+jp:07141|Red bayberries, raw
+jp:08054|Hairy wood ear mushroom, raw
+jp:10043|Round herring, whole, dried
+jp:10045|Anchovy, boiled and dried
+jp:10074|Lizardfish, raw
+jp:10213|Loach, whole, raw
+jp:10238|Crucian carp, raw
+jp:10330|Shrimp, dried

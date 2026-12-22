@@ -42,3 +42,25 @@ locho|With butter and sev on top. Plain locho has much less fat.
 gathiya-shaak|Gathiya is counted as sev.
 ghughra-mawa|Mawa is counted as milk powder and milk.
 green_chana|From one maker’s label of a frozen pack, 2 g protein in 85 g. That looks low: another listing of it shows 5 g.
+kodo|Counted with the USDA record for mixed millets, as no free source gives kodo on its own.
+little_millet|Counted with the USDA record for mixed millets, as no free source gives little millet on its own.
+horse_gram|Counted as moth beans, its closest relative in the tables we may use.
+akhuni|Counted as Japanese natto, which is also whole soybean fermented without salt. Smoked and dried akhuni has more per gram.
+bamboo_ferment|Counted as plain tinned bamboo shoot. Fermenting changes the calories little, but salt added at home is not counted.
+sorrel_leaves|Counted as the raw roselle pod from the same plant family. The leaves may differ a little.
+banana_flower|Counted as cabbage, which has nearly the same calories and water.
+banana_stem|Counted as celery. The real stem holds a little more starch.
+tindora|Counted as cucumber, a close relative with nearly the same water and calories.
+suran|Counted as true yam. Elephant yam often has fewer calories.
+green_garlic|Counted as garlic shoots.
+sangri|Counted as yardlong bean pods, once soaked. Ker and sangri have no free record of their own.
+jackfruit_seed|Counted as breadfruit seeds, from the same family.
+kadachakka|Counted as ripe breadfruit, so the unripe vegetable may have fewer calories.
+karonda|Counted as natal plum, the same genus from Africa.
+kafal|Counted as Japanese bayberry, the same genus.
+fish_ferment|Counted as salted dried herring. Ngari, shidol and hidol are used by the teaspoon, so the difference is small.
+trotters|Counted as boiled chicken feet, which are also mostly skin and tendon. Meat only, without bone.
+kalari|Counted as mozzarella, which stretches and browns the same way.
+rice_beer|Counted as ordinary beer. Home brew varies a lot in strength, and a strong or sweet one has more calories.
+toddy|Counted as ordinary beer. Fresh sweet toddy has more sugar and less alcohol.
+feni|Counted as spirits of 43% alcohol. Yours may be weaker or stronger.
