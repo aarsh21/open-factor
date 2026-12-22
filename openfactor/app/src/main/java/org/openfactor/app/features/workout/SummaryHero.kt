@@ -71,7 +71,8 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
                 compared?.let { delta(it.volumeDeltaKg.roundToLong()) { _ -> abs(it.volumeDeltaKg).displayVolume(prefs.pounds) } }, ink, quiet, Modifier.weight(1.2f))
         }
         compared?.let {
-            Text("Compared with ${relativeDay(it.previous.localDate(), today).inSentence()}", Modifier.padding(top = 12.dp), color = quiet,
+            val last = it.previous.localDate()
+            Text("Compared with ${if (last == today) "earlier today" else relativeDay(last, today).inSentence()}", Modifier.padding(top = 12.dp), color = quiet,
                 style = MaterialTheme.typography.bodyMedium)
         }
     }
