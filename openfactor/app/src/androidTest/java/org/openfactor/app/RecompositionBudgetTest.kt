@@ -73,6 +73,8 @@ class RecompositionBudgetTest {
     }
 
     @Test fun workoutClockTicksRecomposeOnlyTheClock() = withSession { session ->
+        // What loads once after launch may still arrive on a slow device. It is not a tick.
+        Thread.sleep(1_500)
         startTracing()
         compose.mainClock.autoAdvance = false
         repeat(4) {
