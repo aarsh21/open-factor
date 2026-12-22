@@ -31,7 +31,11 @@ internal fun QuickAddSheet(initial: FoodServing?, meal: Meal, onMeal: (Meal) -> 
                 Text("Quick add", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                 if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove from log", tint = OF.muted) }
             }
-            FullBodyNumberField(kcal, { kcal = it.take(7) }, "Calories", "kcal", tried && energy == null, "Enter the calories, from 1 to 10,000.")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BigNumberField(kcal, { kcal = it.take(7) }, "Calories (kcal)", Modifier.weight(1f), focusNow = initial == null)
+                Text("kcal", color = OF.muted, style = MaterialTheme.typography.titleLarge)
+            }
+            if (tried && energy == null) Text("Enter the calories, from 1 to 10,000.", color = MaterialTheme.colorScheme.error)
             FullBodyNumberField(protein, { protein = it.take(6) }, "Protein, if you know it", "g", tried && protein.isNotBlank() && grams == null, "Enter grams of protein, or leave it blank.")
             InputField(name, { name = it.take(MAX_FOOD_NAME) }, Modifier.fillMaxWidth(), label = { Text("Name (optional)") }, singleLine = true)
             Row(verticalAlignment = Alignment.CenterVertically) {

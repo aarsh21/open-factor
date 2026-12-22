@@ -96,6 +96,8 @@ class TwoPhoneSyncTest {
     }
 
     private fun signIn(server: String) {
+        waitText("Sign in to sync")
+        tap("Sign in to sync")
         waitText("Continue offline")
         if (BuildConfig.SYNC_SERVER.isNotEmpty()) {
             ui.onNodeWithText(syncServerName(BuildConfig.SYNC_SERVER)).assertExists()

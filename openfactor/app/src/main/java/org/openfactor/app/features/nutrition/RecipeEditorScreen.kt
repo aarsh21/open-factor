@@ -59,7 +59,7 @@ internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: N
             QuietAction("Add ingredient", Icons.Rounded.Add, { picking = true }, Modifier.fillMaxWidth())
             BodyNumberField(servings, { servings = it.take(6) }, "Servings it makes", "", tried && (servings.isNotBlank() || start.base == null) && draft.servings == null, "Enter how many people or katoris it fills")
             BodyNumberField(cooked, { cooked = it.take(7) }, "Cooked weight (optional)", "g", tried && cooked.isNotBlank() && draft.cookedGrams == null, "Enter grams, or leave blank")
-            Text("Weigh the finished dish if you log it in grams. Left blank, it counts as about ${draft.finishedGrams.wholeNumber()} g. Per serving, the numbers are the same either way.",
+            Text("Weigh the finished dish if you log it in grams." + if (items.isEmpty()) "" else " Left blank, it counts as about ${draft.finishedGrams.wholeNumber()} g. Per serving, the numbers are the same either way.",
                 color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             RecipeResult(draft)
             if (tried) draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }

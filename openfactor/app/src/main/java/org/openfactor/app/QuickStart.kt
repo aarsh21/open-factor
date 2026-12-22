@@ -129,7 +129,7 @@ fun QuickStartScreen(
                 ) {
                     Text(
                         when (displayedStage) { 0 -> "Make it yours"; 1 -> "Your starting point"; else -> "Ready, set, log." },
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                     )
                     when (displayedStage) {

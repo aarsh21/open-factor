@@ -147,6 +147,8 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 3. **The number is the headline.** The answer to a screen's question is set very large (`BigNumber`) with tabular figures, and its unit sits small beside it. Supporting numbers are `Figure`s on the same baseline.
 4. **Rows run past the margin.** Text starts on the 18dp gutter. Touch feedback, the logged-set stripe and charts reach both screen edges (`OpenRows`, `Modifier.bleed`).
 5. **Sentence case everywhere.** No capital-letter labels.
+6. **Dates are spoken.** Today, Yesterday, Sun 20 Dec. A date is chosen, never typed as digits.
+7. **What cannot be done is not shown.** Move up is absent on the first row, not grey.
 
 | Part | Where | What it is |
 | --- | --- | --- |
@@ -155,6 +157,11 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Ribbon | `FoodDayHero.kt` | The day's energy from edge to edge, one stretch per meal, with the rest of the goal as open track |
 | Set table | `SetRow.kt` | Bare 22sp numbers under column labels. Only the value being typed has a fill, and a logged set is a full-width stripe |
 | Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
+| Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
+| Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |
+| One number | `BigNumberField` | A weight or quick calories, typed at the size it will be read |
+| Number line | `NumberLine` | Name on the left, figure on the right, for any form with many numbers |
+| Steps | `StepBar` | One stretch per step of a short form |
 | Fit | `FitText` | One line that gets smaller before it is cut, for narrow phones and large type |
 
 ## The everyday loop
@@ -223,7 +230,7 @@ Role mapping: `background`→page; `surface`→quiet buttons, chips, search, she
 
 `food` is the one role with a hue of its own: turmeric in Charcoal, Midnight and Moss, cardamom green in Ember (where the accent is already amber), and the accent itself in Mono. `onFood` is the ink on it, and `foodMark` is the darker shade for small marks on a light page.
 
-Changing palette or mode cross-fades every role together in Oklab over `AppMotion.Palette` (250ms, `EaseOut`), starting from what is on screen if interrupted; settled frames are exact. With Remove animations it swaps on the next frame. The window background and system-bar icon appearance follow the palette's page tone. Each picker swatch is a live miniature (page, card, text, a finished-set check, the action bar and the nav capsule), uses the shared 0.975 press feedback and gains a 2dp ring in the content color with a 2dp gap around the miniature. `PaletteShotsTest` saves every palette in dark and light (session, home, dashboard, Settings, Appearance) to `files/design-shots` and measures the cross-fade.
+Changing palette or mode cross-fades every role together in Oklab over `AppMotion.Palette` (250ms, `EaseOut`), starting from what is on screen if interrupted; settled frames are exact. With Remove animations it swaps on the next frame. The window background and system-bar icon appearance follow the palette's page tone. Each picker swatch is a live miniature (a heading, the training and food planes, a finished set and the action), uses the shared 0.975 press feedback and gains a 2dp ring in the content color with a 2dp gap around the miniature. `PaletteShotsTest` saves every palette in dark and light (session, home, dashboard, Settings, Appearance) to `files/design-shots` and measures the cross-fade.
 
 ## Typography
 
@@ -277,7 +284,7 @@ It plays after the save succeeds, never on the press alone. Nothing vibrates for
 
 ### Quick setup and workout home
 
-First run uses three focused pages: “Make it yours” collects a required name and optional gender; “Your starting point” offers direct Health Connect plus optional weight/height and unit choices; “Ready, set, log.” collects weekly goal, effort rating and automatic rest/duration. Continue advances and Start training validates and saves the profile before opening Workout. Back preserves values; Skip for now opens Workout with the raw draft and current step retained. Setup progress survives restart. Existing completed installations are not forced through it again.
+First run opens on the welcome poster. Get started leads to three focused pages: “Make it yours” collects a required name and optional gender; “Your starting point” offers direct Health Connect plus optional weight/height and unit choices; “Ready, set, log.” collects weekly goal, effort rating and automatic rest/duration. Continue advances and Start training validates and saves the profile before opening Workout. Back preserves values; Skip for now opens Workout with the raw draft and current step retained. Setup progress survives restart. Existing completed installations are not forced through it again.
 
 The setup Health Connect action returns once to the starting-point form only after a successful import is saved. Denial, read/provider failure or save failure leaves feedback and retry in the panel; manual Settings sync stays there after success. Native consent alone and an existing Connected state do not navigate.
 

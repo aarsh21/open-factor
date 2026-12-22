@@ -42,8 +42,8 @@ class QuickWorkoutJourneyTest {
             }
             store.save(AppData())
             activity = ActivityScenario.launch(MainActivity::class.java)
-            awaitText("Continue offline")
-            compose.onNodeWithText("Continue offline").performScrollTo().performClick()
+            awaitText("Get started")
+            compose.onNodeWithText("Get started").performClick()
             awaitText("Make it yours")
             compose.onNodeWithContentDescription("Profile name").performTextInput("Synthetic Athlete")
             compose.onNodeWithText("Continue").performClick()

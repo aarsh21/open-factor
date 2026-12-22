@@ -62,7 +62,7 @@ internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, o
                 Macro("Fibre", totals, Nutrient.FIBRE, Modifier.weight(1f))
             }
         }
-        Row(Modifier.padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = Gutter).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.weight(1f), icon = Icons.Rounded.Add)
             val press = remember { MutableInteractionSource() }
             IconButton(onScan, Modifier.size(52.dp).pressFeedback(press).clip(CircleShape).background(OF.elevated), interactionSource = press) {

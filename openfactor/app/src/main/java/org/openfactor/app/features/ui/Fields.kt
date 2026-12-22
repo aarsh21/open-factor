@@ -24,6 +24,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -90,7 +91,7 @@ internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: St
     val ink = MaterialTheme.colorScheme.onSurface
     val style = bigFigure(when { value.length <= 5 -> 72.sp; value.length <= 7 -> 52.sp; else -> 34.sp })
     LaunchedEffect(Unit) { if (focusNow) runCatching { focus.requestFocus() } }
-    BasicTextField(value, onChange, modifier.heightIn(min = 84.dp).focusRequester(focus).semantics { text = AnnotatedString(label) },
+    BasicTextField(value, onChange, modifier.heightIn(min = 84.dp).focusRequester(focus).semantics { text = AnnotatedString(label); contentDescription = label },
         textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(OF.accent),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { field ->
         Box(contentAlignment = Alignment.CenterStart) {
