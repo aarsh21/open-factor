@@ -80,7 +80,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     val date = remember(screen.day) { LocalDate.ofEpochDay(screen.day) }
     val focus = remember { FocusRequester() }
     var meal by rememberSaveable { mutableStateOf(screen.meal) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     // Each log of this visit is one line of ids, so Undo takes back exactly one tap.
     var visit by rememberSaveable { mutableStateOf(listOf<String>()) }
     var names by rememberSaveable { mutableStateOf(listOf<String>()) }

@@ -173,7 +173,7 @@ private fun FoundPanel(code: String, answer: ScanAnswer, onAgain: () -> Unit) {
 
 @Composable
 private fun TypePanel(onCancel: () -> Unit, onFind: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSavedText { "" }
     var tried by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }

@@ -41,7 +41,7 @@ private val helpArticles = linkedMapOf(
 
 @Composable
 internal fun OfflineHelpScreen() {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     var expanded by rememberSaveable { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp).padding(bottom = 112.dp),

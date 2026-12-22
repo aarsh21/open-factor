@@ -40,7 +40,7 @@ internal fun SupersetDialog(workout: Workout, currentId: String, catalog: List<E
 
 @Composable
 internal fun SessionNotesDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var notes by rememberSaveable { mutableStateOf(initial) }
+    var notes by rememberSavedText { initial }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -71,7 +71,7 @@ internal fun WorkoutTargetsDialog(
             it.targetRir?.toString().orEmpty(),
         ) })
     }
-    var rest by rememberSaveable(exercise.id) { mutableStateOf(exercise.restSeconds?.toString().orEmpty()) }
+    var rest by rememberSavedText(exercise.id) { exercise.restSeconds?.toString().orEmpty() }
     val parsed = values.mapValues { (_, fields) ->
         WorkingSetTarget(fields[0].toIntOrNull(), fields[1].toIntOrNull(), fields[2].toIntOrNull())
     }

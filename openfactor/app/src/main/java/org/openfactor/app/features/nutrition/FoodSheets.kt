@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 /** When only the calories are known. Protein left blank stays unknown, not zero. */
 @Composable
 internal fun QuickAddSheet(initial: FoodServing?, meal: Meal, onMeal: (Meal) -> Unit, onDelete: (() -> Unit)?, onClose: () -> Unit, onSave: (FoodServing) -> Unit) {
-    var kcal by rememberSaveable { mutableStateOf(initial?.per100g?.kcal?.foodNumber(1).orEmpty()) }
-    var protein by rememberSaveable { mutableStateOf(initial?.per100g?.get(Nutrient.PROTEIN)?.foodNumber(1).orEmpty()) }
-    var name by rememberSaveable { mutableStateOf(initial?.name?.takeIf { it != "Quick add" }.orEmpty()) }
+    var kcal by rememberSavedText { initial?.per100g?.kcal?.foodNumber(1).orEmpty() }
+    var protein by rememberSavedText { initial?.per100g?.get(Nutrient.PROTEIN)?.foodNumber(1).orEmpty() }
+    var name by rememberSavedText { initial?.name?.takeIf { it != "Quick add" }.orEmpty() }
     var tried by rememberSaveable { mutableStateOf(false) }
     val energy = kcal.typedNumber()?.takeIf { it in 1.0..10_000.0 }
     val grams = protein.typedNumber()?.takeIf { it in 0.0..1_000.0 }
