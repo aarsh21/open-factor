@@ -158,7 +158,7 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Set table | `SetRow.kt` | Bare 22sp numbers under column labels. A value has a fill only while it is empty or being typed, so a number that is there stays bare; a logged set is a full-width stripe |
 | Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
 | Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
-| First run | `QuickStart.kt`, `SetupStage.kt` | The same two planes answer four questions: they fill, part into the days of a week, carry a number and take the first practice set |
+| First run | `QuickStart.kt`, `SetupStage.kt` | The same two planes answer every question: they fill, part into the days of a week, carry real readings from Health Connect, hold a weight and take the first practice set |
 | Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |
 | One number | `BigNumberField` | A weight or quick calories, typed at the size it will be read |
 | Number line | `NumberLine` | Name on the left, figure on the right, for any form with many numbers |
@@ -289,14 +289,15 @@ The first run is one picture that keeps changing (`features/onboarding`). The we
 
 1. **What will you log?** Two halves, Training and Food. Touching one floods it with its colour; an unchosen half keeps a stripe of it on the edge.
 2. **Pick your days.** The training plane parts into seven strips. Tap a day or draw across several. The ready-made week writes itself on the strips that stand: full body up to three days, upper/lower at four, push/pull/legs beyond. A switch leaves it out. The goal is the number of days, so it is never asked twice. Food-only people skip this one.
-3. **Your weight.** The strips close into one plane with one number typed on it. Optional, with units and Health Connect.
-4. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
+3. **Health Connect.** Three touches on one page. **Weight and steps** is the large plane on top: what comes in. **Workouts** and **Food** lie side by side under it, each in its own colour: what goes out, and only the halves someone logs. All three wait as stripes and flood when they are really on, never on consent alone. Once connected, the offer gives way to the person's own number, and the tops of the seven strips become their last seven days of steps. A day nobody counted adds nothing; a measured zero keeps a mark. While Android is asked or the readings are saved, the stripe leans out and waits. What went wrong is one line on the plane, and touching it tries again. Skipped where Health Connect cannot exist; a single plane where it still has to be installed.
+4. **Your weight.** The strips close into one plane with one number typed on it, already there if Health Connect had one. Optional, with units.
+5. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
 
 Finishing floods the window with the colour of the page that comes next. Everything is drawn by `SetupStage` with springs that keep their speed when retargeted, so a change of mind is one movement. Words cross-fade; letters change ink exactly where a plane's edge crosses them. With animations removed, every plane is simply in place.
 
 Name, height, gender, effort rating and rest live in Profile with working defaults and are not asked here. Continue advances, Back preserves answers, and Skip opens the app with the raw draft and current step retained. Progress survives restart. Existing completed installations are not sent through it, and someone's own templates are never joined by ready-made ones.
 
-The setup Health Connect action returns once to the weight question only after a successful import is saved. Denial, read/provider failure or save failure leaves feedback and retry in the panel; manual Settings sync stays there after success. Native consent alone and an existing Connected state do not navigate.
+Reading works the same in the first run and in Settings (`HealthReading`), and so does each share (`rememberShareChoice`). Neither page navigates by itself: a refusal, a failed read or a failed save says so in place, and Continue works in every state.
 
 Profile holds name, body and training fields in one scrolling editor with explicit Save, validation and discard confirmation. Review setup reopens the first run’s questions. Imported weight can refresh an untouched baseline while preserving its original date; typed input wins, and an unchanged imported or historical value is not saved as a new manual reading. These are local profile controls, not account creation or a return to the historical gym/program setup rail.
 

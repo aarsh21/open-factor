@@ -77,7 +77,9 @@ internal class HealthReading(
 
     /** On every return to the app. Access given in Android's settings is as good as access given here. */
     fun resume() {
+        val had = availability
         availability = provider()
+        if (availability != had) problem = null
         scope.launch {
             val before = grants
             val now = (allowed() as? HealthConnectResult.Success)?.value.orEmpty()

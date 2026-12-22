@@ -103,6 +103,7 @@ internal fun QuickStartScreen(
     // The stripe leans out once to say which way it goes. A finger always wins.
     var healthLean by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(draft.step) {
+        healthLean = 0f
         if (draft.step == SetupStep.HEALTH && motion) {
             delay(700)
             healthLean = .13f

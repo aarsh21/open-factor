@@ -54,8 +54,8 @@ internal fun rememberSetupHealth(data: AppData, pounds: Boolean, save: (HealthCo
         }),
         headline = brought?.first,
         week = if (on) state.stepHistory(today, 7).days.againstTheBest() else emptyList(),
-        workouts = if (there) workouts.half("Share each one") else null,
-        food = if (there) food.half("Share each entry") else null,
+        workouts = if (there) workouts.half("Share each one", today) else null,
+        food = if (there) food.half("Share each entry", today) else null,
     )
 }
 
@@ -75,10 +75,10 @@ private fun readingDetail(reading: HealthReading, there: Boolean, brought: Strin
     else -> "Get Health Connect from Google Play first"
 }
 
-private fun ShareChoice.half(off: String) = HealthHalf(on, when {
+private fun ShareChoice.half(off: String, today: LocalDate) = HealthHalf(on, when {
     unsaved -> "Couldn’t save this. Try again."
-    on && status.problem != null -> "On. The first share will be tried again."
-    on -> "Shared from today"
+    on && status.problem != null -> "On. It will try again later."
+    on -> if (status.ledger.since == today) "Shared from today" else "Shared"
     refused || status.ledger.enabled -> "Not allowed. Try again."
     else -> off
 }, if (on) { { choose(false) } } else allow)

@@ -115,10 +115,15 @@ class HealthReadingTest {
         val phone = Phone(provider = HealthConnectAvailability.UPDATE_REQUIRED)
         phone.reading.connect()
         assertEquals(listOf("store"), phone.opened)
+        phone.screensOpen = false
+        phone.reading.connect()
+        assertEquals(ReadingProblem.NO_STORE, phone.reading.problem)
+        phone.screensOpen = true
         phone.provider = HealthConnectAvailability.AVAILABLE
         phone.reading.resume()
+        assertNull("installed by now", phone.reading.problem)
         phone.reading.connect()
-        assertEquals(listOf("store", "question"), phone.opened)
+        assertEquals(listOf("store", "store", "question"), phone.opened)
         val none = Phone(provider = HealthConnectAvailability.UNAVAILABLE)
         none.reading.connect()
         assertTrue(none.opened.isEmpty())
