@@ -58,7 +58,8 @@ class ExerciseDetailsLayoutTest {
             }
         }
         val bounds = compose.onNodeWithTag("exercise-history-history").getUnclippedBoundsInRoot()
-        assertEquals(284f, (bounds.right - bounds.left).value, .5f)
+        // The 284dp column plus the 16dp the row runs past it on each side; the text still starts on the margin.
+        assertEquals(316f, (bounds.right - bounds.left).value, .5f)
         compose.onNodeWithContentDescription("45° Leg Press, Warm-up, 55 kg · 10 Reps").assertIsDisplayed()
         compose.onNodeWithContentDescription("45° Leg Press, Set 1, 66 kg · 8 Reps · 2 RIR").assertIsDisplayed()
         compose.onNodeWithContentDescription("Open workout Legs").performClick()

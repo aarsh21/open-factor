@@ -57,8 +57,8 @@ class NavigationMotionTest {
         compose.waitForIdle()
     }
 
-    // Unique to Home: the empty History screen has its own Start workout action.
-    private val HOME = "Browse splits"
+    // Unique to Home, and near its top so that small phones compose it.
+    private val HOME = "Pick exercises as you go"
     private fun exists(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun left(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().first().boundsInRoot.left
     private fun top(description: String) = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot.top

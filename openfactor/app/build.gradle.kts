@@ -85,8 +85,10 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildTypes {
-        debug {
-            if (providers.gradleProperty("openfactorVerificationBuild").orNull == "true") {
+        // Installs beside the published app, so trying a build never touches the real log.
+        val beside = providers.gradleProperty("openfactorVerificationBuild").orNull == "true"
+        configureEach {
+            if (beside) {
                 applicationIdSuffix = ".verification"
                 versionNameSuffix = "-verification"
                 resValue("string", "app_name", "Open Factor Verification")

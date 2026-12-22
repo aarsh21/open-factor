@@ -36,6 +36,8 @@ class PaletteContrastTest {
         Triple("onError on error", p.onError to p.error, text),
         Triple("accent marks on background", p.accent to p.background, graphic),
         Triple("accent marks on surface", p.accent to p.surface, graphic),
+        // Poster and ribbon text sits on the accent itself.
+        Triple("onPrimary on accent", p.onPrimary to p.accent, text),
         Triple("snackbar text", p.inverseContent to p.inverseSurface, text),
         Triple("warning text", p.onWarning to p.warning, text),
         Triple("Settings title on page", p.content to p.settingsBackground, text),

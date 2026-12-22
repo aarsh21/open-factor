@@ -57,7 +57,7 @@ class TemplateJourneyTest {
                 preferences = Preferences(pounds = false, autoRest = false)))
             activity = ActivityScenario.launch(MainActivity::class.java)
             awaitText("Start workout")
-            compose.onNodeWithText("Browse splits").performScrollTo()
+            lazyNode(hasText("Browse splits"))
             // Clear the floating navigation before a real touch on compact CI viewports.
             compose.onRoot().performTouchInput { swipeUp(startY = height * .65f, endY = height * .35f) }
             compose.onNodeWithText("Browse splits").assertIsDisplayed().performClick()

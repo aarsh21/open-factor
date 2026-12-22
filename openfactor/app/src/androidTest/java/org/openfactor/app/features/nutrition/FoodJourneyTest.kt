@@ -35,8 +35,8 @@ class FoodJourneyTest {
     private fun tapText(text: String) { await(hasText(text) and hasClickAction()); compose.onNode(hasText(text) and hasClickAction()).performClick() }
     private fun search(text: String) { await(hasContentDescription("Search foods")); compose.onNode(hasSetTextAction()).performTextReplacement(text) }
     private fun reveal(list: String, matcher: SemanticsMatcher) {
-        await(hasTestTag(list))
-        compose.onNodeWithTag(list).performScrollToNode(matcher)
+        // A row that a change has just added is composed a moment after the change is saved.
+        compose.waitUntil(20_000) { runCatching { compose.onNodeWithTag(list).performScrollToNode(matcher) }.isSuccess }
     }
     /** Buttons whose name follows the amount: "Log · 125 kcal". */
     private fun primary(start: String) = hasText("$start · ", substring = true) and hasClickAction()
@@ -65,7 +65,7 @@ class FoodJourneyTest {
         // The sheet opens half way on a small phone; its own scrolling brings the row into view.
         compose.onNodeWithText("Log food").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         // Something to tap before typing a letter.
-        await(hasText("COMMON AT ${meal.label.uppercase()}"))
+        await(hasText("Common at ${meal.label.lowercase()}"))
         search("chapatti")
         tap("Log 1 roti Roti / chapati, no ghee")
         await(hasText("Added Roti / chapati, no ghee"))
@@ -119,13 +119,12 @@ class FoodJourneyTest {
         compose.onNodeWithText("Undo").performClick()
         awaitSaved(store) { log -> log.entries.none { it.date == today } }
 
-        await(hasText("Same as yesterday", substring = true))
-        compose.onNodeWithTag("Food day").performTouchInput { swipeUp(durationMillis = 400) }
-        compose.onNodeWithText("Same as yesterday", substring = true).performClick()
+        await(hasContentDescription("Log the same as yesterday"))
+        compose.onNodeWithContentDescription("Log the same as yesterday").performSemanticsAction(SemanticsActions.OnClick)
         awaitSaved(store) { log -> log.entries.count { it.date == today } == 2 }
         assertEquals(setOf("of:poha", "of:chai"), store.food().entries.filter { it.date == today }.map { it.serving.foodId }.toSet())
         assertEquals("yesterday is untouched", 2, store.food().entries.count { it.date == today.minusDays(1) })
-        awaitGone(hasText("Same as yesterday", substring = true))
+        awaitGone(hasContentDescription("Log the same as yesterday"))
     }
 
     @Test fun anEntryCanBeCorrectedRemovedAndBroughtBack() = journey(tracking(entry("roti", today, meal))) { store ->
@@ -213,7 +212,10 @@ class FoodJourneyTest {
     }
 
     @Test fun goalsAreOptionalAndNeverAggressive() = journey(tracking(entry("roti", today, meal, 2.0))) { store ->
-        tapText("Food"); tapText("Set a goal")
+        tapText("Food")
+        // Low on a small phone, where the floating navigation would take a tap at its centre.
+        reveal("Food day", hasText("Set a goal"))
+        compose.onNodeWithText("Set a goal").performSemanticsAction(SemanticsActions.OnClick)
         await(hasText("Save goals"))
         fun kcal(value: String) = compose.onNodeWithContentDescription("Calories a day (kcal)").performTextReplacement(value)
         kcal("800")
