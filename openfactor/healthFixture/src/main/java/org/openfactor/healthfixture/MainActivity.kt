@@ -9,6 +9,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -40,6 +41,10 @@ class MainActivity : ComponentActivity() {
     private val nutritionPermission = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         if (readNutrition in granted) showNutrition() else status.text = "Nutrition access not granted."
     }
+    private val readExercise = HealthPermission.getReadPermission(ExerciseSessionRecord::class)
+    private val exercisePermission = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        if (readExercise in granted) showWorkouts() else status.text = "Exercise access not granted."
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this).apply {
@@ -64,6 +69,12 @@ class MainActivity : ComponentActivity() {
                     if (readNutrition in granted) showNutrition() else nutritionPermission.launch(setOf(readNutrition))
                 }
             } })
+            addView(Button(this@MainActivity).apply { text = "Read today's workouts"; setOnClickListener {
+                lifecycleScope.launch {
+                    val granted = HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions()
+                    if (readExercise in granted) showWorkouts() else exercisePermission.launch(setOf(readExercise))
+                }
+            } })
         })
     }
     /** What any other health app sees after Open Factor shares food. */
@@ -77,6 +88,20 @@ class MainActivity : ComponentActivity() {
                 "FOOD TODAY: %d records\nTotal %.0f kcal, %.1f g protein\n\n".format(foods.size,
                     total[NutritionRecord.ENERGY_TOTAL]?.inKilocalories ?: 0.0, total[NutritionRecord.PROTEIN_TOTAL]?.inGrams ?: 0.0) +
                     foods.joinToString("\n") { "${it.name}: %.0f kcal from ${it.metadata.dataOrigin.packageName}".format(it.energy?.inKilocalories ?: 0.0) }
+            }.onSuccess { status.text = it }.onFailure { status.text = "Reading failed: ${it.javaClass.simpleName}" }
+        }
+    }
+    /** What any other health app sees after Open Factor shares workouts. */
+    private fun showWorkouts() {
+        lifecycleScope.launch {
+            runCatching {
+                val day = LocalDate.now().atStartOfDay().let { TimeRangeFilter.between(it, it.plusDays(1)) }
+                val client = HealthConnectClient.getOrCreate(this@MainActivity)
+                val total = client.aggregate(AggregateRequest(setOf(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL), day))[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]
+                val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, day)).records
+                "WORKOUTS TODAY: %d records\nTotal %s s\n\n".format(sessions.size, total?.seconds ?: "no") + sessions.joinToString("\n") {
+                    "${it.title}: type ${it.exerciseType}, ${java.time.Duration.between(it.startTime, it.endTime).seconds} s from ${it.metadata.dataOrigin.packageName}"
+                }
             }.onSuccess { status.text = it }.onFailure { status.text = "Reading failed: ${it.javaClass.simpleName}" }
         }
     }

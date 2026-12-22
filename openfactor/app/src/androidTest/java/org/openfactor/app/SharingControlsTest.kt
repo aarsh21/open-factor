@@ -24,12 +24,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The person can always see whether food is shared, what happened to it, and how to take it back. */
+/** The person can always see what is shared, what happened to it, and how to take it back. */
 @RunWith(AndroidJUnit4::class)
-class FoodSharingControlsTest {
+class SharingControlsTest {
     @get:Rule val compose = createComposeRule()
 
-    private var status by mutableStateOf(FoodShareStatus(FoodShareLedger()))
+    private var words by mutableStateOf(FoodWords)
+    private var status by mutableStateOf(ShareStatus(ShareLedger()))
     private var earlier by mutableIntStateOf(0)
     private var refused by mutableStateOf(false)
     private val taps = mutableListOf<String>()
@@ -38,7 +39,7 @@ class FoodSharingControlsTest {
         OpenFactorTheme(AppTheme.LIGHT) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    FoodSharingControls(status, earlier, refused, { taps += "share $it" }, { taps += "earlier" }, { taps += "remove" }, { taps += "allow" })
+                    SharingControls(words, status, earlier, refused, { taps += "share $it" }, { taps += "earlier" }, { taps += "remove" }, { taps += "allow" })
                 }
             }
         }
@@ -56,7 +57,7 @@ class FoodSharingControlsTest {
     }
 
     @Test fun earlierFoodIsAnOffer() {
-        status = FoodShareStatus(FoodShareLedger(enabled = true, since = LocalDate.of(2026, 12, 22), shared = mapOf("a" to "1")))
+        status = ShareStatus(ShareLedger(enabled = true, since = LocalDate.of(2026, 12, 22), shared = mapOf("a" to "1")))
         earlier = 3
         show()
         compose.onNode(isToggleable()).assertIsOn()
@@ -66,7 +67,7 @@ class FoodSharingControlsTest {
     }
 
     @Test fun turnedOffStillOffersToTakeItBack() {
-        status = FoodShareStatus(FoodShareLedger(shared = mapOf("a" to "1", "b" to "2")))
+        status = ShareStatus(ShareLedger(shared = mapOf("a" to "1", "b" to "2")))
         show()
         text("2 foods shared earlier and still in Health Connect").assertExists()
         tap("Remove them from Health Connect")
@@ -74,12 +75,26 @@ class FoodSharingControlsTest {
     }
 
     @Test fun lostAccessPausesAndSaysTheLogIsSafe() {
-        status = FoodShareStatus(FoodShareLedger(enabled = true, shared = mapOf("a" to "1")), FoodShareProblem.ACCESS_OFF)
+        status = ShareStatus(ShareLedger(enabled = true, shared = mapOf("a" to "1")), ShareProblem.ACCESS_OFF)
         show()
         text("Your food log here is complete").assertExists()
         tap("Allow again")
         compose.runOnIdle { refused = true }
         tap("Open Health Connect access")
         assertEquals(listOf("allow", "allow"), taps)
+    }
+
+    @Test fun workoutsSayTheirOwnWords() {
+        words = WorkoutWords
+        show()
+        compose.onNode(isToggleable()).assertIsOff()
+        text("Share workouts").assertExists()
+        text("sharing starts with today’s workouts").assertExists()
+        compose.runOnIdle { status = ShareStatus(ShareLedger(enabled = true, since = LocalDate.of(2026, 12, 22))); earlier = 1 }
+        text("Your next finished workout will be shared").assertExists()
+        tap("Share 1 earlier workout too")
+        compose.runOnIdle { status = ShareStatus(ShareLedger(enabled = true), ShareProblem.ACCESS_OFF) }
+        text("write exercise. Your workouts here are complete").assertExists()
+        assertEquals(listOf("earlier"), taps)
     }
 }

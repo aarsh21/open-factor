@@ -17,25 +17,25 @@ class FoodSharingTest {
     private fun at(date: LocalDate, hour: Int, minute: Int = 0) = date.atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
     private fun entry(id: String, date: LocalDate = today, meal: Meal = Meal.LUNCH, serving: FoodServing = roti, logged: Long = at(date, 13)) =
         FoodEntry(id, date, meal, serving, logged)
-    private val on = FoodShareLedger().turnedOn(today)
+    private val on = ShareLedger().turnedOn(today)
 
     /** What the ledger says once every write and removal went through. */
-    private fun FoodShareLedger.after(plan: FoodSharePlan) = copy(shared = shared - plan.remove.toSet() + plan.write.associate { it.entry.id to it.mark })
-    private fun List<FoodEntry>.plan(ledger: FoodShareLedger) = NutritionLog(entries = this).planSharing(ledger, now, zone)
+    private fun ShareLedger.after(plan: SharePlan<*>) = copy(shared = shared - plan.remove.toSet() + plan.write.associate { it.id to it.mark })
+    private fun List<FoodEntry>.plan(ledger: ShareLedger) = SharedFood.plan(NutritionLog(entries = this), ledger, now, zone)
 
     @Test fun nothingLeavesWhileSharingIsOff() {
-        assertTrue(listOf(entry("a")).plan(FoodShareLedger()).isEmpty)
+        assertTrue(listOf(entry("a")).plan(ShareLedger()).isEmpty)
         assertTrue("off keeps what was shared until it is removed on purpose",
             emptyList<FoodEntry>().plan(on.copy(shared = mapOf("a" to "x")).turnedOff()).isEmpty)
     }
 
     @Test fun sharingStartsTodayAndReachesBackOnlyWhenAsked() {
         val log = listOf(entry("old", today.minusDays(3)), entry("new"))
-        assertEquals(listOf("new"), log.plan(on).write.map { it.entry.id })
-        assertEquals(1, NutritionLog(entries = log).earlierThanShared(on))
+        assertEquals(listOf("new"), log.plan(on).write.map { it.id })
+        assertEquals(1, SharedFood.earlier(NutritionLog(entries = log), on, now, zone))
         val everything = on.shareEarlier()
-        assertEquals(listOf("old", "new"), log.plan(everything).write.map { it.entry.id })
-        assertEquals(0, NutritionLog(entries = log).earlierThanShared(everything))
+        assertEquals(listOf("old", "new"), log.plan(everything).write.map { it.id })
+        assertEquals(0, SharedFood.earlier(NutritionLog(entries = log), everything, now, zone))
     }
 
     @Test fun aSecondSyncHasNothingToDo() {
@@ -48,7 +48,7 @@ class FoodSharingTest {
         val ledger = on.after(before.plan(on))
         val edited = listOf(before[0].copy(serving = roti.copy(grams = 200.0), updatedAt = 99))
         val change = edited.plan(ledger)
-        assertEquals(listOf("open-factor:food:a"), change.write.map { it.recordId })
+        assertEquals(listOf("open-factor:food:a"), change.write.map { SharedFood.recordId(it.id) })
         assertEquals(emptyList<String>(), change.remove)
         val undone = before.plan(ledger.after(change))
         assertEquals(ledger.shared.getValue("a"), undone.write.single().mark)
@@ -63,12 +63,12 @@ class FoodSharingTest {
         assertEquals(listOf("b"), log.take(1).plan(ledger).remove)
         val restored = listOf(entry("a"), entry("c")).plan(ledger)
         assertEquals(listOf("b"), restored.remove)
-        assertEquals(listOf("c"), restored.write.map { it.entry.id })
+        assertEquals(listOf("c"), restored.write.map { it.id })
     }
 
     @Test fun anInterruptedWriteIsRepeatedOrTakenBack() {
-        val ledger = on.copy(shared = mapOf("a" to FoodShareLedger.PENDING))
-        assertEquals(listOf("a"), listOf(entry("a")).plan(ledger).write.map { it.entry.id })
+        val ledger = on.copy(shared = mapOf("a" to ShareLedger.PENDING))
+        assertEquals(listOf("a"), listOf(entry("a")).plan(ledger).write.map { it.id })
         assertEquals(listOf("a"), emptyList<FoodEntry>().plan(ledger).remove)
     }
 
@@ -103,9 +103,9 @@ class FoodSharingTest {
     }
 
     @Test fun theLedgerSurvivesARestart() {
-        val ledger = on.copy(shared = mapOf("a" to "x", "b" to FoodShareLedger.PENDING), cleared = true)
-        assertEquals(ledger, FoodShareLedger.decode(ledger.encode()))
-        assertEquals(ledger.shareEarlier(), FoodShareLedger.decode(ledger.shareEarlier().encode()))
-        assertNotEquals(ledger, FoodShareLedger())
+        val ledger = on.copy(shared = mapOf("a" to "x", "b" to ShareLedger.PENDING), cleared = true)
+        assertEquals(ledger, ShareLedger.decode(ledger.encode()))
+        assertEquals(ledger.shareEarlier(), ShareLedger.decode(ledger.shareEarlier().encode()))
+        assertNotEquals(ledger, ShareLedger())
     }
 }

@@ -32,7 +32,7 @@ class FoodSharingProviderTest {
     private val zone = ZoneId.systemDefault()
     private val today = LocalDate.now()
     private val file by lazy { File(context.cacheDir, "food-sharing-test.json") }
-    private fun sharer() = FoodSharer(HealthConnectTransfers(context), FoodShareStore(file), HealthConnectVersions(context)::reserve)
+    private fun sharer() = HealthSharers.food(HealthConnectTransfers(context), ShareStore(file), HealthConnectVersions(context)::reserve)
 
     private val rajma = FoodServing("of:rajma-masala", "Rajma masala", FoodKind.RECIPE, "",
         Nutrients(listOf(120.0, 6.0, 15.0, 4.0, 5.0, null, 0.6, 240.0, null, 1.5)), 150.0, null)
@@ -86,7 +86,7 @@ class FoodSharingProviderTest {
             assertEquals(180.0, written().getValue("a").energy!!.inKilocalories, .001)
 
             // Someone deletes Open Factor's record inside Health Connect; our own later delete must not get stuck on it.
-            client.deleteRecords(NutritionRecord::class, emptyList(), listOf(foodRecordId("a")))
+            client.deleteRecords(NutritionRecord::class, emptyList(), listOf(SharedFood.recordId("a")))
             val restored = listOf(entry("c"), log[1])
             sharer.sync(NutritionLog(entries = restored))
             assertNull(sharer.status.value.problem)

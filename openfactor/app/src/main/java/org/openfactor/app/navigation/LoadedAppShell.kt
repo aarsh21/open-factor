@@ -52,7 +52,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     val routeState = rememberSaveableStateHolder()
     val context = LocalContext.current
     HealthConnectForegroundSync(healthConnectState, vm.commands, enabled = !ui.healthConnect)
-    FoodSharing(vm.data) { vm.data.value }
+    HealthSharing(vm.data) { vm.data.value }
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     StorageRecoveryAlert(vm)

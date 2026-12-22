@@ -27,8 +27,8 @@ class FoodSharerTest {
     private val provider = Provider()
     private var version = 0L
     private val file by lazy { File(folder.root, "food-sharing.json") }
-    private fun sharer() = FoodSharer(HealthConnectTransfers({ HealthConnectAvailability.AVAILABLE }, { provider.client }),
-        FoodShareStore(file), { ++version }, { now }, { zone })
+    private fun sharer() = HealthSharers.food(HealthConnectTransfers({ HealthConnectAvailability.AVAILABLE }, { provider.client }),
+        ShareStore(file), { ++version }, { now }, { zone })
 
     private val roti = FoodServing("of:roti", "Roti", FoodKind.RECIPE, "",
         Nutrients(List(Nutrient.entries.size) { if (it == Nutrient.IRON.ordinal) null else 10.0 }), 80.0, null)
@@ -43,7 +43,7 @@ class FoodSharerTest {
         assertFalse(sharer.status.value.ledger.enabled)
         assertEquals(0, provider.calls)
         sharer.turnOn(log(entry("a")))
-        assertEquals(FoodShareProblem.ACCESS_OFF, sharer.status.value.problem)
+        assertEquals(ShareProblem.ACCESS_OFF, sharer.status.value.problem)
         assertTrue(provider.records.isEmpty())
         assertEquals(setOf("android.permission.health.WRITE_NUTRITION"), HealthConnectAction.SHARE_FOOD.permissions)
     }
@@ -82,21 +82,21 @@ class FoodSharerTest {
         val sharer = sharer()
         provider.failure = IOException("provider went away")
         sharer.turnOn(log(entry("a")))
-        assertEquals(FoodShareProblem.FAILED, sharer.status.value.problem)
+        assertEquals(ShareProblem.FAILED, sharer.status.value.problem)
         provider.failure = null
         provider.insertFailure = IOException("stopped half way")
         sharer.sync(log(entry("a")))
-        assertEquals(FoodShareProblem.FAILED, sharer.status.value.problem)
+        assertEquals(ShareProblem.FAILED, sharer.status.value.problem)
         // Restarted, and the food was deleted meanwhile: what may have been written is still taken back.
         provider.insertFailure = null
-        provider.records["open-factor:food:a"] = SharedFood(entry("a"), now, "").record(now, zone, 1)
+        provider.records["open-factor:food:a"] = entry("a").record(now, zone, 1)
         val restarted = sharer()
         restarted.sync(log(entry("b")))
         assertEquals(setOf("b"), provider.ids())
         assertNull(restarted.status.value.problem)
         provider.failure = SecurityException("revoked")
         restarted.sync(log(entry("b"), entry("c")))
-        assertEquals(FoodShareProblem.ACCESS_OFF, restarted.status.value.problem)
+        assertEquals(ShareProblem.ACCESS_OFF, restarted.status.value.problem)
     }
 
     @Test fun turningOffStopsAndRemovingClears() = runBlocking {
@@ -142,7 +142,7 @@ class FoodSharerTest {
 
     @Test fun aDamagedFileMeansOff() {
         file.writeText("{\"enabled\":tr")
-        assertEquals(FoodShareLedger(), FoodShareStore(file).load())
+        assertEquals(ShareLedger(), ShareStore(file).load())
     }
 
     /** Health Connect's own rules: a client ID is one record, and a newer version replaces it. */

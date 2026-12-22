@@ -234,8 +234,7 @@ fun HealthConnectPanel(
                         if (connected && !grants.containsAll(healthConnectReadPermissions))
                             Text("Some access is off. Use the access control above to change what Health Connect shares.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (availability == HealthConnectAvailability.AVAILABLE && data.preferences.foodTracking)
-                        FoodSharingSection(data.nutrition, ::openAccess)
+                    if (availability == HealthConnectAvailability.AVAILABLE) SharingSection(data, ::openAccess)
                 }
             }
         }
@@ -263,7 +262,8 @@ class HealthConnectRationaleActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text("Open Factor reads weight, scale body fat and steps after you connect through Android’s permission screen. Overlapping step reports from different apps are checked to avoid double counting.")
                             Text("Dated readings are stored locally, included in backups and shown in your charts. Manual weight dates take priority. No account is required.")
-                            Text("Sharing food is a separate choice and starts off. When you turn it on, Open Factor writes the food you log to Health Connect: its name, the meal, calories, protein, carbs, fat and the other nutrients it knows. An unknown nutrient is left out. Changing or deleting a food here changes or deletes its record there. You can stop and remove everything Open Factor shared at any time.")
+                            Text("Sharing is a separate choice for workouts and for food, and both start off. Workouts share the name, start time and length of each one you finish. Food shares each food you log: its name, the meal, calories, protein, carbs, fat and the other nutrients it knows. Anything unknown is left out.")
+                            Text("Changing or deleting a workout or food here changes or deletes its record there. You can stop and remove everything Open Factor shared at any time.")
                             Text("Health records are not sent to the exercise video service. Internet access is used to download exercise demonstrations.")
                             Text("You can deny or revoke access in Health Connect. Revoking access does not erase readings already imported into Open Factor. Open Factor never changes or deletes records written by other apps.")
                         }
