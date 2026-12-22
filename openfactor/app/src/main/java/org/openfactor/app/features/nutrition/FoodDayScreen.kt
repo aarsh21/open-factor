@@ -31,7 +31,8 @@ internal fun FoodDayScreen(
     actions: FoodActions,
     onDate: (LocalDate) -> Unit,
     onSearch: (Meal) -> Unit,
-    onScan: (Meal) -> Unit,
+    /** True once a photo of a meal can be read, too. */
+    photos: Boolean, onScan: (Meal) -> Unit,
     onEntry: (FoodEntry) -> Unit,
     onGoals: () -> Unit,
 ) {
@@ -47,7 +48,7 @@ internal fun FoodDayScreen(
         item { FoodWeekStrip(log, date, today, onDate) }
         item {
             Column(Modifier.padding(top = 8.dp)) {
-                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, onScan = { onScan(focus) }) { onSearch(focus) }
+                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
                 if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
                     TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
             }

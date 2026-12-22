@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +50,7 @@ import java.util.Locale
 
 /** The day in one number and one ribbon, everything else one tap away, and the page's one loud button. */
 @Composable
-internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, onNutrients: () -> Unit, onScan: () -> Unit, onLog: () -> Unit) {
+internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, onNutrients: () -> Unit, photos: Boolean, onScan: () -> Unit, onLog: () -> Unit) {
     val totals = day.totals
     Column {
         Column(Modifier.fillMaxWidth().actionRow(onClick = onNutrients).padding(top = 6.dp, bottom = 14.dp)) {
@@ -66,7 +67,7 @@ internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, o
             PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.weight(1f), icon = Icons.Rounded.Add)
             val press = remember { MutableInteractionSource() }
             IconButton(onScan, Modifier.size(52.dp).pressFeedback(press).clip(CircleShape).background(OF.elevated), interactionSource = press) {
-                Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark)
+                if (photos) Icon(Icons.Rounded.PhotoCamera, "Photograph a meal or scan a barcode", tint = OF.foodMark) else Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark)
             }
         }
     }

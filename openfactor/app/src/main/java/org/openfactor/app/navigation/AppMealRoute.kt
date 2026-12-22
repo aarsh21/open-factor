@@ -1,0 +1,93 @@
+package org.openfactor.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.time.LocalDate
+
+/** A meal on its way into the log. Leaving it logs nothing, and Undo brings it back as it was. */
+@Composable
+internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
+    val ctx = actions.ctx
+    val meals = ctx.vm.meals
+    val page = rememberFoodPage(ctx)
+    val draft by meals.draft.collectAsState()
+    val picture by meals.picture.collectAsState()
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    /** The row being swapped, or an empty id for a food to add. */
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf<String?>(null) }
+    var connecting by rememberSaveable { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
+    val now = draft
+    if (now == null) {
+        // Logged, thrown away, or too old to be this meal any more.
+        LaunchedEffect(Unit) { meals.opened.join(); if (!leaving && meals.draft.value == null) actions.back() }
+        return
+    }
+    fun food(): AppScreen.Root = (screen.returnTo as? AppScreen.Root)?.takeIf { it.tab == AppTab.FOOD } ?: AppScreen.Root(AppTab.FOOD)
+    fun leave(to: AppScreen) {
+        leaving = true
+        val kept = meals.finish()
+        val typed = to == screen.returnTo && to is AppScreen.FoodSearch
+        if (typed) ctx.ui.mealWords = now.words
+        actions.go(to)
+        // The words are back in the search field. Anything more than that is not to be lost by one touch.
+        if (kept != null && (!typed || kept.draft.photo || kept.draft.items.isNotEmpty()))
+            ctx.offerUndo("Meal not logged", { meals.draft.value == null }) { meals.restore(kept); ctx.navigator.navigate(screen); true }
+    }
+    BackHandler(picking == null) { leave(screen.returnTo) }
+    fun search() = leave(AppScreen.FoodSearch(now.day, now.meal, food()))
+    fun remove(item: MealItem) {
+        open = null
+        val before = now.items
+        meals.change { it.without(item.id) }
+        ctx.offerUndo("${item.serving?.name ?: item.guess.name} removed", { meals.draft.value?.id == now.id }) {
+            // Back in its own place, with every other change kept.
+            meals.change { it.copy(items = (it.items + item).distinctBy { food -> food.id }.sortedBy { food -> before.indexOfFirst { was -> was.id == food.id }.let { at -> if (at < 0) before.size else at } }) }
+            true
+        }
+    }
+    fun log() {
+        val foods = now.ready
+        if (!page.actions.logWithUndo(foods, LocalDate.ofEpochDay(now.day), now.meal)) return
+        leaving = true
+        meals.finish()
+        actions.go(food())
+    }
+    val swapped = picking
+    if (swapped != null) MealFoodPicker(now.items.find { it.id == swapped }, now.photo, page.log, page.library, page.finder, { picking = null }) { food ->
+        picking = null
+        if (swapped.isEmpty()) adding = food.id else meals.change { it.with(it.items.first { item -> item.id == swapped }.choose(food, it.photo)) }
+    } else MealScreen(now, picture, MealActions(
+        back = { leave(screen.returnTo) }, stop = meals::stop, again = meals::again, connection = { connecting = true }, search = ::search,
+        open = { if (it.serving == null) picking = it.id else open = it.id }, add = { picking = "" },
+        meal = { meal -> meals.change { it.copy(meal = meal) } }, log = ::log,
+    ))
+    open?.let { id ->
+        val item = now.items.find { it.id == id }
+        val amount = item?.serving?.let { it.editable(it.foodId?.let(page.finder::find)) }
+        if (item == null || amount == null) open = null
+        else FoodAmountSheet(amount, FoodAmountAction("Save", null, {}, { remove(item) }) { chosen ->
+            open = null
+            meals.change { it.with(item.copy(serving = chosen.serving(), doubtful = false)) }
+        }, null, { SwapRow(item.options.mapNotNull(page.finder::find), { food -> meals.change { it.with(item.choose(food, it.photo)) } }) { open = null; picking = id } }) { open = null }
+    }
+    adding?.let { id ->
+        val food = page.finder.find(id)
+        if (food == null) { if (page.library?.packaged != null) adding = null }
+        else FoodAmountSheet(page.finder.usual(food), FoodAmountAction("Add", null, {}, null) { chosen ->
+            adding = null
+            meals.change { it.with(food.pickedItem(newId(), chosen)) }
+        }, null) { adding = null }
+    }
+    if (connecting) {
+        val state by meals.state.collectAsState()
+        val before = remember { state }
+        ConnectAiPage(meals) {
+            connecting = false
+            // A new key or model answers the problem; asking again is still a press of its own.
+            if (state != before && state is AiState.On) meals.change { it.copy(problem = AiProblem.STOPPED) }
+        }
+    }
+}

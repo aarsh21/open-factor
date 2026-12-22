@@ -59,7 +59,7 @@ internal class AppNavigator(
         if (tab == rootTab && from == rootFrom) return
         rootTab = tab
         rootFrom = from
-        if (destination is AppScreen.Root || tab == AppTab.DASHBOARD && contentScreen is AppScreen.FoodSearch) destination = root
+        if (destination is AppScreen.Root || tab == AppTab.DASHBOARD && (contentScreen is AppScreen.FoodSearch || contentScreen is AppScreen.FoodMeal)) destination = root
     }
 
     /** Null means Back needs the program-draft confirmation before navigation can commit. */
@@ -69,6 +69,7 @@ internal class AppNavigator(
         is AppScreen.Root -> from.from?.let { AppScreen.Root(it) }
         is AppScreen.FoodSearch -> from.returnTo
         is AppScreen.FoodEditor -> from.returnTo
+        is AppScreen.FoodMeal -> from.returnTo
         is AppScreen.Exercise -> from.returnTo
         is AppScreen.ExerciseSettings -> from.returnTo
         is AppScreen.CustomExercise -> from.returnTo

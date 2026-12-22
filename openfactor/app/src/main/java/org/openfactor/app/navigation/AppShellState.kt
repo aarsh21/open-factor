@@ -25,6 +25,7 @@ internal class AppShellUiState(
     sessionInsetState: androidx.compose.runtime.MutableState<Dp>,
     foodGoalsState: androidx.compose.runtime.MutableState<Boolean>,
     foodToLogState: androidx.compose.runtime.MutableState<String>,
+    mealWordsState: androidx.compose.runtime.MutableState<String>,
 ) {
     var exerciseInfo by exerciseInfoState
     var shortcuts by shortcutsState
@@ -39,6 +40,8 @@ internal class AppShellUiState(
     var foodGoals by foodGoalsState
     /** A food just created in the editor, whose amount the search page asks for next. */
     var foodToLog by foodToLogState
+    /** The sentence a meal was read from, for the search it goes back to. */
+    var mealWords by mealWordsState
 }
 
 @Composable
@@ -55,6 +58,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val sessionInset = remember { mutableStateOf(0.dp) }
     val foodGoals = rememberSaveable { mutableStateOf(false) }
     val foodToLog = rememberSaveable { mutableStateOf("") }
+    val mealWords = rememberSaveable { mutableStateOf("") }
     return remember(
         exerciseInfo,
         shortcuts,
@@ -68,11 +72,12 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         sessionInset,
         foodGoals,
         foodToLog,
+        mealWords,
     ) {
         AppShellUiState(
             exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
             healthConnect, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
-            foodGoals, foodToLog,
+            foodGoals, foodToLog, mealWords,
         )
     }
 }

@@ -49,6 +49,12 @@ object NutritionCodec {
     fun encodeItems(items: List<RecipeItem>): String = JSONArray(items.map { it.json() }).toString()
     fun decodeItems(text: String): List<RecipeItem> = JSONArray(text).objects().map { it.item() }
 
+    /** One serving on its own, for a meal that is not logged yet. */
+    fun encodeServing(serving: FoodServing): JSONObject = serving.json()
+    fun decodeServing(json: JSONObject): FoodServing = json.serving()
+    fun encodeNutrients(nutrients: Nutrients): JSONArray = nutrients.json()
+    fun decodeNutrients(array: JSONArray): Nutrients = array.nutrients()
+
     private fun requireDistinct(ids: List<String>, what: String) = require(ids.toHashSet().size == ids.size) { "Duplicate $what" }
 
     /** Older versions refuse a kind they do not know, so newer kinds of estimate are written as a recipe estimate with a mark. */

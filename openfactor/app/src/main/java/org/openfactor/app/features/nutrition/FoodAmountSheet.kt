@@ -34,7 +34,7 @@ internal class FoodAmountAction(val label: String, val meal: Meal?, val onMeal: 
 
 /** One food, one amount: home measures first, grams beside them, and the numbers follow every press. */
 @Composable
-internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own: FoodOwnActions?, onClose: () -> Unit) {
+internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own: FoodOwnActions?, instead: (@Composable () -> Unit)? = null, onClose: () -> Unit) {
     val food = initial.food
     val saver = remember(food) {
         listSaver<FoodAmount, String>(
@@ -63,6 +63,7 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).testTag("Food amount")) {
             AmountHeading(food, action.onDelete) { about = true }
+            instead?.invoke()
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeypadButton("Less", 60.dp, repeat = { tick(); change(amount.less()) }) { Icon(Icons.Rounded.Remove, null) }
                 AmountNumber(pending?.ifEmpty { null } ?: amount.count.portionNumber(), amount, pending != null, Modifier.weight(1.7f)) {

@@ -165,6 +165,10 @@ fun SettingsScreen(
         FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }, onFoodGoals) { dialog = "" }
         return
     }
+    if (dialog == "ai") {
+        ConnectAi(vm.meals, { dialog = "" })
+        return
+    }
     if (dialog == "media-credits") {
         MediaCreditsScreen { dialog = "" }
         return
@@ -199,6 +203,7 @@ fun SettingsScreen(
         }
         SettingsSection("Food") {
             SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
+            if (p.foodTracking) AiSettingsRow(vm.meals) { dialog = "ai" }
         }
         SettingsSection("App") {
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }
