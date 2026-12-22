@@ -6,6 +6,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
+import androidx.camera.core.ViewPort
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
@@ -15,6 +17,7 @@ import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,18 +28,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
 
-/** The live picture. Frames are read in memory and dropped; nothing is stored or sent. */
+/**
+ * The live picture. Frames are read in memory and dropped; nothing is stored or sent. With a [shutter] it can also take
+ * the one photo that is asked for, cut to what the screen showed.
+ */
 @Composable
-internal fun BarcodeCamera(torch: Boolean, onReady: (hasTorch: Boolean) -> Unit, onUnavailable: () -> Unit, onCode: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun BarcodeCamera(
+    torch: Boolean, onReady: (hasTorch: Boolean) -> Unit, onUnavailable: () -> Unit, onCode: (String) -> Unit, modifier: Modifier = Modifier, shutter: Shutter? = null,
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val code by rememberUpdatedState(onCode)
@@ -55,7 +66,10 @@ internal fun BarcodeCamera(torch: Boolean, onReady: (hasTorch: Boolean) -> Unit,
     }
     val shown by animateFloatAsState(if (streaming) 1f else 0f, if (LocalAppMotionEnabled.current) tween(AppMotion.Enter) else snap(), label = "camera")
     AndroidView({ view }, modifier.graphicsLayer { alpha = shown })
-    LaunchedEffect(owner) {
+    // The picture stands still the moment the shutter is pressed, while the camera is still busy with it.
+    val still = shutter?.takeIf { it.pressed }?.let { remember { view.bitmap?.asImageBitmap() } }
+    if (still != null) Image(still, null, modifier, contentScale = ContentScale.Crop)
+    LaunchedEffect(owner, shutter) {
         try {
             val cameras = ProcessCameraProvider.awaitInstance(context)
             // Wide pictures suit tall screens, and full HD keeps the thin bars of a small pack apart.
@@ -70,7 +84,9 @@ internal fun BarcodeCamera(torch: Boolean, onReady: (hasTorch: Boolean) -> Unit,
             val lens = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
             cameras.unbindAll()
             provider = cameras
-            camera = cameras.bindToLifecycle(owner, lens, preview, analysis).also { ready(it.cameraInfo.hasFlashUnit()) }
+            val uses = listOfNotNull(preview, analysis, shutter?.use)
+            val seen = if (shutter == null) null else view.awaitViewPort()
+            camera = cameras.bindToLifecycle(owner, lens, UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()).also { ready(it.cameraInfo.hasFlashUnit()); shutter?.open = true }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {
             android.util.Log.w("OpenFactorFood", "The camera did not open", error)
@@ -80,6 +96,9 @@ internal fun BarcodeCamera(torch: Boolean, onReady: (hasTorch: Boolean) -> Unit,
     LaunchedEffect(camera, torch) { camera?.takeIf { it.cameraInfo.hasFlashUnit() }?.cameraControl?.enableTorch(torch) }
     DisposableEffect(Unit) { onDispose { provider?.unbindAll(); worker.shutdown() } }
 }
+
+/** Known once the preview has been laid out. */
+private suspend fun PreviewView.awaitViewPort(): ViewPort? { repeat(20) { viewPort?.let { found -> return found }; delay(16) }; return viewPort }
 
 private class BarcodeAnalyzer(private val screen: () -> Float, private val onCode: (String) -> Unit) : ImageAnalysis.Analyzer {
     private val decoder = BarcodeDecoder()

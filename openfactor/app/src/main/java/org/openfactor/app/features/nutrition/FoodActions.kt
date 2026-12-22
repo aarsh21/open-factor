@@ -33,10 +33,12 @@ internal class FoodActions(
         return added
     }
 
-    fun logWithUndo(servings: List<FoodServing>, date: LocalDate, meal: Meal) {
-        val added = log(servings, date, meal).ifEmpty { return }
+    /** False when nothing was saved. */
+    fun logWithUndo(servings: List<FoodServing>, date: LocalDate, meal: Meal): Boolean {
+        val added = log(servings, date, meal).ifEmpty { return false }
         val what = added.singleOrNull()?.serving?.name ?: counted(added.size, "food")
         offerUndo("Added $what to ${meal.label.lowercase()}", present(added)) { runPersistenceAction { remove(added) } }
+        return true
     }
 
     fun remove(entries: List<FoodEntry>) {

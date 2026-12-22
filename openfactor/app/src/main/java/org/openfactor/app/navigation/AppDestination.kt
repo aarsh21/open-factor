@@ -23,6 +23,8 @@ internal sealed interface AppScreen : AppDestination {
     data class FoodSearch(val day: Long, val meal: Meal, val returnTo: Root, val scan: Boolean = false) : AppScreen
     /** An empty [foodId] is a new food; a bundled one is the starting point of the person's own version. */
     data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "", val barcode: String = "") : AppScreen
+    /** A meal being read or checked before it is logged. The meal itself is kept by the app, not by its address. */
+    data class FoodMeal(val returnTo: AppScreen) : AppScreen
     data object Profile : AppScreen
     data object BodyData : AppScreen
     data object BodyCharts : AppScreen
@@ -105,7 +107,7 @@ internal val AppScreen.depth: Int
         AppScreen.Templates, is AppScreen.FoodSearch -> 1
         AppScreen.BodyCharts, is AppScreen.WeightEntry, AppScreen.ProgramSetup,
         is AppScreen.ProgramEditor, is AppScreen.Gym, AppScreen.SessionPicker,
-        is AppScreen.SwapPicker, AppScreen.DraftPicker, is AppScreen.RoutineEditor, is AppScreen.FoodEditor -> 2
+        is AppScreen.SwapPicker, AppScreen.DraftPicker, is AppScreen.RoutineEditor, is AppScreen.FoodEditor, is AppScreen.FoodMeal -> 2
         is AppScreen.ProgramPicker, is AppScreen.HistoryDetail, is AppScreen.Exercise,
         is AppScreen.CustomExercise -> 3
         is AppScreen.ExerciseSettings, is AppScreen.HistoryEdit -> 4

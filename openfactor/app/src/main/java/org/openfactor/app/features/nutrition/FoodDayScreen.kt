@@ -31,7 +31,8 @@ internal fun FoodDayScreen(
     actions: FoodActions,
     onDate: (LocalDate) -> Unit,
     onSearch: (Meal) -> Unit,
-    onScan: (Meal) -> Unit,
+    /** True once a photo of a meal can be read, too. */
+    photos: Boolean, onScan: (Meal) -> Unit,
     onEntry: (FoodEntry) -> Unit,
     onGoals: () -> Unit,
 ) {
@@ -47,7 +48,7 @@ internal fun FoodDayScreen(
         item { FoodWeekStrip(log, date, today, onDate) }
         item {
             Column(Modifier.padding(top = 8.dp)) {
-                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, onScan = { onScan(focus) }) { onSearch(focus) }
+                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
                 if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
                     TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
             }
@@ -117,7 +118,7 @@ private fun EntryRow(entry: FoodEntry, modifier: Modifier, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.serving.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-            Text(entry.serving.amountLabel(), color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(entry.serving.amountNote(), color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(entry.serving.kcalShort, Modifier.semantics { contentDescription = entry.serving.nutrients.kcal.kcalText() },
             style = MaterialTheme.typography.bodyLarge)

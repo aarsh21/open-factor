@@ -148,7 +148,7 @@ class FoodJourneyTest {
         await(hasText("3 rotis"))
         // On a small phone the message about the change lies over the row for its few seconds.
         compose.onNodeWithText("3 rotis").performSemanticsAction(SemanticsActions.OnClick)
-        tap("Remove from log")
+        tap("Remove")
         awaitSaved(store) { it.entries.isEmpty() }
         await(hasText("Undo"))
         compose.onNodeWithText("Undo").performClick()

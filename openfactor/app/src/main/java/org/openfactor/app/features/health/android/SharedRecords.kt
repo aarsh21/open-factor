@@ -19,7 +19,7 @@ internal fun FoodEntry.record(now: Instant, zone: ZoneId, version: Long): Nutrit
         startTime = start, startZoneOffset = zone.rules.getOffset(start),
         endTime = end, endZoneOffset = zone.rules.getOffset(end),
         metadata = Metadata.manualEntry(SharedFood.recordId(id), version),
-        name = serving.name,
+        name = if (serving.kind == FoodKind.AI) "${serving.name} (AI estimate)" else serving.name,
         mealType = when (meal) {
             Meal.BREAKFAST -> MealType.MEAL_TYPE_BREAKFAST
             Meal.LUNCH -> MealType.MEAL_TYPE_LUNCH

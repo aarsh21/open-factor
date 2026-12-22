@@ -6,6 +6,8 @@
 
 **A food log for India, for those who want one.** Food is off until someone turns it on or taps + → Log food. Then it has its own tab, and training works as before. The day shows energy and protein so far, and logging is search, amount, done. The page never guesses what someone will eat; recent foods wait in search. Search takes English, Hindi, Gujarati and regional names and forgives typing slips. Amounts are home measures or grams. People can set more or less oil, copy a meal, save meals, build recipes, type a label and undo any of it. Goals are optional and never scold.
 
+**A whole meal at once, for those who bring a key.** Someone can connect their own AI provider and log a photo or a sentence. The model names foods and amounts; the numbers come from the app's food list, and anything else says *AI estimate*. Nothing is logged before it is seen and accepted. It is off until a key is added, requests go straight from the phone to that provider, and the key never leaves the phone's encrypted storage except to it. [AI-LOGGING.md](docs/open-factor/AI-LOGGING.md) has the details.
+
 The numbers must be worth trusting: each food names its source, estimates say so, missing values stay blank, and nothing is invented. [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md) records sources, checks and gaps. Food entries stay on the phone and are in backups. They are not synced.
 
 ## Direction of 29 October 2026

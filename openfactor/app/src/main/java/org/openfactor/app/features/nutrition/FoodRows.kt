@@ -45,7 +45,7 @@ internal fun FoodRow(food: Food, amount: FoodAmount, onOpen: () -> Unit, addLabe
     val serving = remember(food, amount) { amount.serving() }
     FoodListRow(
         title = food.name, tag = food.brand.ifEmpty { if (food.state == "raw" && food.category !in eatenRaw) "raw" else "" },
-        detail = "${serving.amountLabel()}${weightNote(amount)}", kcal = serving.kcalShort,
+        detail = "${serving.amountNote()}${weightNote(amount)}", kcal = serving.kcalShort,
         spoken = serving.nutrients.kcal.kcalText(), addLabel = "$addLabel ${serving.amountLabel()} ${food.name}", onOpen = onOpen, onAdd = onAdd,
     )
 }
@@ -59,7 +59,7 @@ internal fun weightNote(amount: FoodAmount): String =
     else " · ${amount.grams.foodNumber()} ${amount.food.unit}"
 
 @Composable
-internal fun ServingRow(serving: FoodServing, onAdd: () -> Unit) = FoodListRow(serving.name, "", serving.amountLabel(), serving.kcalShort,
+internal fun ServingRow(serving: FoodServing, onAdd: () -> Unit) = FoodListRow(serving.name, "", serving.amountNote(), serving.kcalShort,
     serving.nutrients.kcal.kcalText(), "Log ${serving.name}", onAdd, onAdd)
 
 @Composable

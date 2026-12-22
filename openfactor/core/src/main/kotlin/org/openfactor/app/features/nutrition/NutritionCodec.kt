@@ -49,17 +49,24 @@ object NutritionCodec {
     fun encodeItems(items: List<RecipeItem>): String = JSONArray(items.map { it.json() }).toString()
     fun decodeItems(text: String): List<RecipeItem> = JSONArray(text).objects().map { it.item() }
 
+    /** One serving on its own, for a meal that is not logged yet. */
+    fun encodeServing(serving: FoodServing): JSONObject = serving.json()
+    fun decodeServing(json: JSONObject): FoodServing = json.serving()
+    fun encodeNutrients(nutrients: Nutrients): JSONArray = nutrients.json()
+    fun decodeNutrients(array: JSONArray): Nutrients = array.nutrients()
+
     private fun requireDistinct(ids: List<String>, what: String) = require(ids.toHashSet().size == ids.size) { "Duplicate $what" }
 
-    /** Versions before 0.14 refuse a kind they do not know, so a stand-in is written as a recipe estimate with a mark. */
+    /** Older versions refuse a kind they do not know, so newer kinds of estimate are written as a recipe estimate with a mark. */
     private fun FoodServing.json() = JSONObject().put("foodId", foodId).put("name", name)
-        .put("kind", if (kind == FoodKind.STAND_IN) FoodKind.RECIPE.name else kind.name).put("standIn", true.takeIf { kind == FoodKind.STAND_IN })
+        .put("kind", if (kind == FoodKind.STAND_IN || kind == FoodKind.AI) FoodKind.RECIPE.name else kind.name)
+        .put("standIn", true.takeIf { kind == FoodKind.STAND_IN }).put("ai", true.takeIf { kind == FoodKind.AI })
         .put("cite", cite.ifEmpty { null }).put("per100", per100g.json()).put("grams", grams.stored()).put("measure", measure?.json())
         .put("byVolume", byVolume.takeIf { it }).put("extraFat", extraFat.takeIf { fat != null }?.stored()).put("fat", fat?.name)
 
     private fun JSONObject.serving() = FoodServing(
         foodId = text("foodId"), name = getString("name"),
-        kind = if (optBoolean("standIn")) FoodKind.STAND_IN else FoodKind.valueOf(getString("kind")), cite = text("cite").orEmpty(),
+        kind = if (optBoolean("standIn")) FoodKind.STAND_IN else if (optBoolean("ai")) FoodKind.AI else FoodKind.valueOf(getString("kind")), cite = text("cite").orEmpty(),
         per100g = getJSONArray("per100").nutrients(), grams = getDouble("grams"),
         measure = if (isNull("measure")) null else getJSONArray("measure").measure(), byVolume = optBoolean("byVolume"),
         extraFat = if (isNull("extraFat")) 0.0 else getDouble("extraFat"), fat = text("fat")?.let(CookingFat::valueOf),

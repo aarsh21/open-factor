@@ -59,6 +59,7 @@ internal fun QuickStartScreen(
     commands: WorkoutCommands,
     poster: PosterPlanes? = null,
     health: SetupHealth = rememberSetupHealth(data, data.onboarding.profileDraft?.pounds ?: data.preferences.pounds, commands::importHealthConnectSync),
+    assistant: MealAssistant? = null,
     onReady: (ProfileSetupDraft) -> Unit,
 ) {
     val draft = (data.onboarding.profileDraft ?: remember { data.profileSetupDraft() }).on(health.offered)
@@ -104,7 +105,7 @@ internal fun QuickStartScreen(
     var healthLean by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(draft.step) {
         healthLean = 0f
-        if (draft.step == SetupStep.HEALTH && motion) {
+        if ((draft.step == SetupStep.HEALTH || draft.step == SetupStep.ASSIST) && motion) {
             delay(700)
             healthLean = .13f
             delay(260)
@@ -120,7 +121,9 @@ internal fun QuickStartScreen(
     var window by remember { mutableStateOf(Size.Zero) }
     val measures = with(LocalDensity.current) { StageMeasures(10.dp.toPx(), 4.dp.toPx(), 3.dp.toPx(), LocalLayoutDirection.current == LayoutDirection.Rtl) }
     val planes = HealthPlanes(health.reading.on, if (health.busy) .3f else healthLean, health.week, draft.shares(health).isNotEmpty(), health.workouts?.on == true, health.food?.on == true)
-    stage.Follow({ practice.held }) { stage.plane?.let { draft.shape(it, window, measures, practice, leaving, planes) } }
+    val reader = (assistant?.state?.collectAsState()?.value as? AiState.On)?.connection
+    val assist = if (reader != null) 1f else if (draft.step == SetupStep.ASSIST) healthLean else 0f
+    stage.Follow({ practice.held }) { stage.plane?.let { draft.shape(it, window, measures, practice, leaving, planes, assist) } }
     val content = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) AppMotion.Quick else 0), label = "leaving setup")
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Box(Modifier.fillMaxSize().background(OF.background).onSizeChanged { window = it.toSize() }.setupPlanes(stage, OF.accent, OF.food)) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = content.value }.safeDrawingPadding().imePadding()) {
@@ -132,7 +135,7 @@ internal fun QuickStartScreen(
                     (if (motion) fadeIn(tween(AppMotion.Enter, 90, AppMotion.EaseOut)) togetherWith fadeOut(tween(AppMotion.Quick))
                     else EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false) { _, _ -> tween(0) })
                 }, label = "setup step",
-            ) { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, health, ::edit) }
+            ) { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, health, assistant, reader, ::edit) }
             Column(Modifier.padding(horizontal = Gutter).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                 val next = draft.moved(1, health.offered)
@@ -155,12 +158,18 @@ private fun SetupHeader(at: Pair<Int, Int>, onBack: () -> Unit, onSkip: () -> Un
 @Composable
 private fun SetupPage(
     step: SetupStep, current: Boolean, stage: SetupStage, draft: ProfileSetupDraft, data: AppData, practice: Practice,
-    health: SetupHealth, onChange: (ProfileSetupDraft) -> Unit,
+    health: SetupHealth, assistant: MealAssistant?, reader: AiConnection?, onChange: (ProfileSetupDraft) -> Unit,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val scale = LocalDensity.current.fontScale
     val typing = WindowInsets.isImeVisible && step == SetupStep.WEIGHT
     val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 190.dp; else -> 116.dp }
-    val least = when (step) { SetupStep.WEIGHT -> 96.dp; SetupStep.WEEK -> 170.dp; SetupStep.HEALTH -> if (draft.shares(health).isEmpty()) 150.dp else 270.dp; else -> 200.dp } * scale.coerceIn(1f, 1.8f)
+    val least = when (step) {
+        SetupStep.WEIGHT -> 96.dp
+        SetupStep.WEEK -> 170.dp
+        SetupStep.HEALTH -> if (draft.shares(health).isEmpty()) 150.dp else 270.dp
+        SetupStep.ASSIST -> if (reader != null) 120.dp else 200.dp
+        else -> 200.dp
+    } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
     val room = maxHeight - words * scale >= least
     if (current) SideEffect { stage.scrolls = !room }
@@ -173,6 +182,7 @@ private fun SetupPage(
                 SetupStep.WEEK -> "Pick your days"
                 SetupStep.HEALTH -> "Health Connect"
                 SetupStep.WEIGHT -> "Your weight"
+                SetupStep.ASSIST -> "Log with AI"
                 SetupStep.PRACTICE -> if (practice.done(draft)) "That’s it" else "Try it once"
             }, PosterTitle.copy(fontSize = 52.sp), Modifier.semantics { heading() })
             if (!typing) Text(when (step) {
@@ -180,6 +190,7 @@ private fun SetupPage(
                 SetupStep.WEEK -> when (draft.days.size) { 0 -> "Tap the days you can train."; 7 -> "Every day. Rest is allowed, too."; else -> counted(draft.days.size, "workout") + " a week" }
                 SetupStep.HEALTH -> "Optional. Change it any time."
                 SetupStep.WEIGHT -> "Optional. It starts your chart."
+                SetupStep.ASSIST -> "Optional. Add it any time in Settings."
                 SetupStep.PRACTICE -> when {
                     !practice.done(draft) -> "Just practice. Nothing is saved."
                     draft.trains && draft.eats -> "Swipe a set. Tap a food."
@@ -198,6 +209,7 @@ private fun SetupPage(
             }
             SetupStep.HEALTH -> HealthStep(stage, draft, health, fill.planeHere(stage, current))
             SetupStep.WEIGHT -> WeightStep(draft, data, typing, onChange, fill.planeHere(stage, current))
+            SetupStep.ASSIST -> AssistStep(stage, assistant, reader, fill.planeHere(stage, current))
             SetupStep.PRACTICE -> PracticeStep(stage, draft, practice, fill.planeHere(stage, current))
         }
     }

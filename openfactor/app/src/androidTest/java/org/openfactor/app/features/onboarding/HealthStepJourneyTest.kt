@@ -111,7 +111,7 @@ class HealthStepJourneyTest {
         health = SetupHealth(false, false, half("reading", false, ""), null, emptyList(), null, null)
         show()
         compose.onNodeWithText("Your weight").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Step 3 of 4").assertExists()
+        compose.onNodeWithContentDescription("Step 3 of 5").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Pick your days").assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
