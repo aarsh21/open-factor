@@ -38,14 +38,14 @@ internal fun AppearanceSettings(p: Preferences, vm: WorkoutViewModel, onClose: (
     Column(Modifier.fillMaxSize().background(OF.background)) {
         PageHeading("Appearance", onClose)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp)) {
-            SettingsSection("MODE") {
+            SettingsSection("Mode") {
                 Column(Modifier.selectableGroup()) {
                     AppTheme.entries.forEach { theme ->
                         PreferenceChoice(theme.label, p.theme == theme) { runPersistenceAction { vm.commands.settings { it.copy(theme = theme) } } }
                     }
                 }
             }
-            SettingsSection("COLOR PALETTE") {
+            SettingsSection("Color palette") {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 16.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

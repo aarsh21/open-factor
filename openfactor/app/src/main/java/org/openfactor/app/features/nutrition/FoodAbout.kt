@@ -7,10 +7,11 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.SoupKitchen
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,7 @@ internal fun FoodAbout(food: Food, amount: FoodAmount, own: FoodOwnActions?, onB
         }
         AboutSource(food)
         NutrientTable(food, amount)
-        food.recipe?.let { RecipeCard(it, food.kind) }
+        food.recipe?.let { RecipeLines(it, food.kind) }
         if (own != null) {
             Spacer(Modifier.height(18.dp))
             if (food.mine) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,8 +85,7 @@ private fun NutrientTable(food: Food, amount: FoodAmount) {
         Text("100 ${food.unit}", Modifier.weight(.9f), textAlign = TextAlign.End, color = OF.muted, style = MaterialTheme.typography.labelMedium)
     }
     Nutrient.entries.forEach { nutrient ->
-        HorizontalDivider(Modifier.padding(top = 6.dp), .5.dp, OF.line)
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
             Text(nutrient.label, Modifier.weight(1.1f), style = MaterialTheme.typography.bodyMedium)
             if (!plain) NutrientCell(nutrient, serving.nutrients[nutrient], Modifier.weight(1f))
             NutrientCell(nutrient, food.per100g[nutrient], Modifier.weight(.9f))
@@ -102,7 +102,7 @@ private fun NutrientCell(nutrient: Nutrient, value: Double?, modifier: Modifier)
 )
 
 @Composable
-private fun RecipeCard(recipe: FoodRecipe, kind: FoodKind) {
+private fun RecipeLines(recipe: FoodRecipe, kind: FoodKind) {
     Spacer(Modifier.height(20.dp))
     Text(if (kind == FoodKind.MY_RECIPE) "What went in" else "The typical recipe", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     Text("Raw weights. Makes about ${recipe.cookedGrams.wholeNumber()} g cooked.", Modifier.padding(top = 2.dp, bottom = 4.dp), color = OF.muted, style = MaterialTheme.typography.bodySmall)

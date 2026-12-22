@@ -119,7 +119,7 @@ fun WorkoutComposition(
             }
             items(draft.exercises, key = { it.id }) { entry ->
                 val exercise = byId[entry.exerciseId]
-                Surface(shape = OF.shape, color = OF.card) {
+                OpenRows(inset = 12.dp) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (exercise != null) ExerciseImage(exercise, Modifier.size(56.dp))

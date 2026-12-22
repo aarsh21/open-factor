@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +63,7 @@ fun HistoryScreen(
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(first.format(DateTimeFormatter.ofPattern("MMMM yyyy")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(first.format(DateTimeFormatter.ofPattern("MMMM yyyy")), Modifier.weight(1f), style = SectionStyle)
                         IconButton({ weekOffset--; selectedDate = null }, enabled = weekOffset > -520) {
                             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous history week")
                         }
@@ -76,17 +77,20 @@ fun HistoryScreen(
                             val saved = dates[day].orEmpty()
                             val isSelected = day == selected
                             Column(
-                                Modifier.weight(1f).background(if (isSelected) OF.elevated else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(12.dp))
+                                Modifier.weight(1f).clip(OF.field)
                                     .clickable { selectedDate = if (isSelected) null else day.toString() }
                                     .padding(vertical = 10.dp).semantics(mergeDescendants = true) {
                                         contentDescription = "$day, ${saved.size} workouts${if (isSelected) ", selected" else ""}"
                                     },
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Text(day.format(DateTimeFormatter.ofPattern("EEEEE")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
-                                Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium,
-                                    color = if (day == today) MaterialTheme.colorScheme.primary else OF.muted)
+                                Box(Modifier.size(36.dp).background(if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(50)),
+                                    contentAlignment = Alignment.Center) {
+                                    Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else if (day == today) MaterialTheme.colorScheme.primary else OF.muted)
+                                }
                                 Text(if (saved.isEmpty()) "·" else "${saved.sumOf { it.elapsedSeconds(it.finishedAt ?: it.startedAt) } / 60}m",
                                     style = MaterialTheme.typography.labelSmall, color = if (saved.isEmpty()) OF.muted else OF.complete)
                             }
@@ -97,7 +101,7 @@ fun HistoryScreen(
             item {
                 Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (selected == null) "Past workouts" else selected.format(DateTimeFormatter.ofPattern("d MMMM")),
-                        Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        Modifier.weight(1f), style = SectionStyle)
                     if (selected != null) TextButton({ selectedDate = null }) { Text("Show all") }
                 }
             }
@@ -116,7 +120,7 @@ fun HistoryScreen(
                         Modifier.padding(horizontal = 18.dp).padding(top = 10.dp), color = OF.muted, style = MaterialTheme.typography.titleSmall)
                 }
                 items(workouts, key = { it.id }) { workout ->
-                    HistoryWorkoutCard(workout, catalog, prefs, { onDetail(workout.id) }, onRepeat?.let { repeat -> { repeat(workout.id) } })
+                    HistoryWorkoutRow(workout, catalog, prefs, { onDetail(workout.id) }, onRepeat?.let { repeat -> { repeat(workout.id) } })
                 }
             }
         }
@@ -124,7 +128,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun HistoryWorkoutCard(
+private fun HistoryWorkoutRow(
     workout: Workout,
     catalog: Map<String, Exercise>,
     prefs: Preferences,
@@ -134,15 +138,12 @@ private fun HistoryWorkoutCard(
     var menu by remember { mutableStateOf(false) }
     val totals = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
     val names = remember(workout, catalog) { workout.exercises.map { catalog[it.exerciseId]?.name ?: it.exerciseName ?: "Custom exercise" } }
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).clip(OF.shape).actionRow(onClick = onOpen)
-            .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" },
-        color = OF.card,
-    ) {
-        Row(Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Surface(shape = OF.field, color = OF.elevated) { TrainingMuscleMap(totals, Modifier.size(56.dp, 74.dp)) }
+    Column(Modifier.fillMaxWidth().actionRow(onClick = onOpen)
+        .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" }) {
+        Row(Modifier.padding(start = Gutter, end = 4.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            TrainingMuscleMap(totals, Modifier.size(48.dp, 74.dp))
             Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(workout.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(workout.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOf(counted(workout.completedWorkingSets(), "set"), workout.volumeKg().displayVolume(prefs.pounds),
                     "${workout.elapsedSeconds(workout.finishedAt ?: workout.startedAt) / 60} min").joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))

@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import java.time.format.DateTimeFormatter
 import androidx.compose.ui.unit.dp
+import java.time.format.DateTimeFormatter
 
 /** A history visit uses the same recorded values and table as the saved workout. */
 @Composable
@@ -28,7 +28,7 @@ internal fun ExerciseHistoryCard(
         SessionExercise(exerciseId = exercise.id, sets = entries.flatMap { it.sets })
     }
     val notes = remember(entries) { entries.map { it.notes }.filter(String::isNotBlank).distinct() }
-    Surface(Modifier.fillMaxWidth().testTag("exercise-history-${workout.id}"), color = OF.card, shape = OF.shape) {
+    OpenRows(Modifier.testTag("exercise-history-${workout.id}")) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(
                 Modifier.fillMaxWidth().then(if (onOpenWorkout != null) Modifier
@@ -39,16 +39,14 @@ internal fun ExerciseHistoryCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(workout.name, style = MaterialTheme.typography.titleMedium)
+                    Text(workout.name, style = MaterialTheme.typography.titleLarge)
                     Text(workout.localDate().format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")),
                         color = OF.muted, style = MaterialTheme.typography.labelMedium)
                 }
                 if (onOpenWorkout != null) Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted)
             }
-            HorizontalDivider(color = OF.line)
             RecordedSetTable(entry, exercise, preferences)
             if (notes.isNotEmpty()) {
-                HorizontalDivider(color = OF.line)
                 notes.forEach { Text(it, color = OF.muted, style = MaterialTheme.typography.bodyMedium) }
             }
         }

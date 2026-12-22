@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.*
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,7 +52,7 @@ fun WorkoutSummary(
         ) {
             item { SummaryHero(w, compared, prefs, celebrate = onDone != null) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
-            item { Text("Workout Details", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleLarge) }
+            item { Text("Workout Details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
             items(trained, key = { it.id }) { entry ->
                 SummaryExercise(entry, catalog[entry.exerciseId], prefs)
             }
@@ -60,7 +62,7 @@ fun WorkoutSummary(
             }
             if (w.notes.isNotBlank()) item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Notes", style = MaterialTheme.typography.titleLarge)
+                    Text("Notes", Modifier.semantics { heading() }, style = SectionStyle)
                     Text(w.notes, color = OF.muted)
                 }
             }
@@ -79,25 +81,18 @@ fun WorkoutSummary(
 private fun SummaryExercise(entry: SessionExercise, exercise: Exercise?, prefs: Preferences) {
     val groups = remember(entry) { entry.logicalSets() }
     val recorded = groups.count { it.logs.any { log -> log.completed } }
-    Surface(
-        modifier = Modifier.fillMaxWidth().testTag("summary-exercise-${entry.id}"),
-        shape = OF.shape, color = OF.card,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    OpenRows(Modifier.testTag("summary-exercise-${entry.id}")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (exercise != null) ExerciseImage(exercise, Modifier.size(44.dp, 56.dp), contentScale = ContentScale.Crop)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(exercise?.title ?: entry.exerciseName ?: "Exercise", style = MaterialTheme.typography.titleMedium)
+                    Text(exercise?.title ?: entry.exerciseName ?: "Exercise", style = MaterialTheme.typography.titleLarge, maxLines = 3)
                     if (entry.supersetId != null) Text("Superset", color = OF.muted, style = MaterialTheme.typography.labelMedium)
                 }
                 Text("$recorded ${if (recorded == 1) "set" else "sets"}", color = OF.muted, style = MaterialTheme.typography.labelMedium)
             }
-            HorizontalDivider(color = OF.line)
             RecordedSetTable(entry, exercise, prefs)
-            if (entry.notes.isNotBlank()) {
-                HorizontalDivider(color = OF.line)
-                Text(entry.notes, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-            }
+            if (entry.notes.isNotBlank()) Text(entry.notes, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

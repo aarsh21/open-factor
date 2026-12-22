@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,13 +39,7 @@ fun ProgressPhotoHistory(
                 )
             }
         items(records.sortedByDescending { it.date }, key = { it.id }) { record ->
-            Surface(
-                shape = OF.shape,
-                color = OF.card,
-                modifier =
-                    Modifier.clickable { onEdit(record.id) }
-                        .semantics { contentDescription = "Edit photos ${record.date}" },
-            ) {
+            OpenRows(Modifier.actionRow { onEdit(record.id) }.semantics { contentDescription = "Edit photos ${record.date}" }) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

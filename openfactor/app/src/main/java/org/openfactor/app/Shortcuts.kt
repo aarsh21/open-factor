@@ -63,14 +63,14 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Order", "Color").forEach { label ->
-                    FilterChip(mode == label, { mode = label }, label = { Text(label) })
+                    ChoiceChip(mode == label, { mode = label }, label = { Text(label) })
                 }
             }
             Text("The first four enabled actions are top shortcuts. Save applies changes; Back or Cancel discards them.", color = OF.muted)
             val visibleOrder = (draft.order + WorkoutShortcut.entries.filterNot { it in draft.order }).filter { it.availableInShortcuts }
             visibleOrder.forEach { shortcut ->
                 val index = draft.order.indexOf(shortcut)
-                Surface(shape = OF.shape, color = OF.card) {
+                OpenRows {
                     val color = draft.colors[shortcut]
                     val row = if (mode == "Color") Modifier
                         .clickable(role = Role.Button) { colorKey = shortcut.name }

@@ -1,21 +1,25 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -23,7 +27,7 @@ import androidx.compose.ui.unit.dp
     Column(Modifier.fillMaxWidth().actionRow(onClick = onClick).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Icon(Icons.Rounded.ChevronRight, null)
+            Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted)
         }
         TemplateWeekStrip(days)
     }
@@ -45,13 +49,17 @@ import androidx.compose.ui.unit.dp
             .padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text((index + 1).toString(), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                color = if (selected) MaterialTheme.colorScheme.onSurface else if (name == null) OF.background else OF.card,
-                contentColor = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface) {
-                Text(label, Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.labelSmall, minLines = 2, maxLines = 2,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis)
+            // A week is seven bars: a training day stands up in the accent, a rest day stays on the floor.
+            Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.fillMaxWidth().height(if (name == null) 3.dp else 28.dp).clip(RoundedCornerShape(5.dp)).background(when {
+                    name == null -> if (selected) MaterialTheme.colorScheme.onSurface else OF.line
+                    selected || onSelect == null -> OF.accent
+                    else -> OF.accent.copy(alpha = .35f)
+                }))
             }
+            Text(label, Modifier.fillMaxWidth(), color = if (selected || (onSelect == null && name != null)) MaterialTheme.colorScheme.onSurface else OF.muted,
+                style = MaterialTheme.typography.labelSmall, minLines = 1, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis)
         }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {

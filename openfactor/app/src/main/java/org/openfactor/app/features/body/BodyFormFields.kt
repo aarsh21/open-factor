@@ -79,7 +79,7 @@ internal fun BodyNumberField(
     invalid: Boolean,
     message: String,
 ) {
-    OutlinedTextField(
+    InputField(
         value,
         onChange,
         Modifier.fillMaxWidth(),
@@ -97,7 +97,7 @@ internal fun BodyNumberField(
 internal fun BodyDateField(value: String, onChange: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val parsed = runCatching { LocalDate.parse(value) }.getOrNull()
-    OutlinedTextField(
+    InputField(
         value,
         onChange,
         Modifier.fillMaxWidth(),

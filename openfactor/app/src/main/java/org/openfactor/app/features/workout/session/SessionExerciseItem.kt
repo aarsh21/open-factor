@@ -62,7 +62,7 @@ internal fun SessionExerciseItem(
     SideEffect { keypad?.order(logicalSets, metrics) }
     var targets by rememberSaveable(se.id) { mutableStateOf(false) }
     val showTargets = se.sets.any { it.targetRepsMin != null || it.targetRepsMax != null || it.targetRir != null }
-    Surface(color = OF.background, modifier = modifier) {
+    Box(modifier) {
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -71,7 +71,7 @@ internal fun SessionExerciseItem(
                 ExerciseImage(e, Modifier.size(44.dp, 56.dp).clip(OF.field))
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
-                TextButton({ focus.clearFocus(); onOpenGuidance(e.id) }) {
+                TextButton({ focus.clearFocus(); onOpenGuidance(e.id) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
                     Text("Guide")
                 }
                 Box {
@@ -132,12 +132,13 @@ internal fun SessionExerciseItem(
                 }
                 Spacer(Modifier.width(48.dp))
             }
-            Column(Modifier.settleSize()) {
+            // Past the page margin before anything clips, so a logged set is a stripe across the whole screen.
+            Column(Modifier.bleed().settleSize()) {
             logicalSets.forEachIndexed { index, group ->
                 group.components.forEachIndexed { componentIndex, logs ->
                     if (group.root.kind != SetKind.STANDARD || logs.size > 1) Text(
                         if (componentIndex == 0) "${if (group.root.warmup) "Warm-up" else "Set ${logicalSets.take(index + 1).count { !it.root.warmup }}"} · ${group.root.kind.label}"
-                        else "Myo component $componentIndex", Modifier.padding(top = 10.dp), color = OF.muted,
+                        else "Myo component $componentIndex", Modifier.padding(top = 10.dp, start = Gutter), color = OF.muted,
                         style = MaterialTheme.typography.labelMedium,
                     )
                     logs.forEach { s -> key(s.id) { Box(Modifier.arrival(s.id !in knownSets)) {
@@ -180,7 +181,7 @@ internal fun SessionExerciseItem(
                         )
                     } } }
                 }
-                if (group.root.kind == SetKind.MYO && !group.root.warmup) TextButton({ runPersistenceAction { vm.commands.addMyoComponent(se.id, group.root.id) } }) {
+                if (group.root.kind == SetKind.MYO && !group.root.warmup) TextButton({ runPersistenceAction { vm.commands.addMyoComponent(se.id, group.root.id) } }, Modifier.padding(horizontal = Gutter)) {
                     Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                     Text("Add Myo component", Modifier.padding(start = 6.dp))
                 }

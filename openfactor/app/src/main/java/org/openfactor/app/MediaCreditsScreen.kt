@@ -54,7 +54,7 @@ fun MediaCreditsScreen(onBack: () -> Unit) {
         ) {
             item { Text("Exercise illustrations by Everkinetic, distributed by wger.", style = MaterialTheme.typography.bodyLarge) }
             item {
-                OutlinedButton({ licenseOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                QuietButton({ licenseOpen = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text("Read CC BY-SA 3.0")
                 }
             }

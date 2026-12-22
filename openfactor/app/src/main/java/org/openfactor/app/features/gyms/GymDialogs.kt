@@ -69,10 +69,10 @@ internal fun NewGymDialog(
                 FilledIconButton({ chooseIcon = true }) {
                     Icon(gymIcons[icon] ?: Icons.Rounded.Warehouse, "Choose gym icon")
                 }
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                InputField(name, { name = it }, label = { Text("Name") }, singleLine = true)
                 Text("Pre-fill Equipment?", style = MaterialTheme.typography.titleMedium)
                 Box {
-                    OutlinedButton({ expanded = true }) {
+                    QuietButton({ expanded = true }) {
                         Text(
                             EquipmentCatalog.presetLabels[preset]
                                 ?: if (preset == "everything") "Everything Gym" else "Blank Gym"
@@ -158,9 +158,9 @@ internal fun WeightSelectionDialog(
                 })
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Weights", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    FilterChip(!pounds, { pounds = false }, label = { Text("kg") })
+                    ChoiceChip(!pounds, { pounds = false }, label = { Text("kg") })
                     Spacer(Modifier.width(8.dp))
-                    FilterChip(pounds, { pounds = true }, label = { Text("lb") })
+                    ChoiceChip(pounds, { pounds = true }, label = { Text("lb") })
                 }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 18.dp)) {
                     if (rows.isEmpty()) item {
@@ -199,7 +199,7 @@ internal fun WeightSelectionDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onDismiss, Modifier.weight(1f)) { Text("Cancel") }
+                    QuietButton(onDismiss, Modifier.weight(1f)) { Text("Cancel") }
                     Button({ onSave(kg, lb) }, Modifier.weight(1f)) { Text("Save") }
                 }
             }
@@ -211,7 +211,7 @@ internal fun WeightSelectionDialog(
                 onDismissRequest = { adding = false },
                 title = { Text("Add weight") },
                 text = {
-                    OutlinedTextField(newWeight, { newWeight = it }, label = { Text("Weight ($unit)") },
+                    InputField(newWeight, { newWeight = it }, label = { Text("Weight ($unit)") },
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = newWeight.isNotBlank() && (value == null || duplicate),
                         supportingText = { Text(if (duplicate) "This weight already exists" else "Use a non-negative number") })

@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentType
@@ -44,15 +44,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(OF.card).border(0.5.dp, OF.line, shape), content = content)
-}
+internal fun Panel(content: @Composable ColumnScope.() -> Unit) = OpenRows(content = content)
 
 @Composable
 internal fun SectionLabel(text: String, action: String? = null, enabled: Boolean = true, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Eyebrow(text, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() })
+        Text(text, Modifier.weight(1f).semantics { heading() }, style = SectionStyle)
         if (action != null) TextButton(onAction, enabled = enabled) { Text(action, color = OF.muted) }
     }
 }
@@ -169,7 +166,7 @@ internal fun ErrorNotice(error: String?) {
         val shape = RoundedCornerShape(12.dp)
         val color = MaterialTheme.colorScheme.error
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(color.copy(alpha = .10f)).border(0.5.dp, color.copy(alpha = .45f), shape)
+            Modifier.fillMaxWidth().clip(shape).background(color.copy(alpha = .14f))
                 .padding(14.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -223,7 +220,7 @@ internal fun SyncField(
     transformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    OutlinedTextField(
+    InputField(
         value, onChange,
         Modifier.fillMaxWidth().semantics { if (autofill != null) contentType = autofill },
         enabled = enabled,
@@ -234,7 +231,6 @@ internal fun SyncField(
         singleLine = true,
         visualTransformation = transformation,
         trailingIcon = trailing,
-        shape = RoundedCornerShape(10.dp),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
             keyboardType = keyboard, imeAction = imeAction,

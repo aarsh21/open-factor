@@ -38,7 +38,7 @@ internal fun RestTimersDialog(
                 var seconds by rememberSaveable { mutableStateOf(data.preferences.restSeconds.toString()) }
                 val duration = seconds.toIntOrNull()
                 val durationError = seconds.isNotEmpty() && (duration == null || duration !in 0..1800)
-                OutlinedTextField(
+                InputField(
                     seconds,
                     { value ->
                         seconds = value

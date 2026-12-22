@@ -123,7 +123,7 @@ private fun MeasureChips(food: Food, amount: FoodAmount, onMeasure: (FoodMeasure
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         measures.forEach { measure ->
-            FilterChip(measure.label == amount.measure.label, { onMeasure(measure) }, label = { Text(measure.label) }, shape = OF.action)
+            ChoiceChip(measure.label == amount.measure.label, { onMeasure(measure) }, label = { Text(measure.label) })
         }
     }
 }

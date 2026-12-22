@@ -57,7 +57,7 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                             "Review the copied properties before creating a separate exercise. Choose any missing type or equipment. Demonstration media, history and exercise overrides are not copied.",
                             color = OF.muted,
                         )
-                        OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(),
+                        InputField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(),
                             label = { Text("Exercise Name") }, supportingText = { Text("Required") }, singleLine = true)
                         Text("Trackable Metric · Required", style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,13 +112,13 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                                 { equipmentIndex = index; supportEdit = true },
                                 { draft = draft.copy(support = draft.support.filterIndexed { i, _ -> i != index }) })
                         }
-                        OutlinedButton({ equipmentIndex = draft.support.size; supportEdit = true }) { Text(if (draft.support.isEmpty()) "Add Support" else "Add Alternate Support") }
+                        QuietButton({ equipmentIndex = draft.support.size; supportEdit = true }) { Text(if (draft.support.isEmpty()) "Add Support" else "Add Alternate Support") }
                         if (draft.support.isEmpty()) Text("Optional", color = OF.muted)
                     }
                     3 -> {
                         RatingField("Range of Motion", draft.rom) { draft = draft.copy(rom = it) }
                         RatingField("Stability", draft.stability) { draft = draft.copy(stability = it) }
-                        OutlinedTextField(
+                        InputField(
                             draft.bodyPercent, { draft = draft.copy(bodyPercent = it) }, Modifier.fillMaxWidth(),
                             label = { Text("Body Weight Contribution") }, suffix = { Text("%") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -130,12 +130,12 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                             Text("${(weight.weightKg * requireNotNull(draft.contribution) / 100).displayWeight(data.preferences.pounds)} ${if (data.preferences.pounds) "lb" else "kg"} at your current weight", color = OF.muted)
                         ChoiceField("Primary Joint Action", draft.primaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT1 }
                         ChoiceField("Secondary Joint Action", draft.secondaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT2 }
-                        OutlinedTextField(
+                        InputField(
                             draft.alternateNames, { draft = draft.copy(alternateNames = it) }, Modifier.fillMaxWidth(),
                             minLines = 2, maxLines = 4,
                             label = { Text("Alternate Names") }, supportingText = { Text("Separate names with commas") },
                         )
-                        OutlinedTextField(draft.instructions, { draft = draft.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions and technique notes") }, minLines = 2, maxLines = 6)
+                        InputField(draft.instructions, { draft = draft.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions and technique notes") }, minLines = 2, maxLines = 6)
                     }
                     4 -> {
                         Surface(color = OF.palette.warning, contentColor = OF.palette.onWarning, shape = OF.shape) {
@@ -167,7 +167,7 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
         }
         Column(Modifier.fillMaxWidth().background(OF.top).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step == 1) Text("${draft.primary.size} primary, ${draft.secondary.size} secondary")
-            if (step == 2) OutlinedButton(
+            if (step == 2) QuietButton(
                 { equipmentIndex = draft.resistance.size; supportEdit = false }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(if (draft.resistance.isEmpty()) "Add Resistance" else "Add Alternate Resistance") }
             PrimaryAction(
@@ -299,7 +299,7 @@ private fun ChoiceSheet(title: String, options: List<String>, selected: String, 
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp)) {
             PageHeading(title, dismiss)
-            if (options.size > 20) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp), placeholder = { Text("Search $title") }, singleLine = true)
+            if (options.size > 20) InputField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 18.dp), placeholder = { Text("Search $title") }, singleLine = true)
             LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(options.filter { it.contains(query, true) }) { option ->
                     ListItem(
@@ -324,7 +324,7 @@ private fun EquipmentChoiceSheet(title: String, equipment: List<EquipmentItem>, 
         Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).imePadding()) {
             PageHeading(title, dismiss)
             Text("Select all equipment needed for this option.", Modifier.padding(horizontal = 18.dp), color = OF.muted)
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(18.dp), placeholder = { Text("Search equipment") }, singleLine = true)
+            InputField(query, { query = it }, Modifier.fillMaxWidth().padding(18.dp), placeholder = { Text("Search equipment") }, singleLine = true)
             LazyColumn(Modifier.weight(1f)) {
                 if (bodyweight && query.isBlank()) item {
                     ListItem(headlineContent = { Text("Bodyweight Only") }, trailingContent = { RadioButton(selected.isEmpty(), { selected = emptyList() }) }, modifier = Modifier.clickable { selected = emptyList() })

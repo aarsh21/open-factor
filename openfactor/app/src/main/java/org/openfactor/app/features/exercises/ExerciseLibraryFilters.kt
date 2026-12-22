@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 
@@ -61,7 +62,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(12.dp),
                 placeholder = { Text("Filter equipment by name") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear equipment search") } },
-                singleLine = true, shape = RoundedCornerShape(50))
+                singleLine = true, shape = RoundedCornerShape(50), colors = searchFieldColors())
         }
     }
 }

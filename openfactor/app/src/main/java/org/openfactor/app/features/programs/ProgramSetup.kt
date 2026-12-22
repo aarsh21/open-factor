@@ -36,7 +36,7 @@ fun ProgramSetup(
             )
             Spacer(Modifier.height(26.dp))
             if (step == 0)
-                OutlinedTextField(
+                InputField(
                     name,
                     {
                         name = it

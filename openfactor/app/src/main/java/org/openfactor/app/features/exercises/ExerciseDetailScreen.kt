@@ -61,7 +61,7 @@ fun ExerciseDetail(
                 }
             },
         )
-        SecondaryTabRow(tab, containerColor = OF.top) {
+        SecondaryTabRow(tab, containerColor = OF.background) {
             listOf("Guide", "Muscles", "History").forEachIndexed { i, s ->
                 Tab(tab == i, { tab = i }, text = { Text(s) })
             }

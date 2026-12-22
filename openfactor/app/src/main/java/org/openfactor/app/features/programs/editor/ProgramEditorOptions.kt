@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,7 +99,7 @@ internal fun ProgramOptions(
                     }
                 }
                 Text("Adds a separate deload without replacing normal ${p.cycleUnit.plural.lowercase()}. Changes apply to this draft when you save.", color = OF.muted, style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
+                InputField(
                     name,
                     { name = it },
                     Modifier.fillMaxWidth(),

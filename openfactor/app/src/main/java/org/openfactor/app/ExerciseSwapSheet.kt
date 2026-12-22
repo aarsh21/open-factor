@@ -243,15 +243,12 @@ private fun SwapSuggestionList(
             }
             items(list.orEmpty(), key = { it.exercise.id }) { suggestion ->
                 SwapCandidateRow(suggestion, { onChoose(suggestion.exercise.id) }, { onGuide(suggestion.exercise.id) })
-                HorizontalDivider(Modifier.padding(start = 60.dp), color = OF.line.copy(alpha = 0.5f))
             }
         }
         if (onSearchAll != null && suggestions?.isEmpty() != true) {
-            val source = remember { MutableInteractionSource() }
-            OutlinedButton(
+            QuietButton(
                 onSearchAll,
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp).heightIn(min = 48.dp).pressFeedback(source),
-                interactionSource = source,
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Rounded.Search, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

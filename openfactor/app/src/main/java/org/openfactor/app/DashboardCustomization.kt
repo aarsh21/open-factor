@@ -56,7 +56,7 @@ internal fun DashboardCustomization(
             item {
                 Text("Choose your tiles and their order. Changes apply when you save.", color = OF.muted,
                     modifier = Modifier.padding(bottom = 8.dp))
-                Surface(shape = OF.shape, color = OF.card) {
+                OpenRows {
                     val enabled = "weekly" in draft.focuses
                     Row(Modifier.fillMaxWidth().toggleable(enabled, role = Role.Switch, onValueChange = {
                         change(draft.copy(focuses = draft.focuses.toggleDashboardItem("weekly", it)))
@@ -73,7 +73,7 @@ internal fun DashboardCustomization(
             items(draft.sections, key = { it.name }, contentType = { "section" }) { section ->
                 val selected = draft.selected(section)
                 val visible = selected.filter { section != DashboardSection.BODY || data.preferences.dataVisibility.isVisible(it) }
-                Surface(Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
+                OpenRows(Modifier.itemMotion(this)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -112,7 +112,7 @@ internal fun DashboardCustomization(
                 Text(section.label, style = MaterialTheme.typography.titleLarge)
                 Text("${draft.selected(section).size} selected", color = OF.muted, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 if (section == DashboardSection.EXERCISES) {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    InputField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                         label = { Text("Search exercises") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                         trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear exercise search") } })
                 }

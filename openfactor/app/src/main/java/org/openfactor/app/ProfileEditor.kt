@@ -82,7 +82,7 @@ internal fun ProfileBasicsFields(draft: ProfileSetupDraft, onChange: (ProfileSet
     val focus = LocalFocusManager.current
     val error = draft.nameError()
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        OutlinedTextField(
+        InputField(
             draft.name, { onChange(draft.copy(name = it)) },
             Modifier.fillMaxWidth().semantics { contentDescription = "Profile name" },
             label = { Text("Name") }, singleLine = true,
@@ -96,7 +96,7 @@ internal fun ProfileBasicsFields(draft: ProfileSetupDraft, onChange: (ProfileSet
             ProfileGender.entries.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { gender ->
-                        FilterChip(
+                        ChoiceChip(
                             selected = draft.gender == gender,
                             onClick = { focus.clearFocus(); onChange(draft.copy(gender = gender)) },
                             label = { Text(gender.label) },
@@ -120,7 +120,7 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         SegmentedChoice(listOf(false to "Kilograms", true to "Pounds"), draft.pounds,
             { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = !weightError)
-        OutlinedTextField(
+        InputField(
             draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) },
             Modifier.fillMaxWidth().semantics { contentDescription = "Profile weight" },
             label = { Text("Weight (optional)") }, suffix = { Text(if (draft.pounds) "lb" else "kg") },
@@ -135,20 +135,20 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
         SegmentedChoice(listOf(false to "Centimeters", true to "Feet and inches"), draft.heightInFeet,
             { focus.clearFocus(); onChange(draft.withHeightInFeet(it)) }, Modifier.fillMaxWidth(), enabled = !heightError)
         if (draft.heightInFeet) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(
+            InputField(
                 draft.heightText, { onChange(draft.copy(heightText = it)) },
                 Modifier.weight(1f).semantics { contentDescription = "Profile height feet" },
                 label = { Text("Height (optional)") }, suffix = { Text("ft") }, isError = heightError, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             )
-            OutlinedTextField(
+            InputField(
                 draft.heightInchesText, { onChange(draft.copy(heightInchesText = it)) },
                 Modifier.weight(1f).semantics { contentDescription = "Profile height inches" },
                 label = { Text("Inches") }, suffix = { Text("in") }, isError = heightError, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             )
-        } else OutlinedTextField(
+        } else InputField(
             draft.heightText, { onChange(draft.copy(heightText = it)) },
             Modifier.fillMaxWidth().semantics { contentDescription = "Profile height" },
             label = { Text("Height (optional)") }, suffix = { Text("cm") }, isError = heightError, singleLine = true,

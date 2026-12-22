@@ -70,7 +70,7 @@ fun BodyChartScreen(
         ) {
             item {
                 Box {
-                    OutlinedButton({ choosingMetric = true }, Modifier.fillMaxWidth()) {
+                    QuietButton({ choosingMetric = true }, Modifier.fillMaxWidth()) {
                         Text(metric.label, Modifier.weight(1f))
                         Icon(Icons.Rounded.ExpandMore, null)
                     }
@@ -114,7 +114,7 @@ fun BodyChartScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 options.forEach { option ->
-                                    FilterChip(
+                                    ChoiceChip(
                                         range == option,
                                         { onRange(option) },
                                         label = { Text(option.label, maxLines = 1) },
@@ -148,7 +148,7 @@ fun BodyChartScreen(
             }
             if (chosen != null)
                 item {
-                    Surface(shape = OF.shape, color = OF.card) {
+                    OpenRows {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text("Selected entry", color = OF.muted)
                             Text(

@@ -183,30 +183,30 @@ fun SettingsScreen(
             style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
             fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
         )
-        SettingsSection("YOU") {
+        SettingsSection("You") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {
                 if (onProfile != null) onProfile() else dialog = "profile"
             }
             SettingsRow(Icons.Rounded.MonitorWeight, "Body data", "", onClick = onBodyData)
             integrationSettings()
         }
-        SettingsSection("TRAINING") {
+        SettingsSection("Training") {
             SettingsRow(Icons.Rounded.FitnessCenter, "Workout logging", "") { dialog = "workout" }
             SettingsRow(Icons.Rounded.Timer, "Rest timer", "") { dialog = "rest" }
             SettingsRow(Icons.Rounded.Warehouse, "Gym equipment", "", onClick = onGyms)
             SettingsRow(Icons.Rounded.Search, "Exercise library", "", onClick = onExercises)
             SettingsRow(Icons.Rounded.History, "Workout history", "", onClick = onHistory)
         }
-        SettingsSection("FOOD") {
+        SettingsSection("Food") {
             SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
         }
-        SettingsSection("APP") {
+        SettingsSection("App") {
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }
             SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = "shortcuts" }
             SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = "theme" }
             SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = "video" }
         }
-        SettingsSection("DATA") {
+        SettingsSection("Data") {
             SyncSettingsRow(vm.sync) { dialog = "sync" }
             DataPortabilityRows(onOpen = { portabilityPage = it })
             SettingsRow(
@@ -232,7 +232,7 @@ fun SettingsScreen(
                 import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
             }
         }
-        SettingsSection("ABOUT") {
+        SettingsSection("About") {
             StorageRecoveryExportRow(vm, snackbar)
             OfflineHelpRows(onOpen = { portabilityPage = it })
             SettingsRow(Icons.Rounded.PhotoLibrary, "Exercise media credits", "") {

@@ -157,7 +157,7 @@ class FoodJourneyTest {
         search(pack.cite)
         await(hasText("Bourbon"))
         search("britannia bourbon")
-        await(hasText("PACKAGED"))
+        await(hasText("Packaged"))
         compose.onAllNodesWithText("Bourbon").onFirst().performClick()
         tap("About this food")
         await(hasText("Typed from the pack by Open Food Facts volunteers", substring = true))
@@ -188,7 +188,7 @@ class FoodJourneyTest {
         assertTrue("without ghee there is less fat", log.foods.single().per100g.fat < 1)
         assertEquals("katori", log.entries.single().serving.measure?.label)
         search("mum")
-        await(hasText("YOUR FOODS"))
+        await(hasText("Your foods"))
     }
 
     @Test fun aLabelIsCheckedAndABlankStaysUnknown() = journey(tracking()) { store ->
@@ -213,7 +213,7 @@ class FoodJourneyTest {
     }
 
     @Test fun goalsAreOptionalAndNeverAggressive() = journey(tracking(entry("roti", today, meal, 2.0))) { store ->
-        tapText("Food"); tap("Food goals")
+        tapText("Food"); tapText("Set a goal")
         await(hasText("Save goals"))
         fun kcal(value: String) = compose.onNodeWithContentDescription("Calories a day (kcal)").performTextReplacement(value)
         kcal("800")

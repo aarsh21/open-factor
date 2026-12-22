@@ -200,7 +200,7 @@ private val palettes: Map<Pair<AppPalette, Boolean>, PaletteColors> = mapOf(
         background = 0xFFF6F2EC, surface = 0xFFFFFDFA, elevated = 0xFFECE5DA, content = 0xFF241E17, muted = 0xFF62574A,
         line = 0xFFE2D9CC, outline = 0xFF968A7B,
         primary = 0xFFB0500C, onPrimary = 0xFFFFFFFF, complete = 0xFF9A6200, onComplete = 0xFFFFFFFF,
-        error = 0xFFA3165E, onError = 0xFFFFFFFF, accent = 0xFFC2600F,
+        error = 0xFFA3165E, onError = 0xFFFFFFFF, accent = 0xFFB5580C,
         inverseSurface = 0xFF2B241D, inverseContent = 0xFFF8F3EC, warning = 0xFFFBEAC4, onWarning = 0xFF3D2C05),
     (AppPalette.MOSS to true) to tokens(mossNav,
         background = 0xFF0E1210, surface = 0xFF18201B, elevated = 0xFF29332D, content = 0xFFEEF4EF, muted = 0xFFA4B2A8,

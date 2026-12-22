@@ -196,7 +196,7 @@ Frontmatter records the default Charcoal palette (dark, plus its `light-*` subst
 | --- | --- | --- | --- | --- | --- | --- |
 | **Charcoal** (default) | Neutral graphite, white ink; the shipped look | `#131313` / `#202020` / `#353535` | `#FFFFFF` · `#91D8AD` · `#FF9696` · `#3982FF` | `#F5F5F5` / `#FFFFFF` | `#202020` · `#18785A` · `#B3261E` · `#2A6FE8` | `#1C1C1E` / `#FFFFFF` |
 | **Midnight** | Blue-black, cool periwinkle action | `#0A0D14` / `#141925` / `#232A3A` | `#9DB8FF` · `#72D7D0` · `#F59273` · `#6E97FF` | `#EEF1F7` / `#FFFFFF` | `#3451B2` · `#0B7366` · `#B93A12` · `#3366E6` | `#121725` / `#9DB8FF` |
-| **Ember** | Warm graphite; amber for actions and finished sets | `#14120F` / `#211E1A` / `#37322C` | `#F5A54A` · `#FFC46B` · `#FF96B4` · `#F29A3D` | `#F6F2EC` / `#FFFDFA` | `#B0500C` · `#9A6200` · `#A3165E` · `#C2600F` | `#1E1B17` / `#F5A54A` |
+| **Ember** | Warm graphite; amber for actions and finished sets | `#14120F` / `#211E1A` / `#37322C` | `#F5A54A` · `#FFC46B` · `#FF96B4` · `#F29A3D` | `#F6F2EC` / `#FFFDFA` | `#B0500C` · `#9A6200` · `#A3165E` · `#B5580C` | `#1E1B17` / `#F5A54A` |
 | **Moss** | Green-grey neutrals, quiet sage action | `#0E1210` / `#18201B` / `#29332D` | `#CFE6C4` · `#87DFC1` · `#F7866A` · `#6CC7A4` | `#F0F3EF` / `#FFFFFF` | `#2F5A3A` · `#1F7A5E` · `#992317` · `#1F7F65` | `#161D19` / `#CFE6C4` |
 | **Mono** | Pure black and white, highest contrast | `#000000` / `#121212` / `#262626` | `#FFFFFF` · `#FFFFFF` · `#FF8A80` · `#FFFFFF` | `#FAFAF8` / `#FFFFFF` | `#0A0A0A` · `#0A0A0A` · `#B00020` · `#0A0A0A` | `#121212` / `#FFFFFF` (white selected capsule) |
 

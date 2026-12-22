@@ -101,7 +101,7 @@ fun ProgramLibrary(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     periods.forEach { n ->
-                        FilterChip(
+                        ChoiceChip(
                             cycle == n,
                             { selectedPeriod = n },
                             label = { Text(if (n in 0 until p.cycleCount) "${p.cycleUnit.singular} ${n + 1}" else "Deload") },

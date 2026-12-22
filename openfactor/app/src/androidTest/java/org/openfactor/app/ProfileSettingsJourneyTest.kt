@@ -42,8 +42,8 @@ class ProfileSettingsJourneyTest {
             // Scroll the destination above that overlay before exercising its real touch target.
             compose.onRoot().performTouchInput { swipeUp(startY = height * .65f, endY = height * .35f) }
             compose.onNodeWithText("Units").assertIsDisplayed().performClick()
-            await("WEIGHT UNITS")
-            compose.onNodeWithText("ENERGY UNITS").assertDoesNotExist()
+            await("Weight units")
+            compose.onNodeWithText("Energy units").assertDoesNotExist()
             compose.onNodeWithContentDescription("Back").performClick()
             compose.onNodeWithText("Profile").performScrollTo().performClick()
             await("Review setup")

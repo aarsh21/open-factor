@@ -38,7 +38,7 @@ fun GymProfilesScreen(
                 )
             }
             items(data.gyms, key = { it.id }) { gym ->
-                Surface(onClick = { onEdit(gym.id) }, Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
+                OpenRows(Modifier.itemMotion(this).actionRow(onClick = { onEdit(gym.id) }), inset = Gutter) {
                     Row(
                         Modifier.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -113,12 +113,12 @@ fun GymEditorScreen(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedButton({ dialog = "icon" }) {
+                    QuietButton({ dialog = "icon" }) {
                         Icon(gymIcons[gym.icon] ?: Icons.Rounded.Warehouse, null)
                         Text("Edit Icon")
                     }
-                    OutlinedButton({ dialog = "name" }) { Text("Rename") }
-                    OutlinedButton({
+                    QuietButton({ dialog = "name" }) { Text("Rename") }
+                    QuietButton({
                         runPersistenceAction {
                             onEdit(vm.commands.saveGym(gym.copy(id = newId(), name = "${gym.name} Copy")))
                         }
@@ -132,10 +132,10 @@ fun GymEditorScreen(
             item {
                 Text("Equipment", style = MaterialTheme.typography.headlineSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selectedOnly, { selectedOnly = true }, label = { Text("Selected") })
-                    FilterChip(!selectedOnly, { selectedOnly = false }, label = { Text("All") })
+                    ChoiceChip(selectedOnly, { selectedOnly = true }, label = { Text("Selected") })
+                    ChoiceChip(!selectedOnly, { selectedOnly = false }, label = { Text("All") })
                 }
-                OutlinedTextField(
+                InputField(
                     query,
                     { query = it },
                     Modifier.fillMaxWidth(),

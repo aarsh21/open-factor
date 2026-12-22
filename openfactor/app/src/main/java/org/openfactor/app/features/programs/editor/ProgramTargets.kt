@@ -22,11 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -154,14 +152,14 @@ internal fun ProgramTargets(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(
+                ChoiceChip(
                     cycle == -1,
                     { selectCycle(-1) },
                     enabled = valid,
                     label = { Text("${e.cycles.size} ${unit.plural}") },
                 )
                 e.cycles.indices.forEach { index ->
-                    FilterChip(
+                    ChoiceChip(
                         cycle == index,
                         { selectCycle(index) },
                         enabled = valid,
@@ -224,7 +222,7 @@ internal fun ProgramTargets(
                         },
                     )
                 }
-                OutlinedTextField(
+                InputField(
                     rest,
                     {
                         edited = true

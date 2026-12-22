@@ -45,7 +45,7 @@ internal fun OfflineHelpScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp).padding(bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        OutlinedTextField(query, { query = it }, label = { Text("Search help") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        InputField(query, { query = it }, label = { Text("Search help") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         val matches = helpArticles.filter { (title, body) -> title.contains(query.trim(), true) || body.contains(query.trim(), true) }
         if (matches.isEmpty()) Text("No matching articles. Try backup, photos, export, visibility or charts.")
         matches.forEach { (title, body) ->
@@ -76,7 +76,7 @@ internal fun TutorialsScreen(p: Preferences, vm: WorkoutViewModel, snackbar: Sna
     ) {
         Text("Review the body-chart introduction here or use the help icon on Body Charts. Reset makes it appear again on the next chart visit.")
         Text(if ("bodyCharts" in p.dismissedTutorials) "Body Charts introduction: already dismissed" else "Body Charts introduction: appears on the next visit", color = OF.muted)
-        OutlinedButton({ reading = !reading }, Modifier.fillMaxWidth()) { Text(if (reading) "Close Introduction" else "Read Body Charts Introduction") }
+        QuietButton({ reading = !reading }, Modifier.fillMaxWidth()) { Text(if (reading) "Close Introduction" else "Read Body Charts Introduction") }
         if (reading) Text(helpArticles.getValue("Read body charts"))
         Button({ reset = true }, Modifier.fillMaxWidth()) { Text("Reset Tutorials") }
         Text("Reset changes only tutorial dismissal. It does not reset workouts, onboarding, preferences, visibility or body records. This introduction explains reading and inspecting your saved body data.", color = OF.muted)

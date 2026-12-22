@@ -231,7 +231,7 @@ fun ProgressPhotoEditor(
                         color = OF.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                OutlinedTextField(
+                InputField(
                     notes, { if (it.length <= 4000) notes = it },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Notes") },
                     minLines = 2, maxLines = 4, enabled = !busy && pendingCapture == null,

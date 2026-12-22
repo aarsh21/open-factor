@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,7 +33,7 @@ internal fun QuickAddSheet(initial: FoodServing?, meal: Meal, onMeal: (Meal) -> 
             }
             FullBodyNumberField(kcal, { kcal = it.take(7) }, "Calories", "kcal", tried && energy == null, "Enter the calories, from 1 to 10,000.")
             FullBodyNumberField(protein, { protein = it.take(6) }, "Protein, if you know it", "g", tried && protein.isNotBlank() && grams == null, "Enter grams of protein, or leave it blank.")
-            OutlinedTextField(name, { name = it.take(MAX_FOOD_NAME) }, Modifier.fillMaxWidth(), label = { Text("Name (optional)") }, singleLine = true)
+            InputField(name, { name = it.take(MAX_FOOD_NAME) }, Modifier.fillMaxWidth(), label = { Text("Name (optional)") }, singleLine = true)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MealMenu(meal, onMeal, Modifier.padding(end = 6.dp))
                 PrimaryAction(if (initial == null) "Log" else "Save", {
@@ -56,7 +58,6 @@ internal fun SavedMealSheet(meal: SavedMeal, onDelete: () -> Unit, onClose: () -
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             meal.items.forEachIndexed { index, serving ->
-                if (index > 0) HorizontalDivider(thickness = .5.dp, color = OF.line)
                 NutrientSheetRow(serving.name, serving.kcalShort, serving.amountLabel())
             }
         }

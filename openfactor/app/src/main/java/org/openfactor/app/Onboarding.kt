@@ -172,9 +172,9 @@ fun OnboardingScreen(
                             "Optionally sync your data",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedCard(
+                        Card(
                             onClick = onHealthConnect,
-                            colors = CardDefaults.outlinedCardColors(containerColor = OF.top),
+                            colors = CardDefaults.cardColors(containerColor = OF.elevated),
                         ) {
                             Row(
                                 Modifier.padding(18.dp),
@@ -206,7 +206,7 @@ fun OnboardingScreen(
                             "Your training profile",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedTextField(
+                        InputField(
                             s.name,
                             { v -> edit { it.copy(name = v) } },
                             Modifier.fillMaxWidth(),
@@ -232,7 +232,7 @@ fun OnboardingScreen(
                                 }
                             }
                         }
-                        OutlinedTextField(
+                        InputField(
                             s.heightCm,
                             { v -> edit { it.copy(heightCm = v) } },
                             Modifier.fillMaxWidth(),
@@ -244,7 +244,7 @@ fun OnboardingScreen(
                                     (s.heightCm.toDoubleOrNull() ?: 0.0) !in 30.0..300.0,
                             supportingText = { Text("Enter 30–300 cm, or leave empty") },
                         )
-                        OutlinedTextField(
+                        InputField(
                             s.weightKg,
                             { v -> edit { it.copy(weightKg = v) } },
                             Modifier.fillMaxWidth(),
@@ -295,7 +295,7 @@ fun OnboardingScreen(
                                 }
                             }
                         }
-                        OutlinedTextField(
+                        InputField(
                             s.gymName,
                             { v -> edit { it.copy(gymName = v) } },
                             Modifier.fillMaxWidth(),
@@ -313,14 +313,14 @@ fun OnboardingScreen(
                             "How would you like to create your program?",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedCard(
+                        Card(
                             onClick = {
                                 runPersistenceAction {
                                     vm.commands.finishOnboarding()
                                     onManualProgram()
                                 }
                             },
-                            colors = CardDefaults.outlinedCardColors(containerColor = OF.top),
+                            colors = CardDefaults.cardColors(containerColor = OF.elevated),
                         ) {
                             Row(
                                 Modifier.fillMaxWidth().padding(18.dp),

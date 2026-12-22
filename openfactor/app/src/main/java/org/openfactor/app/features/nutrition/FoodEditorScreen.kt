@@ -27,13 +27,13 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, onB
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading(if (base == null) "New food" else if (base.mine) "Edit food" else "My version", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OutlinedTextField(draft.name, { draft = draft.copy(name = it.take(MAX_FOOD_NAME)) }, Modifier.fillMaxWidth(), label = { Text("Name") },
+            InputField(draft.name, { draft = draft.copy(name = it.take(MAX_FOOD_NAME)) }, Modifier.fillMaxWidth(), label = { Text("Name") },
                 singleLine = true, isError = tried && draft.name.isBlank(),
                 supportingText = if (tried && draft.name.isBlank()) ({ Text("Name the food") }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next))
             SegmentedChoice(listOf(false to "Per 100 g", true to "Per serving"), draft.perServing, { draft = draft.copy(perServing = it) }, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(draft.servingName, { draft = draft.copy(servingName = it.take(40)) }, Modifier.weight(1f), label = { Text("Serving") },
+                InputField(draft.servingName, { draft = draft.copy(servingName = it.take(40)) }, Modifier.weight(1f), label = { Text("Serving") },
                     placeholder = { Text("piece") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                 Column(Modifier.weight(1f)) {
                     BodyNumberField(draft.servingGrams, { draft = draft.copy(servingGrams = it.take(7)) }, "Weighs", "g", tried && draft.gramsWrong,

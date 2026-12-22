@@ -64,7 +64,7 @@ fun PastWorkoutEditor(
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(workout.name, { name -> change { it.copy(name = name) } }, Modifier.fillMaxWidth(),
+                    InputField(workout.name, { name -> change { it.copy(name = name) } }, Modifier.fillMaxWidth(),
                         label = { Text("Workout name") }, singleLine = true, isError = workout.name.isBlank())
                     BodyDateField(date) { value ->
                         date = value
@@ -78,7 +78,7 @@ fun PastWorkoutEditor(
                 val metrics = exercise?.loggingMetrics() ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)
                 var options by remember { mutableStateOf(false) }
                 var remove by remember { mutableStateOf(false) }
-                Surface(Modifier.fillMaxWidth(), color = OF.card, shape = OF.shape) {
+                OpenRows(inset = 14.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -108,7 +108,7 @@ fun PastWorkoutEditor(
                             } }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton({ entry(session.id) { it.withNewSet(warmup = true) } }, Modifier.weight(1f)) { Text("Warmup") }
+                            QuietButton({ entry(session.id) { it.withNewSet(warmup = true) } }, Modifier.weight(1f)) { Text("Warmup") }
                             FilledTonalButton({ entry(session.id) { it.withNewSet() } }, Modifier.weight(1f)) { Text("Add set") }
                         }
                         if (session.notes.isNotBlank()) Text(session.notes, color = OF.muted)
@@ -119,10 +119,10 @@ fun PastWorkoutEditor(
                         remove = false
                 }
             }
-            item { OutlinedButton({ picker = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            item { QuietButton({ picker = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercise")
             } }
-            item { OutlinedTextField(workout.notes, { notes -> change { it.copy(notes = notes) } }, Modifier.fillMaxWidth(), label = { Text("Workout notes") }) }
+            item { InputField(workout.notes, { notes -> change { it.copy(notes = notes) } }, Modifier.fillMaxWidth(), label = { Text("Workout notes") }) }
             if (saveError != null || error != null) item { Text(saveError ?: error.orEmpty(), color = MaterialTheme.colorScheme.error) }
         }
     }
@@ -173,7 +173,7 @@ private fun PastSetEditor(
                 var text by rememberSaveable(set.id, metric, prefs.pounds, prefs.distanceImperial) { mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial)) }
                 val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
                 SideEffect { onInvalid("${set.id}:${metric.name}", invalid) }
-                OutlinedTextField(text, { value ->
+                InputField(text, { value ->
                     text = value
                     val parsed = metric.parse(value, prefs.pounds, prefs.distanceImperial)
                     if (value.isBlank() || parsed != null) onChange(metric.update(set, parsed))
@@ -187,7 +187,7 @@ private fun PastSetEditor(
             var effort by rememberSaveable(set.id, set.rir) { mutableStateOf(set.rir?.toString().orEmpty()) }
             val invalid = effort.isNotBlank() && effort.toIntOrNull()?.let { it in 0..10 } != true
             SideEffect { onInvalid("${set.id}:RIR", invalid) }
-            OutlinedTextField(effort, { value ->
+            InputField(effort, { value ->
                 effort = value
                 val parsed = value.toIntOrNull()?.takeIf { it in 0..10 }
                 if (value.isBlank() || parsed != null) onChange(set.copy(rir = parsed))

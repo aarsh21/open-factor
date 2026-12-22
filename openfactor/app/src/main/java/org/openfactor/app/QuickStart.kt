@@ -201,7 +201,7 @@ private fun SetupHealthConnect(data: AppData, onConnect: () -> Unit) {
     val context = LocalContext.current
     var availability by remember { mutableStateOf(healthConnectAvailability(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { availability = healthConnectAvailability(context) }
-    Surface(Modifier.fillMaxWidth(), color = OF.card, shape = OF.shape) {
+    OpenRows {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Rounded.HealthAndSafety, null, Modifier.size(24.dp))
@@ -211,7 +211,7 @@ private fun SetupHealthConnect(data: AppData, onConnect: () -> Unit) {
             if (availability == HealthConnectAvailability.UNAVAILABLE) {
                 Text("Unavailable on this device. Manual works too.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
-                OutlinedButton(onConnect, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                QuietButton(onConnect, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(when {
                         availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
                         data.healthConnect.lastSyncedAtMillis != null -> "Sync Health Connect"

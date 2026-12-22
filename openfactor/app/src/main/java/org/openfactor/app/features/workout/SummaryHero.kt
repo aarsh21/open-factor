@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
@@ -29,15 +30,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
 
 private const val FreshMillis = 10 * 60 * 1000L
 
@@ -47,32 +47,32 @@ internal fun rememberJustFinished(workout: Workout): Boolean = rememberSaveable(
     workout.finishedAt?.let { System.currentTimeMillis() - it in 0..FreshMillis } == true
 }
 
-/** What was done and how it compares with last time. Finishing is rare enough to earn a flourish. */
+/**
+ * What was done and how it compares with last time. Finishing is rare enough to earn a flourish: the page
+ * opens on a plane of the completion colour. Opened later from History, the same words sit on the page.
+ */
 @Composable
 internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean) {
     val today = rememberToday()
-    Column(Modifier.testTag("summary-hero"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val ink = if (celebrate) OF.onComplete else MaterialTheme.colorScheme.onSurface
+    val quiet = if (celebrate) ink else OF.muted
+    Column(Modifier.testTag("summary-hero").bleed().fillMaxWidth().then(if (celebrate) Modifier.background(OF.complete).padding(top = 20.dp, bottom = 22.dp) else Modifier)
+        .padding(horizontal = Gutter)) {
         if (celebrate) FinishedMark()
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(w.name, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp)
-            Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), color = OF.muted)
+        FitText(w.name, PosterTitle.copy(fontSize = 72.sp), Modifier.padding(top = if (celebrate) 14.dp else 0.dp).semantics { heading() }, ink)
+        Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
+        val minutes = compared?.secondsDelta?.let { (it / 60.0).roundToLong() }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), minutes?.let { delta(it) { n -> "$n min" } },
+                ink, quiet, Modifier.weight(1f))
+            SummaryStat("Sets", w.completedSets().toString(), compared?.let { delta(it.setsDelta.toLong()) { n -> "$n" } },
+                ink, quiet, Modifier.weight(.7f), "Completed sets")
+            SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds),
+                compared?.let { delta(it.volumeDeltaKg.roundToLong()) { _ -> abs(it.volumeDeltaKg).displayVolume(prefs.pounds) } }, ink, quiet, Modifier.weight(1.2f))
         }
-        Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val minutes = compared?.secondsDelta?.let { (it / 60.0).roundToLong() }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), minutes?.let { delta(it) { n -> "$n min" } },
-                        Modifier.weight(1f))
-                    SummaryStat("Sets", w.completedSets().toString(), compared?.let { delta(it.setsDelta.toLong()) { n -> "$n" } },
-                        Modifier.weight(.7f), "Completed sets")
-                    SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds),
-                        compared?.let { delta(it.volumeDeltaKg.roundToLong()) { _ -> abs(it.volumeDeltaKg).displayVolume(prefs.pounds) } }, Modifier.weight(1.2f))
-                }
-                compared?.let {
-                    Text("Compared with ${relativeDay(it.previous.localDate(), today).inSentence()}", color = OF.muted,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-            }
+        compared?.let {
+            Text("Compared with ${relativeDay(it.previous.localDate(), today).inSentence()}", Modifier.padding(top = 12.dp), color = quiet,
+                style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -82,12 +82,11 @@ private fun delta(value: Long, format: (Long) -> String): String =
     if (value == 0L) "same" else (if (value > 0) "+" else "−") + format(abs(value))
 
 @Composable
-private fun SummaryStat(label: String, value: String, change: String?, modifier: Modifier, spokenLabel: String = label) {
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, color = OF.muted, style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum", letterSpacing = (-.4).sp),
-            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (change != null) Text(change, color = OF.muted, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"))
+private fun SummaryStat(label: String, value: String, change: String?, ink: Color, quiet: Color, modifier: Modifier, spokenLabel: String = label) {
+    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }) {
+        FitText(value, bigFigure(30.sp).copy(letterSpacing = (-1).sp, lineHeight = 36.sp), color = ink)
+        Text(label, color = quiet, style = MaterialTheme.typography.labelLarge)
+        if (change != null) Text(change, color = quiet, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
     }
 }
 
@@ -105,8 +104,9 @@ private fun FinishedMark() {
         tick.animateTo(1f, tween(360, delayMillis = 140, easing = AppMotion.EaseInOut))
         played = true
     }
-    val complete = OF.complete
-    val ink = OF.onComplete
+    // On the plane of the completion colour the mark is the ink, and the tick is cut out of it.
+    val complete = OF.onComplete
+    val ink = OF.complete
     Canvas(Modifier.size(60.dp).graphicsLayer {
         val scale = .9f + .1f * disc.value
         scaleX = scale; scaleY = scale

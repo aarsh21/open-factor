@@ -44,7 +44,7 @@ internal fun SessionNotesDialog(title: String, initial: String, onDismiss: () ->
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text(title) }, minLines = 3) },
+        text = { InputField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text(title) }, minLines = 3) },
         confirmButton = { TextButton({ runPersistenceAction { onSave(notes) } }) { Text("Save") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
@@ -89,7 +89,7 @@ internal fun WorkoutTargetsDialog(
                     Text("Working set ${index + 1}", style = MaterialTheme.typography.titleSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Reps Min" to "Min", "Reps Max" to "Max", "RIR" to "RIR").forEachIndexed { field, (description, label) ->
-                            OutlinedTextField(
+                            InputField(
                                 values[set.id]?.get(field).orEmpty(),
                                 { text ->
                                     values = values + (set.id to (values[set.id] ?: listOf("", "", "")).toMutableList().apply { this[field] = text })
@@ -104,7 +104,7 @@ internal fun WorkoutTargetsDialog(
                         }
                     }
                 }
-                OutlinedTextField(
+                InputField(
                     rest, { rest = it }, Modifier.fillMaxWidth(),
                     label = { Text("Set Rest Timers (seconds)") },
                     supportingText = { Text("0–1800; blank uses workout settings") },

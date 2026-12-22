@@ -1,7 +1,6 @@
 package org.openfactor.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,18 +10,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val itemsSaver = Saver<List<RecipeItem>, String>({ NutritionCodec.encodeItems(it) }, { NutritionCodec.decodeItems(it) })
 
@@ -46,12 +48,11 @@ internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: N
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading(if (base == null) "New recipe" else if (base.mine) "Edit recipe" else "My version", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            OutlinedTextField(name, { name = it.take(MAX_FOOD_NAME) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
+            InputField(name, { name = it.take(MAX_FOOD_NAME) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
                 isError = tried && name.isBlank(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-            Text("Ingredients, weighed raw", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            if (items.isNotEmpty()) Column(Modifier.fillMaxWidth().clip(OF.shape).background(OF.card).hairline()) {
+            Text("Ingredients, weighed raw", Modifier.semantics { heading() }, style = SectionStyle)
+            if (items.isNotEmpty()) OpenRows {
                 items.forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), .5.dp, OF.line)
                     IngredientRow(item, { editing = index }) { items = items.filterIndexed { at, _ -> at != index } }
                 }
             }
@@ -98,10 +99,10 @@ private fun RecipeResult(draft: RecipeDraft) {
     val total = draft.total() ?: return
     val share = draft.servings
     val shown = if (share != null) total * (1 / share) else total
-    Column(Modifier.fillMaxWidth().clip(OF.shape).background(OF.card).hairline().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (share != null) "One serving" else "The whole recipe", color = OF.muted, style = MaterialTheme.typography.labelLarge)
-        Text("${shown.kcal.kcalText()} · ${shown.protein.foodNumber()} g protein", style = MaterialTheme.typography.titleMedium)
-        Text("${shown.carbs.foodNumber()} g carbs · ${shown.fat.foodNumber()} g fat", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+        BigNumber(shown.kcal.wholeNumber(), "kcal", size = 48.sp)
+        Text("${shown.protein.foodNumber()} g protein · ${shown.carbs.foodNumber()} g carbs · ${shown.fat.foodNumber()} g fat", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

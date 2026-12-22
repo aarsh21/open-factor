@@ -52,7 +52,7 @@ fun LevelsScreen(
             Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (referenceStart == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(7 to "Week", 30 to "30 days", 90 to "90 days").forEach { (value, label) ->
-                        FilterChip(days == value, { days = value }, label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
+                        ChoiceChip(days == value, { days = value }, label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp))
                     }
                 }
                 Text("${first.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))} – ${today.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))}", color = OF.muted)

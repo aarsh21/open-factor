@@ -68,11 +68,7 @@ internal fun ColumnScope.ProgramEditorDayContent(
             item {
                 Text("Rest Day", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(16.dp))
-                Surface(
-                    shape = OF.shape,
-                    color = OF.top,
-                    border = BorderStroke(1.dp, OF.line),
-                ) {
+                OpenRows {
                     Row(
                         Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -146,11 +142,7 @@ internal fun ColumnScope.ProgramEditorDayContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     groups.forEach { (muscle, counts) ->
-                        Surface(
-                            shape = OF.shape,
-                            color = OF.top,
-                            border = BorderStroke(1.dp, OF.line),
-                        ) {
+                        OpenRows {
                             Row(
                                 Modifier.width(210.dp).padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -270,13 +262,7 @@ internal fun ColumnScope.ProgramEditorDayContent(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Surface(
-                    onClick = { onSelectTarget(planned.id) },
-                    color = OF.top,
-                    shape = OF.shape,
-                    border = BorderStroke(1.dp, OF.line),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                OpenRows(Modifier.actionRow(onClick = { onSelectTarget(planned.id) })) {
                     Column(Modifier.padding(16.dp)) {
                         Text("${p.cycleCount} ${p.cycleUnit.plural}")
                         val first = planned.cycles.first()

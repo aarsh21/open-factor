@@ -146,7 +146,7 @@ private fun ScopedExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState
             Text("Choose Time Frame", style = MaterialTheme.typography.titleMedium)
             var choosing by remember { mutableStateOf(false) }
             Box {
-                OutlinedButton({ choosing = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+                QuietButton({ choosing = true }, Modifier.fillMaxWidth(), enabled = !busy) {
                     Text(frame.label, Modifier.weight(1f))
                     Icon(Icons.Rounded.ExpandMore, null)
                 }

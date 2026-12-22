@@ -52,7 +52,6 @@ internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: Nutri
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Nutrient.entries.forEachIndexed { index, nutrient ->
-                if (index > 0) HorizontalDivider(thickness = .5.dp, color = OF.line)
                 val unknown = totals.unknownIn(nutrient)
                 val value = if (unknown == totals.count && unknown > 0) "Not stated" else nutrient.amount(totals[nutrient])
                 NutrientSheetRow(nutrient.label, value, strong = index < 2,

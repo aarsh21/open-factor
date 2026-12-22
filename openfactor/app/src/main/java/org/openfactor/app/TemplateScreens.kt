@@ -78,7 +78,7 @@ fun TemplateEditor(
         PageHeading(if (initial == null) "Create template" else "Edit template", ::leave)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             item {
-                OutlinedTextField(draft.name, { change(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
+                InputField(draft.name, { change(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
                     label = { Text("Template name") }, singleLine = true, isError = draft.name.length > 80,
                     supportingText = if (draft.name.length > 80) ({ Text("Use 80 characters or fewer.") }) else null)
             }
@@ -94,7 +94,7 @@ fun TemplateEditor(
                     verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Icon(Icons.Rounded.FitnessCenter, null, Modifier.size(40.dp), tint = OF.muted)
                     Text("Choose your first exercise", style = MaterialTheme.typography.titleMedium)
-                    OutlinedButton({ picking = true }, Modifier.heightIn(min = 48.dp)) { Text("Add exercises") }
+                    QuietButton({ picking = true }, Modifier.heightIn(min = 48.dp)) { Text("Add exercises") }
                 }
             }
             items(draft.targets, key = { it.rowId }) { input ->
@@ -121,7 +121,7 @@ fun TemplateEditor(
                     onEdit = { edit(it) },
                 )
             }
-            item { if (draft.targets.isNotEmpty()) OutlinedButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises") } }
+            item { if (draft.targets.isNotEmpty()) QuietButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises") } }
             if (draft.targets.size > 100) item { Text("Use at most 100 exercises in a template.", color = MaterialTheme.colorScheme.error) }
             if (draft.targets.any { it.exerciseId !in byId }) item { Text("An exercise is unavailable. Remove it before saving.", color = MaterialTheme.colorScheme.error) }
             if (duplicates) item { Text("Each exercise can appear once. Remove duplicate entries to save.", color = MaterialTheme.colorScheme.error) }
@@ -147,6 +147,7 @@ fun TemplateLibraryScreen(
 ) {
     val starters = remember(exercises) { starterTemplateSplits(exercises) }
     val byId = remember(data.routines) { data.routines.associateBy { it.id } }
+    val catalog = remember(exercises) { exercises.associateBy { it.id } }
     var showStarters by rememberSaveable { mutableStateOf(data.routines.isEmpty()) }
     var seenCount by rememberSaveable { mutableIntStateOf(data.routines.size) }
     var selectedDay by rememberSaveable { mutableIntStateOf(0) }
@@ -226,23 +227,17 @@ fun TemplateLibraryScreen(
                     }
                 }
                 if (!showStarters && data.routines.isNotEmpty()) {
-                    item { SectionTitle("Your templates", "Create", onCreate) }
+                    if (data.templateSplits.isNotEmpty()) item { SectionTitle("Templates") }
                     items(data.routines, key = { it.id }) { routine ->
-                        Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(routine.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                                    IconButton({ onEdit(routine) }) { Icon(Icons.Rounded.Edit, "Edit ${routine.name}") }
-                                    IconButton({ delete = routine }) { Icon(Icons.Rounded.DeleteOutline, "Delete ${routine.name}") }
-                                }
-                                Text(routine.exerciseIds.size.let { "$it ${if (it == 1) "exercise" else "exercises"}" } + " · " +
-                                    routine.effectivePrescriptions().sumOf { it.sets }.let { "$it ${if (it == 1) "set" else "sets"}" }, color = OF.muted)
-                                OutlinedButton({
-                                    if (!runPersistenceAction { error = onStart(routine) })
-                                        error = "Couldn't start the template. Free up storage and try again."
-                                }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = data.active == null) { Text("Start ${routine.name}") }
-                            }
-                        }
+                        TemplateRow(
+                            routine, catalog, data.active == null,
+                            onStart = {
+                                if (!runPersistenceAction { error = onStart(routine) })
+                                    error = "Couldn't start the template. Free up storage and try again."
+                            },
+                            onExercise = null, onEdit = { onEdit(routine) }, onDelete = { delete = routine },
+                            modifier = Modifier.bleed(),
+                        )
                     }
                 }
                 if (showStarters) items(starters, key = { "starter-${it.id}" }) { preset ->
@@ -250,9 +245,9 @@ fun TemplateLibraryScreen(
                 }
                 if (!showStarters && data.routines.isEmpty()) item {
                     Text("No templates yet", style = MaterialTheme.typography.titleLarge)
-                    OutlinedButton({ showStarters = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Browse starter splits") }
+                    QuietButton({ showStarters = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Browse starter splits") }
                 }
-                item { OutlinedButton(onCreate, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Create template") } }
+                item { QuietButton(onCreate, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Create template") } }
             }
             if (error != null) item { Text(error.orEmpty(), color = MaterialTheme.colorScheme.error) }
         }

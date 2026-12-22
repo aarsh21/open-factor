@@ -62,7 +62,7 @@ internal fun ConflictSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Eyebrow("CHOOSE A VERSION")
+                Eyebrow("Choose a version")
                 Text(
                     (conflict.local ?: conflict.remote)?.name?.ifBlank { null } ?: "Workout",
                     Modifier.semantics { heading() },

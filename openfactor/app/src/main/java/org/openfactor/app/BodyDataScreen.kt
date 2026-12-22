@@ -59,7 +59,7 @@ fun BodyDataScreen(
                 )
             }
             item {
-                OutlinedButton(onCharts, Modifier.fillMaxWidth()) {
+                QuietButton(onCharts, Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.ShowChart, null)
                     Spacer(Modifier.width(8.dp))
                     Text("View Charts")
@@ -76,7 +76,7 @@ fun BodyDataScreen(
                     }
                 items(data.bodyMeasurements.sortedByDescending { it.date }, key = { it.id }) {
                     record ->
-                    Surface(Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
+                    OpenRows(Modifier.itemMotion(this)) {
                         ListItem(
                             headlineContent = { Text(record.date.toString()) },
                             supportingContent = {
@@ -100,7 +100,7 @@ fun BodyDataScreen(
                                 Icon(Icons.Rounded.Edit, "Edit measurements ${record.date}")
                             },
                             modifier = Modifier.clickable { onMeasurements(record.id) },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                     }
                 }
@@ -114,7 +114,7 @@ fun BodyDataScreen(
                         )
                     }
                 items(data.scaleWeights.sortedByDescending { it.date }, key = { it.id }) { record ->
-                    Surface(Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
+                    OpenRows(Modifier.itemMotion(this)) {
                         ListItem(
                             headlineContent = {
                                 Text(
@@ -133,7 +133,7 @@ fun BodyDataScreen(
                                 Icon(Icons.Rounded.Edit, "Edit weight ${record.date}")
                             },
                             modifier = Modifier.clickable { onWeight(record.id) },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                     }
                 }
@@ -190,7 +190,7 @@ fun ScaleWeightEditor(
             ) {
                 Text("Weight unit", Modifier.weight(1f))
                 listOf(false to "kg", true to "lb").forEach { (usePounds, label) ->
-                    FilterChip(
+                    ChoiceChip(
                         inputPounds == usePounds,
                         {
                             if (inputPounds != usePounds) {

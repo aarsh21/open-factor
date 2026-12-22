@@ -57,7 +57,7 @@ internal fun ColumnScope.SignIn(state: SyncUiState, sync: SyncActions, welcome: 
             if (!editingServer) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Eyebrow("SERVER")
+                        Eyebrow("Server")
                         Text(syncServerName(server), style = MaterialTheme.typography.bodyLarge)
                     }
                     TextButton(enabled = !state.busy, onClick = {

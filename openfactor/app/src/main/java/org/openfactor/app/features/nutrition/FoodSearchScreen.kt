@@ -17,10 +17,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,9 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 internal class FoodResults(val query: String, val mine: List<Food>, val everyday: List<Food>, val packaged: List<Food>) {
     val isEmpty: Boolean get() = mine.isEmpty() && everyday.isEmpty() && packaged.isEmpty()
@@ -106,9 +108,9 @@ internal fun FoodSearchScreen(
                 query.isBlank() -> startingPoints(log, finder, date, meal, on)
                 results != null && results.isEmpty -> item { NoFoodFound(results.query, on) }
                 results != null -> {
-                    foodSection("YOUR FOODS", results.mine, finder, on)
-                    foodSection(if (results.mine.isEmpty()) "" else "FOODS", results.everyday, finder, on)
-                    foodSection("PACKAGED", results.packaged, finder, on)
+                    foodSection("Your foods", results.mine, finder, on)
+                    foodSection(if (results.mine.isEmpty()) "" else "Foods", results.everyday, finder, on)
+                    foodSection("Packaged", results.packaged, finder, on)
                     item(key = "create") { CreateRows(results.query, on) }
                 }
             }
@@ -123,10 +125,10 @@ internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: Fo
     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
         OutlinedTextField(
-            query, onQuery, Modifier.weight(1f).focusRequester(focus).background(OF.top, OF.action).semantics { contentDescription = placeholder },
+            query, onQuery, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = placeholder },
             placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") } },
-            singleLine = true, shape = OF.action,
+            singleLine = true, shape = OF.action, colors = searchFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
         )
     }
@@ -157,7 +159,7 @@ private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, 
     }
     val usual = log.usuals(meal, date, 8)
     if (usual.isNotEmpty()) {
-        item(key = "usual title") { FoodListTitle("USUAL AT ${meal.label.uppercase()}") }
+        item(key = "usual title") { FoodListTitle("Usual at ${meal.label.lowercase()}") }
         items(usual, key = { "usual " + it.key }) { serving ->
             val food = serving.foodId?.let(finder::find)
             if (food != null) FoodRow(food, food.usualAmount(serving), { on.open(food) }) { on.add(food.usualAmount(serving)) }
@@ -165,22 +167,22 @@ private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, 
         }
     }
     if (log.meals.isNotEmpty()) {
-        item(key = "meals title") { FoodListTitle("SAVED MEALS") }
+        item(key = "meals title") { FoodListTitle("Saved meals") }
         items(log.meals.sortedByDescending { it.updatedAt }, key = { "meal " + it.id }) { saved -> SavedMealRow(saved, { on.openMeal(saved) }) { on.addAll(saved.items.map(finder::again), "Added ${saved.name}") } }
     }
     val shown = usual.mapNotNullTo(HashSet()) { it.foodId }
     // Someone new sees dinner on the page before typing a letter; their own habits soon replace it.
     val common = if (usual.size >= 5) emptyList() else FoodCatalog.common(meal).filterNot { it in shown }.mapNotNull(finder::find).take(10 - usual.size)
     if (common.isNotEmpty()) {
-        item(key = "common title") { FoodListTitle("COMMON AT ${meal.label.uppercase()}") }
+        item(key = "common title") { FoodListTitle("Common at ${meal.label.lowercase()}") }
         items(common, key = { "common " + it.id }) { food -> finder.usual(food).let { amount -> FoodRow(food, amount, { on.open(food) }) { on.add(amount) } } }
     }
     val mine = log.foods.filterNot { it.id in shown }.sortedByDescending { it.updatedAt }
     if (mine.isNotEmpty()) {
-        item(key = "mine title") { FoodListTitle("YOUR FOODS") }
+        item(key = "mine title") { FoodListTitle("Your foods") }
         items(mine.take(30), key = { "mine " + it.id }) { food -> finder.usual(food).let { amount -> FoodRow(food, amount, { on.open(food) }) { on.add(amount) } } }
     }
-    item(key = "create title") { FoodListTitle("ADD YOUR OWN") }
+    item(key = "create title") { FoodListTitle("Add your own") }
     item(key = "create") { CreateRows("", on) }
 }
 
