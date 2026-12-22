@@ -38,7 +38,7 @@ class PersistenceActionJourneyTest {
     @After fun closeScope() { scope.cancel() }
 
     private fun verifyOnboardingFailure(stage: Int, action: String) {
-        val initial = AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(stage = stage, name = "Taylor")))
+        val initial = AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(stage = stage, plan = false)))
         val failWrites = AtomicBoolean(true)
         val durable = AtomicReference(initial)
         val commands = WorkoutCommands(initial, scope, write = {
@@ -76,9 +76,9 @@ class PersistenceActionJourneyTest {
 
     @Test fun onboardingContinueExplainsRejectedSaveAndRetriesWithoutAdvancingEarly() = verifyOnboardingFailure(0, "Continue")
 
-    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(2, "Start training")
+    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(3, "Start training")
 
-    @Test fun onboardingSkipExplainsRejectedSaveAndRetriesBeforeLeaving() = verifyOnboardingFailure(0, "Skip for now")
+    @Test fun onboardingSkipExplainsRejectedSaveAndRetriesBeforeLeaving() = verifyOnboardingFailure(0, "Skip")
 
     @Test fun failingClickKeepsAcceptedEditsAliveAndNoticeRetriesTheActualPendingSnapshot() {
         val initial = AppData(active = Workout(name = "Boundary fixture", exercises = listOf(

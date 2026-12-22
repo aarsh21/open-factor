@@ -1,9 +1,8 @@
 package org.openfactor.app
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -27,114 +26,162 @@ class OnboardingJourneyTest {
         }
     }
 
-    private fun awaitKeyboardHidden(activity: ActivityScenario<MainActivity>) {
-        // Gender selection clears focus. Wait for the real IME inset before touching the
-        // pinned Continue button, whose position changes while the keyboard is closing.
-        compose.waitUntil(15_000) {
-            var hidden = false
-            activity.onActivity { hidden = ViewCompat.getRootWindowInsets(it.window.decorView)
-                ?.isVisible(WindowInsetsCompat.Type.ime()) == false }
-            hidden
+    private fun journey(data: AppData, test: (WorkoutStore, ActivityScenario<MainActivity>) -> Unit) {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        try {
+            store.save(data)
+            ActivityScenario.launch(MainActivity::class.java).use { test(store, it) }
+        } finally { store.save(before) }
+    }
+    /** The page only scrolls where it does not fit. */
+    private fun SemanticsNodeInteraction.reach() = apply { runCatching { performScrollTo() } }
+    private fun next(title: String) { compose.onNodeWithText("Continue").assertIsEnabled().performClick(); await(title) }
+    private fun half(name: String) = compose.onNode(hasText(name) and isToggleable())
+    private fun day(name: String) = compose.onNodeWithContentDescription(name)
+    private val weight get() = compose.onNodeWithContentDescription("Profile weight")
+
+    @Test fun trainingAndFoodAreSetUpByTouchingThemAndSurviveRecreation() = journey(AppData()) { store, activity ->
+        await("Every set. Every roti.")
+        compose.onNodeWithText("Get started").performClick()
+        await("What will you log?")
+        half("Training").assertIsOn()
+        half("Food").assertIsOff().performClick()
+        half("Food").assertIsOn()
+
+        next("Pick your days")
+        compose.onNodeWithText("3 workouts a week").assertIsDisplayed()
+        day("Monday").assertIsOn().assert(hasStateDescription("Full body A"))
+        day("Tuesday").assertIsOff().assert(hasStateDescription("Rest")).performClick()
+        compose.onNodeWithText("4 workouts a week").assertIsDisplayed()
+        day("Monday").assert(hasStateDescription("Upper A"))
+        day("Friday").performClick()
+        // One stroke across the weekend stands both days up.
+        day("Saturday").performTouchInput { down(centerLeft); repeat(8) { moveBy(Offset(width * 1.6f / 8, 0f)) }; up() }
+        day("Saturday").assertIsOn()
+        day("Sunday").assertIsOn()
+        compose.onNodeWithText("5 workouts a week").assertIsDisplayed()
+        activity.recreate()
+        await("Pick your days")
+        day("Friday").assertIsOff()
+        day("Sunday").assertIsOn()
+
+        next("Your weight")
+        weight.reach().performTextReplacement("wrong")
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        weight.performTextReplacement("75.5")
+        activity.recreate()
+        await("Your weight")
+        weight.reach().assertTextContains("75.5")
+        compose.onNodeWithText("Pounds").reach().performClick()
+        weight.assertTextContains("166.449")
+
+        next("Try it once")
+        compose.onNodeWithContentDescription("Log the practice set").reach().performTouchInput { swipeRight() }
+        compose.onNodeWithContentDescription("Log the practice set").assert(hasStateDescription("Logged"))
+        compose.onNodeWithContentDescription("Log the practice rotis").reach().performClick()
+        await("That’s it")
+        compose.onNodeWithText("Start training").performClick()
+        await("Start workout")
+        store.load().let { data ->
+            assertTrue(data.onboarding.completed)
+            assertNull(data.onboarding.profileDraft)
+            assertTrue(data.preferences.foodTracking)
+            assertTrue(data.preferences.pounds)
+            assertEquals(5, data.preferences.weeklyWorkoutGoal)
+            assertEquals(75.5, data.scaleWeights.single().weightKg, .001)
+            assertEquals(LocalDate.now(), data.scaleWeights.single().date)
+            val names = data.routines.associate { it.id to it.name }
+            assertEquals(listOf("Upper", "Lower", "Push", null, null, "Pull", "Legs"), data.templateSplits.single().days.map { it?.let(names::getValue) })
+            assertTrue("practice is not history", data.history.isEmpty() && data.nutrition.entries.isEmpty())
         }
-        compose.waitForIdle()
+        activity.recreate()
+        await("Start workout")
+        compose.onNodeWithText("What will you log?").assertDoesNotExist()
+        assertEquals(1, store.load().scaleWeights.size)
     }
 
-    @Test fun profileMeasurementsUnitsAndTrainingChoicesSurviveRecreationAndApplyOnce() {
-        val store = WorkoutStore(context)
-        val before = store.load()
-        var activity: ActivityScenario<MainActivity>? = null
-        val history = Workout(name = "Keep my training", startedAt = System.currentTimeMillis() - 90_000,
-            finishedAt = System.currentTimeMillis() - 30_000,
+    @Test fun aHalfDraggedSetGoesBackAndAFlickCounts() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(stage = 3)))) { store, _ ->
+        await("Try it once")
+        val set = compose.onNodeWithContentDescription("Log the practice set").reach()
+        compose.onNodeWithContentDescription("Log the practice rotis").assertDoesNotExist()
+        set.performTouchInput { down(centerLeft); repeat(10) { advanceEventTime(60); moveBy(Offset(width * .025f, 0f)) }; advanceEventTime(400); up() }
+        set.assert(hasStateDescription("Not logged"))
+        set.performTouchInput { swipe(centerLeft, centerLeft + Offset(width * .3f, 0f), 60) }
+        set.assert(hasStateDescription("Logged"))
+        compose.onNodeWithText("Swipe right, or tap").assertDoesNotExist()
+        set.performClick().assert(hasStateDescription("Not logged"))
+        assertTrue(store.load().history.isEmpty())
+    }
+
+    @Test fun someoneWhoOnlyWantsFoodStartsOnFood() = journey(AppData()) { store, _ ->
+        await("Get started")
+        compose.onNodeWithText("Get started").performClick()
+        await("What will you log?")
+        half("Training").performClick()
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        half("Food").performClick()
+        next("Your weight")
+        next("Try it once")
+        compose.onNodeWithContentDescription("Log the practice set").assertDoesNotExist()
+        compose.onNodeWithText("Start logging").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("Food day").fetchSemanticsNodes().isNotEmpty() }
+        store.load().let { data ->
+            assertTrue(data.preferences.foodTracking)
+            assertTrue(data.routines.isEmpty() && data.scaleWeights.isEmpty())
+        }
+    }
+
+    @Test fun reviewingSetupKeepsWhatSomeoneAlreadyHas() {
+        val history = Workout(name = "Keep my training", startedAt = System.currentTimeMillis() - 90_000, finishedAt = System.currentTimeMillis() - 30_000,
             exercises = listOf(SessionExercise(exerciseId = "keep", sets = listOf(LoggedSet(weightKg = 20.0, reps = 8, completed = true)))))
-        try {
-            store.save(AppData(history = listOf(history)))
-            activity = ActivityScenario.launch(MainActivity::class.java)
-            await("Make it yours")
-            compose.onNodeWithText("Continue").assertIsNotEnabled()
-            compose.onNodeWithContentDescription("Profile name").performTextInput("Taylor")
-            compose.onNodeWithContentDescription("Gender Woman").performScrollTo().performClick()
-            awaitKeyboardHidden(activity)
-            compose.onNodeWithText("Continue").assertIsEnabled().performClick()
-            await("Your starting point")
-            compose.onNodeWithText("Health Connect").assertExists()
-            compose.onNodeWithContentDescription("Profile weight").performScrollTo().performTextReplacement("wrong")
-            compose.onNodeWithText("Continue").assertIsNotEnabled()
-            compose.onNodeWithContentDescription("Profile weight").performTextReplacement("75.5")
-            compose.onNodeWithContentDescription("Profile height").performScrollTo().performTextReplacement("180")
-            activity.recreate()
-            await("Your starting point")
-            compose.onNodeWithContentDescription("Profile weight").performScrollTo().assertTextContains("75.5")
-            compose.onNodeWithContentDescription("Profile height").performScrollTo().assertTextContains("180")
-            compose.onNodeWithText("Pounds").performScrollTo().performClick()
-            compose.onNodeWithText("Feet and inches").performScrollTo().performClick()
-            compose.onNodeWithContentDescription("Profile height feet").assertTextContains("5")
-            compose.onNodeWithContentDescription("Profile height inches").assertTextContains("10.866")
-            compose.onNodeWithText("Continue").assertIsEnabled().performClick()
-            await("Ready, set, log.")
-            compose.onNodeWithContentDescription("More workouts per week").performClick()
-            compose.onNodeWithContentDescription("Weekly workout goal: 4").assertIsDisplayed()
-            compose.onNodeWithText("Automatic rest timer").performScrollTo().performClick()
+        val mine = Routine(name = "My own day", exerciseIds = emptyList())
+        journey(AppData(preferences = Preferences(displayName = "Taylor", foodTracking = true), history = listOf(history), routines = listOf(mine))) { store, _ ->
+            await("What will you log?")
+            half("Food").assertIsOn()
+            next("Pick your days")
+            compose.onNodeWithText("Full body").assertDoesNotExist()
+            day("Monday").assert(hasStateDescription("Training"))
+            next("Your weight")
+            next("Try it once")
             compose.onNodeWithText("Start training").performClick()
-            await("Start workout")
-            compose.runOnIdle {
-                val data = store.load()
-                assertTrue(data.onboarding.completed)
-                assertFalse(data.onboarding.deferred)
-                assertNull(data.onboarding.profileDraft)
+            compose.waitUntil(15_000) { store.load().onboarding.completed }
+            store.load().let { data ->
                 assertEquals("Taylor", data.preferences.displayName)
-                assertEquals(ProfileGender.WOMAN, data.onboarding.gender)
-                assertTrue(data.preferences.pounds)
-                assertTrue(data.preferences.heightInFeet)
-                assertEquals(4, data.preferences.weeklyWorkoutGoal)
-                assertTrue(data.preferences.rateEffortAfterExercise)
-                assertFalse(data.preferences.autoRest)
-                assertEquals(180.0, data.onboarding.heightCm.toDouble(), .01)
-                assertEquals(75.5, data.scaleWeights.single().weightKg, .001)
-                assertEquals(LocalDate.now(), data.scaleWeights.single().date)
                 assertEquals(listOf(history), data.history)
+                assertEquals(listOf(mine), data.routines)
+                assertTrue(data.templateSplits.isEmpty())
             }
-            activity.recreate()
-            await("Start workout")
-            compose.onNodeWithText("Make it yours").assertDoesNotExist()
-            compose.runOnIdle { assertEquals(1, store.load().scaleWeights.size) }
-        } finally { activity?.close(); store.save(before) }
+        }
     }
 
-    @Test fun skipKeepsUnfinishedInputsAndReviewSetupResumesThem() {
-        val store = WorkoutStore(context)
-        val before = store.load()
-        var activity: ActivityScenario<MainActivity>? = null
-        try {
-            store.save(AppData())
-            activity = ActivityScenario.launch(MainActivity::class.java)
-            await("Get started")
-            compose.onNodeWithText("Get started").performClick()
-            await("Make it yours")
-            compose.onNodeWithContentDescription("Profile name").performTextInput("Alex")
-            compose.onNodeWithText("Continue").performClick()
-            await("Your starting point")
-            compose.onNodeWithContentDescription("Profile weight").performScrollTo().performTextReplacement("80")
-            compose.onNodeWithText("Skip for now").performClick()
-            await("Start workout")
-            compose.runOnIdle {
-                val data = store.load()
-                assertTrue(data.onboarding.deferred)
-                assertFalse(data.onboarding.completed)
-                assertEquals("80", data.onboarding.profileDraft!!.weightText)
-                assertTrue(data.scaleWeights.isEmpty())
-            }
-            compose.onNodeWithText("Settings").performClick()
-            compose.onNodeWithText("Profile").performScrollTo().performClick()
-            await("Review setup")
-            compose.onNodeWithText("Review setup").performScrollTo().performClick()
-            await("Your starting point")
-            compose.onNodeWithContentDescription("Profile weight").performScrollTo().assertTextContains("80")
-            compose.runOnIdle {
-                val draft = store.load().onboarding.profileDraft!!
-                assertEquals("Alex", draft.name)
-                assertEquals(1, draft.stage)
-                assertFalse(store.load().onboarding.deferred)
-            }
-        } finally { activity?.close(); store.save(before) }
+    @Test fun skipKeepsUnfinishedAnswersAndReviewSetupResumesThem() = journey(AppData()) { store, activity ->
+        await("Get started")
+        compose.onNodeWithText("Get started").performClick()
+        await("What will you log?")
+        next("Pick your days")
+        next("Your weight")
+        // The phone's own Back is one question back, never the way out.
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("Pick your days")
+        next("Your weight")
+        weight.reach().performTextReplacement("80")
+        compose.onNodeWithText("Skip").performClick()
+        await("Start workout")
+        store.load().let { data ->
+            assertTrue(data.onboarding.deferred)
+            assertFalse(data.onboarding.completed)
+            assertEquals("80", data.onboarding.profileDraft!!.weightText)
+            assertTrue(data.scaleWeights.isEmpty() && data.routines.isEmpty())
+        }
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Profile").performScrollTo().performClick()
+        await("Review setup")
+        compose.onNodeWithText("Review setup").performScrollTo().performClick()
+        await("Your weight")
+        weight.reach().assertTextContains("80")
+        compose.onNodeWithContentDescription("Back").performClick()
+        await("Pick your days")
+        assertFalse(store.load().onboarding.deferred)
     }
 }

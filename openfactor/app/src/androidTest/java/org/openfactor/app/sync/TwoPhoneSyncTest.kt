@@ -109,11 +109,11 @@ class TwoPhoneSyncTest {
         }
         ui.onNodeWithText("Sign in").performScrollTo().performClick()
         // No saved workouts on this phone: sign-in proceeds without a redundant confirmation.
-        waitText("Make it yours")
+        waitText("What will you log?")
         assertNull(model.sync.state.value.preview)
         assertTrue(model.sync.state.value.connected)
         assertTrue(model.data.value.history.isEmpty())
-        tap("Skip for now")
+        tap("Skip")
         waitText("Start workout")
         signal("connected")
         gate("begin")

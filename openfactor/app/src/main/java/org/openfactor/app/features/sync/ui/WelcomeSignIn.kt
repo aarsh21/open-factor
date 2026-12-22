@@ -34,7 +34,7 @@ internal fun Context.offerSignIn(data: AppData): Boolean {
 }
 
 @Composable
-internal fun WelcomeSignIn(sync: SyncActions, returning: Boolean, onContinue: () -> Unit) {
+internal fun WelcomeSignIn(sync: SyncActions, poster: PosterPlanes, returning: Boolean, onContinue: () -> Unit) {
     val context = LocalContext.current
     val state by sync.state.collectAsState()
     val preview = state.preview
@@ -50,7 +50,7 @@ internal fun WelcomeSignIn(sync: SyncActions, returning: Boolean, onContinue: ()
     BackHandler(enabled = signingIn && !returning && preview == null && !state.busy) { signingIn = false }
     BackHandler(enabled = preview != null && !state.busy) { sync.cancelPreview() }
     if (!signingIn && !state.connected && preview == null) {
-        WelcomePoster(::complete) { signingIn = true }
+        WelcomePoster(poster, ::complete) { signingIn = true }
         return
     }
     Surface(Modifier.fillMaxSize(), color = OF.background, contentColor = MaterialTheme.colorScheme.onBackground) {
