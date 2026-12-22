@@ -1,11 +1,15 @@
 package org.openfactor.app
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.*
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,214 +20,197 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import java.util.Date
+import java.time.LocalDate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** A short, durable introduction to the profile and logging controls the app actually uses. */
+/**
+ * The first run: four questions, each answered by touching the thing itself, on one picture that starts as the
+ * welcome poster and ends as the app's own page. Every answer is saved as it is given.
+ */
 @Composable
-fun QuickStartScreen(
+internal fun QuickStartScreen(
     data: AppData,
     commands: WorkoutCommands,
+    poster: PosterPlanes? = null,
     onConnect: () -> Unit = {},
-    onReady: () -> Unit,
+    onReady: (ProfileSetupDraft) -> Unit,
 ) {
-    val draft = data.onboarding.profileDraft ?: data.profileSetupDraft()
-    val stage = draft.stage.coerceIn(0, 2)
+    val draft = data.onboarding.profileDraft ?: remember { data.profileSetupDraft() }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val motion = LocalAppMotionEnabled.current
+    val feel = LocalFeel.current
+    val scope = rememberCoroutineScope()
     var saveError by remember { mutableStateOf<String?>(null) }
+    var leaving by remember { mutableStateOf(false) }
+    val stage = remember { SetupStage(poster) }
+    val practice = remember { Practice() }
     fun persist(action: () -> Unit): Boolean {
         saveError = null
         return runPersistenceAction(action).also { saved ->
             if (!saved) saveError = "Couldn't save setup. Free up storage and try again."
         }
     }
-    val motion = LocalAppMotionEnabled.current
-    val windowFocused = LocalWindowInfo.current.isWindowFocused && LocalAppWindowRevealed.current
-    val feel = LocalFeel.current
-    // Only the rare first page earns an entrance. Restored drafts and provider returns stay put.
-    var introduced by rememberSaveable { mutableStateOf(stage != 0 || data.onboarding.profileDraft != null) }
-    val entrance = remember { Animatable(if (introduced || !motion) 1f else 0f) }
-    LaunchedEffect(motion, windowFocused) {
-        if (!motion) {
-            introduced = true
-            entrance.snapTo(1f)
-        } else if (windowFocused) {
-            if (!introduced) {
-                introduced = true
-                entrance.animateTo(1f, tween(AppMotion.Enter, easing = AppMotion.EaseOut))
-            } else entrance.snapTo(1f)
-        } else if (introduced) entrance.snapTo(1f)
-    }
     LaunchedEffect(Unit) { persist { commands.ensureProfileSetup() } }
     LaunchedEffect(data.healthConnect.lastSyncedAtMillis) {
         if (data.healthConnect.lastSyncedAtMillis != null) persist { commands.editProfileSetup { it.refreshWeight(data.scaleWeights) } }
     }
-    fun edit(changed: ProfileSetupDraft) { persist { saveError = null; commands.editProfileSetup { changed } } }
-    fun leave() {
-        focus.clearFocus(); keyboard?.hide()
-        persist {
-            commands.skipProfileSetup()
-            onReady()
+    fun edit(changed: ProfileSetupDraft) { if (!leaving) persist { commands.editProfileSetup { changed } } }
+    fun settle() { focus.clearFocus(); keyboard?.hide() }
+    fun skip() { settle(); persist { commands.skipProfileSetup(); onReady(draft.copy(eats = data.preferences.foodTracking)) } }
+    fun back() { settle(); if (draft.stage > 0) edit(draft.copy(stage = draft.stage - 1)) else skip() }
+    fun finish() {
+        settle()
+        if (leaving) return
+        leaving = true
+        feel.play(Touch.FINISHED)
+        scope.launch {
+            // The colour takes the whole window, and the first page is found underneath it.
+            if (motion) delay(AppMotion.Surface.toLong())
+            persist { saveError = commands.completeProfileSetup() }
+            if (saveError == null) onReady(draft) else leaving = false
         }
-    }
-    fun back() {
-        focus.clearFocus(); keyboard?.hide()
-        if (stage > 0) persist { commands.editProfileSetup { it.copy(stage = stage - 1) } } else leave()
     }
     BackHandler(onBack = ::back)
-    val stageError = when (stage) {
-        0 -> draft.nameError()
-        1 -> draft.bodyError()
-        else -> draft.validationError()
+    // The stripe leans out once to say which way it goes. A finger always wins.
+    LaunchedEffect(draft.step) {
+        if (draft.step != SetupStep.PRACTICE || !motion) return@LaunchedEffect
+        delay(700)
+        if (practice.held || practice.set || practice.food) return@LaunchedEffect
+        practice.setPull = .13f; practice.foodPull = .13f; practice.released++
+        delay(260)
+        if (!practice.held) { practice.setPull = 0f; practice.foodPull = 0f; practice.released++ }
     }
-    Surface(color = OF.background, contentColor = MaterialTheme.colorScheme.onBackground) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(::back) { Icon(if (stage > 0) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close, "Back") }
-                Text("Open Factor", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(::leave) { Text("Skip for now") }
-            }
-            SetupProgress(stage, entrance.value)
+    var window by remember { mutableStateOf(Size.Zero) }
+    val measures = with(LocalDensity.current) { StageMeasures(10.dp.toPx(), 4.dp.toPx(), 3.dp.toPx(), LocalLayoutDirection.current == LayoutDirection.Rtl) }
+    stage.Follow({ practice.held }) { stage.plane?.let { draft.shape(it, window, measures, practice, leaving) } }
+    val content = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) AppMotion.Quick else 0), label = "leaving setup")
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Box(Modifier.fillMaxSize().background(OF.background).onSizeChanged { window = it.toSize() }.setupPlanes(stage, OF.accent, OF.food)) {
+        Column(Modifier.fillMaxSize().graphicsLayer { alpha = content.value }.safeDrawingPadding().imePadding()) {
+            SetupHeader(draft, ::back, ::skip)
             AnimatedContent(
-                targetState = stage,
-                modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer {
-                    alpha = .45f + entrance.value * .55f
-                    translationY = if (motion) (1f - entrance.value) * 8.dp.toPx() else 0f
-                },
+                draft.step, Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = {
-                    if (!motion) EnterTransition.None togetherWith ExitTransition.None
-                    else {
-                        val direction = if (targetState > initialState) 1 else -1
-                        (fadeIn(tween(AppMotion.Step, easing = AppMotion.EaseOut)) +
-                            slideInHorizontally(tween(AppMotion.Step, easing = AppMotion.EaseOut)) { direction * (it * .045f).toInt() })
-                            .togetherWith(fadeOut(tween(AppMotion.Quick)) +
-                                slideOutHorizontally(tween(AppMotion.Quick)) { -direction * (it * .025f).toInt() })
-                    }.using(SizeTransform(clip = false) { _, _ -> tween(0) })
-                },
-                contentAlignment = Alignment.TopStart,
-                label = "setup step",
-            ) { displayedStage ->
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(28.dp),
-                ) {
-                    Text(
-                        when (displayedStage) { 0 -> "Make it yours"; 1 -> "Your starting point"; else -> "Ready, set, log." },
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    when (displayedStage) {
-                        0 -> ProfileBasicsFields(draft, ::edit)
-                        1 -> {
-                            SetupHealthConnect(data) {
-                                focus.clearFocus(); keyboard?.hide(); onConnect()
-                            }
-                            ProfileBodyFields(draft, ::edit)
-                        }
-                        else -> ProfileTrainingFields(draft, ::edit)
-                    }
+                    // Only the words change hands; the planes behind them carry the movement.
+                    (if (motion) fadeIn(tween(AppMotion.Enter, 90, AppMotion.EaseOut)) togetherWith fadeOut(tween(AppMotion.Quick))
+                    else EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false) { _, _ -> tween(0) })
+                }, label = "setup step",
+            ) { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, ::edit) { settle(); onConnect() } }
+            Column(Modifier.padding(horizontal = Gutter).padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                val last = draft.stage >= draft.steps.lastIndex
+                PrimaryAction(when { !last -> "Continue"; draft.trains -> "Start training"; else -> "Start logging" },
+                    { if (last) finish() else { settle(); edit(draft.copy(stage = draft.stage + 1)) } }, enabled = draft.canContinue())
+            }
+        }
+    } }
+}
+
+@Composable
+private fun SetupHeader(draft: ProfileSetupDraft, onBack: () -> Unit, onSkip: () -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onBack) { Icon(if (draft.stage > 0) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Rounded.Close, "Back") }
+        StepBar(draft.stage.coerceIn(draft.steps.indices), draft.steps.size, Modifier.weight(1f).padding(horizontal = 10.dp))
+        TextButton(onSkip) { Text("Skip", color = OF.muted) }
+    }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SetupPage(
+    step: SetupStep, current: Boolean, stage: SetupStage, draft: ProfileSetupDraft, data: AppData, practice: Practice,
+    onChange: (ProfileSetupDraft) -> Unit, onConnect: () -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val scale = LocalDensity.current.fontScale
+    val typing = WindowInsets.isImeVisible && step == SetupStep.WEIGHT
+    val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 230.dp; else -> 116.dp }
+    val least = when (step) { SetupStep.WEIGHT -> 96.dp; else -> 200.dp } * scale.coerceIn(1f, 1.5f)
+    // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
+    val room = maxHeight - words * scale >= least
+    Column(Modifier.fillMaxSize().then(if (room) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
+        val fill = if (room) Modifier.weight(1f).fillMaxWidth() else Modifier.height(least).fillMaxWidth()
+        val templates = data.routines.isNotEmpty()
+        Column(Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 16.dp)) {
+            FitText(when (step) {
+                SetupStep.CHOOSE -> "What will you log?"
+                SetupStep.WEEK -> "Pick your days"
+                SetupStep.WEIGHT -> "Your weight"
+                SetupStep.PRACTICE -> if (practice.done(draft)) "That’s it" else "Try it once"
+            }, PosterTitle.copy(fontSize = 52.sp), Modifier.semantics { heading() })
+            if (!typing) Text(when (step) {
+                SetupStep.CHOOSE -> "One or both. Change it any time."
+                SetupStep.WEEK -> when (draft.days.size) { 0 -> "Tap the days you can train."; 7 -> "Every day. Rest is allowed, too."; else -> counted(draft.days.size, "workout") + " a week" }
+                SetupStep.WEIGHT -> "Optional. It starts your chart."
+                SetupStep.PRACTICE -> when {
+                    !practice.done(draft) -> "Just practice. Nothing is saved."
+                    draft.trains && draft.eats -> "Swipe a set. Tap a food."
+                    draft.trains -> "Every set works like this."
+                    else -> "Every food works like this."
+                }
+            }, Modifier.padding(top = 6.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+        }
+        when (step) {
+            SetupStep.CHOOSE -> ChooseStep(stage, draft, onChange, fill.planeHere(stage, current))
+            SetupStep.WEEK -> {
+                WeekStep(stage, draft, draft.plan && !templates, onChange, fill)
+                if (!templates) Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp)) {
+                    PreferenceSwitch(starterWeek(draft.days)?.name ?: "Ready-made workouts", "Workouts to start with. Miss a day and the next one waits for you.", draft.plan) { onChange(draft.copy(plan = it)) }
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 10.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-                PrimaryAction(
-                    if (stage == 2) "Start training" else "Continue",
-                    {
-                        focus.clearFocus(); keyboard?.hide()
-                        persist {
-                            if (stage < 2) {
-                                commands.editProfileSetup { it.copy(stage = stage + 1) }
-                            }
-                            else {
-                                saveError = commands.completeProfileSetup()
-                                if (saveError == null) {
-                                    feel.play(Touch.FINISHED)
-                                    onReady()
-                                }
-                            }
-                        }
-                    },
-                    enabled = stageError == null,
-                )
-            }
+            SetupStep.WEIGHT -> WeightStep(draft, data, typing, onChange, onConnect, fill.planeHere(stage, current))
+            SetupStep.PRACTICE -> PracticeStep(stage, draft, practice, fill.planeHere(stage, current))
         }
     }
 }
 
+/** One number, typed straight onto the plane at the size it will be read. */
 @Composable
-private fun SetupProgress(stage: Int, entrance: Float) {
-    val motion = LocalAppMotionEnabled.current
-    val track = OF.line
-    val active = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "Setup step ${stage + 1} of 3" },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        repeat(3) { index ->
-            val fill = animateFloatAsState(if (index <= stage) 1f else 0f,
-                tween(if (motion) AppMotion.Step else 0, easing = AppMotion.EaseOut), label = "setup progress")
-            Canvas(Modifier.weight(1f).height(3.dp)) {
-                val start = Offset(size.height / 2, size.height / 2)
-                val end = Offset(size.width - size.height / 2, size.height / 2)
-                drawLine(track, start, end, size.height, StrokeCap.Round)
-                val fraction = fill.value * if (index == 0) entrance else 1f
-                if (fraction > 0f) drawLine(active, start,
-                    Offset(start.x + (end.x - start.x) * fraction, end.y), size.height, StrokeCap.Round)
-            }
-        }
+private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean, onChange: (ProfileSetupDraft) -> Unit, onConnect: () -> Unit, plane: Modifier) {
+    val focus = LocalFocusManager.current
+    val ink = if (draft.trains) MaterialTheme.colorScheme.onPrimary else OF.onFood
+    val error = draft.bodyError()
+    Row(plane.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+        BigNumberField(draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) }, "Profile weight", Modifier.weight(1f), ink = ink, cursor = ink)
+        Text(if (draft.pounds) "lb" else "kg", Modifier.padding(start = 8.dp, bottom = 16.dp), color = ink, style = MaterialTheme.typography.titleLarge)
+    }
+    Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        SegmentedChoice(listOf(false to "Kilograms", true to "Pounds"), draft.pounds, { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = error == null)
+        if (!typing) SetupHealthConnect(data, draft, onConnect)
     }
 }
 
+/** Shown only on a phone that has it. */
 @Composable
-private fun SetupHealthConnect(data: AppData, onConnect: () -> Unit) {
+private fun SetupHealthConnect(data: AppData, draft: ProfileSetupDraft, onConnect: () -> Unit) {
     val context = LocalContext.current
     var availability by remember { mutableStateOf(healthConnectAvailability(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { availability = healthConnectAvailability(context) }
-    OpenRows {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.HealthAndSafety, null, Modifier.size(24.dp))
-                Text("Health Connect", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (data.healthConnect.lastSyncedAtMillis != null) Icon(Icons.Rounded.CheckCircle, "Health Connect has synced", tint = OF.complete, modifier = Modifier.size(20.dp))
-            }
-            if (availability == HealthConnectAvailability.UNAVAILABLE) {
-                Text("Unavailable on this device. Manual works too.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-            } else {
-                QuietButton(onConnect, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(when {
-                        availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
-                        data.healthConnect.lastSyncedAtMillis != null -> "Sync Health Connect"
-                        else -> "Connect Health Connect"
-                    })
-                }
-            }
-            data.healthConnect.lastSyncedAtMillis?.let { synced ->
-                Text("Last synced ${android.text.format.DateFormat.getMediumDateFormat(context).format(Date(synced))}",
-                    color = OF.muted, style = MaterialTheme.typography.labelMedium)
-            }
-        }
-    }
+    val synced = data.healthConnect.lastSyncedAtMillis != null
+    if (synced) Text(if (draft.weightSourceDate != null && !draft.weightEdited) "From Health Connect, weighed ${LocalDate.parse(draft.weightSourceDate).dayTitle(rememberToday()).inSentence()}"
+        else "Health Connect is connected", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+    else if (availability != HealthConnectAvailability.UNAVAILABLE) TextButton(onConnect, Modifier.fillMaxWidth()) { Text("Use Health Connect instead") }
 }
 
 /** Shared with Profile, so choices remain easy to find and change after first run. */

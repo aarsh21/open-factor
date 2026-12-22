@@ -77,7 +77,7 @@ internal fun FitText(text: String, style: TextStyle, modifier: Modifier = Modifi
     BasicText(text, modifier.fitWidth(smallest), style.copy(color = color), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 
 /** Measured once at full size and scaled as a layer, so a changing number never lays text out in a search for its size. */
-private fun Modifier.fitWidth(smallest: Float) = layout { measurable, constraints ->
+internal fun Modifier.fitWidth(smallest: Float) = layout { measurable, constraints ->
     val room = constraints.maxWidth
     val placeable = measurable.measure(Constraints(maxWidth = if (constraints.hasBoundedWidth) (room / smallest).toInt() else Constraints.Infinity))
     val scale = if (constraints.hasBoundedWidth && placeable.width > room) room.toFloat() / placeable.width else 1f

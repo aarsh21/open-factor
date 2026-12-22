@@ -86,13 +86,13 @@ internal fun InputField(
 
 /** For a sheet that asks for one number: the answer is typed at the size it will be read. [label] is for screen readers. */
 @Composable
-internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, focusNow: Boolean = false) {
+internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, focusNow: Boolean = false,
+    ink: Color = MaterialTheme.colorScheme.onSurface, cursor: Color = OF.accent) {
     val focus = remember { FocusRequester() }
-    val ink = MaterialTheme.colorScheme.onSurface
     val style = bigFigure(when { value.length <= 5 -> 72.sp; value.length <= 7 -> 52.sp; else -> 34.sp })
     LaunchedEffect(Unit) { if (focusNow) runCatching { focus.requestFocus() } }
     BasicTextField(value, onChange, modifier.heightIn(min = 84.dp).focusRequester(focus).semantics { text = AnnotatedString(label); contentDescription = label },
-        textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(OF.accent),
+        textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(cursor),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { field ->
         Box(contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text("0", Modifier.clearAndSetSemantics { }, color = ink.copy(alpha = .22f), style = style)

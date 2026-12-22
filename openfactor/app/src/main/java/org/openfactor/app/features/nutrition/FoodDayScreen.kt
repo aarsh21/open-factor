@@ -42,8 +42,6 @@ internal fun FoodDayScreen(
     val now = rememberMealNow()
     // On an earlier day the gap is what someone came back to fill.
     val focus = if (date == today) now else Meal.entries.firstOrNull { day.meal(it).isEmpty() } ?: now
-    val usuals = remember(log, finder, focus, date) { log.usuals(focus, date, 4) }
-    val earlier = remember(log.entries, focus, date) { log.earlierMeal(focus, date) }
     var nutrients by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf<Meal?>(null) }
     val opened = remember { System.currentTimeMillis() }
@@ -53,19 +51,6 @@ internal fun FoodDayScreen(
         item {
             Column(Modifier.padding(top = 8.dp)) {
                 FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, onScan = { onScan(focus) }) { onSearch(focus) }
-                if (usuals.isNotEmpty() || earlier != null) Column(Modifier.padding(top = 22.dp)) {
-                    Text("Usual at ${focus.label.lowercase()}", Modifier.padding(horizontal = Gutter).padding(bottom = 4.dp).semantics { heading() },
-                        color = OF.muted, style = MaterialTheme.typography.titleSmall)
-                    earlier?.let { meal ->
-                        UsualRow("Same as ${meal.date.dayTitle(date).inSentence()}", meal.servings.joinToString { it.name }, meal.kcal.kcalText(),
-                            "Log the same as ${meal.date.dayTitle(date).inSentence()}") { actions.logWithUndo(meal.servings.map(finder::again), date, focus) }
-                    }
-                    usuals.forEach { serving ->
-                        UsualRow(serving.name, serving.amountLabel(), serving.kcalShort, "Log ${serving.name}, ${serving.amountLabel()}") {
-                            actions.logWithUndo(listOf(finder.again(serving)), date, focus)
-                        }
-                    }
-                }
                 if (log.entries.isEmpty()) Text(
                     "Search the way you say it: arhar, toor or अरहर. Amounts are in katori, roti and glass, or grams if you weigh. Everything works offline.",
                     Modifier.padding(horizontal = Gutter).padding(top = 18.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge,
@@ -104,23 +89,6 @@ private fun DayHeading(date: LocalDate, today: LocalDate, onDate: (LocalDate) ->
             RoundAction(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous day") { onDate(date.minusDays(1)) }
             if (date < today) RoundAction(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next day") { onDate(date.plusDays(1)) }
         }
-    }
-}
-
-/** Not logged yet, so it is set in grey: one tap turns it into a line of the day. */
-@Composable
-private fun UsualRow(title: String, detail: String, kcal: String, label: String, onLog: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().actionRow(onClick = onLog).clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick(null) { onLog(); true } }
-            .heightIn(min = 52.dp).padding(start = Gutter, end = 14.dp).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = OF.muted, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(kcal, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-        Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), tint = OF.foodMark)
     }
 }
 

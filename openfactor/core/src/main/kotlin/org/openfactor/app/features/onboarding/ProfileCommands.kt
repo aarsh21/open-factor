@@ -1,16 +1,27 @@
 package org.openfactor.app
 
-fun WorkoutCommands.editOnboarding(block: (OnboardingState) -> OnboardingState) = update {
-    it.copy(onboarding = block(it.onboarding))
-}
-
 fun WorkoutCommands.ensureProfileSetup() = update { d ->
     if (d.onboarding.profileDraft != null) d else d.copy(onboarding = d.onboarding.copy(profileDraft = d.profileSetupDraft()))
 }
 fun WorkoutCommands.editProfileSetup(block: (ProfileSetupDraft) -> ProfileSetupDraft) = update { d ->
     d.copy(onboarding = d.onboarding.copy(profileDraft = block(d.onboarding.profileDraft ?: d.profileSetupDraft())))
 }
-fun WorkoutCommands.completeProfileSetup(): String? = data.value.let { saveProfile(it.onboarding.profileDraft ?: it.profileSetupDraft()) }
+fun WorkoutCommands.completeProfileSetup(): String? {
+    val draft = data.value.let { it.onboarding.profileDraft ?: it.profileSetupDraft() }
+    draft.validationError()?.let { return it }
+    var error: String? = null
+    update { before ->
+        val saved = before.withProfileSetup(draft).let { it.copy(preferences = it.preferences.copy(foodTracking = draft.eats)) }
+        // Ready-made workouts are for an empty app; templates someone made are never joined by strangers.
+        if (!draft.trains || !draft.plan || before.routines.isNotEmpty()) return@update saved
+        val catalog = exercises(before)
+        if (catalog.isEmpty()) { error = "Your exercises are still loading. Try again in a moment."; return@update before }
+        val ids = catalog.mapTo(HashSet()) { it.id }
+        starterWeek(draft.days)?.takeIf { week -> week.days.filterNotNull().all { day -> day.prescriptions.all { it.exerciseId in ids } } }
+            ?.let { saved.withStarterSplit(it, catalog) } ?: saved
+    }
+    return error
+}
 fun WorkoutCommands.saveProfile(draft: ProfileSetupDraft): String? {
     draft.validationError()?.let { return it }
     update { it.withProfileSetup(draft) }
@@ -35,39 +46,4 @@ fun WorkoutCommands.restartOnboarding() = update { d ->
             )
         else d.onboarding
     d.copy(onboarding = setup.copy(deferred = false))
-}
-
-fun WorkoutCommands.applyOnboardingBasics() = update { d ->
-    if (!d.onboarding.validBasics()) d
-    else
-        d.copy(
-            preferences =
-                d.preferences.copy(
-                    displayName = d.onboarding.name.trim(),
-                    pounds = d.onboarding.pounds,
-                )
-        )
-}
-
-fun WorkoutCommands.applyOnboardingGym() = update { d ->
-    val s = d.onboarding
-    val existing =
-        if (s.preset == "current") d.gyms.firstOrNull() else d.gyms.find { it.id == s.gymId }
-    val gym =
-        if (s.preset == "current" && existing != null) existing.copy(name = s.gymName.trim())
-        else
-            GymProfile(
-                id = existing?.id ?: newId(),
-                name = s.gymName.trim(),
-                equipmentIds =
-                    if (s.preset == "blank") emptySet() else equipmentPreset(s.preset),
-            )
-    d.copy(
-        gyms = listOf(gym) + d.gyms.filterNot { it.id == gym.id },
-        onboarding = s.copy(gymId = gym.id),
-    )
-}
-
-fun WorkoutCommands.finishOnboarding() = update {
-    it.copy(onboarding = it.onboarding.copy(completed = true, deferred = false))
 }
