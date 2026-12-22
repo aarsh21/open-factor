@@ -7,7 +7,7 @@ mutton-biryani|Mutton biryani, home style|मटन बिरयानी (घ�
 egg-biryani|Egg biryani|अंडा बिरयानी|anda biryani, muttai biryani|Rice|All India|@rice_dish|basmati_raw 100,egg_boiled 100,onion 60,tomato 30,dahi 30,oil 18,ginger 4,garlic 4,spices 4,salt 4>440
 paneer-biryani|Paneer biryani|पनीर बिरयानी|paneer pulao|Rice|North|@rice_dish|basmati_raw 100,paneer 80,onion 60,dahi 35,tomato 25,oil 14,ghee 6,spices 4,salt 4>420
 kolkata-biryani|Kolkata chicken biryani|कोलकाता बिरयानी|calcutta biryani with potato and egg, bengali biryani|Rice|East|@rice_dish|basmati_raw 100,chicken_thigh_raw 120,potato 70,egg_boiled 40,onion 40,dahi 30,ghee 14,oil 12,spices 3,salt 5>500
-khichdi|Moong dal khichdi|खिचड़ी|khichadi, dal khichdi, khichuri, light khichdi, sada khichdi|Rice|All India|katori=150;bowl=250;plate=300|rice_raw 60,moong_dal 40,ghee 8,cumin 1,turmeric 0.5,salt 4>480
+khichdi|Moong dal khichdi|खिचड़ी|khichadi, dal khichdi, khichuri, light khichdi, sada khichdi, મગની દાળની ખીચડી, ખીચડી, ખિચડી, mag ni dal ni khichdi, sadi khichdi|Rice|All India|katori=150;bowl=250;plate=300|rice_raw 60,moong_dal 40,ghee 8,cumin 1,turmeric 0.5,salt 4>480
 masala-khichdi|Vegetable masala khichdi|मसाला खिचड़ी|dal khichdi tadka, veg khichdi, bisi khichdi|Rice|West|katori=150;bowl=250;plate=300|rice_raw 60,toor 40,onion 40,tomato 40,potato 40,peas 20,ghee 14,garlic 4,spices 3,salt 5>600
 bengali-khichuri|Bengali khichuri|खिचुड़ी|bhog khichuri, gobindobhog khichuri|Rice|East|katori=150;bowl=250;plate=300|rice_raw 60,moong_dal 50,potato 60,cauliflower 50,peas 25,mustard_oil 8,ghee 8,ginger 5,sugar 3,spices 2,salt 5>640
 bisi-bele-bath|Bisi bele bath|बिसी बेले बाथ|sambar rice, sambar sadam, bisibelebath|Rice|South|katori=150;plate=300|rice_raw 60,toor 40,carrot 30,beans 30,peas 20,onion 30,ghee 14,coconut_dry 6,tamarind 6,cashew 5,spices 6,salt 5>570
@@ -20,7 +20,7 @@ ghee-rice|Ghee rice|घी राइस|neychoru, nei choru|Rice|South|@rice_dis
 veg-fried-rice|Vegetable fried rice|वेज फ्राइड राइस|chinese fried rice, indo chinese rice, schezwan rice|Indo-Chinese|All India|@rice_dish|rice_raw 100,carrot 35,beans 25,cabbage 40,capsicum 25,spring_onion 15,oil 20,soy_sauce 8,garlic 4,salt 2>395
 egg-fried-rice|Egg fried rice|एग फ्राइड राइस|anda fried rice|Indo-Chinese|All India|@rice_dish|rice_raw 100,egg 100,carrot 25,cabbage 30,spring_onion 15,oil 20,soy_sauce 8,garlic 4,salt 2>430
 chicken-fried-rice|Chicken fried rice|चिकन फ्राइड राइस|chinese chicken rice|Indo-Chinese|All India|@rice_dish|rice_raw 100,chicken_breast_raw 80,egg 50,carrot 25,cabbage 30,spring_onion 15,oil 20,soy_sauce 8,garlic 4,salt 2>455
-dal-rice|Dal chawal|दाल चावल|dal rice, varan bhaat, pappu annam, dal bhat, paruppu sadam|Rice|All India|plate=350;katori=130|rice_raw 80,toor 35,onion 18,tomato 20,ghee 5,cumin 1,salt 3>420
+dal-rice|Dal chawal|दाल चावल|dal rice, varan bhaat, pappu annam, dal bhat, paruppu sadam, દાળ ભાત, dal bhaat|Rice|All India|plate=350;katori=130|rice_raw 80,toor 35,onion 18,tomato 20,ghee 5,cumin 1,salt 3>420
 rajma-chawal|Rajma chawal|राजमा चावल|rajma rice|Rice|North|plate=350;katori=130|rice_raw 80,rajma 32,onion 32,tomato 42,oil 5,spices 2,ginger 2,garlic 2,salt 3>400
 sambar-rice|Sambar rice|सांभर चावल|sambar sadam, sambar satham|Rice|South|plate=350;katori=140|rice_raw 80,toor 28,carrot 15,drumstick 20,onion 18,tomato 20,ghee 5,tamarind 4,spices 3,salt 4>490
 rasam-rice|Rasam rice|रसम चावल|rasam sadam, chaaru annam|Rice|South|plate=350;katori=140|rice_raw 80,toor 5,tomato 40,ghee 5,tamarind 3,spices 2,salt 4>420

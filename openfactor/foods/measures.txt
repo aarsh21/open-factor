@@ -2,6 +2,8 @@
 # One katori here is a small steel bowl filled level: 150 ml. A glass is 200 ml, a tea cup 150 ml, a tablespoon 15 ml,
 # a teaspoon 5 ml, a serving ladle (karchi) 60 ml. Weights are volume x density; densities come from USDA cup weights
 # (237 ml): cooked rice 158 g, raw rice 185 g, raw lentils 192 g, flour 120 g, milk 244 g, yogurt 245 g, oil 218 g.
+# Fruit and vegetable pieces are the edible part only, without peel, stone or seed where the label says so. Where a USDA
+# piece is larger than what Indian markets sell, "medium" is a typical Indian piece and USDA's piece is kept as "large".
 rice|katori=100;plate=250;tbsp=10
 grain_raw|katori=117;tbsp=12
 pulse_raw|katori=120;tbsp=12;handful=30

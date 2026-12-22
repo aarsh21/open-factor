@@ -1,6 +1,6 @@
 # slug|name|Hindi|other names|category|region|measures|ingredients in grams > cooked weight
-roti|Roti / chapati, no ghee|रोटी|chapati, chapatti, phulka, fulka, poli, sukhi roti, tawa roti|Breads|All India|roti=40;small phulka=30;large roti=54|atta 100>134
-roti-ghee|Roti with ghee|घी वाली रोटी|chapati with ghee, ghee phulka, chupdi roti|Breads|All India|roti=42;small phulka=32;large roti=56|atta 100,ghee 7>141
+roti|Roti / chapati, no ghee|रोटी|chapati, chapatti, phulka, fulka, poli, sukhi roti, tawa roti, રોટલી, ફૂલકા, rotli, phulka rotli, ઘઉંની રોટલી|Breads|All India|roti=40;small phulka=30;large roti=54|atta 100>134
+roti-ghee|Roti with ghee|घी वाली रोटी|chapati with ghee, ghee phulka, chupdi roti, ઘીવાળી રોટલી, ghee vali rotli, ghee rotli|Breads|All India|roti=42;small phulka=32;large roti=56|atta 100,ghee 7>141
 roti-oil|Chapati, dough with oil|तेल वाली चपाती|soft chapati, south indian chapati, poli with oil|Breads|All India|roti=45|atta 100,oil 8,salt 1>143
 paratha-plain|Paratha, plain|सादा पराठा|parantha, paratha, parotha, triangle paratha, lachha paratha light|Breads|North|paratha=65;large paratha=90|atta 100,oil 18,salt 1.5>148
 paratha-ajwain|Ajwain paratha with ghee|अजवाइन पराठा|namak ajwain paratha, desi ghee paratha|Breads|North|paratha=65|atta 100,ghee 20,cumin 1.5,salt 1.5>150
@@ -8,12 +8,13 @@ aloo-paratha|Aloo paratha|आलू पराठा|potato stuffed paratha, aloo
 gobi-paratha|Gobi paratha|गोभी पराठा|cauliflower paratha, gobhi parantha|Breads|North|paratha=125;small paratha=95|atta 100,cauliflower 110,oil 20,ginger 3,spices 3,salt 3>215
 paneer-paratha|Paneer paratha|पनीर पराठा|paneer parantha, stuffed paneer paratha|Breads|North|paratha=130;small paratha=95|atta 100,paneer 90,oil 18,coriander 5,spices 3,salt 3>232
 pyaz-paratha|Pyaz paratha|प्याज़ पराठा|onion paratha|Breads|North|paratha=110|atta 100,onion 70,oil 18,green_chilli 3,spices 2,salt 2.5>205
-methi-paratha|Methi paratha|मेथी पराठा|fenugreek paratha, palak paratha|Breads|North|paratha=75|atta 100,spinach 60,oil 18,spices 2,salt 2>178
-thepla|Methi thepla|मेथी थेपला|gujarati thepla, dhebra|Breads|West|thepla=35|atta 80,besan 20,spinach 40,dahi 20,oil 18,spices 3,sugar 2,salt 2>165
+palak-paratha|Palak paratha|पालक पराठा|spinach paratha|Breads|North|paratha=75|atta 100,spinach 60,oil 18,spices 2,salt 2>178
+methi-paratha|Methi paratha|मेथी पराठा|fenugreek paratha, methi parantha|Breads|North|paratha=75|atta 100,methi_leaves 60,oil 18,spices 2,salt 2>178
+thepla|Methi thepla|मेथी थेपला|gujarati thepla, થેપલા, મેથીના થેપલા, methi na thepla, thepala|Breads|West|thepla=35|atta 80,besan 20,methi_leaves 40,dahi 20,oil 18,spices 3,sugar 2,salt 2>165
 missi-roti|Missi roti|मिस्सी रोटी|besan roti, besan ki roti|Breads|North|roti=55|besan 50,atta 50,onion 25,oil 8,spices 2,salt 2>157
-bajra-roti|Bajra roti|बाजरे की रोटी|bhakri, bajre ki roti, sajje rotti, millet roti|Breads|West|roti=60;large bhakri=100|bajra 100>150
-jowar-roti|Jowar roti / bhakri|ज्वार की रोटी|jolada rotti, jonna rotte, jowar bhakri|Breads|West|roti=60;large bhakri=100|jowar_flour 100>150
-makki-roti|Makki ki roti|मक्के की रोटी|makke di roti, corn roti|Breads|North|roti=75|makki_flour 100,ghee 6,salt 1>162
+bajra-roti|Bajra roti|बाजरे की रोटी|bhakri, bajre ki roti, sajje rotti, millet roti, બાજરીનો રોટલો, રોટલો, bajri no rotlo, bajra no rotlo, rotlo, bajri na rotla|Breads|West|roti=60;large bhakri=100|bajra 100>150
+jowar-roti|Jowar roti / bhakri|ज्वार की रोटी|jolada rotti, jonna rotte, jowar bhakri, જુવારનો રોટલો, juvar no rotlo, jowar no rotlo, jar no rotlo|Breads|West|roti=60;large bhakri=100|jowar_flour 100>150
+makki-roti|Makki ki roti|मक्के की रोटी|makke di roti, corn roti, મકાઈનો રોટલો, makai no rotlo|Breads|North|roti=75|makki_flour 100,ghee 6,salt 1>162
 ragi-roti|Ragi roti|रागी रोटी|nachni bhakri, ragi rotti|Breads|South|roti=70|ragi_flour 100,onion 25,oil 8,green_chilli 3,salt 2>170
 akki-roti|Akki roti|अक्की रोटी|rice roti karnataka, chawal ki roti|Breads|South|roti=90|rice_flour 100,onion 35,carrot 20,oil 14,green_chilli 3,salt 2>215
 tandoori-roti|Tandoori roti|तंदूरी रोटी|tandoor roti, dhaba roti|Breads|North|roti=60|atta 100,salt 1>132
@@ -27,7 +28,7 @@ rumali-roti|Rumali roti|रुमाली रोटी|roomali roti, handkerchi
 parotta|Malabar parotta|मालाबार परोटा|kerala porotta, barotta, lachha paratha, layered paratha|Breads|South|parotta=90|maida 100,oil 22,sugar 2,salt 1.5>160
 luchi|Luchi|लुची|maida puri, bengali puri|Breads|East|luchi=22|maida 100,oil 28,salt 1>155
 bedmi-puri|Bedmi puri|बेड़मी पूरी|dal puri, urad dal kachori puri|Breads|North|puri=40|atta 80,urad_dal 25,oil 28,spices 3,salt 2>175
-puran-poli|Puran poli|पूरन पोली|holige, obbattu, bobbatlu, puranpoli|Breads|West|poli=85|chana_dal 100,jaggery 100,maida 60,atta 40,ghee 28,cardamom 1>440
+puran-poli|Puran poli|पूरन पोली|holige, obbattu, bobbatlu, puranpoli, પૂરણપોળી|Breads|West|poli=85|chana_dal 100,jaggery 100,maida 60,atta 40,ghee 28,cardamom 1>440
 sattu-paratha|Stuffed sattu paratha|सत्तू पराठा|sattu ka paratha, bihari sattu paratha|Breads|East|paratha=120|atta 100,sattu 50,onion 25,oil 20,lemon_juice 4,green_chilli 3,salt 3>240
 litti|Litti with ghee|लिट्टी|litti chokha, sattu litti|Breads|East|litti=70|atta 100,sattu 60,mustard_oil 6,ghee 14,onion 15,garlic 4,salt 3>255
 pathiri|Pathiri|पथिरी|rice pathiri, ari pathiri, tandlachi bhakri|Breads|South|pathiri=35|rice_flour 100,salt 1>175

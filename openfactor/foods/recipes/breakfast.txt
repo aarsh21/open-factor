@@ -9,17 +9,17 @@ set-dosa|Set dosa|सेट डोसा|sponge dosa, dose set|Breakfast|South|d
 uttapam|Onion uttapam|प्याज़ उत्तपम|uthappam, oothappam, utthapam|Breakfast|South|uttapam=150|batter 130,onion 30,tomato 15,oil 6,salt 0.8>160
 pesarattu|Pesarattu|पेसरट्टू|moong dal dosa, green gram dosa, mung chilla|Breakfast|South|pesarattu=90|moong 100,onion 30,ginger 4,green_chilli 4,oil 14,salt 2>240
 adai|Adai|अडई|mixed dal dosa, lentil dosa|Breakfast|South|adai=100|rice_raw 50,chana_dal 25,toor 25,urad_dal 10,onion 30,oil 14,spices 2,salt 2>250
-besan-chilla|Besan chilla|बेसन चीला|cheela, pudla, besan pancake, tomato omelette veg|Breakfast|North|chilla=80|besan 100,onion 35,tomato 35,oil 14,green_chilli 3,coriander 4,salt 2.5>240
+besan-chilla|Besan chilla|बेसन चीला|cheela, pudla, besan pancake, tomato omelette veg, પુડલા, pudla chana na lot na, chana na lot na pudla|Breakfast|North|chilla=80|besan 100,onion 35,tomato 35,oil 14,green_chilli 3,coriander 4,salt 2.5>240
 moong-chilla|Moong dal chilla|मूंग दाल चीला|moong cheela, moongdal pancake|Breakfast|North|chilla=80|moong_dal 100,onion 30,oil 14,ginger 3,green_chilli 3,salt 2.5>240
 appam|Appam|अप्पम|palappam, hoppers, vellayappam|Breakfast|South|appam=65|rice_raw 100,coconut_milk 50,sugar 5,oil 2,salt 1.5>240
 puttu|Puttu|पुट्टू|rice puttu, kerala steamed rice cake|Breakfast|South|piece=120;katori=90|rice_flour 100,coconut 35,salt 1>205
 idiyappam|Idiyappam|इडियप्पम|string hoppers, noolputtu, nool appam, shavige|Breakfast|South|idiyappam=45|rice_flour 100,oil 2,salt 1>235
 pongal|Ven pongal|वेन पोंगल|khara pongal, ghee pongal|Breakfast|South|katori=150;plate=250|rice_raw 75,moong_dal 35,ghee 20,cashew 8,pepper 1.5,cumin 1.5,ginger 3,salt 4>520
-upma|Upma|उपमा|rava upma, uppittu, sooji upma, suji ka upma, uppumavu|Breakfast|South|katori=130;plate=220|sooji 100,onion 50,carrot 20,peas 20,oil 16,urad_dal 4,mustard_seed 1,green_chilli 4,salt 4>420
+upma|Upma|उपमा|rava upma, uppittu, sooji upma, suji ka upma, uppumavu, ઉપમા|Breakfast|South|katori=130;plate=220|sooji 100,onion 50,carrot 20,peas 20,oil 16,urad_dal 4,mustard_seed 1,green_chilli 4,salt 4>420
 semiya-upma|Semiya upma|सेवई उपमा|vermicelli upma, namkeen seviyan|Breakfast|South|katori=110;plate=200|vermicelli_raw 100,onion 50,carrot 25,peas 25,oil 14,mustard_seed 1,urad_dal 3,salt 3>370
-poha|Poha|पोहा|pohe, kanda poha, batata poha, aval upma, avalakki, atukula upma|Breakfast|West|katori=90;plate=180|poha_raw 100,onion 60,potato 50,peanut 15,oil 14,mustard_seed 1,green_chilli 4,lemon_juice 6,turmeric 0.5,sugar 3,salt 4>330
+poha|Poha|पोहा|pohe, kanda poha, batata poha, aval upma, avalakki, atukula upma, બટાકા પૌંઆ, પૌંઆ, bataka pauva, bataka poha, pauva, pauaa|Breakfast|West|katori=90;plate=180|poha_raw 100,onion 60,potato 50,peanut 15,oil 14,mustard_seed 1,green_chilli 4,lemon_juice 6,turmeric 0.5,sugar 3,salt 4>330
 indori-poha|Indori poha with sev|इंदौरी पोहा|poha jalebi, sev poha|Breakfast|West|plate=200;katori=90|poha_raw 100,onion 50,peanut 10,oil 16,pomegranate 15,besan 10,mustard_seed 1,sugar 5,lemon_juice 6,salt 4>315
-sabudana-khichdi|Sabudana khichdi|साबूदाना खिचड़ी|sago khichdi, vrat khichdi, fasting khichdi|Breakfast|West|katori=110;plate=200|sabudana_raw 100,potato 80,peanut 35,ghee 16,cumin 2,green_chilli 4,lemon_juice 5,sugar 3,salt 3>330
+sabudana-khichdi|Sabudana khichdi|साबूदाना खिचड़ी|sago khichdi, vrat khichdi, fasting khichdi, સાબુદાણાની ખીચડી, sabudana ni khichdi, farali khichdi|Breakfast|West|katori=110;plate=200|sabudana_raw 100,potato 80,peanut 35,ghee 16,cumin 2,green_chilli 4,lemon_juice 5,sugar 3,salt 3>330
 dalia-veg|Vegetable dalia|नमकीन दलिया|daliya upma, broken wheat khichdi, cracked wheat upma|Breakfast|North|katori=150;bowl=250|dalia 100,moong_dal 20,onion 40,carrot 40,peas 40,oil 12,spices 2,salt 5>640
 dalia-sweet|Milk dalia|मीठा दलिया|doodh dalia, sweet dalia porridge|Breakfast|North|@kheer|dalia 60,milk_toned 500,sugar 30>620
 oats-milk|Oats porridge with milk|दूध ओट्स|oatmeal, milk oats, oats kheer|Breakfast|All India|bowl=250;katori=150|oats 40,milk_toned 200>250
@@ -27,14 +27,14 @@ masala-oats|Masala oats with vegetables|मसाला ओट्स|oats upma, 
 aloo-puri-sabzi|Puri bhaji (2 puri with potato)|पूरी भाजी|poori masala, puri sabzi, aloo puri|Breakfast|All India|plate=200|atta 45,potato_boiled 110,onion 20,oil 20,spices 2,salt 2>200
 chole-bhature|Chole bhature (2 with chole)|छोले भटूरे|chole bhatura plate, chana bhatura|Breakfast|North|plate=360|maida 90,dahi 22,chana 40,onion 35,tomato 40,oil 32,spices 3,sugar 2,salt 4>360
 medu-vada|Medu vada|मेदू वड़ा|vada, ulundu vadai, garelu, uddina vada, sambar vada|Breakfast|South|vada=50|urad_dal 100,oil 32,onion 15,ginger 3,green_chilli 3,pepper 1,salt 2.5>255
-dahi-vada|Dahi vada|दही वड़ा|dahi bhalla, thayir vadai, perugu vada, dahi bara|Snacks|North|vada with curd=110;plate (2)=220|urad_dal 80,oil 22,dahi 280,sugar 12,tamarind 5,spices 2,salt 4>590
+dahi-vada|Dahi vada|दही वड़ा|dahi bhalla, thayir vadai, perugu vada, dahi bara, દહીં વડા|Snacks|North|vada with curd=110;plate (2)=220|urad_dal 80,oil 22,dahi 280,sugar 12,tamarind 5,spices 2,salt 4>590
 masala-vada|Masala vada|मसाला वड़ा|chana dal vada, paruppu vadai, parippu vada|Snacks|South|vada=35|chana_dal 100,oil 26,onion 30,green_chilli 4,ginger 3,salt 2.5>225
-sabudana-vada|Sabudana vada|साबूदाना वड़ा|sago vada, vrat vada|Snacks|West|vada=45|sabudana_raw 100,potato_boiled 150,peanut 45,oil 34,green_chilli 4,cumin 1,salt 3>395
+sabudana-vada|Sabudana vada|साबूदाना वड़ा|sago vada, vrat vada, સાબુદાણા વડા, farali vada|Snacks|West|vada=45|sabudana_raw 100,potato_boiled 150,peanut 45,oil 34,green_chilli 4,cumin 1,salt 3>395
 thalipeeth|Thalipeeth|थालीपीठ|multigrain pancake maharashtrian|Breakfast|West|thalipeeth=90|jowar_flour 35,besan 25,atta 25,rice_flour 15,onion 45,oil 14,spices 2,salt 2>205
-dhokla|Khaman dhokla|ढोकला|khaman, besan dhokla, dhokla|Snacks|West|piece=35;plate (4)=140|besan 100,dahi 40,oil 14,sugar 14,mustard_seed 1.5,green_chilli 4,lemon_juice 6,coriander 3,salt 3>310
-khandvi|Khandvi|खांडवी|patuli, suralichi vadi, dahivadi|Snacks|West|piece=15;plate (6)=90|besan 100,dahi 200,oil 14,coconut 10,mustard_seed 1.5,green_chilli 4,salt 4>470
-handvo|Handvo|हांडवो|handva, gujarati savoury cake|Snacks|West|piece=90|rice_raw 60,chana_dal 25,toor 20,dahi 60,bottle_gourd 100,oil 20,sesame 6,sugar 6,mustard_seed 1,salt 3>330
-muthia|Muthiya, steamed|मुठिया|dudhi muthia, methi muthiya|Snacks|West|piece=25;plate (5)=125|atta 60,besan 25,sooji 15,bottle_gourd 100,dahi 20,oil 14,sesame 4,sugar 5,salt 3>255
+dhokla|Khaman dhokla|ढोकला|khaman, besan dhokla, dhokla, ખમણ, ઢોકળા, ખમણ ઢોકળા, નાયલોન ખમણ, nylon khaman, nylon dhokla, khaman dhokla, besan na dhokla|Snacks|West|piece=35;plate (4)=140|besan 100,dahi 40,oil 14,sugar 14,mustard_seed 1.5,green_chilli 4,lemon_juice 6,coriander 3,salt 3>310
+khandvi|Khandvi|खांडवी|patuli, suralichi vadi, dahivadi, ખાંડવી|Snacks|West|piece=15;plate (6)=90|besan 100,dahi 200,oil 14,coconut 10,mustard_seed 1.5,green_chilli 4,salt 4>470
+handvo|Handvo|हांडवो|handva, gujarati savoury cake, હાંડવો, handwo|Snacks|West|piece=90|rice_raw 60,chana_dal 25,toor 20,dahi 60,bottle_gourd 100,oil 20,sesame 6,sugar 6,mustard_seed 1,salt 3>330
+muthia|Muthiya, steamed|मुठिया|dudhi muthia, દૂધીના મુઠીયા, મુઠીયા, dudhi na muthiya, dudhi muthiya, muthiya|Snacks|West|piece=25;plate (5)=125|atta 60,besan 25,sooji 15,bottle_gourd 100,dahi 20,oil 14,sesame 4,sugar 5,salt 3>255
 bread-omelette|Bread omelette (2 slices, 2 eggs)|ब्रेड आमलेट|bread omelet, anda bread|Eggs|All India|plate=190|egg 100,bread_white 56,onion 25,tomato 15,oil 10,green_chilli 2,salt 1>190
 omelette|Masala omelette|मसाला आमलेट|omlet, omelet, anda omelette, egg omelette, 2 egg omelette|Eggs|All India|2-egg omelette=125;1-egg omelette=63|egg 100,onion 25,tomato 15,oil 8,green_chilli 2,salt 1>125
 egg-bhurji|Egg bhurji|अंडा भुर्जी|anda bhurji, scrambled eggs, muttai podimas|Eggs|All India|2-egg serving=150;katori=110|egg 100,onion 40,tomato 35,oil 10,green_chilli 3,spices 1,salt 1.2>150

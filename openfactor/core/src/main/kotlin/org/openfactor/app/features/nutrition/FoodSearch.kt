@@ -100,7 +100,7 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
     }
 
     private companion object {
-        val fillers = setOf("ki", "ka", "ke", "with", "and", "aur", "wali", "wala", "of", "की", "का", "के", "और")
+        val fillers = setOf("ki", "ka", "ke", "with", "and", "aur", "wali", "wala", "of", "nu", "no", "ni", "na", "की", "का", "के", "और", "નું", "નો", "ની", "ના", "અને")
         val rawWords = setOf("raw", "uncooked", "kaccha", "kacha", "dry", "flour", "कच्चा", "कच्ची")
     }
 }

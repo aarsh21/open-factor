@@ -4,36 +4,36 @@ raita-onion|Onion tomato raita|प्याज़ टमाटर रायत�
 dahi-sugar|Dahi with sugar|मीठी दही|curd sugar, dahi cheeni|Curd dishes|All India|katori=155|dahi 150,sugar 10>160
 coconut-chutney|Coconut chutney|नारियल की चटनी|thengai chutney, nariyal chutney, kobbari pachadi, white chutney|Condiments|South|@chutney|coconut 100,roasted_chana 18,green_chilli 6,ginger 4,oil 6,mustard_seed 1,urad_dal 2,salt 3>255
 tomato-chutney|Tomato onion chutney|टमाटर की चटनी|thakkali chutney, red chutney, kara chutney|Condiments|South|@chutney|tomato 200,onion 80,sesame_oil 14,urad_dal 4,garlic 5,chilli_powder 2,salt 3>205
-green-chutney|Green chutney|हरी चटनी|pudina chutney, dhaniya chutney, mint coriander chutney, hari chutney|Condiments|North|@chutney|coriander 100,mint 40,green_chilli 10,lemon_juice 10,ginger 4,cumin 1,salt 3>195
-imli-chutney|Imli chutney|इमली की चटनी|tamarind chutney, meethi chutney, sonth, saunth|Condiments|North|@chutney|tamarind 60,jaggery 120,dates 40,cumin 1,chilli_powder 1,ginger 2,salt 3>370
+green-chutney|Green chutney|हरी चटनी|pudina chutney, dhaniya chutney, mint coriander chutney, hari chutney, લીલી ચટણી, કોથમીરની ચટણી, lili chutney, kothmir ni chutney, kothmir marcha ni chutney|Condiments|North|@chutney|coriander 100,mint 40,green_chilli 10,lemon_juice 10,ginger 4,cumin 1,salt 3>195
+imli-chutney|Imli chutney|इमली की चटनी|tamarind chutney, meethi chutney, sonth, saunth, ખજૂર આમલીની ચટણી, ગળી ચટણી, khajur ambli ni chutney, gali chutney, ambli chutney|Condiments|North|@chutney|tamarind 60,jaggery 120,dates 40,cumin 1,chilli_powder 1,ginger 2,salt 3>370
 peanut-chutney|Peanut chutney|मूंगफली की चटनी|palli chutney, groundnut chutney, verkadalai chutney, shengdana|Condiments|South|@chutney|peanut_roasted 100,oil 7,green_chilli 8,garlic 5,tamarind 5,mustard_seed 1,salt 3>250
 podi|Idli podi with oil|पोडी|gunpowder, milagai podi, idli milagai podi|Condiments|South|tsp=5;tbsp=15|chana_dal 40,urad_dal 40,sesame 15,chilli_powder 8,sesame_oil 85,salt 5>185
-garlic-chutney|Dry garlic chutney|लहसुन की चटनी|lasun chutney, vada pav chutney|Condiments|West|tsp=4;tbsp=11|garlic 40,coconut_dry 50,peanut 25,oil 7,chilli_powder 12,salt 5>118
-gulab-jamun|Gulab jamun, home style|गुलाब जामुन (घर का)|gulab jaman, khoya jamun, lyangcha|Sweets|North|piece=45|milk_powder 100,maida 28,milk_toned 60,ghee 32,sugar 140,cardamom 0.5>380
+garlic-chutney|Dry garlic chutney|लहसुन की चटनी|lasun chutney, vada pav chutney, સૂકી લસણની ચટણી, suki lasan ni chutney, lasan ni chutney suki|Condiments|West|tsp=4;tbsp=11|garlic 40,coconut_dry 50,peanut 25,oil 7,chilli_powder 12,salt 5>118
+gulab-jamun|Gulab jamun, home style|गुलाब जामुन (घर का)|gulab jaman, khoya jamun, lyangcha, ગુલાબ જાંબુ, gulab jambu|Sweets|North|piece=45|milk_powder 100,maida 28,milk_toned 60,ghee 32,sugar 140,cardamom 0.5>380
 rasgulla|Rasgulla|रसगुल्ला|rosogolla, roshogolla, rasbhari, sponge rasgulla|Sweets|East|piece=50|paneer 100,maida 3,sugar 110>270
 rasmalai|Rasmalai|रसमलाई|ras malai, rossomalai|Sweets|East|piece with milk=80|paneer 100,milk_full 500,sugar 75,pista 5,cardamom 0.5>450
-jalebi|Jalebi|जलेबी|jilipi, jilebi, imarti|Sweets|North|piece=30;plate=100|maida 100,besan 6,dahi 20,ghee 45,sugar 130>290
-kheer-rice|Rice kheer|चावल की खीर|payasam, paal payasam, payesh, chawal kheer, pal payasam|Sweets|All India|@kheer|rice_raw 30,milk_full 700,sugar 60,cashew 6,raisins 6,cardamom 0.5>560
+jalebi|Jalebi|जलेबी|jilipi, jilebi, imarti, જલેબી|Sweets|North|piece=30;plate=100|maida 100,besan 6,dahi 20,ghee 45,sugar 130>290
+kheer-rice|Rice kheer|चावल की खीर|payasam, paal payasam, payesh, chawal kheer, pal payasam, ચોખાની ખીર, chokha ni kheer, kheer gujarati|Sweets|All India|@kheer|rice_raw 30,milk_full 700,sugar 60,cashew 6,raisins 6,cardamom 0.5>560
 payasam-dal|Parippu payasam|परिप्पू पायसम|pradhaman, dal payasam, jaggery payasam|Sweets|South|@kheer|moong_dal 80,jaggery 130,coconut_milk 220,ghee 14,cashew 8,cardamom 0.5>640
-gajar-halwa|Gajar ka halwa|गाजर का हलवा|gajrela, carrot halwa|Sweets|North|katori=130;tbsp=15|carrot 500,milk_full 400,sugar 80,ghee 30,cashew 10,raisins 8,cardamom 0.5>560
-sooji-halwa|Sooji halwa|सूजी का हलवा|suji halwa, sheera, kesari, rava kesari, prasad halwa|Sweets|All India|katori=130;tbsp=15|sooji 100,ghee 65,sugar 110,cashew 8,raisins 8,cardamom 0.5>540
-moong-halwa|Moong dal halwa|मूंग दाल हलवा|moongdal sheera|Sweets|North|katori=130;tbsp=15|moong_dal 100,ghee 85,sugar 120,milk_full 200,cashew 8,cardamom 0.5>470
-atta-halwa|Atta halwa / kada prasad|आटे का हलवा|kadha prashad, karah prasad, wheat halwa|Sweets|North|katori=130;tbsp=15|atta 100,ghee 90,sugar 100>500
-besan-ladoo|Besan ladoo|बेसन के लड्डू|besan laddu, laddoo|Sweets|North|ladoo=35|besan 100,ghee 50,sugar 75,cashew 6,cardamom 0.5>225
+gajar-halwa|Gajar ka halwa|गाजर का हलवा|gajrela, carrot halwa, ગાજરનો હલવો, gajar no halvo|Sweets|North|katori=130;tbsp=15|carrot 500,milk_full 400,sugar 80,ghee 30,cashew 10,raisins 8,cardamom 0.5>560
+sooji-halwa|Sooji halwa|सूजी का हलवा|suji halwa, sheera, kesari, rava kesari, prasad halwa, રવાનો શીરો, શીરો, rava no shiro, shiro, soji no shiro, satyanarayan prasad|Sweets|All India|katori=130;tbsp=15|sooji 100,ghee 65,sugar 110,cashew 8,raisins 8,cardamom 0.5>540
+moong-halwa|Moong dal halwa|मूंग दाल हलवा|moongdal sheera, મગની દાળનો શીરો, mag ni dal no shiro, mag dal shiro|Sweets|North|katori=130;tbsp=15|moong_dal 100,ghee 85,sugar 120,milk_full 200,cashew 8,cardamom 0.5>470
+atta-halwa|Atta halwa / kada prasad|आटे का हलवा|kadha prashad, karah prasad, wheat halwa, ઘઉંના લોટનો શીરો, ghau no shiro, lot no shiro|Sweets|North|katori=130;tbsp=15|atta 100,ghee 90,sugar 100>500
+besan-ladoo|Besan ladoo|बेसन के लड्डू|besan laddu, laddoo, બેસનના લાડુ, besan na ladu|Sweets|North|ladoo=35|besan 100,ghee 50,sugar 75,cashew 6,cardamom 0.5>225
 motichoor-ladoo|Motichoor / boondi ladoo|मोतीचूर लड्डू|bundi laddu, tirupati laddu|Sweets|North|ladoo=40|besan 100,ghee 55,sugar 140,cashew 5,raisins 4,cardamom 0.5>345
-til-ladoo|Til ladoo / tilgul|तिल के लड्डू|tilgul, til chikki, sesame laddu, ellu urundai|Sweets|West|ladoo=20|sesame 100,jaggery 80,ghee 5>182
-coconut-ladoo|Coconut ladoo|नारियल लड्डू|nariyal laddu, narkel naru, coconut burfi|Sweets|All India|ladoo=30|coconut 150,condensed_milk 120,cardamom 0.5>225
+til-ladoo|Til ladoo / tilgul|तिल के लड्डू|tilgul, til chikki, sesame laddu, ellu urundai, તલ સાંકળી, tal sankli, tal na ladu, તલના લાડુ, tal ni chikki, તલની ચીકી|Sweets|West|ladoo=20|sesame 100,jaggery 80,ghee 5>182
+coconut-ladoo|Coconut ladoo|नारियल लड्डू|nariyal laddu, narkel naru, coconut burfi, કોપરાના લાડુ, kopra na ladu, topra na ladu|Sweets|All India|ladoo=30|coconut 150,condensed_milk 120,cardamom 0.5>225
 gond-ladoo|Atta dry-fruit ladoo|आटे के लड्डू|panjiri, pinni, dink ladoo, gond laddu|Sweets|North|ladoo=40|atta 100,ghee 65,jaggery 80,almond 20,cashew 15,raisins 10,cardamom 0.5>280
-peanut-chikki|Peanut chikki|मूंगफली चिक्की|gajak, chikki, kadalai mittai, gur mungfali|Sweets|West|piece=20|peanut_roasted 100,jaggery 85,ghee 2>182
-kaju-katli|Kaju katli|काजू कतली|kaju barfi, cashew burfi|Sweets|North|piece=12|cashew 100,sugar 65,ghee 4>180
+peanut-chikki|Peanut chikki|मूंगफली चिक्की|gajak, chikki, kadalai mittai, gur mungfali, સીંગની ચીકી, sing ni chikki, ચીકી, singdana ni chikki|Sweets|West|piece=20|peanut_roasted 100,jaggery 85,ghee 2>182
+kaju-katli|Kaju katli|काजू कतली|kaju barfi, cashew burfi, કાજુ કતરી, kaju katri|Sweets|North|piece=12|cashew 100,sugar 65,ghee 4>180
 milk-barfi|Milk barfi|दूध की बर्फी|burfi, khoya barfi, mawa barfi, pal kova|Sweets|North|piece=25|milk_powder 100,milk_full 100,sugar 60,ghee 22,cardamom 0.5>230
-peda|Peda|पेड़ा|mathura peda, dharwad peda, dudh peda|Sweets|North|peda=20|milk_powder 100,milk_full 80,sugar 55,ghee 14,cardamom 0.5>205
+peda|Peda|पेड़ा|mathura peda, dharwad peda, dudh peda, પેંડા, penda, dudh na penda, rajkot penda, રાજકોટના પેંડા, thabdi, થાબડી, thabdi penda, kesar penda|Sweets|North|peda=20|milk_powder 100,milk_full 80,sugar 55,ghee 14,cardamom 0.5>205
 sandesh|Sandesh|संदेश|sondesh, kalakand, chenna sweet|Sweets|East|piece=25|paneer 100,sugar 32,cardamom 0.3>125
 mysore-pak|Mysore pak|मैसूर पाक|mysurpa, ghee mysore pak|Sweets|South|piece=30|besan 100,ghee 150,sugar 160>412
 mishti-doi|Mishti doi|मिष्टी दोई|sweet yogurt bengali|Sweets|East|cup=100;katori=155|milk_full 500,sugar 65,dahi 20>430
-rabri|Rabri|रबड़ी|rabdi, basundi|Sweets|North|katori=130;tbsp=15|milk_full 1000,sugar 60,pista 6,cardamom 0.5>430
+rabri|Rabri|रबड़ी|rabdi, રબડી|Sweets|North|katori=130;tbsp=15|milk_full 1000,sugar 60,pista 6,cardamom 0.5>430
 phirni|Phirni|फिरनी|firni, rice flour kheer|Sweets|North|cup=100;katori=150|milk_full 600,rice_flour 30,sugar 60,pista 5,cardamom 0.5>540
 modak|Modak, steamed|मोदक|ukadiche modak, kozhukattai, kudumu|Sweets|West|modak=40|rice_flour 100,coconut 130,jaggery 100,ghee 8,poppy 3,cardamom 0.5>455
-malpua|Malpua|मालपुआ|malpura, pua|Sweets|North|piece=50|maida 80,milk_full 120,sugar 85,ghee 38,sooji 15>300
+malpua|Malpua|मालपुआ|malpura, pua, માલપુડા, malpuda|Sweets|North|piece=50|maida 80,milk_full 120,sugar 85,ghee 38,sooji 15>300
 balushahi|Balushahi|बालूशाही|badusha, badushah|Sweets|North|piece=45|maida 100,ghee 55,dahi 20,sugar 90>245
 sponge-cake|Sponge cake, home style|स्पंज केक|plain cake, tea cake, eggless cake, pound cake|Sweets|All India|slice=50|maida 100,sugar 90,egg 100,butter 80,milk_toned 40>375

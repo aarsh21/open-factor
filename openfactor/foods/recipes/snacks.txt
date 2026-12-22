@@ -1,26 +1,26 @@
 # slug|name|Hindi|other names|category|region|measures|ingredients in grams > cooked weight
-samosa|Samosa, aloo|समोसा|aloo samosa, singhara, shingara, punjabi samosa|Snacks|All India|samosa=80;small samosa=45|maida 100,potato_boiled 200,peas 30,oil 62,green_chilli 4,spices 4,salt 4>410
-kachori|Kachori, dal|कचौड़ी|khasta kachori, moong dal kachori, pyaz kachori|Snacks|West|kachori=55|maida 100,moong_dal 45,oil 55,spices 5,salt 3>265
-pakora-pyaz|Onion pakora|प्याज़ पकोड़ा|kanda bhaji, bhajiya, pakoda, vengaya bajji, onion bhaji, pakodi|Snacks|All India|piece=20;plate=100|besan 100,onion 150,rice_flour 10,oil 55,green_chilli 5,spices 3,salt 4>300
-aloo-pakora|Aloo pakora|आलू पकोड़ा|batata bhaji, potato bajji, aloo bajji|Snacks|All India|piece=25;plate=100|besan 100,potato 180,oil 50,spices 3,salt 4>360
+samosa|Samosa, aloo|समोसा|aloo samosa, singhara, shingara, punjabi samosa, સમોસા|Snacks|All India|samosa=80;small samosa=45|maida 100,potato_boiled 200,peas 30,oil 62,green_chilli 4,spices 4,salt 4>410
+kachori|Kachori, dal|कचौड़ी|khasta kachori, moong dal kachori, pyaz kachori, કચોરી, mag dal kachori|Snacks|West|kachori=55|maida 100,moong_dal 45,oil 55,spices 5,salt 3>265
+pakora-pyaz|Onion pakora|प्याज़ पकोड़ा|kanda bhaji, bhajiya, pakoda, vengaya bajji, onion bhaji, pakodi, ભજીયા, ડુંગળીના ભજીયા, dungli na bhajiya, bhajia, kanda bhajiya|Snacks|All India|piece=20;plate=100|besan 100,onion 150,rice_flour 10,oil 55,green_chilli 5,spices 3,salt 4>300
+aloo-pakora|Aloo pakora|आलू पकोड़ा|batata bhaji, potato bajji, aloo bajji, બટાકાના ભજીયા, bataka na bhajiya, bateta na bhajiya, bataka puri, બટાકા પૂરી|Snacks|All India|piece=25;plate=100|besan 100,potato 180,oil 50,spices 3,salt 4>360
 paneer-pakora|Paneer pakora|पनीर पकोड़ा|paneer bhaji fried|Snacks|North|piece=35;plate=140|besan 80,paneer 200,oil 42,spices 3,salt 4>370
 bread-pakora|Bread pakora|ब्रेड पकोड़ा|stuffed bread pakora, bread bajji|Snacks|North|piece=90|besan 60,bread_white 112,potato_boiled 120,oil 50,spices 3,salt 4>400
-mirchi-bajji|Mirchi bajji|मिर्ची भज्जी|chilli bajji, mirchi vada, milagai bajji|Snacks|South|piece=45|besan 80,capsicum 200,oil 42,spices 3,salt 4>330
-batata-vada|Batata vada|बटाटा वड़ा|aloo bonda, vada, aloo vada|Snacks|West|vada=60|besan 60,potato_boiled 250,oil 36,garlic 5,green_chilli 6,mustard_seed 1,salt 4>370
-vada-pav|Vada pav|वड़ा पाव|wada pav, vada pao, bombay burger|Snacks|West|vada pav=130|pav 50,besan 12,potato_boiled 50,oil 9,coconut_dry 3,peanut 2,garlic 2,green_chilli 1,salt 1>128
-pav-bhaji|Pav bhaji (2 pav with bhaji)|पाव भाजी|pao bhaji, pavbhaji|Snacks|West|plate=370|pav 100,potato_boiled 120,tomato 90,cauliflower 40,peas 30,capsicum 20,onion 35,butter 28,garlic 3,spices 4,salt 4>370
+mirchi-bajji|Mirchi bajji|मिर्ची भज्जी|chilli bajji, mirchi vada, milagai bajji, મરચાના ભજીયા, marcha na bhajiya, bharela marcha na bhajiya|Snacks|South|piece=45|besan 80,capsicum 200,oil 42,spices 3,salt 4>330
+batata-vada|Batata vada|बटाटा वड़ा|aloo bonda, vada, aloo vada, બટાકા વડા, બટેટા વડા, bataka vada, bateta vada|Snacks|West|vada=60|besan 60,potato_boiled 250,oil 36,garlic 5,green_chilli 6,mustard_seed 1,salt 4>370
+vada-pav|Vada pav|वड़ा पाव|wada pav, vada pao, bombay burger, વડા પાવ|Snacks|West|vada pav=130|pav 50,besan 12,potato_boiled 50,oil 9,coconut_dry 3,peanut 2,garlic 2,green_chilli 1,salt 1>128
+pav-bhaji|Pav bhaji (2 pav with bhaji)|पाव भाजी|pao bhaji, pavbhaji, પાવ ભાજી, paubhaji|Snacks|West|plate=370|pav 100,potato_boiled 120,tomato 90,cauliflower 40,peas 30,capsicum 20,onion 35,butter 28,garlic 3,spices 4,salt 4>370
 bhaji-only|Bhaji for pav, without pav|भाजी (पाव के बिना)|pav bhaji gravy|Vegetable dishes|West|@gravy|potato_boiled 240,tomato 180,cauliflower 80,peas 60,capsicum 40,onion 60,butter 40,garlic 6,spices 8,salt 8>560
 misal-pav|Misal pav (2 pav)|मिसल पाव|puneri misal, kolhapuri misal|Snacks|West|plate=380|pav 100,moth 38,onion 45,tomato 30,coconut_dry 6,oil 14,besan 15,garlic 3,spices 4,salt 4>380
-dabeli|Dabeli|दाबेली|kutchi dabeli, double roti|Snacks|West|dabeli=125|pav 50,potato_boiled 50,peanut 8,oil 4,butter 4,sugar 4,pomegranate 5,besan 5,spices 2,salt 1>128
-pani-puri|Pani puri (6 pieces)|पानी पूरी|golgappa, gol gappe, puchka, gupchup, phuchka|Snacks|All India|plate (6)=180;piece=30|sooji 28,maida 5,oil 10,potato_boiled 40,chana_boiled 15,tamarind 4,sugar 4,mint 3,salt 2>180
+dabeli|Dabeli|दाबेली|kutchi dabeli, double roti, દાબેલી|Snacks|West|dabeli=125|pav 50,potato_boiled 50,peanut 8,oil 4,butter 4,sugar 4,pomegranate 5,besan 5,spices 2,salt 1>128
+pani-puri|Pani puri (6 pieces)|पानी पूरी|golgappa, gol gappe, puchka, gupchup, phuchka, પાણી પૂરી, પકોડી, pakodi puri|Snacks|All India|plate (6)=180;piece=30|sooji 28,maida 5,oil 10,potato_boiled 40,chana_boiled 15,tamarind 4,sugar 4,mint 3,salt 2>180
 sev-puri|Sev puri|सेव पूरी|sev batata puri, papdi chaat dry|Snacks|West|plate (6)=170|maida 28,oil 15,potato_boiled 45,onion 20,tomato 15,besan 12,tamarind 5,sugar 7,coriander 4,salt 1.5>170
-bhel-puri|Bhel puri|भेल पूरी|bhel, jhal muri, churumuri, masala puffed rice|Snacks|West|plate=150;katori=60|murmura 30,besan 12,oil 8,potato_boiled 35,onion 20,tomato 20,tamarind 6,sugar 8,peanut 4,coriander 4,salt 1.5>160
+bhel-puri|Bhel puri|भेल पूरी|bhel, jhal muri, churumuri, masala puffed rice, ભેળ, sukhi bhel|Snacks|West|plate=150;katori=60|murmura 30,besan 12,oil 8,potato_boiled 35,onion 20,tomato 20,tamarind 6,sugar 8,peanut 4,coriander 4,salt 1.5>160
 dahi-puri|Dahi puri (6 pieces)|दही पूरी|dahi batata puri|Snacks|West|plate (6)=220|sooji 28,oil 14,potato_boiled 40,dahi 80,besan 8,tamarind 5,sugar 9,salt 2>220
 papdi-chaat|Papdi chaat|पापड़ी चाट|dahi papdi, papri chaat|Snacks|North|plate=200|maida 32,oil 15,potato_boiled 45,chana_boiled 20,dahi 75,tamarind 5,sugar 9,besan 4,salt 2>205
 aloo-tikki|Aloo tikki|आलू टिक्की|potato patty, tikki chaat plain|Snacks|North|tikki=70|potato_boiled 300,cornflour 15,peas 25,oil 28,spices 3,salt 4>330
 tikki-chaat|Aloo tikki chaat|आलू टिक्की चाट|tikki chole, tikki with curd|Snacks|North|plate=250|potato_boiled 130,chana_boiled 40,dahi 50,oil 14,cornflour 6,onion 10,tamarind 5,sugar 8,salt 3>250
 samosa-chaat|Samosa chaat|समोसा चाट|samosa chole|Snacks|North|plate=250|maida 22,potato_boiled 50,oil 15,chana_boiled 60,dahi 50,onion 15,tamarind 5,sugar 8,spices 2,salt 3>250
-ragda-pattice|Ragda pattice|रगड़ा पैटिस|ragda patties|Snacks|West|plate=280|potato_boiled 130,peas_dry 40,oil 14,onion 20,tomato 15,tamarind 5,sugar 7,besan 6,spices 2,salt 3>280
+ragda-pattice|Ragda pattice|रगड़ा पैटिस|ragda patties, રગડા પેટીસ, ragda pattis, ragda petis|Snacks|West|plate=280|potato_boiled 130,peas_dry 40,oil 14,onion 20,tomato 15,tamarind 5,sugar 7,besan 6,spices 2,salt 3>280
 veg-cutlet|Vegetable cutlet|वेज कटलेट|veg cutlets, railway cutlet, aloo chop|Snacks|All India|cutlet=60|potato_boiled 200,carrot 40,peas 40,beans 30,bread_white 35,oil 32,spices 3,salt 4>345
 hara-bhara-kabab|Hara bhara kabab|हरा भरा कबाब|spinach pea kebab|Snacks|North|kabab=35|potato_boiled 150,spinach 120,peas 80,cornflour 15,oil 24,spices 3,salt 4>310
 kathi-roll-paneer|Paneer kathi roll|पनीर काठी रोल|paneer frankie, paneer roll, paneer wrap|Snacks|East|roll=200|maida 55,paneer 65,onion 30,capsicum 20,oil 16,dahi 10,ketchup 8,spices 2,salt 1.5>198
@@ -33,11 +33,11 @@ hakka-noodles|Veg Hakka noodles|वेज हक्का नूडल्स|cho
 chicken-noodles|Chicken noodles|चिकन नूडल्स|chicken chowmein, chicken hakka noodles|Indo-Chinese|All India|katori=100;plate=250|vermicelli_raw 100,chicken_breast_raw 90,egg 40,cabbage 50,carrot 30,capsicum 25,oil 22,soy_sauce 10,garlic 5,salt 2>470
 gobi-manchurian|Gobi manchurian|गोभी मंचूरियन|gobhi manchurian, cauliflower manchurian, veg manchurian dry|Indo-Chinese|All India|katori=120;plate=230|cauliflower 300,maida 40,cornflour 40,oil 52,onion 40,spring_onion 15,soy_sauce 15,ketchup 25,garlic 10,ginger 5,salt 3>500
 veg-manchurian|Veg manchurian with gravy|वेज मंचूरियन|manchurian balls gravy|Indo-Chinese|All India|@gravy|cabbage 200,carrot 60,maida 40,cornflour 35,oil 45,onion 30,soy_sauce 15,ketchup 20,garlic 10,ginger 6,salt 3>650
-murukku|Murukku / chakli|चकली|chakli, chakri, jantikalu, muruku|Snacks|South|piece=12;handful=25|rice_flour 100,urad_dal 15,butter 8,oil 38,sesame 2,cumin 1,salt 3>168
-mathri|Mathri|मठरी|namak pare, nimki, namkeen para|Snacks|North|mathri=15;handful=25|maida 100,oil 45,cumin 1,salt 2>155
+murukku|Murukku / chakli|चकली|chakli, chakri, jantikalu, muruku, ચકરી, chakri gujarati, chokha ni chakri|Snacks|South|piece=12;handful=25|rice_flour 100,urad_dal 15,butter 8,oil 38,sesame 2,cumin 1,salt 3>168
+mathri|Mathri|मठरी|namak pare, nimki, namkeen para, nimakpara|Snacks|North|mathri=15;handful=25|maida 100,oil 45,cumin 1,salt 2>155
 banana-chips|Banana chips|केले के चिप्स|kerala chips, nendran chips, ethakka upperi|Snacks|South|handful=20;katori=35|raw_banana 300,coconut_oil 40,turmeric 0.5,salt 2>158
 kothimbir-vadi|Kothimbir vadi|कोथिंबीर वड़ी|coriander vadi|Snacks|West|piece=25|besan 100,coriander 120,oil 26,sesame 5,garlic 4,spices 3,salt 3>290
-patra|Patra / alu vadi|पातरा|aloo wadi, taro leaf rolls, arbi patta|Snacks|West|piece=25;plate (6)=150|besan 100,taro_leaves 120,oil 20,jaggery 14,tamarind 8,sesame 5,spices 4,salt 3>330
+patra|Patra / alu vadi|पातरा|aloo wadi, taro leaf rolls, arbi patta, પાતરા, patarveliya, પતરવેલિયા, patra farsan, alu vadi, patarveliya na pan|Snacks|West|piece=25;plate (6)=150|besan 100,taro_leaves 120,oil 20,jaggery 14,tamarind 8,sesame 5,spices 4,salt 3>330
 bonda|Mysore bonda|मैसूर बोंडा|mysore bajji, goli baje, ulundu bonda|Snacks|South|bonda=35|maida 100,dahi 90,oil 32,rice_flour 15,green_chilli 4,ginger 3,salt 3>245
 paniyaram|Paniyaram|पनियारम|kuzhi paniyaram, appe, paddu, gunta ponganalu|Snacks|South|piece=20;plate (6)=120|batter 200,onion 30,oil 10,carrot 15,green_chilli 3,mustard_seed 1,salt 1.5>240
 maggi-veg|Masala instant noodles with vegetables|वेज मैगी|maggi, veg maggi, masala noodles, 2 minute noodles|Snacks|All India|bowl=300|vermicelli_raw 58,oil 13,onion 25,peas 20,carrot 15,tomato 20,spices 5,salt 2>330

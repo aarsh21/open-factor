@@ -1,13 +1,13 @@
 # slug|name|Hindi|other names|category|region|measures|ingredients in grams > cooked weight
-aloo-gobi|Aloo gobi|आलू गोभी|gobi aloo, gobhi aloo, cauliflower potato, phool gobi|Vegetable dishes|North|@dry|cauliflower 300,potato 200,onion 60,tomato 70,oil 20,ginger 5,garlic 3,spices 4,salt 6>540
-aloo-matar|Aloo matar|आलू मटर|aloo mutter, potato pea curry|Vegetable dishes|North|@gravy|potato 250,peas 150,onion 70,tomato 120,oil 16,ginger 5,garlic 4,spices 4,salt 6>680
-jeera-aloo|Jeera aloo|जीरा आलू|cumin potatoes, sukhe aloo|Vegetable dishes|North|@dry|potato 400,oil 18,cumin 4,spices 3,green_chilli 4,salt 5>390
+aloo-gobi|Aloo gobi|आलू गोभी|gobi aloo, gobhi aloo, cauliflower potato, phool gobi, ફ્લાવર બટાકાનું શાક, flower bataka nu shaak, flower nu shaak, fulavar nu shaak|Vegetable dishes|North|@dry|cauliflower 300,potato 200,onion 60,tomato 70,oil 20,ginger 5,garlic 3,spices 4,salt 6>540
+aloo-matar|Aloo matar|आलू मटर|aloo mutter, potato pea curry, બટાકા વટાણાનું શાક, bataka vatana nu shaak, vatana bateta nu shaak, lila vatana nu shaak|Vegetable dishes|North|@gravy|potato 250,peas 150,onion 70,tomato 120,oil 16,ginger 5,garlic 4,spices 4,salt 6>680
+jeera-aloo|Jeera aloo|जीरा आलू|cumin potatoes, sukhe aloo, જીરા આલુ|Vegetable dishes|North|@dry|potato 400,oil 18,cumin 4,spices 3,green_chilli 4,salt 5>390
 dum-aloo|Dum aloo|दम आलू|dam aloo, kashmiri dum aloo|Vegetable dishes|North|@gravy|potato 350,dahi 100,onion 80,tomato 80,oil 28,ginger 5,garlic 5,spices 5,salt 7>620
 aloo-baingan|Aloo baingan|आलू बैंगन|baingan aloo, brinjal potato|Vegetable dishes|North|@dry|brinjal 300,potato 200,tomato 80,onion 50,oil 20,spices 4,salt 6>540
 aloo-palak|Aloo palak|आलू पालक|spinach potato, saag aloo|Vegetable dishes|North|@dry|spinach 350,potato 220,onion 50,tomato 40,oil 16,garlic 5,spices 3,salt 5>480
-baingan-bharta|Baingan bharta|बैंगन भर्ता|baingan ka bharta, roasted eggplant, vangyache bharit, begun pora, choka|Vegetable dishes|North|@dry|brinjal 500,onion 80,tomato 120,oil 18,garlic 6,ginger 4,green_chilli 4,spices 3,salt 5>520
-bhindi-fry|Bhindi masala, dry|भिंडी मसाला|bhindi fry, okra fry, lady finger fry, kurkuri bhindi light|Vegetable dishes|North|@dry|okra 400,onion 80,tomato 40,oil 22,spices 4,salt 5>370
-matar-paneer|Matar paneer|मटर पनीर|mutter paneer, peas paneer|Paneer|North|@gravy|paneer 200,peas 150,onion 100,tomato 180,oil 20,ginger 5,garlic 5,spices 5,salt 7>720
+baingan-bharta|Baingan bharta|बैंगन भर्ता|baingan ka bharta, roasted eggplant, vangyache bharit, begun pora, choka, રીંગણનું ભડથું, ringan nu bharthu, ringan bharta|Vegetable dishes|North|@dry|brinjal 500,onion 80,tomato 120,oil 18,garlic 6,ginger 4,green_chilli 4,spices 3,salt 5>520
+bhindi-fry|Bhindi masala, dry|भिंडी मसाला|bhindi fry, okra fry, lady finger fry, kurkuri bhindi light, ભીંડાનું શાક, bhinda dungli, bhinda dungli nu shaak|Vegetable dishes|North|@dry|okra 400,onion 80,tomato 40,oil 22,spices 4,salt 5>370
+matar-paneer|Matar paneer|मटर पनीर|paneer nu shaak, પનીરનું શાક, vatana paneer nu shaak, mutter paneer, peas paneer|Paneer|North|@gravy|paneer 200,peas 150,onion 100,tomato 180,oil 20,ginger 5,garlic 5,spices 5,salt 7>720
 palak-paneer|Palak paneer|पालक पनीर|saag paneer, spinach paneer|Paneer|North|@gravy|paneer 200,spinach 500,onion 70,tomato 60,oil 18,cream 15,garlic 6,ginger 4,spices 4,salt 7>680
 paneer-butter-masala|Paneer butter masala|पनीर बटर मसाला|paneer makhani, butter paneer, pbm|Paneer|North|@gravy|paneer 250,tomato 300,onion 80,butter 35,cream 50,cashew 25,oil 8,ginger 5,garlic 5,sugar 5,spices 5,salt 7>680
 shahi-paneer|Shahi paneer|शाही पनीर|white gravy paneer|Paneer|North|@gravy|paneer 250,onion 120,dahi 80,cream 50,cashew 35,ghee 22,ginger 5,garlic 4,sugar 5,spices 3,salt 7>640
@@ -21,11 +21,11 @@ sarson-saag|Sarson ka saag|सरसों का साग|saag, sarson da saag
 mixed-veg|Mixed vegetable, dry|मिक्स वेज|mix veg, sabzi, mixed sabji, subzi|Vegetable dishes|North|@dry|cauliflower 120,carrot 100,beans 80,peas 80,potato 120,onion 60,tomato 80,oil 20,ginger 4,garlic 4,spices 4,salt 6>520
 navratan-korma|Navratan korma|नवरत्न कोरमा|veg korma, vegetable kurma, white korma|Vegetable dishes|North|@gravy|carrot 80,beans 60,peas 80,cauliflower 100,potato 80,paneer 60,cashew 35,cream 50,dahi 60,onion 80,ghee 22,raisins 10,spices 3,sugar 4,salt 7>700
 veg-kurma|Vegetable kurma, coconut|वेजिटेबल कुर्मा|south indian kurma, parotta kurma, veg salna|Vegetable dishes|South|@gravy|potato 120,carrot 80,beans 60,peas 60,onion 80,tomato 60,coconut 50,cashew 10,oil 18,ginger 4,garlic 4,spices 5,salt 7>680
-lauki-sabzi|Lauki sabzi|लौकी की सब्ज़ी|bottle gourd curry, ghiya, dudhi nu shaak, sorakaya|Vegetable dishes|North|@gravy|bottle_gourd 500,tomato 80,oil 12,cumin 2,ginger 4,spices 3,salt 5>460
-turai-sabzi|Turai sabzi|तुरई की सब्ज़ी|tori, ridge gourd curry, dodka bhaji, beerakaya|Vegetable dishes|North|@gravy|ridge_gourd 500,onion 60,tomato 60,oil 14,garlic 3,spices 3,salt 5>440
+lauki-sabzi|Lauki sabzi|लौकी की सब्ज़ी|bottle gourd curry, ghiya, dudhi nu shaak, sorakaya, દૂધીનું શાક, દૂધી, dudhi, dudhi bataka nu shaak|Vegetable dishes|North|@gravy|bottle_gourd 500,tomato 80,oil 12,cumin 2,ginger 4,spices 3,salt 5>460
+turai-sabzi|Turai sabzi|तुरई की सब्ज़ी|tori, ridge gourd curry, dodka bhaji, beerakaya, turiya nu shaak, plain turiya|Vegetable dishes|North|@gravy|ridge_gourd 500,onion 60,tomato 60,oil 14,garlic 3,spices 3,salt 5>440
 kaddu-sabzi|Kaddu ki sabzi|कद्दू की सब्ज़ी|pumpkin sabzi, khatta meetha kaddu, bhopla bhaji|Vegetable dishes|North|@dry|pumpkin 500,oil 14,jaggery 10,methi_seed 2,ginger 4,spices 3,salt 5>430
 arbi-masala|Arbi masala|अरबी मसाला|arvi fry, colocasia fry, seppankizhangu fry|Vegetable dishes|North|@dry|arbi 400,oil 24,onion 40,spices 4,salt 5>390
-suran-sabzi|Suran sabzi|सूरन की सब्ज़ी|jimikand, yam curry, senai fry|Vegetable dishes|North|@dry|yam 400,oil 24,onion 50,tomato 50,garlic 4,spices 5,salt 6>440
+suran-sabzi|Suran sabzi|सूरन की सब्ज़ी|jimikand, yam curry, senai fry, સૂરણનું શાક, સૂરણ, suran nu shaak, farali suran|Vegetable dishes|North|@dry|yam 400,oil 24,onion 50,tomato 50,garlic 4,spices 5,salt 6>440
 kathal-sabzi|Kathal ki sabzi|कटहल की सब्ज़ी|jackfruit curry, echor torkari, kathal masala|Vegetable dishes|North|@gravy|jackfruit_raw 400,onion 100,tomato 80,oil 28,ginger 5,garlic 6,spices 6,salt 6>560
 gajar-matar|Gajar matar|गाजर मटर|carrot peas sabzi|Vegetable dishes|North|@dry|carrot 300,peas 150,oil 14,cumin 2,ginger 3,spices 2,salt 4>390
 gobi-matar|Gobi matar|गोभी मटर|cauliflower peas|Vegetable dishes|North|@dry|cauliflower 350,peas 120,onion 50,tomato 60,oil 18,ginger 4,spices 3,salt 5>480
@@ -48,11 +48,11 @@ puli-kuzhambu|Vatha kuzhambu|वत्ता कुज़म्बु|puli kulam
 appam-stew|Vegetable stew, Kerala|वेजिटेबल स्टू|ishtu, veg ishtew, coconut milk stew|Vegetable dishes|South|@gravy|potato 150,carrot 80,beans 50,peas 50,onion 60,coconut_milk 180,coconut_oil 8,ginger 6,green_chilli 4,salt 5>640
 potato-masala-dosa|Dosa potato masala|मसाला डोसा आलू|aloo masala, poori masala, urulai kizhangu masala|Vegetable dishes|South|@dry|potato_boiled 400,onion 120,oil 16,chana_dal 4,urad_dal 4,mustard_seed 2,green_chilli 5,turmeric 1,salt 5>520
 batata-bhaji|Batata bhaji, Maharashtrian|बटाटा भाजी|dry potato bhaji, puri bhaji potato|Vegetable dishes|West|@dry|potato_boiled 400,oil 18,onion 50,mustard_seed 2,green_chilli 5,turmeric 1,salt 5>440
-sev-tameta|Sev tameta|सेव टमेटा|sev tamatar nu shaak, sev bhaji|Vegetable dishes|West|@gravy|tomato 300,onion 60,besan 40,oil 34,jaggery 6,garlic 5,spices 4,salt 6>440
+sev-tameta|Sev tameta|सेव टमेटा|sev tamatar nu shaak, sev bhaji, સેવ ટામેટાનું શાક, સેવ ટામેટા, sev tameta nu shaak, sev tamatar|Vegetable dishes|West|@gravy|tomato 300,onion 60,besan 40,oil 34,jaggery 6,garlic 5,spices 4,salt 6>440
 gatte-ki-sabzi|Gatte ki sabzi|गट्टे की सब्ज़ी|rajasthani gatta curry, besan gatte|Vegetable dishes|West|@gravy|besan 120,dahi 200,oil 30,onion 60,garlic 5,ginger 4,spices 6,salt 8>720
-gavar-sabzi|Gavar phali sabzi|ग्वार फली की सब्ज़ी|guar, gawar, cluster beans sabzi, kothavarangai, gavar shaak|Vegetable dishes|West|@dry|cluster_beans 400,oil 18,garlic 5,spices 4,salt 5>350
+gavar-sabzi|Gavar phali sabzi|ग्वार फली की सब्ज़ी|guar, gawar, cluster beans sabzi, kothavarangai, gavar shaak, ગુવારનું શાક, ગુવાર, guvar nu shaak, guvar, gavar nu shaak|Vegetable dishes|West|@dry|cluster_beans 400,oil 18,garlic 5,spices 4,salt 5>350
 bharwa-shimla|Bharwa shimla mirch|भरवां शिमला मिर्च|stuffed capsicum, stuffed bell pepper|Vegetable dishes|North|piece=120|capsicum 350,potato_boiled 220,onion 40,oil 20,spices 4,salt 5>540
 nadru-yakhni|Nadru yakhni|नदरू यखनी|lotus root yogurt curry, kamal kakdi|Vegetable dishes|North|@gravy|lotus_root 300,dahi 300,mustard_oil 18,ghee 5,spices 4,salt 6>560
 chana-saag|Chana saag|चना साग|chickpea spinach, chole palak|Dals|North|@gravy|chana 80,spinach 350,onion 60,tomato 60,oil 15,garlic 5,ginger 4,spices 4,salt 6>560
-salad-kachumber|Kachumber salad|कचूंबर सलाद|onion tomato cucumber salad, koshimbir, green salad|Salads|All India|katori=100;bowl=180|onion 80,tomato 100,cucumber 120,lemon_juice 10,coriander 5,salt 2>317
+salad-kachumber|Kachumber salad|कचूंबर सलाद|onion tomato cucumber salad, koshimbir, green salad, કચુંબર, kachumbar, dungli tameta nu kachumber, salad|Salads|All India|katori=100;bowl=180|onion 80,tomato 100,cucumber 120,lemon_juice 10,coriander 5,salt 2>317
 zunka|Zunka / pithla|झुणका|pithla, pitla, besan sabzi|Vegetable dishes|West|@gravy|besan 100,onion 100,oil 26,garlic 8,green_chilli 6,mustard_seed 2,coriander 6,salt 5>460

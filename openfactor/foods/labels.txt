@@ -11,7 +11,8 @@ idli dosa batter|batter|vada\|egg\|cake\|pancake\|ragi\|oat\|millet\|appam\|pesa
 masoor dal|masoor|ready\|tadka\|mix\|curry\|papad|p>15 f<4|available
 chana dal|chana ?(dal\|dhal)|namkeen\|masala\|ready\|spic\|fried\|salt\|roast\|crisp\|haldiram\|balaji\|bikaji\|snack\|papad\|tadka\|chatpat\|bikano|p>15 f<9|available
 roasted chana|roasted (chana\|chick\|gram)\|bhuna chana|masala\|flav\|peri\|pudina\|mint\|lemon\|tangy\|spic\|hing\|protein\|bar\|chees\|chat\|jagg\|choc|p>14|total
-sattu|\bsattu\b|drink\|masala\|choc\|flav\|mix\|jal\|protein\|shake\|salted\|sweet\|paratha\|litti\|jeera\|barley\|jau|p>15|total
+# sattu: sodium on these packs is typed in mixed units, so the set is cut to packs that leave it unknown instead of wrong.
+sattu|\bsattu\b|drink\|masala\|choc\|flav\|mix\|jal\|protein\|shake\|salted\|sweet\|paratha\|litti\|jeera\|barley\|jau\|ganesh\|organic|p>15|total
 soya chunks|soya? ?(chunk\|bari\|badi\|nugget\|granule)\|meal maker\|nutrela.*(chunk\|mini\|gran)|masala\|flavou?r\|ready\|curry\|spic\|biryani|p>40|total
 toned milk|\btoned|double\|curd\|dahi\|flav\|butter\|chaa?s\|paneer\|yog\|cow\|powder\|skim|c<8 p>2.5 f>2.2 f<4|total
 full cream milk|full cream\|gold milk\|amul gold|powder\|curd\|paneer\|dahi\|cond\|choc\|flav\|yog\|butter\|ice\|butterm|c<8 f>4.5 f<8|total
@@ -33,3 +34,7 @@ chivda|chi(v\|w)da|roast\|diet\|corn\|makai\|makhana\|baked\|powder|c>35 f>15|to
 mango pickle|mango pickle\|aam ka achar\|aam ka achaar|sweet\|chhund\|masala\|powder\|mixed\|chips\|flav|f>4 c<35|total
 shrikhand|shrikhand|cake\|flav\|ice|c>30 f<12|total
 soan papdi|soan? ?papdi\|son papdi|choc\|flav\|bar|c>50 f>12|total
+ketchup|ketchup\|tomato sauce|chil\|sweet\|no sugar\|no added\|not sugar\|sugar free\|low\|less\|hot\|spic\|garlic\|onion\|pasta\|pizza\|chips\|flav\|masala\|jain\|tangy\|mayo\|noodle\|zero\|lite\|organic\|imli\|chatak\|chatpat\|dip\|bean\|sardine\|snack|c>15 c<45 f<2|total
+eggless mayonnaise|(veg\|eggless).*mayo\|mayo.*(veg\|eggless)|tandoo?ri\|burger\|smart\|lite\|light\|low\|mint\|garlic\|chees\|peri\|chil\|spic\|flav\|sandwich\|vegan\|chipotle\|fat\|protein\|olive\|achari\|non.?veg\|schez\|mustard|f>20 c<30|total
+green chilli sauce|green chil+[iy]e?.*(sauce)|pickle\|paste\|noodle\|chips\|mayo|c<30 f<4|total
+schezwan sauce|(schezw?an\|sch?ezuan\|szechw?an\|szechuan).*(sauce\|chutney)|noodle\|ramen\|soya\|soy\|stir\|paste\|chips\|mayo\|maggi\|masala\|rice\|mix\|momo\|pasta\|chowmein\|jain|c>5 c<35 f<20|total
