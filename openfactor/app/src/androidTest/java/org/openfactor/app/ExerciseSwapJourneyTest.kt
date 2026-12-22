@@ -7,15 +7,22 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Swaps through the shipped menu, sheet, scope dialog and snackbar; the store is the oracle. */
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class ExerciseSwapJourneyTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    // By default the tooling resumes an effect on the thread its background work ended on. The suggestions could then
+    // arrive while the main thread was composing and the redraw was lost, so the sheet stayed empty about once in ten
+    // times on Android 8. The app never does that: its effects return to the main thread, as queued ones do here.
+    // Not for every test: journeys that type into a field hung for ever with queued effects.
+    @get:Rule val compose = createEmptyComposeRule(StandardTestDispatcher())
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val bench = "19f5c6f170d8808bb424e98de4472a7e"
     private val row = "1a15c6f170d8802d969ae139f42062fa"
