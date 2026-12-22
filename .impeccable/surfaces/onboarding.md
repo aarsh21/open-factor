@@ -1,5 +1,7 @@
 # Onboarding and floating navigation
 
+> **Superseded.** The first run was rebuilt in 0.15.0. [DESIGN.md](../../DESIGN.md) and [ONBOARDING.md](../../docs/open-factor/ONBOARDING.md) describe it. What follows is history.
+
 Mode: Operate. Platform: Android. Artifact: openfactor/app/.
 
 ## Current direction — 29 October 2026
