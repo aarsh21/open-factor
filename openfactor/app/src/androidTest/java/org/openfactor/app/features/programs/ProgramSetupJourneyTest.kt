@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
@@ -35,8 +36,13 @@ class ProgramSetupJourneyTest {
             compose.onNodeWithText("Create program").performClick()
             compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Program name")).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Program name").performTextReplacement("Winter strength")
-            compose.onNodeWithContentDescription("Green program color").performScrollTo().performClick()
-            compose.onNodeWithContentDescription("Green program color").assertIsSelected()
+            // Done on the keyboard gives the page its room back, on every keyboard in its own time.
+            compose.onNodeWithContentDescription("Program name").performImeAction()
+            compose.waitUntil(10_000) {
+                runCatching {
+                    compose.onNodeWithContentDescription("Green program color").performScrollTo().performClick().assertIsSelected()
+                }.isSuccess
+            }
             compose.onNodeWithText("Add days").performClick()
 
             await("Rest day")
