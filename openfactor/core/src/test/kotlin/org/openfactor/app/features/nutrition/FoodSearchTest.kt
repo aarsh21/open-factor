@@ -32,7 +32,7 @@ class FoodSearchTest {
         assertNear("rajma-chawal", "rajma chawal", "rajma rice")
         assertNear("chole", "chole", "chhole", "chana masala", "cholay")
         assertNear("palak-paneer", "palak paneer", "saag paneer", "spinach paneer")
-        assertNear("mutton-curry", "mutton curry", "gosht curry", "kosha mangsho")
+        assertNear("mutton-curry", "mutton curry", "gosht curry", "bakre ka gosht")
         assertNear("fish-curry-mustard", "shorshe maach", "sarson machli")
     }
 

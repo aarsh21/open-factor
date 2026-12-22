@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,7 @@ private enum class CustomChoice { METRIC1, METRIC2, TYPE, LATERALITY, JOINT1, JO
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit, initialDraft: CustomExerciseDraft? = null, onSave: (CustomExerciseDraft) -> Unit) {
-    var draft by rememberSaveable { mutableStateOf(initialDraft ?: CustomExerciseDraft()) }
+    var draft by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(initialDraft ?: CustomExerciseDraft()) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     var choice by rememberSaveable { mutableStateOf<CustomChoice?>(null) }
     var equipmentIndex by rememberSaveable { mutableIntStateOf(-1) }
@@ -292,7 +293,7 @@ private fun EquipmentRequirementRow(label: String, names: String, edit: () -> Un
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceSheet(title: String, options: List<String>, selected: String, descriptions: Map<String, String>, dismiss: () -> Unit, select: (String) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp)) {
             PageHeading(title, dismiss)
@@ -316,7 +317,7 @@ private fun ChoiceSheet(title: String, options: List<String>, selected: String, 
 @Composable
 private fun EquipmentChoiceSheet(title: String, equipment: List<EquipmentItem>, initial: Set<String>, bodyweight: Boolean, dismiss: () -> Unit, save: (Set<String>) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(initial.toList()) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).imePadding()) {
             PageHeading(title, dismiss)

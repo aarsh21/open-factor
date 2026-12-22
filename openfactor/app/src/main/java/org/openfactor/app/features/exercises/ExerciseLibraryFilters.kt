@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -19,7 +18,7 @@ import coil3.compose.SubcomposeAsyncImage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: String, dismiss: () -> Unit, select: (String) -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     val order = listOf("Personal", "Free Weights", "Loadable Bars", "Fixed Weight Bars", "Bands & Ropes", "Cable Machines", "Cardio", "Plate Loaded Machines", "Pin Loaded Machines")
     val groups = remember(equipment, query) {
         equipment.filter { it.name.contains(query, true) }.groupBy { it.category }

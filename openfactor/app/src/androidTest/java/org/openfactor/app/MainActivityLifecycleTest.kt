@@ -3,65 +3,70 @@ package org.openfactor.app
 import android.Manifest
 import android.content.Intent
 import android.os.Build
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Runs on the app's own clock, see [RealScreen]. `-e turns 200` turns the typing test into a soak run. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityLifecycleTest {
-    @get:Rule val compose = createEmptyComposeRule()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val screen = RealScreen
 
-    private fun await(text: String) = compose.waitUntil(15_000) {
-        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    @Test fun notificationOpensWorkoutOnceButRecreationKeepsTheCurrentDestination() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val context = instrumentation.targetContext
+    private fun withWorkout(workout: Workout, use: (ActivityScenario<MainActivity>, WorkoutStore) -> Unit) {
         if (Build.VERSION.SDK_INT >= 33) {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
         }
         val store = WorkoutStore(context)
         val before = store.load()
-        val workout = Workout(name = "Notification continuity")
         var activity: ActivityScenario<MainActivity>? = null
         try {
             store.save(AppData(active = workout, onboarding = OnboardingState(completed = true)))
             activity = ActivityScenario.launch(Intent(context, MainActivity::class.java).setAction(WorkoutNotifications.OPEN_WORKOUT))
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithContentDescription("Minimize workout").fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithContentDescription("Minimize workout").performClick()
-            compose.onNodeWithText("Settings").performClick()
-            await("Profile")
+            use(activity, store)
+        } finally {
+            activity?.close()
+            store.save(before)
+        }
+    }
+
+    @Test fun notificationOpensWorkoutOnceButRecreationKeepsTheCurrentDestination() {
+        val workout = Workout(name = "Notification continuity")
+        withWorkout(workout) { activity, store ->
+            screen.press("Minimize workout")
+            screen.press("Settings")
+            screen.await("Profile")
             activity.recreate()
-            await("Profile")
-            compose.onNodeWithContentDescription("Minimize workout").assertDoesNotExist()
+            screen.await("Profile")
+            assertFalse(screen.has("Minimize workout"))
 
             // A genuinely new notification still opens the active session via onNewIntent.
             activity.onActivity {
                 it.startActivity(Intent(it, MainActivity::class.java)
                     .setAction(WorkoutNotifications.OPEN_WORKOUT).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
             }
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithContentDescription("Minimize workout").fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithContentDescription("Add exercise").performClick()
-            await("Add exercises")
-            compose.onNode(hasSetTextAction()).performTextInput("bench")
+            screen.press("Add exercise")
+            screen.await("Add exercises")
+            screen.type("bench")
             activity.recreate()
-            await("Add exercises")
-            compose.onNode(hasSetTextAction()).assertTextContains("bench")
+            screen.await("Add exercises")
+            assertEquals("bench", screen.typed())
             assertEquals(workout, store.load().active)
-        } finally {
-            activity?.close()
-            store.save(before)
+        }
+    }
+
+    @Test fun textTypedJustBeforeTheScreenIsRebuiltIsStillThere() = withWorkout(Workout(name = "Rotation")) { activity, _ ->
+        screen.press("Add exercise")
+        val turns = InstrumentationRegistry.getArguments().getString("turns")?.toInt() ?: 5
+        repeat(turns) { turn ->
+            val words = if (turn % 2 == 0) "bench" else "squat"
+            screen.type(words)
+            activity.recreate()
+            assertEquals("after turn ${turn + 1}", words, screen.typed())
         }
     }
 }

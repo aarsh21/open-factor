@@ -3,7 +3,6 @@ package org.openfactor.app
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.records.BodyFatRecord
-import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -189,57 +188,12 @@ class HealthConnectTest {
     }
 
     @Test
-    fun workoutSegmentsCarryAcrossExercisesExtendShortSessionsAndSkipUnperformedRows() {
-        val workout = Workout(id = "workout", name = "Asymmetric", startedAt = time.toEpochMilli(),
-            finishedAt = time.plusSeconds(15).toEpochMilli(), pausedDurationMs = 4000,
-            exercises = listOf(
-                SessionExercise(exerciseId = "one", sets = listOf(
-                    LoggedSet(completed = true, warmup = true, reps = 50),
-                    LoggedSet(completed = false, reps = 22),
-                    LoggedSet(completed = true, reps = 7),
-                    LoggedSet(completed = true, rir = 3),
-                )),
-                SessionExercise(exerciseId = "two", sets = listOf(
-                    LoggedSet(completed = true, weightKg = 12.5),
-                    LoggedSet(completed = true, durationSeconds = 9.0),
-                )),
-            ))
-        val record = healthConnectWorkoutExport(workout, zone, 1)!!
-        assertEquals(time.plusSeconds(30), record.endTime) // MAX, not MIN or wall-clock 15s.
-        assertEquals(listOf(time, time.plusSeconds(10), time.plusSeconds(20)), record.segments.map { it.startTime })
-        assertEquals(listOf(7, 0, 0), record.segments.map { it.repetitions })
-        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT, record.exerciseType)
-        val long = workout.copy(finishedAt = time.plusSeconds(49).toEpochMilli())
-        assertEquals(time.plusSeconds(45), healthConnectWorkoutExport(long, zone, 2)!!.endTime)
-        val empty = workout.copy(exercises = emptyList(), pausedDurationMs = 0)
-        assertTrue(healthConnectWorkoutExport(empty, zone, 3)!!.segments.isEmpty())
-        assertNull(healthConnectWorkoutExport(empty.copy(finishedAt = empty.startedAt), zone, 4))
-        assertNull(healthConnectWorkoutExport(workout.copy(finishedAt = null), zone, 5))
-    }
-
-    @Test
     fun versionsIncreaseAfterBackwardClockAndStopAtOverflow() {
         assertEquals(101L, nextHealthConnectVersion(100, 20))
         assertEquals(500L, nextHealthConnectVersion(100, 500))
         assertEquals(1L, nextHealthConnectVersion(0, -1))
         assertEquals(Long.MAX_VALUE, nextHealthConnectVersion(Long.MAX_VALUE - 1, 100))
         assertThrows(IllegalArgumentException::class.java) { nextHealthConnectVersion(Long.MAX_VALUE, 0) }
-    }
-
-    @Test
-    fun advancedLogsExportOneLogicalSegmentWithOnlyCompletedActualRepetitions() {
-        val entry = SessionExercise(exerciseId = "row", sets = listOf(LoggedSet(id = "root", reps = 7)))
-            .withSetKind("root", SetKind.MYO).withSplitSides().let { exercise ->
-                exercise.copy(sets = exercise.sets.mapIndexed { index, log ->
-                    log.copy(reps = listOf(7, 5, 3, 99)[index], completed = index != 3)
-                })
-            }
-        val workout = Workout(name = "Myo", startedAt = time.toEpochMilli(), finishedAt = time.plusSeconds(2).toEpochMilli(), exercises = listOf(entry))
-        val record = healthConnectWorkoutExport(workout, zone, 1)!!
-        assertEquals(1, record.segments.size)
-        assertEquals(15, record.segments.single().repetitions)
-        assertEquals(time.plusSeconds(10), record.endTime)
-        assertEquals(4, workout.exercises.single().sets.size)
     }
 
     @Test

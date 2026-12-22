@@ -56,6 +56,7 @@ private fun AboutSource(food: Food) {
         Text(food.kind.label, style = MaterialTheme.typography.titleMedium)
         val explained = when (food.kind) {
             FoodKind.RECIPE -> "Worked out from the recipe below, not measured in a laboratory. Home cooking varies: change the oil or make your own version for a closer number."
+            FoodKind.STAND_IN -> "No free source has measured this food, so its closest relative stands in for it."
             FoodKind.PUBLISHED_RECIPE -> "Calculated from a published recipe, not measured on your plate."
             FoodKind.MY_RECIPE -> "Worked out from the ingredients you entered."
             FoodKind.PACKAGED -> "Typed from the pack by Open Food Facts volunteers. Check it against the pack in your hand: recipes change."

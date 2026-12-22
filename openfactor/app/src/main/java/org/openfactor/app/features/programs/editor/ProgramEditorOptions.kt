@@ -44,7 +44,7 @@ internal fun ProgramOptions(
     onSave: (TrainingProgram) -> Unit,
 ) {
     // Saveable: rotation recreates the activity and must not drop unsaved settings.
-    var name by rememberSaveable { mutableStateOf(p.name) }
+    var name by rememberSavedText { p.name }
     var color by rememberSaveable { mutableLongStateOf(p.color) }
     var icon by rememberSaveable { mutableStateOf(p.icon) }
     var count by rememberSaveable { mutableIntStateOf(p.cycleCount) }

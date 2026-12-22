@@ -40,7 +40,7 @@ internal fun DashboardCustomization(
     val draft = remember(serialized) { DashboardPreferences.decode(JSONObject(serialized)) }
     fun change(value: DashboardPreferences) { serialized = value.json().toString() }
     var choosing by rememberSaveable { mutableStateOf<DashboardSection?>(null) }
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSavedText { "" }
     var reset by rememberSaveable { mutableStateOf(false) }
     val optionsBySection = remember(exercises, data.preferences.dataVisibility) {
         DashboardSection.entries.associateWith { dashboardOptions(data, exercises, it) }

@@ -19,6 +19,8 @@ USDA_NUMBERS = {'kcal': ('208', '957', '958'), 'protein': ('203',), 'carbs': ('2
                 'alcohol': ('221',), 'water': ('255',)}
 COFID = {'protein': 9, 'carbs': 11, 'fat': 10, 'kcal': 12, 'sugars': 16, 'satfat': 27, 'alcohol': 23, 'water': 7}
 COFID_MINERALS = {'sodium': 7, 'calcium': 9, 'iron': 12}
+# Saturated fat and sugars sit in separate volumes of the Japanese table, so they stay unknown.
+JAPAN = {'kcal': 6, 'water': 7, 'protein': 9, 'fat': 12, 'fibre': 18, 'carbs': 20, 'sodium': 23, 'calcium': 25, 'iron': 28, 'alcohol': 59}
 OFF = {'kcal': 'energy-kcal_100g', 'protein': 'proteins_100g', 'carbs': 'carbohydrates_100g', 'fat': 'fat_100g',
        'fibre': 'fiber_100g', 'sugars': 'sugars_100g', 'satfat': 'saturated-fat_100g', 'sodium': 'sodium_100g',
        'calcium': 'calcium_100g', 'iron': 'iron_100g', 'alcohol': 'alcohol_100g'}
@@ -31,7 +33,7 @@ def citations():
         for _, cells in rows(FOODS / name):
             for cell in cells[:2]:
                 found |= {re.sub(r'^(minerals|fibre)=', '', part)
-                          for part in cell.split(';') if re.match(r'(minerals=|fibre=)?(usda|fndds|cofid|label):', part)}
+                          for part in cell.lstrip('~').split(';') if re.match(r'(minerals=|fibre=)?(usda|fndds|cofid|label|jp):', part)}
     return found
 
 
@@ -99,6 +101,25 @@ def extract_cofid(path, wanted):
     return found
 
 
+def japan_value(cell):
+    """The Japanese table writes 'Tr' for a trace, '(1.2)' for an estimate and '-' for not measured, which is not a zero."""
+    cell = cell.strip().strip('()').rstrip('†').strip()
+    return 0.0 if cell == 'Tr' else None if cell in ('', '-', '*') else float(cell)
+
+
+def extract_japan(path, wanted):
+    names = {cells[0]: cells[1] for _, cells in rows(SOURCES / 'japan-names.txt')}
+    found = {}
+    for row in sheets(path)['表全体'][12:]:
+        key = 'jp:' + (row[1] if len(row) > 1 else '')
+        if key in wanted:
+            row = row + [''] * 80
+            found[key] = {'cite': key, 'id': key, 'name': names[key], 'dataset': 'Standard Tables of Food Composition in Japan 2020',
+                          'fibre_method': 'AOAC', 'detail': row[3].replace('\u3000', ' ').strip(),
+                          **{n: text(japan_value(row[i]), n) for n, i in JAPAN.items()}}
+    return found
+
+
 def off_rows(path):
     csv.field_size_limit(10 ** 9)
     with open(path, encoding='utf-8', newline='') as stream:
@@ -157,11 +178,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--usda', nargs='+', required=True, help='SR Legacy, Foundation and FNDDS JSON zips')
     parser.add_argument('--cofid', required=True, help='CoFID 2021 workbook')
+    parser.add_argument('--japan', required=True, help='Standard Tables of Food Composition in Japan 2020, main workbook')
     parser.add_argument('--off', required=True, help='tab separated Open Food Facts rows sold in India')
     options = parser.parse_args()
     wanted = citations()
     found = extract_usda(options.usda, wanted)
     found.update(extract_cofid(options.cofid, wanted))
+    found.update(extract_japan(options.japan, wanted))
     found.update(extract_labels(list(off_rows(options.off)), wanted))
     lost = sorted(wanted - set(found))
     if lost:

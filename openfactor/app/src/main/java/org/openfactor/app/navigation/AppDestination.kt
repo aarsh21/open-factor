@@ -83,14 +83,18 @@ internal val AppDestination.contentScreen: AppScreen
         is PhotoEntry -> returnTo
     }
 
-/** UI-only updates on an existing editor/session must not replay a screen entrance. */
-internal val AppScreen.transitionKey: AppScreen
+/**
+ * UI-only updates on an existing editor/session must not replay a screen entrance. The key is text because everything a
+ * screen saves is filed under its hash: an enum hashes differently in every process, so a key holding one would lose
+ * typed text and scroll positions whenever Android restores the app after ending it in the background.
+ */
+internal val AppScreen.transitionKey: String
     get() = when (this) {
         is AppScreen.ProgramEditor -> copy(selectedDayId = "")
         is AppScreen.Session -> copy(swap = null)
         is AppScreen.Root -> copy(from = null)
         else -> this
-    }
+    }.toString()
 
 /** Exhaustive depth policy; adding a destination requires deciding its motion. */
 internal val AppScreen.depth: Int

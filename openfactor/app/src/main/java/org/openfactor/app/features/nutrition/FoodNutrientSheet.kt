@@ -76,8 +76,8 @@ internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: Nutri
 /** Two optional numbers the person brings. Nothing is worked out from weight, age or a wished-for loss. */
 @Composable
 internal fun FoodGoalsSheet(goals: NutritionGoals, onSave: (NutritionGoals) -> Unit, onClose: () -> Unit) {
-    var kcal by rememberSaveable { mutableStateOf(goals.kcal?.toString().orEmpty()) }
-    var protein by rememberSaveable { mutableStateOf(goals.protein?.toString().orEmpty()) }
+    var kcal by rememberSavedText { goals.kcal?.toString().orEmpty() }
+    var protein by rememberSavedText { goals.protein?.toString().orEmpty() }
     var tried by rememberSaveable { mutableStateOf(false) }
     val low = (kcal.toIntOrNull() ?: Int.MAX_VALUE) < NutritionGoals.MIN_GOAL_KCAL
     val kcalWrong = kcal.isNotBlank() && kcal.toIntOrNull()?.let { it in NutritionGoals.MIN_GOAL_KCAL..8000 } != true
