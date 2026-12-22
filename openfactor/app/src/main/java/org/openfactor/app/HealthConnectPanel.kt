@@ -197,7 +197,7 @@ fun HealthConnectPanel(
                             availability == HealthConnectAvailability.UNAVAILABLE -> "Unavailable on this device"
                             availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
                             connected -> "Connected"
-                            else -> "Not connected"
+                            else -> "Weight and steps not connected"
                         }, style = MaterialTheme.typography.titleLarge)
                     }
                     PrimaryAction(
