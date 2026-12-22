@@ -48,11 +48,7 @@ internal fun FoodDayScreen(
         item {
             Column(Modifier.padding(top = 8.dp)) {
                 FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, onScan = { onScan(focus) }) { onSearch(focus) }
-                if (log.entries.isEmpty()) Text(
-                    "Search the way you say it: arhar, toor or अरहर. Amounts are in katori, roti and glass, or grams if you weigh. Everything works offline.",
-                    Modifier.padding(horizontal = Gutter).padding(top = 18.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge,
-                )
-                else if (log.goals.kcal == null && log.goals.protein == null)
+                if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
                     TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
             }
         }
