@@ -12,6 +12,9 @@ They contain information from:
   https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 - USDA FoodData Central (https://fdc.nal.usda.gov): SR Legacy 2018, Foundation Foods, FNDDS. Public domain (CC0 1.0).
 
+products.tsv holds nutrition facts copied by hand from makers' own labels. Each row names the page it was read from.
+Brand names belong to their owners. No maker endorses this app.
+
 Changes: CoFID carbohydrate has fibre added so that carbohydrate means total carbohydrate everywhere.
 Dishes marked "recipe" are worked out by Open Factor from the ingredients shown on their recipe cards.
 The amounts in those cards were written for this app. They are typical, not measured, and not laboratory results.

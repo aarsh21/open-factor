@@ -38,6 +38,11 @@ jobs:
       - name: Rebuild the food catalog from its sources
         working-directory: .
         run: python3 tooling/build_food_catalog.py --check
+      - name: Check the makers' labels and the packaged foods
+        working-directory: .
+        run: |
+          python3 tooling/build_product_labels.py --check
+          python3 tooling/extract_packaged_foods.py --check
       - run: ./gradlew :core:test :coreConsumer:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug -PopenfactorMediaMode=source
       - name: Test synthetic fixtures and storage snapshot resolver
         working-directory: .

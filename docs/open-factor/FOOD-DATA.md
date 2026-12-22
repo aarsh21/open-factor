@@ -12,7 +12,13 @@ Where the numbers in the food log come from, how they were checked, and what the
 
 ## What is in the app
 
-COVERAGE_TABLE
+| List | Rows | Where the numbers come from |
+| --- | --- | --- |
+| Everyday foods and dishes (`catalog.tsv`) | 901 | 324 from composition tables, 468 our recipes, 46 published recipes, 26 analysed dishes, 36 medians of Indian pack labels, 1 maker's label |
+| Makers' labels (`products.tsv`) | 581 products, 91 brands | Copied by hand from the maker's own label. 482 have a serving size and 106 a barcode |
+| Other packets (`packaged.tsv`) | 9,627 | Typed in by Open Food Facts volunteers. 6,862 have a serving size |
+
+The app says which list a packet comes from. When a maker's label and a volunteer's row are the same packet, the maker's label is shown.
 
 ### Sources and licences
 
@@ -21,7 +27,7 @@ COVERAGE_TABLE
 | [USDA FoodData Central](https://fdc.nal.usda.gov): SR Legacy, Foundation, FNDDS and one Branded record | Raw ingredients, boiled pulses and grains, fruit, meat, fish | CC0 1.0, public domain |
 | [McCance and Widdowson's CoFID 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid), Public Health England | Analysed South Asian dishes, published recipes, some vegetables and spices | Open Government Licence v3.0 |
 | [Open Food Facts](https://world.openfoodfacts.org) | Packaged foods sold in India, and staples as the median of Indian pack labels | Open Database License 1.0. `catalog.tsv` and `packaged.tsv` are offered under the same licence |
-| Makers' own labels | Products checked against the maker's published nutrition panel | Facts from the label; each row links to the page |
+| Makers' own labels | Products people buy often: dairy, protein powders and bars, frozen food, farsan, chips, sauces | Facts from the label, in short names of our own. No pictures or descriptions were copied. Each row links to the page, which is often a shop page that shows the maker's pack |
 | Open Factor recipe cards | Home dishes, worked out from ingredients and the weight of the cooked dish | MIT, with the app |
 
 ### Kinds of number
@@ -45,6 +51,10 @@ The app marks an estimate with `~`.
 - every citation resolves to a record, every key is unique and every measure has a weight.
 
 Exceptions are listed by name, with a reason, in `openfactor/foods/exceptions.txt`.
+
+Makers' labels go through the same energy and total checks (`tooling/build_product_labels.py --check`). A label that contradicts itself is left out.
+
+Volunteer rows are held to the energy check too (`tooling/extract_packaged_foods.py --check`), but nobody has compared each one with its packet. Ten rows known to be wrong are left out by barcode in `packaged-errors.txt`. A sodium value above 3,000 mg per 100 g is left blank unless the food is one that can really be that salty.
 
 ## How close is it?
 
@@ -78,7 +88,11 @@ Stand-ins are named in the app on the food itself, for example moraiyo khichdi (
 
 Regional coverage is uneven: Gujarat, Punjab and the common pan-Indian dishes are deep, the South is fair, and the East and especially the Northeast are thin. Restaurant dishes are few, because portions and fat vary too much to be honest about.
 
-Barcodes can be typed, not scanned. Scanning with the camera needs a decoder that works offline and is free software, and that has not been added yet.
+## Barcodes
+
+The camera reads EAN-13, EAN-8 and UPC codes on the phone, without a network. Several lines of the picture must agree, and more than one frame, because a wrong number is worse than a second try. In 160 blurred test pictures it read 67 and got none wrong. No picture is kept.
+
+A barcode the app does not know opens a new food with the number filled in. Copy the label once, and the next scan finds your food. It is saved on the phone and in backups, and is not sent anywhere. Codes a shop prints for loose goods (starting with 2) mean something different in every shop, so the app says so instead of guessing.
 
 ## Better Indian data needs permission
 
@@ -90,6 +104,8 @@ The Indian Food Composition Tables 2017 are the best source for Indian ingredien
 | --- | --- |
 | `foods.txt` | Single foods and the record each one cites |
 | `recipes/*.txt` | Recipe cards: ingredients in grams and the cooked weight |
+| `products.txt` | Packets copied from makers' labels, with the page and the date |
+| `packaged-errors.txt` | Volunteer rows left out, with the reason |
 | `labels.txt` | Staples taken as the median of pack labels |
 | `dishes-cofid.txt` | Dishes taken from CoFID |
 | `measures.txt` | Shared home measures, with where each weight comes from |
@@ -97,4 +113,4 @@ The Indian Food Composition Tables 2017 are the best source for Indian ingredien
 | `notes.txt`, `popular.txt`, `exceptions.txt` | Notes shown in the app, search order, allowed exceptions |
 | `sources/records.tsv` | The cited rows, copied from the published archives |
 
-After a change, run `python3 tooling/build_food_catalog.py`, then the core tests. Only a new citation needs the archives: see `tooling/extract_food_sources.py --help`.
+After a change, run `python3 tooling/build_food_catalog.py`, then the core tests. For `products.txt`, run `python3 tooling/build_product_labels.py`. Only a new citation needs the archives: see `tooling/extract_food_sources.py --help`.

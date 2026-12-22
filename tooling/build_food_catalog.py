@@ -83,7 +83,7 @@ class Catalog:
             if record:
                 n, source = found
                 self.singles[key] = (name, n)
-                kind = 'table' if record['dataset'] != 'Open Food Facts' else 'labels'
+                kind = {'Open Food Facts': 'labels', 'Branded': 'maker'}.get(record['dataset'], 'table')
                 self.add(key, (name, hindi, aliases, category, '', state, measures), n, kind=kind, cite=record['id'], source=source)
 
     def add_published_dishes(self):

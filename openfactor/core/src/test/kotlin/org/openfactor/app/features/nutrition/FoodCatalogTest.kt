@@ -15,7 +15,10 @@ class FoodCatalogTest {
         assertEquals(catalog.size, catalog.distinctBy { it.id }.size)
         assertTrue(catalog.all { it.cite.isNotEmpty() && it.source.isNotEmpty() && it.measures.isNotEmpty() })
         assertTrue(FoodTestData.packaged.size > 9000)
-        assertTrue(FoodTestData.packaged.all { it.cite.length in 8..14 && it.kind == FoodKind.PACKAGED })
+        val (maker, volunteers) = FoodTestData.packaged.partition { it.kind == FoodKind.MAKER }
+        assertTrue(volunteers.all { it.cite.length in 8..14 && it.kind == FoodKind.PACKAGED })
+        assertTrue("a maker's label links to its page", maker.isNotEmpty() && maker.all { Regex("[a-z0-9.-]+\\.[a-z]+/.+").matches(it.cite) && it.source.startsWith("Read on 20") })
+        assertEquals(FoodTestData.packaged.size, FoodTestData.packaged.distinctBy { it.id }.size)
     }
 
     @Test fun nothingInTheCatalogLooksMistyped() {

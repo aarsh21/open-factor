@@ -12,7 +12,9 @@ internal object FoodTestData {
     fun text(name: String) = File(folder, name).readText()
 
     val catalog: List<Food> by lazy { FoodCatalog.parse(text("catalog.tsv")) }
-    val packaged: List<Food> by lazy { FoodCatalog.parsePackaged(text("packaged.tsv")) }
+    val products: List<Food> by lazy { FoodCatalog.parseProducts(text("products.tsv")) }
+    val packs by lazy { FoodCatalog.mergePacks(products, FoodCatalog.parsePackaged(text("packaged.tsv"))) }
+    val packaged: List<Food> get() = packs.foods
     val words by lazy { FoodWords(text("words.txt")) }
     val index by lazy { FoodSearchIndex(catalog, words) }
 

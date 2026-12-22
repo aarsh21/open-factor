@@ -8,6 +8,9 @@ data class LabelDraft(
     val servingGrams: String = "",
     /** In [Nutrient] order. */
     val values: List<String> = List(Nutrient.entries.size) { "" },
+    val barcode: String = "",
+    /** Drinks are labelled per 100 ml, and stay in millilitres. */
+    val byVolume: Boolean = false,
 ) {
     fun with(nutrient: Nutrient, text: String) = copy(values = values.mapIndexed { index, old -> if (index == nutrient.ordinal) text else old })
     fun number(nutrient: Nutrient): Double? = parse(values[nutrient.ordinal])
@@ -16,13 +19,16 @@ data class LabelDraft(
     val grams: Double? get() = parse(servingGrams)?.takeIf { it > 0 && it <= MAX_FOOD_GRAMS }
     val gramsWrong: Boolean get() = if (servingGrams.isBlank()) perServing else grams == null
 
+    /** Optional. A slip would leave the food unfindable by its own bars, so the check digit has to agree. */
+    val barcodeWrong: Boolean get() = barcode.isNotBlank() && Barcode.digits(barcode)?.let(Barcode::isValid) != true
+
     private val typed: Nutrients? get() = if (Nutrient.entries.any(::wrong)) null else Nutrients(Nutrient.entries.map(::number))
     val per100g: Nutrients? get() = typed?.let { if (!perServing) it else grams?.let { weight -> it * (100 / weight) } }
 
     /** Stops the save: these numbers cannot be true of any food. */
     val impossible: String? get() = per100g?.let {
         when {
-            it.protein + it.carbs + it.fat > 105 -> "Protein, carbs and fat come to more than the food weighs. Check the numbers and the serving weight."
+            it.protein + it.carbs + it.fat > (if (byVolume) 145 else 105) -> "Protein, carbs and fat come to more than the food weighs. Check the numbers and the serving weight."
             it.kcal > 910 -> "That is more energy than pure fat has. Check the calories and the serving weight."
             else -> null
         }
@@ -33,15 +39,15 @@ data class LabelDraft(
         "Protein, carbs and fat here usually come to about ${(4 * it.protein + 4 * it.carbs + 9 * it.fat).foodNumber(0)} kcal. Check for a slip, or save it as printed."
     }
 
-    val ready: Boolean get() = name.isNotBlank() && !gramsWrong && per100g != null && impossible == null
+    val ready: Boolean get() = name.isNotBlank() && !gramsWrong && !barcodeWrong && per100g != null && impossible == null
 
     fun build(id: String, base: Food?): Food = Food(id, name.trim(), requireNotNull(per100g),
         measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty()).distinctBy { it.label },
-        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = base?.byVolume ?: false)
+        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = base?.brand.orEmpty(), barcode = Barcode.digits(barcode).orEmpty())
 
     companion object {
         fun from(food: Food) = LabelDraft(food.name, false, food.measures.firstOrNull()?.label.orEmpty(), food.measures.firstOrNull()?.grams?.foodNumber(1).orEmpty(),
-            food.per100g.values.map { it?.foodNumber(2).orEmpty() })
+            food.per100g.values.map { it?.foodNumber(2).orEmpty() }, food.barcode, food.byVolume)
 
         private fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100_000.0 }
     }

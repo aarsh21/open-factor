@@ -162,7 +162,8 @@ object DataCodec {
                     .put("workoutKeypad", d.preferences.workoutKeypad)
                     .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
                     .put("videoStreaming", d.preferences.videoStreaming.name)
-                    .put("foodTracking", d.preferences.foodTracking),
+                    .put("foodTracking", d.preferences.foodTracking)
+                    .put("vibration", d.preferences.vibration),
             )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
@@ -312,6 +313,7 @@ object DataCodec {
                 // Older backups predate the setting; unknown values get the conservative default.
                 videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
                 foodTracking = p.optBoolean("foodTracking", false),
+                vibration = p.optBoolean("vibration", true),
             ),
             j.optString("activeProgramId").takeIf { it.isNotBlank() && it != "null" },
             j.array("gyms").objects().map { GymCodec.decode(it) },

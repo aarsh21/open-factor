@@ -110,6 +110,22 @@ class FoodSearchTest {
         assertTrue(index.search("maggi").isNotEmpty())
     }
 
+    /** Packs people buy every week, typed the way they say them, and the maker's own label comes first. */
+    @Test fun makersLabelsAreFoundTheWayPeopleAsk() {
+        val index = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+        mapOf(
+            "milky mist low fat paneer" to "Milky Mist", "milky mist skyr" to "Milky Mist", "greek yoghurt milky mist" to "Milky Mist",
+            "milld roti" to "MillD", "whole truth protein" to "The Whole Truth", "whole truth protein bar" to "The Whole Truth",
+            "muscle nectar protein" to "Muscle Nectar", "muscle nectar whey" to "Muscle Nectar",
+            "mccain fries" to "McCain", "lays magic masala" to "Lay's", "balaji wafers" to "Balaji", "balaji sev" to "Balaji",
+            "veeba mayo" to "Veeba", "kissan ketchup" to "Kissan", "schezwan sauce" to "Ching's Secret", "amul high protein" to "Amul",
+        ).forEach { (query, brand) ->
+            val first = index.search(query).firstOrNull()
+            assertEquals("$query found ${first?.brand} ${first?.name}", brand to FoodKind.MAKER, first?.brand to first?.kind)
+        }
+        assertEquals("Air Fryer French Fries", index.search("mccain air fry fries").first().name)
+    }
+
     @Test fun searchKeepsUpWithTyping() {
         val packaged = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
         val queries = listOf("r", "ro", "roti", "chicken biryani", "paner buter masla", "अ", "britannia good day", "xyzzyx")

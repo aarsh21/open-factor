@@ -10,10 +10,14 @@ import sys
 import unicodedata
 
 from extract_food_sources import off_nutrients, off_rows
-from food_tables import ASSETS, MAIN, NUTRIENTS, energy_gap, number, problems, read_table, text, write_table
+from food_tables import ASSETS, FOODS, MAIN, NUTRIENTS, energy_gap, number, problems, read_table, rows, text, write_table
 
 HEAD = ('barcode', 'name', 'brand', 'pack', 'unit', 'serving') + NUTRIENTS
 TARGET = ASSETS / 'foods/packaged.tsv'
+# Above 3 g of sodium in 100 g only salt, seasoning, pickles and the like are possible; elsewhere it is a unit slip.
+SODIUM_LIMIT = 3000
+SALTY = re.compile(r'salt|namak|masala|magic|pickle|achar|sauce|soya?\b|soup|chow|podi|chutney|paste|electro|rehydration|aam pa|jalani|'
+                   r'manchurian|raita|thokku|peri|spice|season|pizza mix|hot and sour|knorr', re.I)
 SMALL_WORDS = {'And', 'With', 'Of', 'In', 'The', 'For', 'Ki', 'Ka', 'Ke'}
 
 
@@ -27,6 +31,10 @@ def clean(value, limit):
     return value[:limit].strip()
 
 
+def unlikely_salt(product):
+    return (number(product['sodium']) or 0) > SODIUM_LIMIT and not SALTY.search(f"{product['name']} {product['brand']}")
+
+
 def shape(row):
     n = off_nutrients(row)
     name, brand = clean(row['product_name'], 70), clean(row['brands'].split(',')[0], 30)
@@ -37,18 +45,21 @@ def shape(row):
     pack = re.sub(r'\s+', ' ', row['quantity']).strip().lower()[:16].strip()
     liquid = re.search(r'\d\s*(ml|l|ltr|litres?|liters?)\b', f"{row['quantity']} {row['serving_size']}", re.I)
     serving = number(row['serving_quantity']) if re.fullmatch(r'[\d.]+', row['serving_quantity'] or '') else None
-    return {'barcode': code, 'name': name, 'brand': brand, 'pack': pack, 'unit': 'ml' if liquid else 'g',
+    product = {'barcode': code, 'name': name, 'brand': brand, 'pack': pack, 'unit': 'ml' if liquid else 'g',
             'serving': text(serving) if serving and 1 <= serving <= 750 else '', **{k: text(n[k], k) for k in NUTRIENTS}}
+    # A slip in one detail does not spoil the rest of the label, but it must not be shown either.
+    return {**product, 'sodium': ''} if unlikely_salt(product) else product
 
 
 def extract(path):
     kept, seen = [], set()
+    wrong = {cells[0] for _, cells in rows(FOODS / 'packaged-errors.txt')}
     ordered = sorted(off_rows(path), key=lambda r: (-int(float(r['unique_scans_n'] or 0)), -int(r['last_modified_t'] or 0), r['code']))
     for row in ordered:
         if re.search('nutrition|energy|value-over', row['data_quality_errors_tags'] or ''):
             continue
         product = shape(row)
-        if product:
+        if product and product['barcode'] not in wrong:
             mark = (product['name'].casefold(), product['brand'].casefold(), product['kcal'], product['unit'])
             if mark not in seen:
                 seen.add(mark)
@@ -66,6 +77,8 @@ def check(products):
             found.append('repeated barcode or empty name')
         if energy_gap(n) and n['protein'] + n['carbs'] + n['fat'] > 12:
             found.append('energy does not match')
+        if unlikely_salt(product):
+            found.append('more sodium than such a food can hold')
         codes.add(product['barcode'])
         errors += [f"{product['barcode']}: {f}" for f in found]
     return errors

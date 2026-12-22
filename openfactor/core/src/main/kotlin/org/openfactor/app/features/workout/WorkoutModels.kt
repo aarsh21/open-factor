@@ -123,6 +123,8 @@ data class Preferences(
     val videoStreaming: VideoStreaming = VideoStreaming.DEFAULT,
     /** Off until the first food is logged or it is turned on in Settings. */
     val foodTracking: Boolean = false,
+    /** The phone answers a logged set or food with a short buzz. */
+    val vibration: Boolean = true,
 )
 
 data class AppData(

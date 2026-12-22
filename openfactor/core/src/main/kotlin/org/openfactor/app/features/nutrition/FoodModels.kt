@@ -26,6 +26,7 @@ enum class FoodKind(val label: String, val estimate: Boolean) {
     LABELS("Median of Indian pack labels", false),
     PUBLISHED_RECIPE("Published recipe calculation", true),
     RECIPE("Estimate from a typical recipe", true),
+    MAKER("Maker’s label", false),
     PACKAGED("Pack label, from Open Food Facts", false),
     CUSTOM("Your food", false),
     MY_RECIPE("Your recipe", true),
@@ -86,6 +87,8 @@ data class Food(
     /** Packs of drinks are labelled per 100 ml, so their amounts are millilitres. */
     val byVolume: Boolean = false,
     val brand: String = "",
+    /** Digits printed under the bars; scanning them finds this food. */
+    val barcode: String = "",
     val addedFatPer100g: Double = 0.0,
     val addedFat: CookingFat? = null,
     val recipe: FoodRecipe? = null,
@@ -96,6 +99,7 @@ data class Food(
         require(id.isNotBlank()) { "Missing food ID" }
         require(name.isNotBlank()) { "Name the food" }
         require(name.length <= MAX_FOOD_NAME) { "Keep the name under $MAX_FOOD_NAME characters" }
+        require(barcode.isEmpty() || Barcode.digits(barcode) == barcode) { "Check the barcode" }
         require(per100g.values.take(4).none { it == null }) { "Calories, protein, carbs and fat are required" }
     }
 

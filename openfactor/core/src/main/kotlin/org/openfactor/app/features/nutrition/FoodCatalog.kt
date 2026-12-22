@@ -3,7 +3,7 @@ package org.openfactor.app
 /** Reads the tables written by tooling/build_food_catalog.py and tooling/extract_packaged_foods.py. */
 object FoodCatalog {
     private val kinds = mapOf("table" to FoodKind.TABLE, "analysed" to FoodKind.ANALYSED, "labels" to FoodKind.LABELS,
-        "published recipe" to FoodKind.PUBLISHED_RECIPE, "recipe" to FoodKind.RECIPE)
+        "published recipe" to FoodKind.PUBLISHED_RECIPE, "recipe" to FoodKind.RECIPE, "maker" to FoodKind.MAKER)
 
     fun parse(table: String): List<Food> {
         // Recipes come after the single foods they are made of.
@@ -19,15 +19,48 @@ object FoodCatalog {
         }.toList()
     }
 
+    /** Packs read by Open Food Facts volunteers. */
     fun parsePackaged(table: String): List<Food> = table.records().map { row ->
-        val volume = row["unit"] == "ml"
-        val serving = row["serving"].toDoubleOrNull()?.let { FoodMeasure("serving (${it.foodNumber()} ${row["unit"]})", it) }
-        Food(
-            id = "off:${row["barcode"]}", name = row["name"], brand = row["brand"], category = "Packaged", state = row["pack"],
-            kind = FoodKind.PACKAGED, cite = row["barcode"], source = "Open Food Facts", per100g = row.nutrients(),
-            measures = listOfNotNull(serving, FoodMeasure("100 ${row["unit"]}", 100.0)), byVolume = volume,
-        )
+        row.pack("off:${row["barcode"]}", FoodKind.PACKAGED, row["barcode"], "Open Food Facts")
     }.toList()
+
+    /** Packs copied from the maker's own published label by tooling/build_product_labels.py. */
+    fun parseProducts(table: String): List<Food> = table.records().map { row ->
+        val id = row["barcode"].ifEmpty { null }?.let { "off:$it" }
+            ?: ("maker:" + foodWords("${row["brand"]} ${row["name"]} ${row["pack"]}").joinToString("-"))
+        // Checked numbers come before a volunteer's, even when the volunteer's name fits the typed words better.
+        row.pack(id, FoodKind.MAKER, row["source"], "Read on ${row["checked"]}").copy(prominence = 170)
+    }.toList()
+
+    /** Packs to search, and every barcode that leads to one of them by [Barcode.key]. */
+    class Packs(val foods: List<Food>, val byBarcode: Map<String, Food>)
+
+    /**
+     * The maker's own numbers replace a volunteer's for the same barcode or the same product name. The replaced
+     * pack's barcode still finds the product, so scanning works for labels published without one.
+     */
+    fun mergePacks(products: List<Food>, volunteers: List<Food>): Packs {
+        fun Food.words() = foodWords("$brand $name").toSet()
+        val byBarcode = HashMap<String, Food>((products.size + volunteers.size) * 2)
+        products.forEach { if (it.barcode.isNotEmpty()) byBarcode[Barcode.key(it.barcode)] = it }
+        val byName = products.associateBy { it.words() }
+        val kept = volunteers.filter { pack ->
+            val key = Barcode.key(pack.barcode)
+            val maker = byBarcode[key] ?: byName[pack.words()]
+            byBarcode[key] = maker ?: pack
+            maker == null
+        }
+        return Packs(products + kept, byBarcode)
+    }
+
+    private fun Row.pack(id: String, kind: FoodKind, cite: String, source: String): Food {
+        val serving = get("serving").toDoubleOrNull()?.let { FoodMeasure("serving (${it.foodNumber()} ${get("unit")})", it) }
+        return Food(
+            id = id, name = get("name"), brand = get("brand"), category = "Packaged", state = get("pack"), kind = kind, cite = cite,
+            source = source, per100g = nutrients(), measures = listOfNotNull(serving, FoodMeasure("100 ${get("unit")}", 100.0)),
+            byVolume = get("unit") == "ml", barcode = get("barcode"),
+        )
+    }
 
     private fun measures(text: String) = text.split(';').filter(String::isNotEmpty).map {
         FoodMeasure(it.substringBeforeLast('='), it.substringAfterLast('=').toDouble())

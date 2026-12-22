@@ -166,7 +166,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 3948764092206	Mazza	The Coca-Cola Company	600 ml	ml		73.9	0.63	14.3	0.25	1.6	12.9	0.01	2.5	12	0.09
 0786162002969	Acai Blueberry Pomegranate Nutrient Enhanced Water Beverage	Glaceau		g	591.47	0	0	0	0						
 8901071211161	Cocoa Powder Medium Fat Cocoa Powder	Hershey's	225 g	g	15	409	19.6	58	11	33	1.8	6.5	4	140	48.5
-8904335601951	100% Rolled Oats	Yoga Bar		g	40	387	12.6	66.5	8.4	10	1.7	1.7	9500		
+8904335601951	100% Rolled Oats	Yoga Bar		g	40	387	12.6	66.5	8.4	10	1.7	1.7			
 8901063028234	Nice Time Sugar Showered Coconut Biscuit	Brittania		g		463	6	76	15		28.8	8	275		
 8902080100491	Sting energy	PepsiCo Inc		ml	300	28	0	6.9	0	0	6.8	0	24		
 8904083303077	Farm Fresh Sahi Plain Yoghurt	Milky Mist	1kg	g	100	61.8	3.5	5.2	3		5.2	1.9	45	154	
@@ -430,18 +430,16 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908009193025	Power Eggs	Yojana Poultry		g	56	150	12.5	0.5	10.9			3.5		56	1.76
 8901058010572	Maggi	Nestle		g	70	384	8.2	59.6	12.5		1.8	8.2	1028.3		
 7622202237942	Cadbury dairy milk	Cadbury	12.5 g	g	100	526	6.8	62.6	28		58.8	18.6	107		
-8901063093393	Good day cashew cookies	Britannia	200	g	15	508	6.6	67.7	23.4		67.7	11.5	227		
 8906127550850	High protein super oats chocolate	Alpino	1 kg	g	100	451	25	56	16.5	11	6.3	3.8	13.2	61.4	6.5
 8445292223706	Nestle strawberry cereal	Nestlé		g	30	386.7	8.33	80	2						
 89080146	Nescafe classic	Nestlé	90 g	g		396.6	14.4	40.2	15.4	19.8			74	120	4.1
 8904004404661	Salted Peanuts	Haldiram's		g	36	637	20	21.86	51.91	3.34	0.9	10.76	422.9		
 8906002482481	Snickers	Mars	22 g	g	20	479.9	7.8	61	23.3		55	9.9	244		
-8904089920490	Heritage Total Curd	Heritage		g	50	116	6.6	8.6	6	0	0	4	90	252	
 3228470052177	Intense Arabica	L'Or	750g (3 x 250 g)	g		396.6	14.4	40.2	15.4	19.8			74	120	4.1
 8901030953200	Kissan No onion no garlic Tomato Ketchup	Kissan	850 g	g	15	130	0.6	31.7	0	0.9	29.8	0	682		
 8901063367258	Britannia 5050	Britannia	38 g	g	40.5	525	7.7	63.8	26.5		9.8	13	1065		
 8901491100342	Potato Chips	Lay's	52.9g	g		525	6.4	53.1	31.9		5.6	14.3	263.6		
-8901014000159	Nissin	Nissin	80	g	80	477.3	0.44	68.62	19.07	3	3.93	0.1	3324		
+8901014000159	Nissin	Nissin	80	g	80	477.3	0.44	68.62	19.07	3	3.93	0.1			
 8901063025479	Milk Bikkis	Britannia		g	15.6	467	8.5	72.8	16.9	5.4	23.1	8.4	332	99	
 8902080002375	Gatorade Zero Sugar Blue Bolt Flavour	Gatorade	250 ml	ml	250	1	0	0	0		0	0	47		
 8901071705448	Hershey's Genuine Syrup Chocolate Flavor	Hershey's	600gm	g	30	282	2	64	2		44	0.33	72.7		
@@ -453,7 +451,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0846203004908	Bakarwadi Mini	Chitale	50g	g	18	540	8	50	35	5	8	8	750		
 8901764111105	Coke Zero Can	Coca-Cola		ml	200	0	0	0	0	0	0	0	2.5	15.9	0
 8901719101038	Parle - G	Parle		g	56.4	461	7.09	78.01	12.41	1.77	24.82	6.21	301.4		
-7622202304309	Cadbury hot chocolate pwd 200g		200 g	g		379	6.7	85.3	3.3		70.2	2	7000		
+7622202304309	Cadbury hot chocolate pwd 200g		200 g	g		379	6.7	85.3	3.3		70.2	2			
 8906022212037	Supreme Refined Oil	Supreme	1l	ml	13.5	884	0	0	100	0	0	26	0	0	0
 8906023797120	Sunflower oil	Gold Drop	1l	ml	13.65	901	0.25	0	100	0	0	11.1	10	0.1	0.03
 8901063136434	Milk Bikis	Britannia	100g	g	28	428.6	7.14	67.86	14.29	0	25	7.14	303.6		
@@ -508,7 +506,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901030902369	Knorr hot & sour veg soup	Knorr	10	g	10.5	314.3	4.76	69.52	2.86	3.81	14.29	0.95	5.5		
 8908010900636	Pintola Wholegrain brown rice cakes unsalted	Pintola		g		378	7.9	81	2.2	7.1	0	0.5	0	11.1	5
 8906010501228	Scoopitos Masala Flavour	Balaji Wafers		g	20	519	7.1	57.8	27.8	4.8	40		1353		
-8904083302063	Yogurt	Milky Mist		g		103.5	3.6	15.3	3.1		15.3		21000	109	
+8904083302063	Yogurt	Milky Mist		g		103.5	3.6	15.3	3.1		15.3			109	
 7622202324758	Crispello	Cadbury		g		523	5.2	64.5	27.6		50.2	17.7	192		
 8906007280945	Mustard Oil	Fortune	500ml	ml	15	900	0	0	100	0	0	12	0		
 8908018251211	Artos Carbonated Water	Artos	200ml	ml		52	0	13	0		13		0		
@@ -799,7 +797,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8902979051071	Rose Lassi	Cavin's	180 ml	ml	180	99.2	2.06	18.11	2.06		17.28	1.39	28.3	72.2	
 8901058903959	Milkmaid 100+ Recipes	Nestlé	380 g	g		303	8.5	58.4	3.9	0	58.4	2.9	110	93.2	0.04
 7622202271861	Dairy Milk Silk Bubbly Chocolate	Cadbury	46g	g	20	545	7.5	58.5	30		55	20	125		
-8904145911257	Ensure Vanilla Flavour	Abbott	375g	g		410	15.1	59.83	11.5	4	14.7	4	6000	450	
+8904145911257	Ensure Vanilla Flavour	Abbott	375g	g		410	15.1	59.83	11.5	4	14.7	4		450	
 8902080364565	Mountain Dew	Mewati	1.25 l	ml		49	0	12.3	0		12.3	0	8		
 8908005144076	Multigrain Energy Bar	Yoga Bar	38 g	g	35	428.6	13.14	57.14	18.86	9.14	24.29	3.14			
 8901499008183	Corn Flakes Original	Kellogg's	250 g	g	30	380	6.67	87	1	2.67	8.33	0.67	500	4.5	0.01
@@ -962,7 +960,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901063035102	Milk Bikis	Britannia	100 g	g	100	500	7	68.5	22		27.7	12.9	204	100	
 8901063017719	50 50 Golmaal	Britannia	110g	g	14	508	6.4	68.4	23.2		21.8	11.2	458		
 8901058012897	Munch Crunchilious Cereal	Nestlé	18	g	18	279	6.2	61.1	2.2	5.1	22	1.6	146.4	523.9	16
-8901058008234	Chicken Noodles	Maggi	71g	g	71	402	0	66.1	11.8	0	1.1	7.6	400		
 8901058005905	KitKat Dark Chocolate Coated Wafer	Nestlé	150g	g	15	390	3.9	45.5	22.5	3.8	37.7	22.2	9.7	56.7	9.04
 8901058003734	Maggie korean noodles	Maggi	90g	g	90	321.1	8.22	41.56	13.56		3.22	7.56	915.7		
 8901014004744	Cup Noodles Mazedaar Masala	Nissin	1 qty & weight 4	g	45	493.1	10.3	62.9	21.02		2.76	10.5	1468.9		
@@ -1074,7 +1071,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906036670878	Pure Ghee	Nandini	500ml	ml		897	0	0	99.7		0	70	0		
 8901725016838	Aashirvaad Superior MP Atta	Aashirvaad	1kg	g	60	338	10.7	76	1.3	10.4	3.6	0.3	0	34	3.52
 8901014012114	Cup noodles Rogan josh	Cup Noodles	70g	g	100	484.6	12.19	59.88	20.26		5.16		1440.2		
-8904083301158	MilkyMist Cow Ghee	Milky Mist	2l	ml	4.6	898	0	0	99.8		0	68	6000		
+8904083301158	MilkyMist Cow Ghee	Milky Mist	2l	ml	4.6	898	0	0	99.8		0	68			
 8904083301813	Cow Ghee	Milky Mist		g	4.6	898.2	0	0	99.8		0	68	6		
 8909081012235	Supermilk Biscuits	Sunfeast	37.7 g	g	20	452	7.8	71.5	15.9		27.4	8.4	264.6		
 8901058006148	Maggie Chicken Noodles	Nestlé	71g	g	71	401.4	7.75	66.06	11.83		1.13	7.61	999.9		
@@ -1102,9 +1099,9 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906009072784	Biscott	Unibic	250g	g	100	470	6	71	18		30	10.5	240		
 8901030986048	Chocolate Delight flavour	Horlicks	200g	g	100	360	7	81	2		46	2	350	741	26
 8904272600154	Storia Tender Coconut Water	Storia		g		20	0.1	5.1	0		0	0	21		
-8901689010019	MIXED FRUIT Jam	Mala's	500g	g	20	262.2	0.21	65.34	0		64.76		13480		
+8901689010019	MIXED FRUIT Jam	Mala's	500g	g	20	262.2	0.21	65.34	0		64.76				
 0840205712915	Potata	Pran	25 g	g	25	456	8	72.8	14.8		22	5.6	980		
-8904004405415	Haldiram's Soan Papdi (indian Sweets)	Haldiram's		g		490	5.33	63.35	23.06	3.39	46.06	13.8	3200	41.6	1.54
+8904004405415	Haldiram's Soan Papdi (indian Sweets)	Haldiram's		g		490	5.33	63.35	23.06	3.39	46.06	13.8		41.6	1.54
 3154230805458	Tarte en or	Herta	690 g	g	38	383.1	6.5	42	20	1.4	1.9	9.2	480	17.9	1.33
 8901058851328	Maggi 2 Minutes Noodles Masala	Maggi		g		437.1	10.43	63.57	15.71		3.43	7.14	1232.1		
 8908006217090	Millet Pancake	Slurrp farm		g	100	383.2	8.1	79.7	3.6	6		0.8			
@@ -1203,7 +1200,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901548101148	Creamy Natural Peanut Butter	Nutralite Active	340 gram	g	32	626	26	18	48	9	3	7	17	75	3.4
 8906069408141	Strawberry And Watermelon Zero Sugar	Hydrate+	400ml	ml	200	0	0	0	0		0		0.1		
 8906048502105	Protinex Rich Chocolate Flavour	Danone	200g	g		125	12	18.1	0.6		6.3	0.53		455	7.4
-8904327600917	Unsweetened Peanut Butter Crunchy	Myfitness	1.25kg	g	32	204	10.1	6.2	15.4	2.6	1	2.6	3.7	75	3.4
 8906019770236	Nutraj Round Raisins 500g	Nutraj	500g	g		321	3	73.2	0.9	4.2	70.3	0.31	5	54	1.7
 8901058010565	Noodles Masala Spicy Authentic Indian Flavours	Maggi		g	75	384	7.6	63.33	12.53	1.87	1.87	8.27	960		6.4
 8901719135866	Parle Hide&Seek	Hide & Seek		g	100	499	4.8	70	22		37	12	142		
@@ -1753,7 +1749,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904063226587	Mexilla Sweet Thai Chilli	Haldiram's		g	20	511.4	7.6	64	25		3.5	11	690		
 8901071704496	HERSHEY KISSes	Shares	100.8g	g	8.7	570	7.5	52	37.1		39.8	19	45		
 8906082372603	Chocochips	Nic	500 ml	ml	100	204	4.4	24	10	1.9	12.3	6.4	33.7		
-8901262152242	Kool Badam Flavour	Amul	180ml	ml	180	90.6	3.11	12.5	3.11		8	2	3048		
+8901262152242	Kool Badam Flavour	Amul	180ml	ml	180	90.6	3.11	12.5	3.11		8	2			
 8901393017106	Chupa chups butes	Chupa Chups		g	24	364	2.8	83	1.9		59	1.8			
 8906143891647	Cold Coffee Whey Protein Isolate + Concentrate	The Whole Truth	1kg	g	35	383.1	71.14	18	3.14	4.57	11.43	1.43	170.3		
 8906021120135	Compounded Asafoetida Powder	Aachi	50 g	g	1.5	367.7	5.1	83.9	1.3		0.1	0.7	4.4		
@@ -1849,7 +1845,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906005815200	Royal Palms Kimia Dates	Royal Palms	500g	g		285	1.61	63.77	0.54						
 8908020463527	Punjabi Tadka	Crax	171 grams	g		552	9.7	51.4	34.2		4.7	15.4	1345		
 8904406102196	Belgian chocolate ice cream	Get-a-way	100ml	ml	100	108	8	8.3	5.25	1.3		3.6	38.8	76.8	
-8901689010026	Mala's		500g	g		244.7	0.36	60.42	0.18		54.92		27500		
+8901689010026	Mala's		500g	g		244.7	0.36	60.42	0.18		54.92				
 8908016793904	Green Chutney	MasterChow	190 g	g	13	25	0.7	5.1	0.2		3	0	2603		
 8908003249339	Organic Set Curd	Akshayakalpa		g	100	71.7	3.9	5.82	3.65		5.82	2.62	48.2	131.7	
 8906080603969	Zero Sparkling Water Green Apple	Paper Boat		ml	250	0	0	0	0		0		19.6		
@@ -1866,7 +1862,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904063231826	Khatta Meetha	Haldiram’s		g	100	547.9	11.6	50	33.5	6.4	11.2	8.5	646.9		
 8901063012332	Milk Bikies	Britannia		g		459	7.4	77.1	13.5	0	26	6.6	0	100	
 8901058029130	Pazzta cheese macaroni	Maggi	75g	g	100	351	11.5	68.3	3.5		10.3	1.7	1347.8		
-9100949889511	Macroni Rigate	Gracious	400g	g	50	356	11.2	76.08	0.88	2.84	0	0.29	5810	258.4	0.92
+9100949889511	Macroni Rigate	Gracious	400g	g	50	356	11.2	76.08	0.88	2.84	0	0.29		258.4	0.92
 0801541510047	Organic India Moringa Powder 100GM Free Shipping Usda Organic		100 g	g		0	0	0	0		0	0	0		
 8908007022044	Hot Sauce	Habanero	100 gm	g		60	1.4	8.7	2			0.4	3000		
 8906080602948	Sparkling water Peach	Paper Boat	600ml	ml	200	0	0	0	0		0		4.3		
@@ -1879,7 +1875,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901888005397	Real active 100% orange juice	Dabur	1 l	ml	100	44	0	11	0		11		7.5	12	
 8901786761005	Ginger Garlic Paste	Everest	100g	g	25	35	0.87	5.3	1.2		0.27	0.3	853		
 8904335600671	Peanut butter	YogaBar	400g	g	32	632	30.6	14	50.4	6.2	0.5	12	0		
-8901491103787	Flocon d'avoine pour poridg	Pepsico		g		407	11.8	68.5	9.5	10.6	0	2	3800	54	4.72
+8901491103787	Flocon d'avoine pour poridg	Pepsico		g		407	11.8	68.5	9.5	10.6	0	2		54	4.72
 8904109449222	Honey			g	10	320	0	80	0		80	0	80		
 8904327601976	Dark Chocolate Peanut Butter	My fitness		g	32	646.9	25	18.75	53.12	6.25	12.5	12.5	59.4		
 8904071700376	Farali potato Chivda			g	91	549.5	9.89	51.65	34.07	4.4	3.3	13.19	274.7		
@@ -2154,7 +2150,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906020580145	Wheat Lachha Parantha	Id	400 g	g	100	300	7	45	11	3	0	5	210	13	1
 8906009991061	Family Wonder Bread	Elite		g	63	232	5.92	49.05	1.33	1.92	10.13	0.27	315	13	1.12
 8906009533131	RiteBite Max Protein 7 Grain Breakfast Cookie Nuts & Seeds	RiteBite		g	55	485.5	18.18	42.73	26.55	7.27	16.36	11.82	198.2		
-8906008350470	Oats	Manna	500 g	g	500	382	11	67	10	10	1.5	2	6000	58	5.07
+8906008350470	Oats	Manna	500 g	g	500	382	11	67	10	10	1.5	2		58	5.07
 8904335605201	Pro clean Plant protein	Yoga Bar	500g	g	38	402.6	66.58	14.47	10	5.53	0	3.95	690.3	75.8	28.42
 8904293725881	Tomato Ketchup	Delish	800g	g	15	150.3	1.19	36.39	0.1	1.08	28.66	0.02	645.3	14.6	0.34
 8904244300341	Baked toast	Miraj		g	12.5	421	9.1	86.6	4.2		21.5	1.1	219		
@@ -2396,7 +2392,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8903023006757	Ragi Flour	Vedaka	1kg	g		356.1	11	64.3	4.21	8.5		0.72	2.7	8.8	3.91
 8908010900148	Pintola Peanut Butter	Pintola	350 g	g		605	26	22	44.6	7.2	9	9	280		
 8901512144201	Peanut Butter 100% Natural Creamy	Sundrop	924 g	g	30	639	28.6	15.4	53	6.8	4.7	9.4	4.9	76.8	3.48
-8904272602677	Coconut Water	Storia		g		20	0.1	4.9	0		4.9	0	21000	24	
+8904272602677	Coconut Water	Storia		g		20	0.1	4.9	0		4.9	0		24	
 8906117360360	Country Delight Cow Milk	Country Delight	450ml	ml	250	61	2.9	4.5	3.5	0	4.5	2.2	45	149.6	0.03
 3607264512156	Cadbury celebrations	Chocolates	135.7g	g	135.7	529.3	5.9	64.1	27.7		61.2				
 8906133100063	Snacky	Karachi bakery	75g	g	20	562	11	48.5	36	2.8	43	29.9	68	76	
@@ -2847,7 +2843,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904089923705	Family Toned Milk	Heritage	500ml	ml	200	58	3.1	4.6	3		0	2	40	126	
 8908018729017	Suchali's Artisan Sourdough Multigrain	Suchali's	600 g	g		245	10.44	47.41	1.51		2.79	0.58	518.2		
 8906081120212	California Inshell Walnut	Happilo	200g	g	30	700	16.7	10	66.7	10	0	5	10		
-8902579002091	B Fizz	Parle Agro		ml	125	40.8	0	10.21	0		10.17	0	6240		
+8902579002091	B Fizz	Parle Agro		ml	125	40.8	0	10.21	0		10.17	0			
 8906099250000	Bucket Jaggery	Rampura	500 g	g		365	0.43	90.82	0			0			
 8906009532981	RiteBite Nutrition Bar Nuts & Seeds	RiteBite		g		110	4.2	20.8	3.9	3.9	1.3	0.2	55		
 8901058842142	A+ Slim	Nestlé	1 l	ml	200	34	3	5	0.2	0	5	0.1	50	98	
@@ -3099,7 +3095,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901725111526	Bingo Tedhe Medhe Masala Tadka	Bingo	70g	g		546	5.5	51.3	32.8		1.7	15.5	138.4		
 8906071886029	Dark love		cintu	g		525	5.1	55	28.2		51	24.5			
 8906143891791	Mango Whey Protein	The Whole Truth	1 kg	g	35	395.1	70.57	19.43	4	4	12	2.29	147.1		
-8901808008842	Falooda - MIX Kesar Pista	Weikfield	200g	g		384	2.9	92.3	0.3		73		7100		
+8901808008842	Falooda - MIX Kesar Pista	Weikfield	200g	g		384	2.9	92.3	0.3		73				
 0048107239800	Vsbhs	Shahh	gshshs	g	35	366.2	68.57	13.71	4.11		7.14	0.57	275.4		
 7435870713447	Chocolate Cookies	Kilobeaters	3x30g	g	30	553.3	23.33	40	33.33	13.33	6.67	3.33	90		
 8904083312086	Badam Shrikhand	Milky Mist		g		260.6	6.8	44.4	6.2	0.28	44.4	4.2	88.3	150.4	0.15
@@ -3110,7 +3106,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901058011067	Maggi veg atta noodles	Maggi	290g	g		321	8.1	50.1	11.1	4.1	2	8.5	805.8		6.62
 8904335605522	High Protein Oats Filter Kappi	Yoga Bar		g	50	360	26	52.5	7.3	11	14.5	1.3	228.6		
 8908016029850	Cheese Balls	Crax	54g	g		514	6.4	61.3	27		8.5	12.4	872		
-8904463100180	Fish Oil Capsules	Youwefit		g	1.35	755.6	14.81	7.41	74.07		0	14.81	18520		
+8904463100180	Fish Oil Capsules	Youwefit		g	1.35	755.6	14.81	7.41	74.07		0	14.81			
 8908001246088	Bhujia	Crax		g		596	15.1	32.6	45		1.6	20.6	976		
 8906005503060	Sadabahar Soanpapdi	Bikaji	250 g	g		532.4	5.2	66	27	2.3	39	18	7.7	28.4	1.08
 8906020580541	Idly Dosa Batter	iD	2kg	g	45	138.7	1.74	29.32	1.61	1.85	0	0.62	142.4		
@@ -3145,7 +3141,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 6942836715182	Hersheys syrup indulgent caramel flavor	Hershey's	623 g	g		291	2.1	70.2	0.1	0.1	55.3	0.1	156		
 8908013479436	Cocoa Cranberry Fudge	The Whole Truth		g	40	488.5	12.5	52	25.5	9	25	6	10.8		
 8908001588355	Half Cooked Whole Wheat Parota	Asal		g	90	325.6	11	36.2	15.2	4.6	0	7.2	250		
-8904422700260	Pushtahar Dalia	Patanjali	500g	g	50	368	12.87	72.29	3.09	4.23	0	1.2	28000	69.2	3.89
+8904422700260	Pushtahar Dalia	Patanjali	500g	g	50	368	12.87	72.29	3.09	4.23	0	1.2		69.2	3.89
 8904355407762	Arabian Dates	Apollo Life		g	25	341.9	2.71	82.72	0.02	6.26	60.4		2.2		
 8904043908052	Dried Figs	Tata Sampann		g	30	371	4.8	86.3	0.8	15.8	62.6	0.5	8	368.8	3.4
 8903363012234	Brisky Bites Waffle Chips Milk Choco Splash	Brisky Bites		g	17.5	459.8	6.2	78.6	13.4		35.6	2.2	244.1		
@@ -3200,7 +3196,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906059639494	Epigamia Spreads	DRUM Foods	250 g	g	20	565.5	2.5	35	46.5		30.5	25			
 8906002080113	Chilli Powder	Sakthi Masala	50g	g		44.3	1.87	7.7	0.32	1.65	5.3	0.03	8	14	1.12
 8904355402828	Apollo Apple Cider Vinegar 500ml	Apollo	500ml	ml		5.5	0	1.37	0		0		25.1		
-8904156100411	Vanilla Ice cream	Ideal	1.5l	ml	100	107.1	2.2	12.4	5.4			4.2	28300		
+8904156100411	Vanilla Ice cream	Ideal	1.5l	ml	100	107.1	2.2	12.4	5.4			4.2			
 8904145911370	Ensur diabetes 200 g			g		413	20.1	42.29	14.61	16.2	12	3	324		
 8904132917071	Classic dust tea	Aarambh	250	g		0.1	0	0	0.01	0	0	0	1.6	0.2	0.02
 8904063240088	Boondi From Haldirams Haldirams Boondi	Haldiram's		g		578.9	10.8	46.4	38.9		2.3	13.6	591.2		
@@ -3229,8 +3225,8 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8939135663632	Refined Soyabean oil, Refined Pamoline oil, Refined Sunflower oil, Ref	Swadful		ml	15	900	0	0	100		0	18	0		
 8850389106907	Mogu mogu	Mogu mogu		ml	240	120	0	30	0	1	28	0	50		
 8353962003964	Amul creme rich	Amul	125ml/87g	ml	87	246	3.8	21.7	16		21.7	9.7	52.9		
-8000105000853	Tindy Cappuccino	Asolo Dolce	110g	g	22	536	0.22	52	31	1	18	13	4400		
-0941402151368	Moti UHT Treated Homogenized Toned Milk	Amul	450ml	ml	200	58.2	3	4.8	3		4.8	2	37000		
+8000105000853	Tindy Cappuccino	Asolo Dolce	110g	g	22	536	0.22	52	31	1	18	13			
+0941402151368	Moti UHT Treated Homogenized Toned Milk	Amul	450ml	ml	200	58.2	3	4.8	3		4.8	2			
 8906002006250	Peanut Butter with Chocolate			g		610.9	25	27.7	44.5		19.3	19.9	160.8		
 7903404415810	Badam flavoured milk	Jersy	110ml	ml		82.7	3.4	13.9	1.5		13.9	1.1	48.3		
 6945016062403	Amul chocominis	Amul	250 g	g	10	526	5.3	61.1	29.3		56.6	28.3	60		
@@ -3589,7 +3585,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901058901511	2-minute Noodles Masala	Maggi		g	48	427	8	63.5	15.7	3.6	2.2	6.8	468.8		
 8901058898347	Nescafe	Nestlé		ml	180	70	3.2	10.8	1.6	0	9.4	1.4	91.9		
 8901058890709	Maggie Masala Chuppa Noodles	Nestlé	70.5g	g	70.5	387.2	7.09	52.48	17.16	2.98	3.26	12.2	944.3		
-8901058001433	Rich Tomato Ketchup	Maggi	280 g	g	9	77.8	1.11	20	0	0	18.89	0	553.3	0	0
 4908409918048	Protein & Herbs For Men	O'Ziva	1 kg	g	32	391	71.7	14.1	5.26	3.81	0	2.65		1020	31
 8906067021182	Whey Protein	Muscleblaze	2kg	g		394.4	72	12.4	6.31		6	4.1	413.8		
 8901042964478	Multigrain Dosa	Mtr	500g	g	50	388.6	13	72	5.4	8	0	2.97	740		
@@ -3672,7 +3667,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0813210000001	Fresh Catch Basa Fish Fillets	Ifb	1kg	g		47.9	8.05	1.53	1.07	0	0.49	0	0		
 0811307031761	Roasted Makhana Sriracha Spice	Taali	22g	g	22	430	9	76	10	2	4	5	895		
 0796554039794	Blueberry Cheese Cake Bar	Ditch the Guilt	60 g	g	60	485	26.67	6.83	39.67	1.5	3	18.83	10		
-0796554039732	Kaju Katli Cheese Cake	Dirch the Guilt	60g	g	60	485	16	5.3	39.7	1.5	3	18.8	10000		
+0796554039732	Kaju Katli Cheese Cake	Dirch the Guilt	60g	g	60	485	16	5.3	39.7	1.5	3	18.8			
 0787099827861	Whole Wheat Bread	Nutribee	300g	g		270	7.8	44.4	8.46	6.86	5.3				
 0787099822569	Ketofy Zero Sugar	Wellversed	400g	g	100	0	0	0	0	0	0	0	0		
 0787099803988	Sid's Farm Skim Milk	Sid's Farm	500 ml	ml	97.1	41	3.6	5.7	0.3	0	5.1	0.2	50	140	0.03
@@ -3814,7 +3809,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906029605412	ammamma's Methi Chapati	Ammamma's	400g	g	40	260	9.79	51.78	1.46	12.78	0	0.5	592		
 8906166363015	Veggie Chips	Open Secret		g	40	560	4.75	54.5	36	4.75	2	8.25	788		
 8906026900046	Pure & Hygienic Sugar	Madhur	1kg	g	8	399	0	99.8	0		99.8		0.1		
-8906026600465	Acai vibe	Rio	200ml	ml	200	40	0	10	0		10	0	14500		
+8906026600465	Acai vibe	Rio	200ml	ml	200	40	0	10	0		10	0			
 8906025501251	Vijaya Cow Ghee	Vijaya	500 ml (452.5 g)	ml	10	897.3	0	0	99.7	0	0	64	0	123	0.03
 8906021927079	Apis Seeded Dates	Apis	500g	g	28	365	1.79	88.75	0	7.07	68.39	0	2		
 8906021927062	Apis Deseeded Dates	Apis	500g	g	28	365	1.79	88.75	0	7.07	68.39	0	2		
@@ -3839,7 +3834,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906019775118	Dried Cranberries	Nutraj	180g	g	100	354.4	0.99	86.47	0.51	12.37	49.69	0.05	20.2	28.1	1.09
 8906019771097	Pista	Nutraj	250gm	g	28	570.2	19.52	41.67	36.16	7.1	0	4.18	50	54.4	1.99
 8906019562510	Real Bites	Real	16 g	g	30	537.7	7	55.2	32.2	1.61	4.3	14.5	499.9	5.4	0.25
-8906018100157	Honey	Phondaghat Pharmacy	50gm	g	100	332	0	78	0	0	79.8	0	4000	7.9	0.18
+8906018100157	Honey	Phondaghat Pharmacy	50gm	g	100	332	0	78	0	0	79.8	0		7.9	0.18
 8906017815038	Desi Ghee	Madhusudan	1 litre	ml	10	897	0	0	99.7		0	61.5	2.1		
 8906017440902	Mamra giri Almond	Bliss	250g	g		641.4	22.12	16.06	55.02	10.65	4.85	4.14	19.9	66.8	8250
 8906017291542	Rev	Bisleri	160 ml	ml	200	46	0	11.4	0		11.3		9		
@@ -3928,7 +3923,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906002001163	Peanut Butter (beurre de cacahouète)	Dr. Oetker		g		636	25.6	20.3	50.3		7.7	10.1	0		
 8906001028444	Go Supremo Cow's Milk	Go	1l	ml	100	62	2.85	4.9	3.2	0	4.93	1.9	43.2	80	0.03
 8906000379134	Orange	Fanta	750ml	ml	200	56	0	14	0		13.7	0	22.3		
-8906000212813	Betty Crocker Complete Pancake Mix	Betty Crocker		g	21.7	364	7.7	69.8	5.5	2	12.7	2	3476		
+8906000212813	Betty Crocker Complete Pancake Mix	Betty Crocker		g	21.7	364	7.7	69.8	5.5	2	12.7	2			
 8905950002819	Bikaneri Bhujia	Bikaji	36 g	g	40	609	14	37	45	6	0	14	798		
 8905507001623	Instant Atta Noodles with Seasoning			g	70	467.3	9.82	68.58	15.71		3.72	7.72	1343		
 8905507001050	Imli Tree Red Stuffed Chilli Pickle	Imli Tree		g	10	250	7	9	21		0.5	3	3322		
@@ -4090,7 +4085,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901928014006	Marie biscuits	Bisk Farm	300gram	g	300	413	7.4	67.25	13.01		18.73	6.2		33.1	1.79
 8901905003689	Shrewsbury Cookies (Biscuits)			g		513	5.66	60.23	27.7			10.96	2		
 8901888002563	Grape	Real	1litre	ml	100	60	0.1	15	0		15		1		0.2
-8901848004613	Jaljira	Rasna	3 g	g	3	129.5	4.9	23.5	0.69	4.85	4.2	0.22	27300		
+8901848004613	Jaljira	Rasna	3 g	g	3	129.5	4.9	23.5	0.69	4.85	4.2	0.22			
 8901826601100	Verka Gold	Verka	500ml	ml	200	86.8	3.2	5	6	0	5	3.9	58.5	130.2	0.03
 8901826482006	Desi Ghee			g	10	897	0	0	99.7		0	64.8	0		
 8901826224002	Kheer	Verka		g	100	114	4	17	3.4	0.17	17	2.2	77	130.9	0.16
@@ -4488,7 +4483,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901042970738	Minute Fresh Idli Batter	Mtr	750 g	g	120	127	4.9	25	0.8		0.3	0.5	428		
 8901042955254	MTR Puliogare Paste	Mtr Foods Pvt. Ltd	200g	g		518	4.8	23.5	45	6.6	17.4	21	3210	105.5	3.58
 8901042955094	Mango Sliced Pickles	Mtr	300 g	g	15	109	1.7	8.3	7.7		1.7	1.2	5044		
-8901031211163	Cocoa powder 100% cocoa natural unsweetened	Hershey's	225g	g	100	409	19.6	58	11	33	1.8	6.5	4000		
+8901031211163	Cocoa powder 100% cocoa natural unsweetened	Hershey's	225g	g	100	409	19.6	58	11	33	1.8	6.5			
 8901030985980	Horlicks Chocolate Delight flavour	Horlicks	500g	g	20	360	7	81	2	5	46				
 8901030953408	Hazelnut Chocolate ice cream	Kwality Walls	325 g / 500 ml	ml	65	165	2.8	19.1	8.8	0.9	15.9	4	36		
 8901030926549	Hazelnut Choco Peanut Spread	Kissan	350g	g	15	598	18.4	32.5	45.2	6.1	25.5	12.4	224		
@@ -4507,7 +4502,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0723246289731	Parle-G Royale	Parle		g	36	472	5.56	75	16.67	1.39	27.78	8.33	263.9	0	0
 8901512951700	Popcorn kernels	ActII		g		339.7	10.4	75.4	2.8	14.1	1.84	0.7	1.5	45.9	3.67
 8906009993997	Elite Sweet Bread	Elite		g	47	225.7	5.85	46.45	1.49	1.57	10.43	0.72	302.5	18.1	0.98
-8906135191649	Popping Boba Peach	Moi Soi		ml	330	37.3	0	9.39	0	0	9.09	0	25150		
+8906135191649	Popping Boba Peach	Moi Soi		ml	330	37.3	0	9.39	0	0	9.09	0			
 8908015770159	Cocoa	Maayka		g		480	20	58	14	29.5	0	12.4	45	140	48.5
 8906195000035	Cooked Sweet Corn Kernels	FreshCon	200g	g	100	64	1.7	12	1	1.6	2.7	0.2	40	4.3	0.26
 8906210070036	Hazelnut Chocolate Laddoo	Eat Better		g	10	453	12	54	21	9	32	4	28.3		
@@ -4565,7 +4560,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901725015909	Dark Fantasy	Sunfeast	75	g	12.5	507	7.3	61.1	27.3		35.7	12.7	181.5		
 8906202882029	Yeast Protein	Gnc		g	35	413.5	71.43	17.71	4.8	4.51	1.34	1.11	280		
 8901155102217	Rice Idli	Gits	200 g	g	50	330	11	67	0.7	2	0	0	1120	40	4
-8906033534074	Snappin Street Jaljeera	Snappin	5g	g	5	141	6.8	24.2	1.9		0	0.4	13971.2		
+8906033534074	Snappin Street Jaljeera	Snappin	5g	g	5	141	6.8	24.2	1.9		0	0.4			
 0724022008461	Tomato Soup	Curryit	55	g		50.7	2.12	8.01	1.13	2.51	4.49	0.28	798.2	25.5	0.89
 8906031251225	Chakote Milk Toast	Chakote		g	13	416	9.59	78.84	8.74		18.04	3.7	600		
 00001232	Formula 2	Herbalife		g	35	368	0	92	0		92		71		
@@ -4593,7 +4588,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901908220038	Sambar Masala	Devon	100 g	g		400	8.6	62	14.33	13	0	1.06	2202.2	120	
 8906036675521	Dharwad Peda	Nandini	250g	g	25	449	13	58	18.3	0	58	11.9	203	488	0.04
 8901725105914	Strawberry Cheesecake Dessert Inspired Chocolate Bar	Fabelle		g	15	540	5.33	59.33	31.33		55.33	18.67	105.3		
-8906097592485	L-Carnitine Tartrate	Fast&up		g	8	315.5	11.5	65.38	0.88		13	0	6190		
+8906097592485	L-Carnitine Tartrate	Fast&up		g	8	315.5	11.5	65.38	0.88		13	0			
 8992761130992	Fanta Jeruk 1L	Fanta	1 l	ml	250	20	0	4.4	0		4.4	0	8		
 8908024395374	Mango Chocolate	Just Bake	50g	g		550.7	6.3	51.1	35.7		42.5	21.4			
 8904304421917	Skter	Skter	1l	ml		0	0	0	0	0	0	0	2.3	6.8	0.03
@@ -4616,7 +4611,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8900104644662	Sesame Seeds	Popular Essentials	100g	g		596	18.5	22.6	48.2	12.89	6.79	8.86	2.3	962	14.6
 8908002753264	Double Toned Milk	Red Cow		g		44	3.1	5	1.3	0	5	0.8	42	123	0.03
 8906076133166	Protein Bread	Baker’s Dozen		g	48	272	17	44	3	4	4	1	196	29.6	2.1
-8901414000261	Khatta Meetha	Bikano	150 g	g	30	170	3	15	11	0	4	3	150	0	0
 8908024361393	High Protein Milk	Provilac	250ml	ml	250	62	10	5.2	0.2		5.2	0.12	30	240	
 8908005459132	Pumpkin seeds	Nourish You		g		618	29.5	5.39	49.1	6	1.4	8.66	7	46	8.82
 8908017280113	Squeeze Mango	Salison's	200ml	ml	200	55	0	13.7	0		13.5				
@@ -4725,8 +4719,8 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908024057098	Eat Better Co Coffee Almond Laddoos	Eat Better Co	40g	g	10	465.4	11.2	55.4	21.9	9.6	27.2	11.4	69.7	112.8	3.5
 8906033746460	Digestive Creams Chocolate Flavoured	McVities		g	20	495	5	65	25	5	30	10	365		
 8901063092761	Good Day Butter Jeera	Brittania	450	g		506	6.4	68.2	23.1		20	11.5	592		
-8901042954516	Rava idli	Mtr	500 gm	g	33	365	1.5	63	8		1.5	3	3600		1.1
-19060477	Butter Chakli	Charliee	105g	g	15	133.3	0	13.33	10	6.67	6.67	0	4733.3	46.7	0
+8901042954516	Rava idli	Mtr	500 gm	g	33	365	1.5	63	8		1.5	3			1.1
+19060477	Butter Chakli	Charliee	105g	g	15	133.3	0	13.33	10	6.67	6.67	0		46.7	0
 0769503843209	Brownie Crunch	Get A Way	70 gm	ml	70	219.9	4	22.43	15.29	4.29	3.43	7.86	35.4		
 8906134790126	Honey jam Mulberry	Eatopia	240g	g	15	294.8	0.71	72.99	0		64.82	0	18.5		
 8939107470558	Banana Cake	Jalsa Freshen	40g	g	40	392.2	4.89	45.49	21.28		18.43	2.85	282.2		
@@ -4771,7 +4765,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906144490474	Instant Coffee	Sleepy Owl	100 g	g		280	19.07	42.31	1.81	19.06	0	0.19	40.6	148.9	4.38
 8901058014761	Nescafé All In 1 Frappe	Nescafé		g	28	285.7	15.36	54.64	0.36		47.14	0.36	522.1		
 8901058016055	Nescafe Classic Instant Coffee	Nescafe	3.5g	g		396.6	14.4	40.2	15.4	19.8			74	120	4.1
-8906084696455	3 In 1 Mix Beans	Om Sweets and Snacks	200 g	g	25	470	39.6	31.9	20.4	9.1	9.6	2.2	14000		6.5
+8906084696455	3 In 1 Mix Beans	Om Sweets and Snacks	200 g	g	25	470	39.6	31.9	20.4	9.1	9.6	2.2			6.5
 8901719135828	Hideseek	Parle		g	100	500	4.5	70.4	20		39.9	6.1	144		
 8904043603094	Chicken in Minutes	Licious		g		183.8	10.6	11.5	10.6		1.8	3.9	513.1		
 0724022281413	Wheat Bread	Breadberry	400g	g		270.8	8.17	51.7	4.45	5.71	3.29	0.81	483.4	22.7	1.55
@@ -4784,7 +4778,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8801043053181	Nouilles instantanées, Super Piquant et épicé	Nongshim		g		426	8.1	67	14		3.7	6.7	1280		
 8908000029316	Multigrain Roasted Thalipeeth Flour	Bhagirathi Products		g	100	389.6	16.99	72.06	3.71		0				
 8906020461482	Crem Treat Strawberry Crem Bun	Harvest Gold	50 g	g	50	372.7	7.1	57.86	12.54	3.95	24.32	6.57	238.1		
-8906012890023	Baking Powder	Baker's	100 g	g	100	158.6	0.24	39.4	0			0	9713.6		
+8906012890023	Baking Powder	Baker's	100 g	g	100	158.6	0.24	39.4	0			0			
 8906010090982	Chilli Cheese	D'lecta	10 x 20g	g	20	277.5	8.4	14.14	21.36		0	12.62	1586.4		
 8908003249728	Organic Cow Milk	Akshayakalpa Organic	1l	ml	100	62.2	3.21	4.7	3.4	0	4.7	2.38	49.1	144	0.03
 8903363008770	Oats	Nutri Delite		g	100	407	12.1	67.7	9.7	11.35	0.9	1.8	2.7	93.8	4.5
@@ -4820,7 +4814,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906156488469	Ragi Idli Dosa Batter	Khetika		g		145	4	30	0.36	0	0	0.13	200		
 7622201149543	Dairy Milk Chocolate	Mondelez	36 g	g	21.5	516	8	63.6	26	1.86	51.6	17.5	236		
 0982454238506	Gota flour	Gotawala & co	500g	g	100	370	14	70	4	6	29	1	1410		
-8908012784098	Gopi Makai poha	Gopi		g		267.6	6.03	56.59	1.38	2.45	0	0	9201.5	4.3	0.38
+8908012784098	Gopi Makai poha	Gopi		g		267.6	6.03	56.59	1.38	2.45	0	0		4.3	0.38
 8905557770180	Atta Cookies	Prakash Food Products		g		506	7.28	68	22.7	0.6			45		
 8906167244542	Raw Sonamasuri Rice	Whole Farm	1 kg	g		350	7.02	77.5	0.79	1.53	0.12	0.16	2.3	13.3	1.94
 8901242203902	Sevai Kheer	Bambino		g		408	4	86	6		69	1.8	2200		
@@ -4836,7 +4830,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901719133701	Parle Rusk 1kg	Parle	1 kg	g		407.9	6.98	64.86	12.34	4.77	23.59	5.75	558.2	21.1	1.48
 8908006487028	Elaichi Rusk	Madhurima	500g	g		480	10.16	69.16	19.18	3.9	19.05	9.44	0.5	0	
 8906113491662	Tata Soulfull Rusk Elaichi	Tata Soulfull	183g	g	17	447	11.9	72.3	12.3	14.3	23.6	5	289		
-8908018847247	Death by Chocolate Chocobar	The Brooklyn Creamery		ml	55	109	2	13.7	7.5	2.3	1.7		18100		
+8908018847247	Death by Chocolate Chocobar	The Brooklyn Creamery		ml	55	109	2	13.7	7.5	2.3	1.7				
 8906142774095	Pistachio	Bolas	200 g	g	12.5	609.2	21.21	22.62	48.21	10.21	7.32	6.34	396.4		
 8906069400527	Veeba sandwich spread	Veeba		g	15	364.1	1.2	20.33	30.93		13.93	5	1060		
 8906076133234	Fruit Cake Rusk	The Baker's Dozen		g	20	463	12	64	18	4	21	2	160		
@@ -4855,7 +4849,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901052008155	All in 1 Premix	Tata Coffee		g		412.5	8.12	83.12	5		66.88	3.75	287.5		
 8901071302111	Soya Chocolate Flavor Drink	Hershey's Sofit	1l	ml	180	77.3	3.2	12.3	1.4	1.2	10.2	0.18	117	150	
 8906107550085	Sooji	Shakti Bhog		g		344	10.62	74.1	0.68						
-8901262152860	Buffalo milk A2 milk	Amul	1l	ml	200	88	3.5	5	6	0	5	3.8	40000	160	0.03
+8901262152860	Buffalo milk A2 milk	Amul	1l	ml	200	88	3.5	5	6	0	5	3.8		160	0.03
 8901725013851	Mad Angles Pizza...aaaah	Bingo!		g	20	531	7.4	57.3	31.1		3.7	14.5	751		
 9556345008573	مياو مياو مقرمشات بالروبيان 60 جرام	Miaow Miaow	60 g	g	30	430	5.33	76	11.67	3.33	7.67	6.67	1280	233.3	1.67
 8906160650654	Makhana Cream & Onion	Mr Makhana		g	55	492.6	8.32	63.9	22.64	3.96	10.56	10.7	625	49	18.3
@@ -4993,7 +4987,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908003249490	Probiotic Buttermilk	Akshayakalpa Organic	180ml	ml	100	27.9	1.37	2.78	1.26		2.78	0.9	226.7		
 8908003249414	Greek yogurt	Akshayakalpa Organic	100g	g	100	92.6	6.1	10.2	3.45	0	7.06	2.22	45		
 8908003249070	Akshayakalpa Malai Paneer	Akshayakalpa Organic	200 g	g	100	300	20.5	0.5	24			17.9	15.7		
-8908003249469	Spiced Buttermilk	Akshayakalpa Organic	200ml	ml	100	25	1.4	2.8	0.8	0	0	0.55	26		
 8902901224962	Masoor dal	Good Life	1 kg	g		327	25.1	44.5	1.8	16.3	1.1	0.24	2.5	63.7	6.31
 8904083300809	Cow Ghee	Milky Mist	12ml	ml	4.6	898	0	0	99.8		0	68	6		
 8904083306047	Curd	Milky Mist	135g	g	67.5	61	3.5	4.8	3		4.8	1.9	26	132	
@@ -5189,7 +5182,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904335600336	Muesli+	Yoga Bar	700g	g	40	417.5	13	70	9.5	7.5	4.75	2	61.2		
 8904067703367	Jonson falari mix			g	30	600	6.67	46.67	40	0	23.33	16.67	0		
 8906067025371	Proteni dar	Muscle Blaze		g	70	422.8	28.57	39.2	19.1	10.1					
-8906142774408	Black Chia Seeds	Bolas	200g	g		486	16.54	42.12	30.74	35.9	0	15	16000		
+8906142774408	Black Chia Seeds	Bolas	200g	g		486	16.54	42.12	30.74	35.9	0	15			
 8904013460023	Thurbo DARJEELING TEA WHOLE LEAF	Goodricke	250g	g		0.1	0	0	0.01	0	0	0	1.6	0.2	0.02
 8901014002566	Top Ramen	Nissin	500 grams	g	70	459	9.25	66.85	16.2		1.91	8.22	1542.2		
 0890150002678	Barramundi	The Better Fish	113g	g	113	88.5	18.58	0	1.33	0	0	0.44	31	8	0
@@ -5202,7 +5195,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0016000122536	Cinnamon Toast Crunch Cereal	General Mills		g	31	419	3.23	80.65	9.68	6.5	29.03	1.61	581	323	14.52
 8908015049453	Pumpkin Seeds	Amayu	200 g	g	25	617.5	14.9	27.3	49.8	16.2	0	10.5	3.8	28	0.58
 8906009533155	RiteBite Max Protein 7 Grain Breakfast Cookie Oats & Raisins	RiteBite		g	55	450.9	18.18	47.64	20.91	7.27	20.55	11.09	227.3	545.5	
-8906142775504	Bolas cashews	Bolas		g		570	18.27	30.19	43.85	3.3	5.91	7.78	12000	38	5.7
+8906142775504	Bolas cashews	Bolas		g		570	18.27	30.19	43.85	3.3	5.91	7.78		38	5.7
 8710448632863	Barbecue-Sauce	Remia	250ml	ml		80	1	18	0						
 8904221697693	Peanut Butter Chocolate	Atom		g	32	609.4	25	21.88	46.88	6.25	9.38	9.38	265.6		
 8901071732598	Hershey's	Hershey's		g	180	88.3	1.67	16.11	1.78		16.11	1.39	57.2		
@@ -5517,7 +5510,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901044670858	Mapro Khus Sharbat	Mapro		ml	30	260	0	69.68	0		68.93		6.1		
 8908006135554	Moraz Pineapple Crush	Moraz		ml	50	228.5	0.1	60.18	0.23		48.4	0			
 8908022716003	Viiking Mushrooms	Viiking	200 g	g		22	3	3	0				0		
-6221007042372	Chicken Stock Cube	Maggi		g	9	277	3.1	24.1	18.6		8.7	17.5	10320		
+6221007042372	Chicken Stock Cube	Maggi		g	9	277	3.1	24.1	18.6		8.7	17.5			
 8906001025283	Whey protein Chocolate hazelnut	Avvatar		g	35	394	77.1	10.3	5.14			3.14	300	429	
 8901534955816	Nilon's Imlee Tamarind Chutney	Nilon's		g	20	308	1	76	0		47	0	400		
 8901088735919	Oats Gold	Saffola		g		386	10.8	69.6	9.4	10.1	0.5	1.7	5		4.7
@@ -5670,7 +5663,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906115423531	Crunchy Nippattu	We’ll be		g	135	520	6.7	61.3	27.6	4.6	0.3	7.2	572.1	19.9	1.5
 8908023404077	Salted Cashew Nuts	Tong Garden		g	30	590	20	36.7	40	3.33	6.67	6.67	567	66.7	6
 8908007022181	Spicy Pasta Sauce	Habanero		g		70	1.5	12	1.7	2.7		0.5	968		
-8901058001198	Rich tomato ketchup	Maggi	485g	g	9	83	0.8	19.9	0	0	18.7	0	553.4	0	0
 8901652141511	Magic Fruit Cake	Priyagold		g	27	370.4	7.41	48.15	18.52		25.93	7.41	77.8		
 8908011093627	Srichakra Buffalo Milk	Srichakra	500ml	ml	250	57.8	3.1	4.6	3			2	40		
 0745125232195	Crisspy Dosa batter	Crisspy	900ml	ml		140	3.33	28.09	1.6	1		0.82	156.2		
@@ -6119,9 +6111,9 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 7622202357008	Biscoff Caramelized Biscuit Spread Smooth	Lotus	400 g	g		542.1	4.58	51.42	34.94	1.75	26.03	4.47	239.6	15.9	0.43
 8906163833405	Date Bites Apple Pie	Farmley		g		411.7	6.9	45.12	20.08	7.8	42.26	3.92	45.7	84.3	1.89
 8908031851054	Amadora Kulfi Pop	Amadora		g	40	163	3.45	31.4	2.65		16.95	0.46	92		
-8903363014634	Kismis black (raisins)	Dmart premia	500g	g	25	377.7	3.2	91.01	0.1		61.51	0.06	10990		
+8903363014634	Kismis black (raisins)	Dmart premia	500g	g	25	377.7	3.2	91.01	0.1		61.51	0.06			
 8906143041752	Whole Wheat Macaroni	Yu		g	55.6	330	12	63	3.3	9	4.5	0.6	6		
-8901262221603	Besan Laddoo	Amul	200g	g	34	402	9	58	21	8.19	40	12	23000	56.1	3.76
+8901262221603	Besan Laddoo	Amul	200g	g	34	402	9	58	21	8.19	40	12		56.1	3.76
 8901262176699	Shahi Kulfi Gulkandi	Amul	60ml / 47g	ml		236	4.3	23.6	13.8		23.6	8.3	57.4		
 8902433030604	Snickers	Mars	460g	g	11.5	487.3	8.2	60	24.4		53.3	10.4	210.5		
 8901262280259	Milk Cake	Amul	200 g	g	25	488	9.7	47	29		45.3	17	130		
@@ -6130,7 +6122,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906057906543	Potato Chips Plain Salted	Century		g		246.5	1.27	11.53	21.45	1.23	0.59	2.8	3995.4	5.4	0.19
 0839423004223	Potato Chips Salted	Samrat		g	30	593	7	49	41			19	210		
 8904004413052	Haldiram's Chips Simply Salted	Haldiram's		g	20	566	6.37	49.87	37.84	2.54	0.8	16.63	610.2	5.9	0.26
-8908008948015	Baking Powder	Ajanta		g		160	3.2	35.2	1.4		0.5	0.2	11751.5		
+8908008948015	Baking Powder	Ajanta		g		160	3.2	35.2	1.4		0.5	0.2			
 8908029082170	Goat Bone Broth	Earthy Origins	150 ml	ml	150	41	5.34	4.46	0.17		0	0.08	221		
 8908029082163	Chicken Bone Broth	Earthy Origins	150 ml	ml	150	42.7	7.3	2.8	0.28				274		
 0725305315054	Hazelnut Almond Spread	GladFul		g		501.3	3.39	60.08	26.87	2.72	59.24	4.04	4.7	31.7	2.35
@@ -6150,7 +6142,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906156488711	Peanut Chutney	Khetika		g	30	259.7	9.22	14.4	18.36	3.37	2.49	4.38	570.1	51.8	2.44
 8906097540660	Luxury Wafers Vanilla	Sapphire		g		404.2	4.64	51.39	19.81	1.71	29.37	11.92	258	51.5	0.59
 0013980070137	Sesame seeds	Town Grocer	100g	g		606	17.7	12.8	49.7	11.8	0.3	6.96	2.3	962	14.6
-8908019489415	Kerala Chicken Fry	Cookd		g	12.5	337	2.24	64	5.04		0	1.04	4360		
+8908019489415	Kerala Chicken Fry	Cookd		g	12.5	337	2.24	64	5.04		0	1.04			
 8904083100478	Chicken Mix Boneless	Zorabian		g	100	112.8	20.44	2.41	2.38	0	0	1.24	40.3		
 8901262020763	Halloumi Traditional Cyprus Cheese	Amul		g	20	348	22	2	28			17	1300	492	
 8906125983445	Caramel Popcorn	4700Bc		g	28	442.9	6.79	81.79	8.21	7.86	45.36	2.86	410.7		
@@ -6163,7 +6155,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8903754001670	Gluco+	Tata Consumer Products		ml	200	26	0.1	6.4	0.1		4.9		60		
 8901662023586	Suhana Kitchen King Masala 100G	Suhana	100 g	g		409	13.89	68.9	8.9		5	1.3	2720		
 8901662023517	Suhana Pavbhaji Masala 100G	Suhana	100 g	g		486	9.4	53	26.3		4.6	1.5	4596		
-0056461800437	Sardines in Vegetable Oil	Affco	12 g	g		301.4	13.39	0	27.56	0	0	4.49	4167.6	40.8	1.18
+0056461800437	Sardines in Vegetable Oil	Affco	12 g	g		301.4	13.39	0	27.56	0	0	4.49		40.8	1.18
 8904067713984	Tangy 'n Spicy Korean Kimchi Peanuts	Jabsons		g	30	580	18	30	42	5	7	8	630		
 8908015676222	Crispy Beetroot	To Be Honest		g	20	394	5.5	68.8	15.22	17.69	5.2	3.52	214	127	
 8908024977839	Yeast Protein Powder, Vanilla	SuperYou Pro		g	36	374.4	66.81	16.67	4.44	9.72	0.14	0.83	332.5		
@@ -6257,7 +6249,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906097597961	Lemon Blast	Fast&Up		ml	250	2.9	0.1	0.6	0.01				72	20	
 8906214980447	Yeast Protein	Only What's Needed		g	38	374.3	65.5	18.03	4	11	2.26	2.24	167		
 8908026537390	Dried Mango Slices	Nutrien Bio Organic		g	60	343.7	2.64	81.4	0.84	1.83			3.6		
-8904090900078	Lamba Chips	Rajam Snacks		g		238.7	0.82	12.59	20.18	1.78	9.89	9.87	3912.3	5.8	0.26
+8904090900078	Lamba Chips	Rajam Snacks		g		238.7	0.82	12.59	20.18	1.78	9.89	9.87		5.8	0.26
 0048107238742	Pre-Workout Lemon	Gnc	360 g	g	12	8.3	0	2.08	0		1.08		0		
 8908025531245	Marination Masala Shawarma Ji Ka Beta	The KILRR		g	23	382.6	13.04	69.13	6.09	15.22	3.04	2.61	4147.8		
 8906191550374	Sitaphal Ice Cream	Naturals		g	80	190.6	6	17.4	10.8		16.4	7.2	46.8		
@@ -6314,7 +6306,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904089917131	Double Toned milk	Heritage		g		44.5	3.3	4.9	1.3		4.9	0.8	40	126	
 8908005459149	Sunflower Seeds	Nourish You	100g	g		601.6	24.54	19.57	44.42	8.7	1.1	3.51	573	13.1	4.9
 8906112996212	High Protein Bread	Protein Chef	270 g	g	54	287	18.5	53	2.4	10.5	3.6	0.3	530		
-0620514000428	Kofta Recipe Mix	National	43 g	g		73.4	3.44	9.86	2.9	3.91	3.12	0.89	20717.1	114.5	5.86
+0620514000428	Kofta Recipe Mix	National	43 g	g		73.4	3.44	9.86	2.9	3.91	3.12	0.89		114.5	5.86
 8906153884844	Multigrain Khapli Atta	Two Brothers Organic Farms		g	50	384.3	14.6	71.4	4.6	12.64	4.48	1.2	16.4		
 8901262072601	Velvet Milk Chocolate	Amul		g		528	6	39.8	37.9		33.7	23	325		
 8906163832408	Panchmeva	Farmley	905g	g		451.7	14.7	45.1	22.7	4.1	30.9	5.6	9		
@@ -6333,14 +6325,14 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0765464021977	Chocolate Almond Spread	GladFul		g		514.1	4.99	61.76	26.93	2.27	60.85	4.29	17.6	79.9	1.9
 1786111030554	Canola Cooking Oil	Kisan		g		900	0	0	100	0	0	7.26	0.6	1.3	0.02
 8901233004822	Dairy Milk	Cadbury		g	17	540	8.7	57	31				124.2		
-3948764972034	Thumps up xforce	Thumps up xforce	750ml	ml	200	0	0	0	0	0	0	0	3300		
+3948764972034	Thumps up xforce	Thumps up xforce	750ml	ml	200	0	0	0	0	0	0	0			
 0859803002717	Pineapple Coconut Shake	Tendo		ml	180	71.1	1.11	12.22	1.87	1.11	10.28	1.87	10.1	13.9	1.22
 8904083301585	Honey & Fig Yogurt	Milky Mist		g	100	106.8	7	15.6	2	0.8	14.8	1.4	60.5	155.1	
 6291013400015	Macaroni	Al Khaleejia	400 g	g		353.4	11.07	72.72	1.27	3.42	1.02	0.21	1.2	17.2	0.93
 8906109840115	Loaded Chicken Momos	Licious		g		221.3	11	18	11.7		0.5	2.9	501.5		
 8902756820012	Chicken Momo	Godrej		g		191.4	8.28	19.43	8.52		3.4	3.02	626.3		
 0717273505209	Souce	American Garden		g	5	0	0	0	0	0	0	0	1200	60	0
-0070074692951	Sport pro	Pedialyte		g	12.9	271.3	0	69.77	0	0	46.51	0	5038.8	1395.3	
+0070074692951	Sport pro	Pedialyte		g	12.9	271.3	0	69.77	0	0	46.51	0		1395.3	
 8901440224013	Ghee Upmavu	Eastern		g	50	353	10.4	69.8	4.6	4.4	2.2	2.6	874		
 8809955847959	Ramen Extra Hot	Bull		g	137.8	413.6	8.71	61.68	14.51		5.08	6.53	1219.2		
 8906000613153	French Fries	McCain		g		178.3	2.8	28.7	5.2		0.5	2.4	117.5		
@@ -6371,7 +6363,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906156487141	Turmeric Powder	Khetika		g		25	0.72	2.98	0.84	2.1	0	0.8	5	450	17
 00977925	Ganache Chocolate Cookie	Noice		g	40	460	4.6	52.29	25.28		35.28	15.99	163		
 8901262301305	Pure khoa dhap	Amul	1kg	g	50	344	10.5	17	26	0	17	15.6	140	123	0.03
-4906167367719	Roasted Chana	Let's Try	400g	g		370	21	61	6	17	10	0.8	20000	90.5	5.36
+4906167367719	Roasted Chana	Let's Try	400g	g		370	21	61	6	17	10	0.8		90.5	5.36
 0724022281437	Berry Buns	Breadberry		g	90	328.7	6.28	51.79	10.53	1.77	9.26		309.8		
 8908019176230	Sweet Potato Chips	Supermarket Product		g	20	81	0.3	16.9	1.1	0.1	0.8	0.2	55.4		
 8906136650527	Peanut Butter Classic Crunchy	Pintola		g		605	25	22	44.6	7.2	9	9	280	56.3	1.58
@@ -6414,7 +6406,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 9556439887138	Crackers Butter Flavour	Munchy's		g	45	495.6	6.44	66.44	22.22	1.33	25.56	11.78	571.1		
 02000321	Lentil Stix	Sanjay's		g		478.7	19	58	19		0				
 8908006646159	Mr Makhana Sea Salt & Vinegar	Mr Makhana	60 gm	g	25	364	8	44	20	4	0	4	208	56	8
-8908020463855	Fryumms	Crax		g		409.6	6.04	48.3	20.41	4.28	0.99	2.8	3924.7	18.6	1.43
+8908020463855	Fryumms	Crax		g		409.6	6.04	48.3	20.41	4.28	0.99	2.8		18.6	1.43
 8906198984974	Yeast Protein	Truebasics		g	37	421.9	67.57	17.78	8.76		0.24	5.35	334.6		
 8906107170009	Pork Sausage	Prasuma		g	70	265.8	16.7	18.6	13.8		0.5	4.92	651		
 8906131685630	Yeast Protein	Mille		g	38	357.9	80.53	7.63	2.11	6.05	0	0	336.1		
@@ -6430,7 +6422,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0745125856230	Cranberry Slice	Mighty Nuts	250 g	g		209.6	0.54	26.23	10.65	3.51	23.8	1.18	7	8.3	0.32
 8901262178822	Happy Treats French Fries	Amul		g		284.1	1.7	15.28	23.67	1.65	0.79	3.24	19.7	5.4	0.25
 0701098275973	T65 All Purpose Flour	Urban Platter		g	30	336	13.33	69.67	1	3					
-9100010486625	Choco Chip Cookies	Breadberries		g		624.9	1.11	10.55	64.14	0.3	7.19	41.91	3790.2	253.9	0.46
+9100010486625	Choco Chip Cookies	Breadberries		g		624.9	1.11	10.55	64.14	0.3	7.19	41.91		253.9	0.46
 8902979013642	Friva	Friva		ml	180	50.5	0.14	12.28	0.09		11.93		25.9		
 8931500254605	Chocolate Bar Absolute Coffee 62%	Anuttama		g		580.8	7.85	49.41	39.08		33.58				
 8906197140029	Sicilian Pistachio Mini Vegan & No Added Sugar	Minus 30		ml	40	107.2	2.4	11	5.95		2.95	2.65	19.4		
@@ -6454,7 +6446,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904089994354	Lite Fit Milk	Heritage		g		33	3.1	5	0.1		5	0.07	50	125	
 0721688833079	Original Kimchi	Bombucha		g	30	38.7	1.7	7.18	0.35		0	0	492.7		
 8906083821162	Kimchi Style Noodles	Tasty Bite		g	170	159	4.6	26.5	3.8	1	4.7	0.62	1451.5		
-9100004819064	Light Meat Tuna	al Ameen		g		98.5	16.07	0	3.78	0	0	0.83	8378.5	24	0.54
+9100004819064	Light Meat Tuna	al Ameen		g		98.5	16.07	0	3.78	0	0	0.83		24	0.54
 8906115425610	Crunchy Coin Nippattu	WellBe		g	30	520	6.67	61.33	27.67	3.45	0.33	7.33	572	29.5	1.27
 8906151000055	Raw Pumpkin Seeds	NutroVally	200 g	g		14.4	0.95	1.6	0.13	1.5	1.6	0.03	4	28	0.58
 8906009440323	Ghee	Saras		g		897	0	0	99.7		0	65.1	0		
@@ -6514,7 +6506,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906089980009	Bakarwadi	Pradeep		g		519	9.87	55.9	28.5		15.2	9.93	721		
 8908020672011	Multigrain Bhajni Chakli	Vijayalaxmi	500g	g		557	5.6	55.9	34.6		2.3	11.24	612		
 8939117585938	Desi Ghee	Dairy Gopal	1l	ml		897.8	0	0	99.76			55			
-8904043904054	Poha (Thin)	TATA sampann	500 g	g	50	350	6	80	1.4	7	0.4	0.3	10100		
+8904043904054	Poha (Thin)	TATA sampann	500 g	g	50	350	6	80	1.4	7	0.4	0.3			
 8904327600832	Chocolate Peanut Butter Smooth	Myfitness		g		522	15.29	25.84	38.2	6.99	15.19	9.76	2716.8	59.1	4.21
 8906108893792	Ghee Mysore Pak	Go Desi		g		496.7	1.64	63.29	27.61	1.15	59.28	12.32	7.8	21.8	0.66
 08906032	Barbeque Sauce	Ikea		g	15	177	0.5	43.3	0		22.6	0	865		
@@ -6529,7 +6521,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906156487165	Khetika Coriander powder	Spices	100 g	g		20	0.4	3.41	0.45	1.01	0	0.1	25	709	16.3
 8904043904702	Californiaan Almonds	Happilo	250gm	g		94	3.4	2.8	7.7	1.6	0.5	0.7	3		
 8906156488926	Quinoa Seeds	Khetika		g		368	14.1	57.1	7.5	10	4	1	19	47.5	4.62
-1111212124473	Whey Protein	Avvatar		g	40	372.8	62.5	22.25	3.75		22.25	2.5	175	1175	33.75
 8906158590061	Intense Plant Protein	ACE Blend		g	45	376	66.67	16.69	5.47	4.11	3.56	1.53	1208.5	126.7	
 8906166362278	Anjeer Dried Fig	Open Secret		g	25	249	3.32	63.92	0.92	9.8	47.92	0.12	10	57	0.27
 8906156489886	Premium Chia Seeds Jar - 950G	Khetika	950g	g		521.3	25.3	40.43	28.7	36.09	0	5.88	3	631	7.72
@@ -6664,10 +6655,10 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906156489565	Chatpata Chat Masala - 100 g	Khetika	100g	g		215	3.63	41.2	3.98		2.98	2.85	12614		
 8908017762077	Jeera Cookies			g		540	9	60	32	0.7	18	14	920		
 8906044993044	Alo Frut Orange Juice 1ltr		3	g		53.1	0.4	12.87	0	3.45	12.52		92		
-8906041711528	Vezlay Veg Meat	Best Foods	180/- rupees	g		260	24.35	8.7	14.2	7.38	0	2.24	3530.1		
+8906041711528	Vezlay Veg Meat	Best Foods	180/- rupees	g		260	24.35	8.7	14.2	7.38	0	2.24			
 8906019711604	Gluten Free Rice Maize Penne Pasta	Wheafree	250 g	g	50	350.3	7.82	72.5	3.22	2.59	0.4	0.11	748	9.2	0.85
 8906002085286	Pickles	Shakthi Masala	300g	g		149.5	1.49	11.01	9.91	2.66	7.73	1.63	6835.1	41.6	1.31
-8904256700467	Tasties Hakka Noodles, Veg		200g	g		260	7.35	52.46	1.15	5.2	1.22	0.21	9202.1	23.8	1.75
+8904256700467	Tasties Hakka Noodles, Veg		200g	g		260	7.35	52.46	1.15	5.2	1.22	0.21		23.8	1.75
 8904221695668	Whey protein	Asitis		g	36	375	75	13.06	2.78						
 8901233033570	Silk	Cadbury	250 g	g		534	7.8	58.5	31.1		55.5	19	151		
 2000000148087	Pecan & almond grain-free granola	The Paleo Foods Co	285 g	g	40	635	15.25	19.75	53	11.25	9.25	20.75	20		
@@ -6825,7 +6816,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901719130397	Parle	Parle	75g	g	25	520	6	64.4	26.8		25.6	11.6	232		
 8904063218155	Haldiram's ALOO BHUJIA	Haldiram's	410g	g		562	8.68	46.1	38.12	4.01	0.25	16.5	615		
 8904063207371	Haldiram's patisa	Haldiram's	200g	g		526	4.53	66.4	25.82	4.81	46	11.47	56	93.4	3.4
-8906097591907	Melatonin + Theanine	Fast&Up		g	1.7	285.3	10	60	0.59		7.06	0	6560		
+8906097591907	Melatonin + Theanine	Fast&Up		g	1.7	285.3	10	60	0.59		7.06	0			
 8901030820021	Junior Horlicks Vanilla flavour	Horlicks	500g	g		376	12	74	4	2	40				
 8902080001378	Mirinda	Mirinda		ml	340	27	0	6.8	0		6.8		6		
 00651081	French Chocolate Rochers	Noice		g	15	600	15.87	34	44.73		21.73	18.2	34.3		
@@ -6967,7 +6958,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906100690047	Seedy Sourdough	Impossible Foods	400 g	g	100	254.5	8.29	51.58	1.67		4.46	0.54	255.7		
 8906095124633	Raw california Independence Almonds By Wonderland	Wonderland	500 g	g		574	15	33	46	3	5	9	640	236	3.28
 8906094320548	Ghari	Krishbhog	500 g	g	100	563	8	38	42	7	25	26	18	84	4
-8906090570961	Veggie stix			g		470	6.6	71	17.9	2.8	2.9	2.6	3040		
+8906090570961	Veggie stix			g		470	6.6	71	17.9	2.8	2.9	2.6			
 8906084410877	Roasted Makhana	M.O.M		g		468	7	65	20	6	2	3	568		
 8906082571525	Tortilla Wraps	Cornitos		g	100	307	8	56.8	5.28	3	1	2.5	816		
 8906081120182	Happilo Walnut	Happilo		g	15	713.3	18.67	10	66.67	7.33	0	6.67	48.7	76.1	2.23
@@ -7263,7 +7254,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901968333563	Chicken Bockwurst	Buffet	400 g	g		231.6	11.4	6	18		2.5				
 8901958001793	Egg White Cube	Best	200 g	g	200	79	14	5	0			0	115		
 8901808000341	Ice cream mix		100g	g		401.8	0.1	95.3	2.2		93	1.9	64		
-8901786940509	Veg Biriyani Mix	Everest	50g	g	12.5	305.3	10.88	54.07	5.83		14.14	1.35	6111.8		
+8901786940509	Veg Biriyani Mix	Everest	50g	g	12.5	305.3	10.88	54.07	5.83		14.14	1.35			
 8901764981036	Peach	Coca-Cola		ml	180	56	0	14.1	0		13.9	0	31.2		
 8901764112706	Coca Cola Zero	Coca Cola	600ml	ml	200	0.3	0	0	0	0	0	0	2.5		
 8901725198138	Mad angles mmmmm masala			g		546	6.6	57.7	32.1		3.4	14.8	770		
@@ -7356,7 +7347,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908016793416	Chili oil 2x	Master Chow		g	8	421.3	2.5	12.5	40	2.94	2.5	3.75	970	10.9	0.72
 8908016809377	Soya Chaap Tandoori	Blue Tribe	250g	g	125	182	12	9.1	10.8	5.5	0	1	478		
 8908016958440	Raisins	Madhuban	50 g	g		334	3.1	79.2	0.5	3.7	59.2	0	5	54	1.7
-8908017139176	Nutrela			g		355.2	21.92	63.9	1.31	10.02	0	0.31	6800		
+8908017139176	Nutrela			g		355.2	21.92	63.9	1.31	10.02	0	0.31			
 8908019040258	Clear Whey Protein	Protyze		g	32	312.5	75	3.12	0		1.56		93.8		
 8908019150520	Bombay hot bhuna chana 500g		500g	g		307	19	41	5.3		1	0	27.5		
 8908019757408	Cold Brew Coffee Sugar Free Ice Cream	Go Zero		ml	100	75	2.1	12.3	3.9	3.5	3.4	2.5	34.7		
@@ -7367,7 +7358,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908022080098	Ghee	Ashtavinayak	450 g	g	5	898	0	0	99.81	0	0	67	0		
 8908023134066	Beetroot chips Mint	Krunchillo		g	30	513.3	8.03	52.3	30.47		30.5	13.33	781.4		
 8908025188043	Triple Chocolate Ice-cream Cake	Get-A-Way	750ml	ml	79	251.3	4.81	35.95	9.87		22.03	7.59	308.4		
-8908025531085	Paapi Pudina	Killr	250g	g	23	334.8	20.87	46.96	6.96	16.09	3.48	3.48	4460.9		
+8908025531085	Paapi Pudina	Killr	250g	g	23	334.8	20.87	46.96	6.96	16.09	3.48	3.48			
 8908026538083	Protein Powder Unflavoured	Wellbeing Nutrition		g	35.5	365.9	87.04	2.23	0.99	1.97	0.7	0.28	218.9		
 8909081004841	B Natural	B Natural	125 ml	ml	125	46	0	11.6	0	0	11.6	0	0		
 8909081006265	Popped Chips	Bingo!	9g	g	20	486	6.9	66.9	22.1		1.7	5.1	955.2		
@@ -7480,7 +7471,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906036679741	Standardized milk	Nandini	500ml	ml		76	3.5	5.1	4.6		5.1	3	50	127	
 8908013328024	White Coco Cashew Nutty Cookies	Open Secret		g	12.5	456	10.32	62.4	21.2	8.64	13.52	10.24	152		
 8906197190079	Coconut Water	Mycocomama		ml	100	22	0	5.5	0		5.5		92.5		
-8906188610098	Garlic Herb Cheese Mix	The On1y		g	1.5	302	2.5	57.9	6.8		24	0.1	10800		
+8906188610098	Garlic Herb Cheese Mix	The On1y		g	1.5	302	2.5	57.9	6.8		24	0.1			
 8906020581876	High Protein Paneer	iD	200g	g	50	163	28	4.88	3	0.06	0	2.5	122.4	96.6	0.06
 8906183982732	Performance Protein	Beastlife		g	40	397.1	62.25	17.32	8.7	0	2.55	2.12	439.8		
 8908024807402	Spicy Guava	Go Zero		g	240	33.3	1	5.5	1.42	1.08	1.83	0.92	35		
@@ -7516,7 +7507,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 1905228600140	Orange Sorbet	Sricksy		g	70	75.7	0.43	19.29	0		11				
 08600119	Strawberry Sorbet	Sticksy		g	70	74.3	0.43	18.57	0.14		17				
 8906107170214	Spicy Chicken Momos	Prasuma		g	85	237.6	10.47	23.29	11.41		6.24	5.06	383.5		
-4840191651737	Pure & Natural Gond Katira	Attar Ayurveda		g		194	9.5	35	0	8	0		9000		
+4840191651737	Pure & Natural Gond Katira	Attar Ayurveda		g		194	9.5	35	0	8	0				
 6073000050836	Long Life Full Fat Milk	Mazoon	200ml	ml		61.4	3.3	4.7	3.2		4.7	1.9	51.7	100	
 8901030821998	Chuski Orange Mahabar	Kwality Walls		g	67	82.1	0	20.45	0	0	19.4	0	11.9		
 8902756340015	Veg Burger Patty	Yummiez		g	55	179.3	4.05	23.17	7.62		1.08	3.41	539.5		
@@ -7995,7 +7986,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8907316003294	Mother Recipe Garlic Chilli Sauce	Mother Recipe		g	10	149	1	35	0.5		29	0.1	2800		
 8906015654226	Bikaram Chandmal Kaju	Chandlam		g	25	484	8	60	24						
 5059883232508	Pineapple Clear Whey Isolate	Myprotein		g		344	80	5.47	0.11		1.6		40		
-6959749711200	壹号特辣王	粤师傅		g	15	235.8	2.67	4.67	23.33				4053.3		
+6959749711200	壹号特辣王	粤师傅		g	15	235.8	2.67	4.67	23.33						
 0757953980490	Kesar Pista Kulfi	Kulfi Kulture		g	64	257	5.5	22.8	15.7		16.8	9.8	75	180	
 8908016716668	Chocolate Mocha Whey	Fuelled		g	35	385.8	68.57	11.43	7.31		2.83	4.26	181.1		
 0748927071276	Peanut Buttery Whey	Optimum Nutrition		g	33	387.9	72.73	13.94	4.55		3.94	2.42	515.2		
@@ -8007,7 +7998,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906136650008	Brown rice cakes	Pintola		g	8	384	9	78	3.5	8	0.3	0.6	0		
 8903236700244	Coffee Booster	Cosmix		g		399.5	2.15	91.9	2.9						
 81000029801127	Banganapalli Mango	Bigbasket	1 kg	g		73.9	0.63	14.3	0.25	1.6	12.9	0.01	2.5	12	0.09
-8906081129222	Dryfruit Bar Premium Blueberry	Happilo	15g	g	15	520	12.36	45.33	31.33	5.33	28.67	4.67	14000	75.3	3.52
+8906081129222	Dryfruit Bar Premium Blueberry	Happilo	15g	g	15	520	12.36	45.33	31.33	5.33	28.67	4.67		75.3	3.52
 8906133409661	Whey Isolate	Only What’s Needed		g	31	363.4	77.42	7.61	1.81	0.55			160		
 8906107173796	Pepper and Herb Sausage	Prasuma		g	100	139	12.4	5	7.7		0	2.3	462		
 0811307033857	JumboZ Swiss Cheese	Taali		g		490	5	69	22	3	2	6	709		
@@ -8252,8 +8243,8 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908013080182	Organic coconut milk	Coco Mama		ml	100	180	1.5	3	18	1	1.5	17	20	15	
 8909106069053	Imli Chutney	Kissan		g		213	0.7	51.8	0.5	1	42.6		210		
 0946497599453	Reload Orange Rush	Fast and Up		ml	100	3.2	0.1	0.7	0				72	20	
-8901052010141	Amritsari Style Panner Tikka Mix	Tata Sampann		g		342	10.2	62.7	5.6	0	34.6	2	5163		
-8901052010172	Punjabi Style Matar Paneer Mix	Tata Sampann		g		325	9.7	65.3	2.7	0	31	0.9	4593		
+8901052010141	Amritsari Style Panner Tikka Mix	Tata Sampann		g		342	10.2	62.7	5.6	0	34.6	2			
+8901052010172	Punjabi Style Matar Paneer Mix	Tata Sampann		g		325	9.7	65.3	2.7	0	31	0.9			
 8908004646571	Swirlicious Creme Strawberry Wafer Rolls	Maddox		g	9	476.8	5.3	76.7	16.5		50.3				
 8906108192390	Loaded Chicken Momos	Licious		g	100	190.5	15.94	10.32	9.5		0.5	2.16	447.4		
 8906080603747	Classic salted cashews	Paperboat		g	30	583.6	17.5	29.4	44	3.2	5.8	8	597		
@@ -8262,7 +8253,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8901648092513	Kesar Elaichi Flavored Milk	Mother Dairy		g		81	3.4	13.3	1.6	0	13.3	1.2	55	135	
 8908024126039	Pizza Pasta	Repeat Gud		g	15	173.3	2.33	26.33	6.53	2.4	17.4	0.93	892	55.8	0.93
 8901595864355	Chilli Oil	Ching		g	100	599	3.2	24.5	54.2	9.8	5.5	6.2	1285		
-8901052010127	Awadhi Style Shahi Paneer Mix	Tata Sampann		g		322	8.9	67.4	1.9	0	51.2	0.9	6384		
+8901052010127	Awadhi Style Shahi Paneer Mix	Tata Sampann		g		322	8.9	67.4	1.9	0	51.2	0.9			
 8903081456785	Strawberry Cheesecake Protein Bar	Chase Protein		g	50	350	40	37.4	5	3.2		3.4	0.1		
 8902901027839	Desi kitchen Kodo millet	Desi Kitchen	500g	g		360	11	64.3	4.22	8.5		0.72	5	8	3.01
 8906094750291	Curd	Muralya		g	100	43.5	3.4	4.1	1.5				50	120	
@@ -8574,7 +8565,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908023100573	Marine Collagen 4x	Miduty		g	7	383	95.7	0	0		0		300		
 8908007022921	Multigrain Tortilla Wrap	Habanero		g	55	296	7.27	52.9	7.09			3.45	0		
 8908018729680	Multigrain Sourdough	Suchali		g	100	209	7.5	38.4	2.7	9.37	0.4	0.4	340		
-5060640240001	Bix	Nettlebed Creamery		g		408	14.9	1.8	37.9			21.5	5862		
+5060640240001	Bix	Nettlebed Creamery		g		408	14.9	1.8	37.9			21.5			
 8906145151183	Berry Shortcake Ice Cream	Noto		ml	100	114	2.5	18.8	3.2	4		2.1	6		
 8906136652071	Organic quinoa	Pintola		g	50	376	16	64.2	6.2	7	4.1	0.64			
 8906076132862	Zero Maida Burger Bun	Baker's Dozen		g	50	251	10	49	2	9	11	0.3	551		
@@ -8673,7 +8664,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 0726529044690	Cacao, Hazelnut & Date Fudge	The Cinnamon Kitchen		g	28	326	6.43	31.1	18.9	3.21	10.7		142		
 8901764231254	Soda Water	Schweppes		ml	300	0	0	0	0		0		25.7		
 8908012811961	Rocky Road Low Fat Ice Cream	Minus Thirty		ml	100	214.5	3.77	33.05	7.46		19.87	4.33	193.5		
-8908022521102	Hydration I.V	Evocus	42g	g	7	359	0.29	84.4	2.14	14.7	54.1	0.29	4260	58.3	6.57
+8908022521102	Hydration I.V	Evocus	42g	g	7	359	0.29	84.4	2.14	14.7	54.1	0.29		58.3	6.57
 8906064654239	Naan Chips	Wingreens		g	30	403	8.67	60	14			0			
 8906023792019	Refined Palmolein Oil	Gold drop	1l	ml		900	0	0	100		0	23			
 2120076005001	California Almonds	Lulu		g	100	609	18.4	21	58	13.1	2.23	4.86	15	228	4.59
@@ -8872,7 +8863,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8904077201419	Pizza Khakhara	Maniarr's	45 g	g	30	403	8.67	54.3	16.7	2.67	3.33	7	1020	42.7	2.67
 8906120100496	Jumbo Irani Pistachios	Farmley		g	100	568	21	27.2	46	10.3	8.1	4.7	150		
 8906000610718	Chilli Garlic Potato Bites	Mcain		g		174.4	3	23.5	7.6			3.65	432		
-8901595864300	Crunchy Fried Chicken Mix	Smith & Jones		g	100	360	10	75.8	1.8	3.2	3.8	0.3	3120		
+8901595864300	Crunchy Fried Chicken Mix	Smith & Jones		g	100	360	10	75.8	1.8	3.2	3.8	0.3			
 0717273505049	American Garden Sliced Jalapeno	American Garden		g	25	24	2.8	1.6	0.8				1520		
 8901246006967	Tandoori Mayo	Del Monte		g	10	339	0.9	15	30.6		7.8	4.5	1220		
 8906196240249	HRX Vanilla Protein Shake	Hrx		ml	200	97.5	12.5	8.5	2		6		319	120	
@@ -9051,7 +9042,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906125980079	Barbeque Popcorn	4700 Bc		g	28	556	6.79	55.7	33.9						
 0701098285941	Fajita Seasoning	Urban Platter		g	10	270	7	52	4	1	40	2	6436		
 8906145151190	Kunafa Crackle Ice Cream Mini	Noto		g		40	0.8	4.9	1.8		4.9	1			
-8906020591714	Chilli Garlic Marinade	Cambay Tiger		g	15	160	5	27	4.5	3	13	0.5	9620	90	1.3
+8906020591714	Chilli Garlic Marinade	Cambay Tiger		g	15	160	5	27	4.5	3	13	0.5		90	1.3
 8901246004420	Chifferi Rigati Pasta	Del Monte		g	80	366.6	10.9	77.8	1.63	3.95	3.14	0.4	2		
 0796554039183	Mango Cheese Cake Chocolate	Ditch The Guilt		g	100	415	33.3	4.2	30.3						
 8906133025939	Malai Kulfi Platinum Plus+ Whey Protein Isolate	Nakpro		g	34	371	82.4	8.47	0.82			0.38	55.5	500	11.3
@@ -9161,7 +9152,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8908013746040	Organic Mojito			g		56	0	14	0		13.6	0			
 8901560600223	Soya chunks	Nilon's	100g	g		349	51	34	1	17	16	0	0		
 8906020010536	Chocolate Protein Shake	Just		g		76.1	9.1	6.3	1.6		5.8	1.1	54		
-8851613003573	Sriracha	Real Thai		g	34	88.2	1.18	16.5	1.47		16.5	0.29	18700		
+8851613003573	Sriracha	Real Thai		g	34	88.2	1.18	16.5	1.47		16.5	0.29			
 8904135584348	Coffee Almond Laddoos	Eat Better Co		g	10	447	15	50	23	9	24	12	31		
 8908012945703	Red Lentil Crisps	Pink Harvest Farms		g	25	376	24	60	8	12	4	4	816		
 8908013241385	Grain Free Pancake Mix	Atmosphere Studio		g	100	424	16	57	14.5						
@@ -9249,7 +9240,6 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8903023305447	Surja Fried Alu Chips	Surja	100 g	g		604.8	6.56	43.3	45.42		1.15				
 8901939121984	Soya nuggets			g	100	340	52	33	1	13					
 8906080810237	Skimmed Milk Powder	Farmer Fresh	500 g	g		361	35	52	1.5						
-8901088065559	Masala oats veggie twist	Saffola		g	50	169	4.3	32	3.9	3	1				
 5060746525231	Myprotein Whey	Myprotein		g	25	367	84	2.96	1.32		0.92				
 8939118245022	Dates	Palm Gold		g		322	2.31	78.44	0.28	7.33	67.5			67	1
 0048107238803	Gnc Whey Protein	Gnc Whey		g	35	373	68.6	15.4	4.11		7.14	0.57	275		
@@ -9377,7 +9367,7 @@ barcode	name	brand	pack	unit	serving	kcal	protein	carbs	fat	fibre	sugars	satfat	
 8906014906098	Corn flakes	Savvy		g	30	112	2	25.8	0.1	1.02	2.8	0.02	13		
 8906140970819	Punjab Sindh White Butter	Punjab Sindh		g		720	0.6	0	80		0				
 0890430015893	Frango a passarinho temperado			g	100	199	26	0.9	10	0.6	0.3	4.8	636		
-8906064231621	Cuppa dal chawal	Suhana		g	100	373	10.8	69.9	5.5	5.5	0.5	2.1	3003.9		
+8906064231621	Cuppa dal chawal	Suhana		g	100	373	10.8	69.9	5.5	5.5	0.5	2.1			
 8908015692468	Chicken Cheese Momo	Wow Momo		g	100	189	8.6	24.6	6.22		3.31	1.75	1510		
 8904424804348	Party Snack	Happilo		g	15	549	20.7	38.7	34.7	9.33	0	6.67	377		
 8908005459101	Quinoa Flour	Nourish You		g	100	387	15.47	72.2	4	7.73	1	1.34	5.8	45.2	6.02

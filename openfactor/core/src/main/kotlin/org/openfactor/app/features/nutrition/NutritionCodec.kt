@@ -64,7 +64,7 @@ object NutritionCodec {
 
     private fun Food.json(): JSONObject = JSONObject().put("id", id).put("name", name).put("kind", kind.name)
         .put("per100", per100g.json()).put("measures", JSONArray(measures.map { it.json() })).put("byVolume", byVolume.takeIf { it })
-        .put("brand", brand.ifEmpty { null }).put("cite", cite.ifEmpty { null }).put("source", source.ifEmpty { null })
+        .put("brand", brand.ifEmpty { null }).put("barcode", barcode.ifEmpty { null }).put("cite", cite.ifEmpty { null }).put("source", source.ifEmpty { null })
         .put("addedFat", addedFat?.name).put("addedFatPer100", addedFatPer100g.takeIf { addedFat != null }?.stored())
         .put("updatedAt", updatedAt)
         .put("recipe", recipe?.let { recipe ->
@@ -75,7 +75,7 @@ object NutritionCodec {
         id = getString("id"), name = getString("name"), kind = FoodKind.valueOf(getString("kind")),
         per100g = getJSONArray("per100").nutrients(),
         measures = getJSONArray("measures").let { list -> (0 until list.length()).map { list.getJSONArray(it).measure() } },
-        byVolume = optBoolean("byVolume"), brand = text("brand").orEmpty(), cite = text("cite").orEmpty(), source = text("source").orEmpty(),
+        byVolume = optBoolean("byVolume"), brand = text("brand").orEmpty(), barcode = text("barcode").orEmpty(), cite = text("cite").orEmpty(), source = text("source").orEmpty(),
         addedFat = text("addedFat")?.let(CookingFat::valueOf), addedFatPer100g = if (isNull("addedFatPer100")) 0.0 else getDouble("addedFatPer100"),
         updatedAt = getLong("updatedAt"),
         recipe = if (isNull("recipe")) null else getJSONObject("recipe").let { recipe ->
