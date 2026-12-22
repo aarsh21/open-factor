@@ -29,6 +29,15 @@ class MealDraftTest {
         assertEquals(draft, draft.reopened())
     }
 
+    @Test fun readingAgainNeverLosesWhatTheFirstReadingFound() {
+        val again = draft.copy(phase = MealPhase.READING, items = emptyList(), before = draft.items, always = listOf("My rotis are millet"))
+        assertEquals(again, again.reread())
+        val stopped = again.reread().reopened()
+        assertEquals(MealPhase.DONE to draft.items, stopped.phase to stopped.items)
+        assertEquals(AiProblem.OFFLINE, again.failed(AiProblem.OFFLINE).problem)
+        assertEquals("a meal kept by the version before this one still opens", draft, MealDraft.fromJson(JSONObject(draft.json().toString()).apply { remove("always"); remove("before") }))
+    }
+
     @Test fun onlyFoodsWithNumbersCount() {
         assertEquals(1, draft.ready.size)
         assertEquals(532.0, draft.kcal, 1e-9)

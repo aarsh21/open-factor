@@ -11,6 +11,7 @@ data class LabelDraft(
     val barcode: String = "",
     /** Drinks are labelled per 100 ml, and stay in millilitres. */
     val byVolume: Boolean = false,
+    val brand: String = "",
 ) {
     fun with(nutrient: Nutrient, text: String) = copy(values = values.mapIndexed { index, old -> if (index == nutrient.ordinal) text else old })
     fun number(nutrient: Nutrient): Double? = parse(values[nutrient.ordinal])
@@ -43,11 +44,11 @@ data class LabelDraft(
 
     fun build(id: String, base: Food?): Food = Food(id, name.trim(), requireNotNull(per100g),
         measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty()).distinctBy { it.label },
-        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = base?.brand.orEmpty(), barcode = Barcode.digits(barcode).orEmpty())
+        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = brand.trim(), barcode = Barcode.digits(barcode).orEmpty())
 
     companion object {
         fun from(food: Food) = LabelDraft(food.name, false, food.measures.firstOrNull()?.label.orEmpty(), food.measures.firstOrNull()?.grams?.foodNumber(1).orEmpty(),
-            food.per100g.values.map { it?.foodNumber(2).orEmpty() }, food.barcode, food.byVolume)
+            food.per100g.values.map { it?.foodNumber(2).orEmpty() }, food.barcode, food.byVolume, food.brand)
 
         private fun parse(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it in 0.0..100_000.0 }
     }

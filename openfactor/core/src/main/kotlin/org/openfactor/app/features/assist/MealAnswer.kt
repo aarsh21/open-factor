@@ -9,72 +9,18 @@ data class MealGuess(
     val per100g: Nutrients?, val sure: Boolean,
 )
 
-/**
- * Reads the answer while it is still arriving, so each food can be shown as soon as it is complete. The text is data
- * from outside: one thing is looked for, a list of foods, and everything else is dropped.
- */
+/** Reads the foods while the answer is still arriving, so each can be shown as soon as it is complete. */
 class MealAnswer {
-    private val text = StringBuilder()
-    private var at = 0
-    private var inside = false
+    private val list = AiList("foods")
     /** The list was closed: nothing is missing from it. */
-    var complete = false
-        private set
+    val complete: Boolean get() = list.complete
     var count = 0
         private set
 
     /** The foods completed by these words. */
-    fun add(words: String): List<MealGuess> {
-        if (complete || words.isEmpty()) return emptyList()
-        if (text.length + words.length > MAX_LENGTH) throw AiException(AiProblem.UNREADABLE)
-        text.append(words)
-        if (!inside) {
-            val start = opening() ?: return emptyList()
-            inside = true
-            at = start
-        }
-        val found = ArrayList<MealGuess>()
-        while (true) {
-            while (at < text.length && (text[at].isWhitespace() || text[at] == ',')) at++
-            if (at >= text.length) break
-            if (text[at] == ']') { complete = true; break }
-            if (text[at] != '{') throw AiException(AiProblem.UNREADABLE)
-            val end = objectEnd(at) ?: break
-            val food = runCatching { JSONObject(text.substring(at, end)) }.getOrNull() ?: throw AiException(AiProblem.UNREADABLE)
-            at = end
-            if (count < MAX_FOODS) food.guess()?.let { found += it; count++ }
-        }
-        return found
-    }
+    fun add(words: String): List<MealGuess> = list.add(words).mapNotNull { food -> if (count < MAX_FOODS) food.guess()?.also { count++ } else null }
 
-    /** Past any thinking out loud, to the first item of "foods". */
-    private fun opening(): Int? {
-        val from = if (text.trimStart().startsWith("<think>")) text.indexOf("</think>").also { if (it < 0) return null } else 0
-        return foods.find(text, from)?.let { it.range.last + 1 }
-    }
-
-    private fun objectEnd(start: Int): Int? {
-        var depth = 0
-        var quoted = false
-        var index = start
-        while (index < text.length) {
-            val letter = text[index]
-            if (quoted) { if (letter == '\\') index++ else if (letter == '"') quoted = false }
-            else when (letter) {
-                '"' -> quoted = true
-                '{' -> depth++
-                '}' -> if (--depth == 0) return index + 1
-            }
-            index++
-        }
-        return null
-    }
-
-    private companion object {
-        const val MAX_LENGTH = 60_000
-        const val MAX_FOODS = 30
-        val foods = Regex("\"foods\"\\s*:\\s*\\[")
-    }
+    private companion object { const val MAX_FOODS = 30 }
 }
 
 private fun JSONObject.guess(): MealGuess? {
@@ -97,7 +43,7 @@ private fun JSONObject.guess(): MealGuess? {
 }
 
 /** A name is shown and searched for, nothing more: no line breaks, no hidden marks, no addresses. */
-private fun foodName(value: Any?): String? = (value as? String)
+internal fun foodName(value: Any?): String? = (value as? String)
     ?.filterNot { it.isISOControl() && it != '\n' || Character.getType(it) == Character.FORMAT.toInt() }?.split(blanks)?.joinToString(" ")?.trim()?.take(60)?.trim()
     ?.takeIf { it.any(Char::isLetter) && "://" !in it }
 

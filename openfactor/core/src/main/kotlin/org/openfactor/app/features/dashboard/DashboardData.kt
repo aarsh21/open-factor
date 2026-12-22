@@ -22,6 +22,7 @@ data class DashboardPreferences(
     val muscles: List<String> = emptyList(),
     val exerciseIds: List<String> = emptyList(),
     val showSteps: Boolean = true,
+    val showPhotos: Boolean = true,
 ) {
     fun json(): JSONObject =
         JSONObject()
@@ -33,6 +34,7 @@ data class DashboardPreferences(
             .put("muscles", JSONArray(muscles))
             .put("exerciseIds", JSONArray(exerciseIds))
             .put("showSteps", showSteps)
+            .put("showPhotos", showPhotos)
 
     companion object {
         fun decode(j: JSONObject?): DashboardPreferences {
@@ -74,6 +76,7 @@ data class DashboardPreferences(
                     },
                 exerciseIds = strings("exerciseIds", defaults.exerciseIds),
                 showSteps = j.optBoolean("showSteps", true),
+                showPhotos = j.optBoolean("showPhotos", true),
             )
         }
     }

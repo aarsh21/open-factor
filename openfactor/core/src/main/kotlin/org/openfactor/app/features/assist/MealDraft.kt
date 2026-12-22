@@ -17,6 +17,10 @@ data class MealDraft(
     val cut: Boolean = false,
     /** Which provider answered, for the line that says so. */
     val by: String = "", val startedAt: Long = 0,
+    /** What the person wants remembered about their food, as it was when this was sent. */
+    val always: List<String> = emptyList(),
+    /** What an earlier reading found, while the same photo is being read again with more to go on. */
+    val before: List<MealItem> = emptyList(),
 ) {
     val ready: List<FoodServing> get() = items.mapNotNull { it.serving }
     val kcal: Double get() = ready.sumOf { it.nutrients.kcal }
@@ -25,22 +29,29 @@ data class MealDraft(
     fun without(id: String) = copy(items = items.filter { it.id != id })
 
     /** Read back after the app was closed: a request that was under way is over, and is never sent again by itself. */
-    fun reopened() = if (phase == MealPhase.READING) copy(phase = MealPhase.FAILED, problem = AiProblem.STOPPED, items = emptyList()) else this
+    fun reopened() = if (phase == MealPhase.READING) copy(items = emptyList()).failed(AiProblem.STOPPED) else this
+
+    /** Nothing new came. An earlier reading was paid for and is still there. */
+    fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why, items = before, before = emptyList(), cut = false)
 
     fun json(): JSONObject = JSONObject().put("id", id).put("day", day).put("meal", meal.name).put("words", words).put("photo", photo)
         .put("phase", phase.name).put("problem", problem?.name).put("cut", cut).put("by", by).put("startedAt", startedAt)
-        .put("items", JSONArray(items.map { item ->
-            JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
-                .put("options", JSONArray(item.options)).put("doubtful", item.doubtful)
-        }))
+        .put("always", JSONArray(always)).put("items", items.json()).put("before", before.json())
+
+    private fun List<MealItem>.json() = JSONArray(map { item ->
+        JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
+            .put("options", JSONArray(item.options)).put("doubtful", item.doubtful)
+    })
 
     companion object {
         fun fromJson(json: JSONObject) = MealDraft(
             json.getString("id"), json.getLong("day"), Meal.valueOf(json.getString("meal")), json.getString("words"), json.getBoolean("photo"),
             MealPhase.valueOf(json.getString("phase")), json.optString("problem").let { name -> AiProblem.entries.find { it.name == name } },
-            json.getJSONArray("items").let { list -> (0 until list.length()).map { list.getJSONObject(it).item() } },
-            json.getBoolean("cut"), json.getString("by"), json.getLong("startedAt"),
+            json.getJSONArray("items").items(), json.getBoolean("cut"), json.getString("by"), json.getLong("startedAt"),
+            json.optJSONArray("always")?.strings().orEmpty(), json.optJSONArray("before")?.items().orEmpty(),
         )
+
+        private fun JSONArray.items() = (0 until length()).map { getJSONObject(it).item() }
 
         private fun JSONObject.item() = MealItem(getString("id"), getJSONObject("guess").guess(),
             optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"))
