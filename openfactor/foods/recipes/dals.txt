@@ -25,7 +25,7 @@ dalma|Dalma|दालमा|odia dalma, dal with vegetables, odisha|Dals|East|@d
 amti|Maharashtrian amti|आमटी|varan, toor dal amti, goda masala dal|Dals|West|@dal|toor 100,jaggery 8,tamarind 6,coconut 10,oil 8,spices 3,mustard_seed 1,salt 6>650
 varan|Varan with ghee|वरण|plain dal maharashtrian, sada varan|Dals|West|@dal|toor 100,ghee 8,cumin 1,turmeric 1,salt 5>600
 misal|Misal (without pav)|मिसल|matki usal, misal pav gravy, tarri|Dals|West|bowl=250;katori=150|moth 80,onion 70,tomato 60,coconut_dry 12,oil 22,garlic 6,ginger 5,spices 6,salt 7>580
-usal|Matki usal|मटकी उसळ|sprouts usal, moth bean curry, moong usal, મઠનું શાક, મઠ, math nu shaak, moth nu shaak, fangavela math, sprouted moth|Dals|West|@gravy|moth 90,onion 60,tomato 50,coconut 15,oil 12,garlic 4,spices 4,salt 6>480
+usal|Matki usal|मटकी उसळ|sprouts usal, moth bean curry, moong usal, મઠનું શાક, મઠ, math nu shaak, moth nu shaak, fangavela math, sprouted moth, moth usal, matkichi usal, mataki usal, moth beans curry, sprouted moth curry, moth ki sabzi, moth dal curry, मटकीची उसळ|Dals|West|@gravy|moth 90,onion 60,tomato 50,coconut 15,oil 12,garlic 4,spices 4,salt 6>480
 undhiyu|Undhiyu|उंधियू|surti undhiyu, winter vegetable, ઊંધિયું, ઉંધિયું, undhiyu nu shaak, undhiu, oondhiyu|Vegetable dishes|West|@dry|yam 100,potato 100,sweet_potato 100,brinjal 100,peas 80,raw_banana 80,beans 80,besan 40,coconut 40,oil 55,spices 6,sugar 8,salt 8>720
 sprouts-salad|Sprouts salad|अंकुरित सलाद|moong sprouts chaat, sprout chaat|Salads|All India|katori=100;bowl=180|moong_sprouts 150,onion 30,tomato 40,cucumber 40,lemon_juice 8,salt 1.5,coriander 5>274
 sundal|Chana sundal|सुंडल|kondakadalai sundal, chickpea sundal, navratri sundal|Snacks|South|@dry|chana 100,coconut 20,coconut_oil 6,mustard_seed 1,green_chilli 3,salt 3>245
