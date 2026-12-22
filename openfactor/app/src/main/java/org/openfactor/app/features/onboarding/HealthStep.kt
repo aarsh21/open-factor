@@ -63,31 +63,35 @@ internal fun HealthStep(stage: SetupStage, draft: ProfileSetupDraft, health: Set
 /** What this person logs is what they can share. */
 internal fun ProfileSetupDraft.shares(health: SetupHealth): List<HealthHalf> = listOfNotNull(health.workouts.takeIf { trains }, health.food.takeIf { eats })
 
+@Composable
+private fun smallPhone() = LocalConfiguration.current.screenHeightDp < 720
+
 /** The page's main offer, so it is set over two lines and stands taller than the shares below it. */
 @Composable
 private fun ReadingName(ink: Color) = Column(Modifier.clearAndSetSemantics { text = AnnotatedString("Weight and steps") }.fitWidth(.36f)) {
-    val style = PosterTitle.copy(fontSize = if (LocalConfiguration.current.screenHeightDp < 720) 48.sp else 66.sp, lineHeight = .94.em, color = ink)
+    val style = PosterTitle.copy(fontSize = if (smallPhone()) 48.sp else 66.sp, lineHeight = .94.em, color = ink)
     BasicText("Weight", style = style, maxLines = 1, softWrap = false)
     BasicText("and steps", style = style, maxLines = 1, softWrap = false)
 }
 
 @Composable
 private fun HealthNumber(said: HealthHeadline, ink: Color) = if (said.unit.isEmpty()) FitText(said.number, PosterTitle.copy(fontSize = 68.sp), color = ink) else Row {
-    FitText(said.number, bigFigure(76.sp), Modifier.weight(1f, fill = false).alignByBaseline(), ink)
+    FitText(said.number, bigFigure(if (smallPhone()) 76.sp else 108.sp), Modifier.weight(1f, fill = false).alignByBaseline(), ink)
     Text(said.unit, Modifier.alignByBaseline().padding(start = 8.dp), color = ink, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
 }
 
 @Composable
-private fun ShareName(name: String, ink: Color) = FitText(name, PosterTitle.copy(fontSize = 40.sp), color = ink)
+private fun ShareName(name: String, ink: Color) = FitText(name, PosterTitle.copy(fontSize = if (LocalConfiguration.current.screenWidthDp < 360) 31.sp else 44.sp), color = ink)
 
 /** Half a row wide: the mark stands above the name instead of beside it. */
 @Composable
 private fun PlaneCell(plane: () -> Rect, onPlane: Color, name: String, half: HealthHalf, modifier: Modifier) =
     OnPlane(plane, onPlane, MaterialTheme.colorScheme.onSurface, modifier) { ink ->
-        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 10.dp).padding(vertical = 14.dp)) {
-            Icon(if (half.on) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.align(Alignment.End).size(28.dp), tint = ink)
-            Spacer(Modifier.weight(1f))
-            ShareName(name, ink)
-            Text(half.detail, color = ink, style = MaterialTheme.typography.bodyMedium)
+        Box(Modifier.fillMaxSize().padding(start = 24.dp, end = 10.dp).padding(vertical = 14.dp)) {
+            Icon(if (half.on) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.align(Alignment.TopEnd).size(28.dp), tint = ink)
+            Column(Modifier.align(Alignment.BottomStart)) {
+                ShareName(name, ink)
+                Text(half.detail, color = ink, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }

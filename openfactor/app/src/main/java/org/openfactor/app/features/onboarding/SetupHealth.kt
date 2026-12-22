@@ -54,8 +54,8 @@ internal fun rememberSetupHealth(data: AppData, pounds: Boolean, save: (HealthCo
         }),
         headline = brought?.first,
         week = if (on) state.stepHistory(today, 7).days.againstTheBest() else emptyList(),
-        workouts = if (there) workouts.half("Share the ones you finish") else null,
-        food = if (there) food.half("Share what you log") else null,
+        workouts = if (there) workouts.half("Share each one") else null,
+        food = if (there) food.half("Share each entry") else null,
     )
 }
 
