@@ -39,18 +39,18 @@ fun ProgramLibrary(
             item {
                 Column(Modifier.padding(18.dp)) {
                     PrimaryAction("Continue ${data.programDraft?.name}", onEdit)
-                    TextButton({ runPersistenceAction { vm.commands.discardProgramDraft() } }) { Text("Discard Draft") }
+                    TextButton({ runPersistenceAction { vm.commands.discardProgramDraft() } }) { Text("Discard draft") }
                 }
             }
         if (data.programs.isEmpty())
             item {
                 Column(Modifier.padding(18.dp)) {
                     EmptyContent(
-                        Icons.Rounded.ViewWeek,
-                        "Your program library",
-                        "Build a program from scratch with workout and rest days.",
-                        "Build From Scratch",
+                        "Plan your weeks",
+                        "A program puts your workouts and rest days in order, then repeats. The next one is always ready to start.",
+                        "Create program",
                         onCreate,
+                        loud = true,
                     )
                 }
             }
@@ -93,7 +93,7 @@ fun ProgramLibrary(
                             vm.commands.activateProgram(if (data.activeProgramId == p.id) null else p.id)
                         }
                     }) {
-                        Text(if (data.activeProgramId == p.id) "Deactivate" else "Activate Program")
+                        Text(if (data.activeProgramId == p.id) "Deactivate" else "Activate program")
                     }
                 }
                 Row(
@@ -122,7 +122,7 @@ fun ProgramLibrary(
                         Column(Modifier.weight(1f)) {
                             Text(day.name)
                             Text(
-                                if (day.exercises.isEmpty()) "Rest Day"
+                                if (day.exercises.isEmpty()) "Rest day"
                                 else
                                     "${day.exercises.size} exercise${if (day.exercises.size == 1) "" else "s"}",
                                 color = OF.muted,
@@ -151,7 +151,7 @@ fun ProgramLibrary(
         ConfirmDialog(
             "Replace current draft?",
             "This discards the unsaved draft before editing ${p.name}. Saved programs stay unchanged.",
-            "Replace Draft",
+            "Replace draft",
             { replaceDraft = null },
             {
                 runPersistenceAction {

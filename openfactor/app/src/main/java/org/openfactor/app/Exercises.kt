@@ -257,9 +257,8 @@ fun ExerciseLibrary(
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
                 } else if (filtered.isEmpty()) item {
                     EmptyContent(
-                        Icons.Rounded.SearchOff,
-                        if (hasActiveFilters) "No matches with these filters" else "No exercises found",
-                        if (hasActiveFilters) "Clear filters to search the full catalog."
+                        if (hasActiveFilters) "No matches" else "Nothing found",
+                        if (hasActiveFilters) "No exercise fits all of these filters."
                         else "Try a movement, equipment name, or abbreviation such as DB or RDL.",
                         if (hasActiveFilters) "Clear filters" else "Clear search",
                         { if (hasActiveFilters) clearFilters() else query = "" },

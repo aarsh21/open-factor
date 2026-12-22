@@ -67,7 +67,7 @@ internal fun DashboardTiles(
                         val days = (0L..6L).map(monday::plusDays)
                         val goal = data.preferences.weeklyWorkoutGoal
                         HabitRow(
-                            if (weighIn) "Weigh-In" else "Workouts",
+                            if (weighIn) "Weigh-in" else "Workouts",
                             if (!weighIn && goal != null) {
                                 val count = data.history.distinctBy { it.id }.count { it.localDate() in monday..today && it.completedSets() > 0 }
                                 "$count of $goal workouts"
@@ -201,7 +201,7 @@ internal fun DashboardDetail(
             ?: exercise?.title
             ?: when (key) {
                 "workouts" -> "Workouts"
-                "trend" -> "Weight Trend"
+                "trend" -> "Weight trend"
                 "steps" -> "Steps"
                 else -> "Exercise history"
             }

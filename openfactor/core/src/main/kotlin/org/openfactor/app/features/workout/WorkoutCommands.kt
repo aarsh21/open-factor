@@ -85,7 +85,7 @@ class WorkoutCommands(
 
     fun ensureDefaultGym(equipmentIds: Set<String>) = update { data ->
         if (data.gyms.isNotEmpty()) data
-        else data.copy(gyms = listOf(GymProfile(name = "Everything Gym", equipmentIds = equipmentIds)))
+        else data.copy(gyms = listOf(GymProfile(name = "Everything gym", equipmentIds = equipmentIds)))
     }
 
     /** All feature commands use this one serialized, durable publication boundary. */

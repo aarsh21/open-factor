@@ -44,7 +44,7 @@ fun ExerciseSettingsScreen(
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                         ListItem(
-                            headlineContent = { Text("Exercise Note") },
+                            headlineContent = { Text("Exercise note") },
                             supportingContent = { Text(defaults.note.ifBlank { "Display a note every time you work out with this exercise." }) },
                             leadingContent = { Icon(Icons.Rounded.EditNote, null) },
                             trailingContent = { Text(if (defaults.note.isBlank()) "Add" else "Edit", color = MaterialTheme.colorScheme.primary) },
@@ -52,7 +52,7 @@ fun ExerciseSettingsScreen(
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                         ListItem(
-                            headlineContent = { Text("Do Not Recommend") },
+                            headlineContent = { Text("Do not recommend") },
                             supportingContent = { Text("Keep this exercise in Deprioritized. Automatic program generation is not available yet.") },
                             leadingContent = { Icon(Icons.Rounded.Block, null) },
                             trailingContent = { Switch(defaults.doNotRecommend, null) },
@@ -62,7 +62,7 @@ fun ExerciseSettingsScreen(
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                         ListItem(
-                            headlineContent = { Text("Edit Duplicate") },
+                            headlineContent = { Text("Edit duplicate") },
                             supportingContent = { Text("To edit all available exercise properties, create a duplicate.") },
                             leadingContent = { Icon(Icons.Rounded.ContentCopy, null) },
                             trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
@@ -72,7 +72,7 @@ fun ExerciseSettingsScreen(
                     }
                     if (exercise.custom) {
                         ListItem(
-                            headlineContent = { Text(if (exercise.archived) "Unarchive Exercise" else "Archive Exercise") },
+                            headlineContent = { Text(if (exercise.archived) "Unarchive exercise" else "Archive exercise") },
                             supportingContent = {
                                 Text(if (exercise.archived) "Make this exercise available in your custom library and search again."
                                     else "Hide this exercise from your custom library and search without changing your history.")
@@ -88,7 +88,7 @@ fun ExerciseSettingsScreen(
                 SectionTitle("Overrides")
                 OpenRows {
                     ListItem(
-                        headlineContent = { Text("Rest Timer") },
+                        headlineContent = { Text("Rest timer") },
                         supportingContent = { Text(defaults.restSeconds?.let { "${it}s" } ?: "Default · ${workoutRestSeconds}s") },
                         leadingContent = { Icon(Icons.Rounded.Timer, null) },
                         trailingContent = { Text("Edit", color = MaterialTheme.colorScheme.primary) },
@@ -117,7 +117,7 @@ fun ExerciseSettingsScreen(
         val valid = !rest || text.isBlank() || text.toIntOrNull()?.let { it in 0..1800 } == true
         AlertDialog(
             onDismissRequest = { editor = "" },
-            title = { Text(if (rest) "Rest Timer" else "Exercise Note") },
+            title = { Text(if (rest) "Rest timer" else "Exercise note") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (rest) "Override the workout rest timer for new entries." else "This note stays pinned to the exercise and is not copied into workout history.")

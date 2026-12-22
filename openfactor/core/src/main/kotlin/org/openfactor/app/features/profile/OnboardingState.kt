@@ -12,7 +12,7 @@ data class OnboardingState(
     val heightCm: String = "",
     val weightKg: String = "",
     val preset: String = "current",
-    val gymName: String = "Everything Gym",
+    val gymName: String = "Everything gym",
     val gymId: String? = null,
     val gender: ProfileGender = ProfileGender.UNSPECIFIED,
     val profileDraft: ProfileSetupDraft? = null,

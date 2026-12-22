@@ -11,8 +11,8 @@ enum class AppTheme(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK(
 
 /** Source order from canonical ShortcutConfiguration, restricted to workout actions. */
 enum class WorkoutShortcut(val label: String) {
-    WEIGHT("Log Weight"), PHOTOS("Log Photos"), MEASUREMENTS("Log Measurements"),
-    HISTORY("History"), EMPTY_WORKOUT("Start workout"), NEW_PROGRAM("New Program"), NEW_WORKOUT("Create template"),
+    WEIGHT("Log weight"), PHOTOS("Log photos"), MEASUREMENTS("Log measurements"),
+    HISTORY("History"), EMPTY_WORKOUT("Start workout"), NEW_PROGRAM("New program"), NEW_WORKOUT("Create template"),
     FOOD("Log food");
 
     // Retain the legacy enum for backup compatibility; programs have their own destination.

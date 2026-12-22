@@ -139,4 +139,11 @@ internal fun LocalDate.dayTitle(today: LocalDate): String = when (this) {
     else -> format(DateTimeFormatter.ofPattern(if (year == today.year) "EEE d MMM" else "d MMM yyyy"))
 }
 
+/** A stretch of days as people say it: 21 – 27 Dec, or with the year once it is another one. */
+internal fun ClosedRange<LocalDate>.spoken(today: LocalDate): String {
+    val year = if (endInclusive.year == today.year && start.year == today.year) "" else " yyyy"
+    val from = if (start.year != endInclusive.year) "d MMM yyyy" else if (start.month != endInclusive.month) "d MMM" else "d"
+    return start.format(DateTimeFormatter.ofPattern(from)) + " – " + endInclusive.format(DateTimeFormatter.ofPattern("d MMM$year"))
+}
+
 internal fun LocalDate.longDay(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))

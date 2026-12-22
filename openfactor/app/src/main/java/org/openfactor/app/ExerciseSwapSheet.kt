@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -229,7 +228,6 @@ private fun SwapSuggestionList(
             val list = suggestions
             if (list != null && list.isEmpty()) item {
                 EmptyContent(
-                    Icons.Rounded.SearchOff,
                     "No close matches",
                     if (gym != null) "Nothing else at ${gym.name} trains ${original.muscle.lowercase()} the same way. Search all exercises to choose any movement."
                     else "Search all exercises to choose any movement.",

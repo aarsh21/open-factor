@@ -4,10 +4,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 enum class DashboardSection(val label: String) {
-    INSIGHTS("Insights & Analytics"),
+    INSIGHTS("Insights & analytics"),
     HABITS("Habits"),
-    BODY("Body Metrics"),
-    MUSCLES("Muscle Groups"),
+    BODY("Body metrics"),
+    MUSCLES("Muscle groups"),
     EXERCISES("Exercises"),
     GENERAL("General"),
 }

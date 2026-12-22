@@ -57,7 +57,7 @@ internal fun ProgramOptions(
         containerColor = OF.top,
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding().padding(18.dp)) {
-            Text("Program Settings", style = MaterialTheme.typography.titleLarge)
+            Text("Program settings", style = MaterialTheme.typography.titleLarge)
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -105,7 +105,7 @@ internal fun ProgramOptions(
                     Modifier.fillMaxWidth(),
                     label = { Text("Program name") },
                 )
-                Text("Color & Icon", style = MaterialTheme.typography.titleMedium)
+                Text("Color & icon", style = MaterialTheme.typography.titleMedium)
                 ProgramColorChoices(color, icon) { color = it }
                 ProgramIconChoices(icon) { icon = it }
             }

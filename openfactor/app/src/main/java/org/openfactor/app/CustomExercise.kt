@@ -37,19 +37,16 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
     fun groupName(group: Set<String>, empty: String = "Bodyweight Only") =
         group.map { equipmentNames[it] ?: it }.sorted().joinToString(" + ").ifEmpty { empty }
     Column(Modifier.fillMaxSize().imePadding()) {
-        PageHeading("Create Custom Exercise", ::back)
-        LinearProgressIndicator(
-            progress = { (step + 1) / 5f }, modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            color = MaterialTheme.colorScheme.primary, trackColor = OF.line,
-        )
+        PageHeading("New exercise", ::back)
+        StepBar(step, 5, Modifier.padding(horizontal = Gutter))
         key(step) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
-                    listOf("Build your exercise", "Select muscles", "Select equipment", "Final details", "Does everything look correct?")[step],
-                    style = MaterialTheme.typography.headlineLarge,
+                    listOf("Name and type", "Muscles", "Equipment", "Details", "One last look")[step],
+                    style = MaterialTheme.typography.displaySmall,
                 )
                 when (step) {
                     0 -> {
@@ -58,11 +55,11 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                             color = OF.muted,
                         )
                         InputField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(),
-                            label = { Text("Exercise Name") }, supportingText = { Text("Required") }, singleLine = true)
-                        Text("Trackable Metric · Required", style = MaterialTheme.typography.titleMedium)
+                            label = { Text("Exercise name") }, supportingText = { Text("Required") }, singleLine = true)
+                        Text("Trackable metric · required", style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChoiceField("Trackable Metric 1", draft.metric1?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC1 }
-                            ChoiceField("Trackable Metric 2", draft.metric2?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC2 }
+                            ChoiceField("Trackable metric 1", draft.metric1?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC1 }
+                            ChoiceField("Trackable metric 2", draft.metric2?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC2 }
                         }
                         if (draft.metrics.isNotEmpty() && !draft.copy(name = "check", type = CustomExerciseType.COMPOUND_UPPER).validBasics)
                             Text("Choose different metric types for the two fields.", color = MaterialTheme.colorScheme.error)
@@ -112,15 +109,15 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                                 { equipmentIndex = index; supportEdit = true },
                                 { draft = draft.copy(support = draft.support.filterIndexed { i, _ -> i != index }) })
                         }
-                        QuietButton({ equipmentIndex = draft.support.size; supportEdit = true }) { Text(if (draft.support.isEmpty()) "Add Support" else "Add Alternate Support") }
+                        QuietButton({ equipmentIndex = draft.support.size; supportEdit = true }) { Text(if (draft.support.isEmpty()) "Add support" else "Add alternate support") }
                         if (draft.support.isEmpty()) Text("Optional", color = OF.muted)
                     }
                     3 -> {
-                        RatingField("Range of Motion", draft.rom) { draft = draft.copy(rom = it) }
+                        RatingField("Range of motion", draft.rom) { draft = draft.copy(rom = it) }
                         RatingField("Stability", draft.stability) { draft = draft.copy(stability = it) }
                         InputField(
                             draft.bodyPercent, { draft = draft.copy(bodyPercent = it) }, Modifier.fillMaxWidth(),
-                            label = { Text("Body Weight Contribution") }, suffix = { Text("%") }, singleLine = true,
+                            label = { Text("Body weight contribution") }, suffix = { Text("%") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             isError = draft.bodyPercent.isNotBlank() && draft.contribution == null,
                             supportingText = { Text(if (draft.bodyPercent.isNotBlank() && draft.contribution == null) "Enter a percentage from 0 to 100" else "Required · 0% for no body weight contribution") },
@@ -128,12 +125,12 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                         val weight = data.scaleWeights.filter { it.date <= LocalDate.now() }.maxByOrNull { it.date }
                         if (weight != null && draft.contribution != null)
                             Text("${(weight.weightKg * requireNotNull(draft.contribution) / 100).displayWeight(data.preferences.pounds)} ${if (data.preferences.pounds) "lb" else "kg"} at your current weight", color = OF.muted)
-                        ChoiceField("Primary Joint Action", draft.primaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT1 }
-                        ChoiceField("Secondary Joint Action", draft.secondaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT2 }
+                        ChoiceField("Primary joint action", draft.primaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT1 }
+                        ChoiceField("Secondary joint action", draft.secondaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT2 }
                         InputField(
                             draft.alternateNames, { draft = draft.copy(alternateNames = it) }, Modifier.fillMaxWidth(),
                             minLines = 2, maxLines = 4,
-                            label = { Text("Alternate Names") }, supportingText = { Text("Separate names with commas") },
+                            label = { Text("Alternate names") }, supportingText = { Text("Separate names with commas") },
                         )
                         InputField(draft.instructions, { draft = draft.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions and technique notes") }, minLines = 2, maxLines = 6)
                     }
@@ -147,29 +144,29 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                                 }
                             }
                         }
-                        ReviewField("Exercise Name", draft.name)
-                        ReviewField("Trackable Metric · Final", draft.metrics.joinToString(", ") { it.customLabel })
+                        ReviewField("Exercise name", draft.name)
+                        ReviewField("Trackable metric · final", draft.metrics.joinToString(", ") { it.customLabel })
                         ReviewField("Type", draft.type?.label ?: "Select type")
                         ReviewField("Laterality · Final", draft.laterality)
-                        ReviewField("Target Muscles", (draft.primary.map { "$it (Primary)" } + draft.secondary.map { "$it (Secondary)" }).joinToString(", ").ifEmpty { "None" })
+                        ReviewField("Target muscles", (draft.primary.map { "$it (Primary)" } + draft.secondary.map { "$it (Secondary)" }).joinToString(", ").ifEmpty { "None" })
                         ReviewField("Resistance", draft.resistance.joinToString(" or ") { groupName(it) })
                         ReviewField("Support", draft.support.joinToString(" or ") { groupName(it) }.ifEmpty { "None" })
-                        ReviewField("Range of Motion", "${draft.rom}/5")
+                        ReviewField("Range of motion", "${draft.rom}/5")
                         ReviewField("Stability", "${draft.stability}/5")
-                        ReviewField("Body Weight Contribution", "${draft.bodyPercent}%")
-                        ReviewField("Primary Joint Action", draft.primaryJoint.ifBlank { "None" })
-                        ReviewField("Secondary Joint Action", draft.secondaryJoint.ifBlank { "None" })
-                        ReviewField("Alternate Names", draft.alternateNames.ifBlank { "None" })
+                        ReviewField("Body weight contribution", "${draft.bodyPercent}%")
+                        ReviewField("Primary joint action", draft.primaryJoint.ifBlank { "None" })
+                        ReviewField("Secondary joint action", draft.secondaryJoint.ifBlank { "None" })
+                        ReviewField("Alternate names", draft.alternateNames.ifBlank { "None" })
                         if (draft.instructions.isNotBlank()) ReviewField("Instructions", draft.instructions)
                     }
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().background(OF.top).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (step == 1) Text("${draft.primary.size} primary, ${draft.secondary.size} secondary")
             if (step == 2) QuietButton(
                 { equipmentIndex = draft.resistance.size; supportEdit = false }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            ) { Text(if (draft.resistance.isEmpty()) "Add Resistance" else "Add Alternate Resistance") }
+            ) { Text(if (draft.resistance.isEmpty()) "Add resistance" else "Add alternate resistance") }
             PrimaryAction(
                 if (step == 4) "Create" else if (step == 1 && draft.primary.isEmpty() && draft.secondary.isEmpty()) "Skip" else "Next",
                 { if (step == 4) runPersistenceAction { onSave(draft) } else step++ },
@@ -179,9 +176,9 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
     }
     choice?.let { selected ->
         val title = when (selected) {
-            CustomChoice.METRIC1 -> "Trackable Metric 1"; CustomChoice.METRIC2 -> "Trackable Metric 2"
+            CustomChoice.METRIC1 -> "Trackable metric 1"; CustomChoice.METRIC2 -> "Trackable metric 2"
             CustomChoice.TYPE -> "Type"; CustomChoice.LATERALITY -> "Laterality"
-            CustomChoice.JOINT1 -> "Primary Joint Action"; CustomChoice.JOINT2 -> "Secondary Joint Action"
+            CustomChoice.JOINT1 -> "Primary joint action"; CustomChoice.JOINT2 -> "Secondary joint action"
         }
         val options = when (selected) {
             CustomChoice.METRIC1, CustomChoice.METRIC2 -> listOf("None") + customMetricOrder.map { it.customLabel }
@@ -214,7 +211,7 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
     if (equipmentIndex >= 0) {
         val groups = if (supportEdit) draft.support else draft.resistance
         EquipmentChoiceSheet(
-            if (supportEdit) "Support Equipment" else "Resistance Equipment", catalog.items,
+            if (supportEdit) "Support equipment" else "Resistance equipment", catalog.items,
             groups.getOrNull(equipmentIndex).orEmpty(), !supportEdit, { equipmentIndex = -1 },
         ) { selected ->
             val updated = groups.toMutableList().apply {

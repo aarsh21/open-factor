@@ -134,7 +134,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
                 }
                 val result = snackbar.showSnackbar(
                     if (retrying) "$message. Undo wasn't saved; free up storage and retry." else message,
-                    if (retrying) "Retry Undo" else "Undo",
+                    if (retrying) "Retry undo" else "Undo",
                     withDismissAction = retrying,
                     duration = if (retrying) SnackbarDuration.Indefinite else SnackbarDuration.Long,
                 )

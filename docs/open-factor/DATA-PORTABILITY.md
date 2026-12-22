@@ -1,6 +1,6 @@
 # Scoped export, data visibility, and offline help
 
-Data Export writes an analysis document. Export Backup writes a complete,
+Data export writes an analysis document. Export backup writes a complete,
 restorable backup, including private original photo bytes. The workflows are
 independent. Scoped documents have `format: open-factor-scoped-export` and
 `formatVersion: 1`, but no `schemaVersion`. The existing complete-backup decoder
@@ -9,8 +9,8 @@ rejects them. Neither workflow filters saved records by visibility.
 ## Recovered controls do not establish executed outcomes
 
 The retained private `feature-tour/indexed/13-data-support.mp4` shows Reset
-Tutorials around 8 seconds, Quick Export around 26 seconds, Granular Export
-around 34 seconds, Data Visibility around 47 seconds, default body metrics and
+Tutorials around 8 seconds, Quick export around 26 seconds, Custom export
+around 34 seconds, Data visibility around 47 seconds, default body metrics and
 photo controls around 52 seconds, and the Period control around 67 seconds.
 The retained `phone-media-extraction-2026-10-22/export-options.xml` independently
 contains the Quick/Granular tabs, Last 7 Days, and the Quick inclusion summary.
@@ -26,7 +26,7 @@ Last 30 Days, This Month, Last Month, and All Time. `ExportMetric` references
 successful output contents. Diet-only categories have no local tracking model
 and are not offered.
 
-The body visibility builder at `0xf8a86c` groups Scale Weight and Visual Body
+The body visibility builder at `0xf8a86c` groups Scale weight and Visual Body
 Fat as defaults, followed by photos, circumference fields, and ratios. The
 callback at `0xf8c044` says default metrics cannot be toggled off and suggests
 Dashboard customization instead. The local model enforces that rule even when
@@ -50,8 +50,8 @@ date in the recorded device time zone. Boundaries are inclusive:
 - All Time includes every saved date, including future-dated records.
 
 Library and settings categories are current snapshots, not historical versions.
-Quick Export includes muscle-group set records, the active saved training
-program, and completed workout history with notes. Granular Export starts with
+Quick export includes muscle-group set records, the active saved training
+program, and completed workout history with notes. Custom export starts with
 no selected categories. The user selects categories, then a time frame, then
 Export to open Android's native Save dialog. Group selection changes only
 available categories. Cancel or Back does not write an analysis document or
@@ -61,11 +61,11 @@ Local category mappings are:
 
 | Category | Local contents |
 | --- | --- |
-| Scale Weight | Dated saved weight and manually entered scale body fat |
+| Scale weight | Dated saved weight and manually entered scale body fat |
 | Body Metrics | Dated circumference and manual Visual Body Fat records |
 | Muscle Groups | Catalog muscle labels and completed, non-warmup set IDs |
 | Exercises | Saved exercise set actuals and targets, not calculated estimates |
-| Training Programs | Saved programs; only the active program in Quick Export |
+| Training Programs | Saved programs; only the active program in Quick export |
 | Workouts | Saved routines |
 | User Profile | Display name, gender, height, and weekly workout goal; no setup drafts |
 | Exercise Settings | Saved per-exercise defaults |
@@ -73,7 +73,7 @@ Local category mappings are:
 | Workout Settings | Weight and distance units, rest duration, automatic rest, RIR, auto-next, keep-alive, timer, and bodyweight contribution display |
 | Custom Exercises | Saved custom definitions |
 | Workout Log Notes | Dated workout and entry notes |
-| Workout Log | Dated history, with notes omitted in Granular Export |
+| Workout Log | Dated history, with notes omitted in Custom export |
 
 The Granular Workout Log category is a local addition so completed history can
 be selected explicitly. Weight Trend, Steps, and Period are disabled with an
@@ -103,7 +103,7 @@ Settings keeps **Export recovery originals** and offers **Discard recovery
 originals** behind a confirmation. Once no originals remain, pruning and photo
 cleanup resume.
 
-**Restore Backup** accepts this ZIP as well as complete JSON backups. It
+**Restore backup** accepts this ZIP as well as complete JSON backups. It
 restores the most recent original whose workout history is present and matches
 its checksum. It never restores a damaged history as an empty one. Photos come
 from the export, or from this device when an older export did not include them.
@@ -135,7 +135,7 @@ retain visibility preferences and original photo attachments.
 `Preferences.dismissedTutorials` defaults to an empty set in legacy backups.
 The only implemented topic is `bodyCharts`. On first chart entry, the existing
 About body charts dialog explains raw local readings. Dismissal is durable;
-the manual help icon remains available. Reset Tutorials removes only that topic
+the manual help icon remains available. Reset tutorials removes only that topic
 from the dismissal set, so the next chart entry shows the introduction again.
 This is a local raw-chart adaptation of the observed chart tutorial, not
 recovered source Weight Trend or tutorial sequencing. There are no root prompts.

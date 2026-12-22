@@ -53,7 +53,7 @@ fun PastWorkoutEditor(
         w.copy(exercises = w.exercises.map { if (it.id == id) block(it) else it })
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        PageHeading("Edit Workout", ::leave, actions = {
+        PageHeading("Edit workout", ::leave, actions = {
             TextButton({
                 if (!runPersistenceAction {
                     saveError = onSave()

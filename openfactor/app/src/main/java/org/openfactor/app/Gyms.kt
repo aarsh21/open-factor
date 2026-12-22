@@ -25,18 +25,12 @@ fun GymProfilesScreen(
 ) {
     var create by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Gym Profiles", onBack)
+        PageHeading("Gym profiles", onBack)
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Text(
-                    "${data.gyms.size} ${if (data.gyms.size == 1) "Gym" else "Gyms"}",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
             items(data.gyms, key = { it.id }) { gym ->
                 OpenRows(Modifier.itemMotion(this).actionRow(onClick = { onEdit(gym.id) }), inset = Gutter) {
                     Row(
@@ -51,16 +45,15 @@ fun GymProfilesScreen(
                         )
                         Column(Modifier.weight(1f)) {
                             Text(gym.name, style = MaterialTheme.typography.titleLarge)
-                            Text("${gym.equipmentIds.size} pieces of equipment", color = OF.muted)
+                            Text(if (data.gyms.firstOrNull()?.id == gym.id) "Default · ${gym.equipmentIds.size} pieces" else "${gym.equipmentIds.size} pieces", color = OF.muted)
                         }
-                        if (data.gyms.firstOrNull()?.id == gym.id) Text("Default", color = OF.complete)
                         Icon(Icons.Rounded.ChevronRight, null)
                     }
                 }
             }
         }
         PrimaryAction(
-            "Add New Gym Profile",
+            "Add a gym",
             { create = true },
             Modifier.padding(18.dp),
             icon = Icons.Rounded.Add,
@@ -115,19 +108,19 @@ fun GymEditorScreen(
                 ) {
                     QuietButton({ dialog = "icon" }) {
                         Icon(gymIcons[gym.icon] ?: Icons.Rounded.Warehouse, null)
-                        Text("Edit Icon")
+                        Text("Edit icon")
                     }
                     QuietButton({ dialog = "name" }) { Text("Rename") }
                     QuietButton({
                         runPersistenceAction {
-                            onEdit(vm.commands.saveGym(gym.copy(id = newId(), name = "${gym.name} Copy")))
+                            onEdit(vm.commands.saveGym(gym.copy(id = newId(), name = "${gym.name} copy")))
                         }
                     }) {
                         Text("Duplicate")
                     }
                 }
                 if (data.gyms.firstOrNull()?.id != gym.id)
-                    TextButton({ runPersistenceAction { vm.commands.defaultGym(gym.id) } }) { Text("Make Default Gym") }
+                    TextButton({ runPersistenceAction { vm.commands.defaultGym(gym.id) } }) { Text("Make default gym") }
             }
             item {
                 Text("Equipment", style = MaterialTheme.typography.headlineSmall)
@@ -165,7 +158,7 @@ fun GymEditorScreen(
                                 Modifier.semantics {
                                     contentDescription = "${if (allSelected) "Deselect" else "Select"} all $category equipment"
                                 },
-                            ) { Text(if (allSelected) "Deselect All" else "Select All") }
+                            ) { Text(if (allSelected) "Deselect all" else "Select all") }
                         }
                     }
                     items(entries, key = { it.id }) { item ->
@@ -209,7 +202,7 @@ fun GymEditorScreen(
                                     { weightItemId = item.id },
                                     contentPadding = PaddingValues(0.dp),
                                 ) {
-                                    Text("Edit Weights")
+                                    Text("Edit weights")
                                 }
                             }
                         }
@@ -220,7 +213,7 @@ fun GymEditorScreen(
     }
     when (dialog) {
         "name" ->
-            NameDialog("Rename Gym Profile", gym.name, { dialog = "" }) {
+            NameDialog("Rename gym profile", gym.name, { dialog = "" }) {
                 runPersistenceAction {
                     vm.commands.saveGym(gym.copy(name = it))
                     dialog = ""
@@ -229,7 +222,7 @@ fun GymEditorScreen(
         "icon" ->
             AlertDialog(
                 onDismissRequest = { dialog = "" },
-                title = { Text("Gym Icon") },
+                title = { Text("Gym icon") },
                 text = { GymIconChoices(gym.icon) { runPersistenceAction { vm.commands.saveGym(gym.copy(icon = it)) } } },
                 confirmButton = { TextButton({ dialog = "" }) { Text("Done") } },
             )

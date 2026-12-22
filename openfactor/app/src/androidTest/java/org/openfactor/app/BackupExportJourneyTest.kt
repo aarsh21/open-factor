@@ -25,10 +25,10 @@ class BackupExportJourneyTest {
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Start workout").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Settings").performClick()
             // Expose the export row above the floating navigation, not just at the viewport edge.
-            compose.onNodeWithText("Restore Backup").performScrollTo()
+            compose.onNodeWithText("Restore backup").performScrollTo()
             compose.onRoot().performTouchInput { swipeUp(startY = height * .65f, endY = height * .4f) }
             val unchanged = store.load()
-            compose.onNodeWithText("Export Backup").performClick()
+            compose.onNodeWithText("Export backup").performClick()
             compose.onNodeWithText("Export complete backup?").assertIsDisplayed()
             compose.onNodeWithText("original progress photos", substring = true).assertIsDisplayed()
             compose.onNodeWithText("not encrypted", substring = true).assertIsDisplayed()
@@ -37,7 +37,7 @@ class BackupExportJourneyTest {
             compose.onNodeWithText("Export complete backup?").assertIsDisplayed()
             compose.onNodeWithText("Cancel").performClick()
             compose.onNodeWithText("Export complete backup?").assertDoesNotExist()
-            compose.onNodeWithText("Export Backup").assertExists()
+            compose.onNodeWithText("Export backup").assertExists()
             assertEquals(unchanged, store.load())
         } finally {
             activity?.close()

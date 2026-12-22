@@ -102,7 +102,7 @@ fun OnboardingScreen(
                                 4 -> 1
                                 else -> 2
                             }
-                        val labels = listOf("Basics", "Gym & Equipment", "Program")
+                        val labels = listOf("Basics", "Gym & equipment", "Program")
                         val descriptions =
                             listOf(
                                 "We’ll gather key details like your height and weight for your training profile.",
@@ -262,7 +262,7 @@ fun OnboardingScreen(
                         )
                     }
                     5 -> {
-                        SetupTitle("Gym & Equipment")
+                        SetupTitle("Gym & equipment")
                         Text(
                             "Choose your equipment",
                             style = MaterialTheme.typography.headlineMedium,
@@ -271,9 +271,9 @@ fun OnboardingScreen(
                             val presets =
                                 linkedMapOf(
                                     "current" to
-                                        (data.gyms.firstOrNull()?.name ?: "Everything Gym"),
-                                    "everything" to "Everything Gym",
-                                    "blank" to "Blank Gym",
+                                        (data.gyms.firstOrNull()?.name ?: "Everything gym"),
+                                    "everything" to "Everything gym",
+                                    "blank" to "Blank gym",
                                 ) + EquipmentCatalog.presetLabels
                             presets.forEach { (key, label) ->
                                 Row(
@@ -303,7 +303,7 @@ fun OnboardingScreen(
                             singleLine = true,
                         )
                         Text(
-                            "You can customize equipment and weights in Settings → Gym Profiles.",
+                            "You can customize equipment and weights in Settings → Gym profiles.",
                             color = OF.muted,
                         )
                     }
@@ -344,7 +344,7 @@ fun OnboardingScreen(
             }
             PrimaryAction(
                 when (s.step) {
-                    0 -> "Get Started"
+                    0 -> "Get started"
                     1 -> "Go to Basics"
                     4 -> "Go to Gym & Equipment"
                     6 -> "Go to Program"

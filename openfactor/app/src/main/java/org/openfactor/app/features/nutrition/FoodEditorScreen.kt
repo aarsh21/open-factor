@@ -1,11 +1,7 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Add
@@ -17,22 +13,15 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 private val labelSaver = listSaver<LabelDraft, String>(
     { listOf(it.name, it.perServing.toString(), it.servingName, it.servingGrams, it.barcode, it.byVolume.toString()) + it.values },
@@ -73,7 +62,7 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             Column {
                 val last = if (details) Nutrient.entries.last() else Nutrient.FAT
                 Nutrient.entries.filter { it.required || details }.forEach { nutrient ->
-                    LabelLine(nutrient.label, draft.values[nutrient.ordinal], nutrient.unit, { draft = draft.with(nutrient, it.take(8)) }, nutrient == last,
+                    NumberLine(nutrient.label, draft.values[nutrient.ordinal], nutrient.unit, { draft = draft.with(nutrient, it.take(8)) }, nutrient == last,
                         if (!tried || !draft.wrong(nutrient)) null else if (nutrient.required) "Enter ${nutrient.label.lowercase()}, 0 if there is none" else "Enter a number, or leave blank")
                 }
             }
@@ -113,28 +102,4 @@ private fun BarcodeField(draft: LabelDraft, tried: Boolean, id: String, finder: 
     InputField(draft.barcode, { onChange(it.filter { char -> char.isDigit() || char == ' ' }.take(18)) }, Modifier.fillMaxWidth(), label = { Text("Barcode (optional)") },
         trailingIcon = { IconButton(onScan) { Icon(ScanIcon, "Scan the barcode", tint = OF.foodMark) } }, singleLine = true, isError = wrong,
         supportingText = note?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
-}
-
-/** One line of the printed table: the name where the pack has it, the number large on the right. */
-@Composable
-private fun LabelLine(label: String, value: String, unit: String, onChange: (String) -> Unit, last: Boolean, problem: String?) {
-    val interactions = remember { MutableInteractionSource() }
-    val focused by interactions.collectIsFocusedAsState()
-    val ink = MaterialTheme.colorScheme.onSurface
-    val fill = when { problem != null -> MaterialTheme.colorScheme.error.copy(alpha = .14f); focused -> ink.copy(alpha = .14f); else -> ink.copy(alpha = .07f) }
-    val number = MaterialTheme.typography.titleLarge.copy(color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, fontFeatureSettings = "tnum")
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp).clearAndSetSemantics { }) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (problem != null) Text(problem, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-        BasicTextField(value, onChange, Modifier.width(148.dp).semantics { contentDescription = "$label, $unit"; if (problem != null) error(problem) },
-            textStyle = number, singleLine = true, interactionSource = interactions, cursorBrush = SolidColor(ink),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (last) ImeAction.Done else ImeAction.Next)) { field ->
-            Row(Modifier.clip(OF.field).background(fill).heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
-                Text(unit, Modifier.width(38.dp).padding(start = 6.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
 }

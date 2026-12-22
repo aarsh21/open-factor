@@ -83,7 +83,7 @@ fun StorageRecoveryExportRow(vm: WorkoutViewModel, snackbar: SnackbarHostState) 
             snackbar.showSnackbar(if (exported) "Recovery originals exported" else "Could not export. Choose another location and try again.")
         }
     }
-    SettingsRow(Icons.Rounded.FileDownload, "Export recovery originals", "Restore Backup accepts this export") {
+    SettingsRow(Icons.Rounded.FileDownload, "Export recovery originals", "Restore backup accepts this export") {
         if (!busy) export.launch("open-factor-storage-recovery.zip")
     }
     SettingsRow(Icons.Rounded.DeleteOutline, "Discard recovery originals", "Storage cleanup is paused until they are exported or discarded") {

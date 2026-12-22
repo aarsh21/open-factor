@@ -17,12 +17,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SoupKitchen
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -108,7 +106,7 @@ internal fun FoodSearchScreen(
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("Food results"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             when {
                 load == FoodLibraryLoad.Failed -> item {
-                    EmptyContent(Icons.Rounded.SoupKitchen, "The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry)
+                    EmptyContent("The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry, modifier = Modifier.padding(horizontal = 18.dp))
                 }
                 query.isBlank() -> startingPoints(log, finder, date, meal, on)
                 results != null && results.isEmpty -> item { NoFoodFound(results.query, on) }

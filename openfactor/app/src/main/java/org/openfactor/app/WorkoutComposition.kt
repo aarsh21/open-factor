@@ -49,7 +49,7 @@ fun WorkoutComposition(
                     IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "Composition options") }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text("Rename Workout") },
+                            text = { Text("Rename workout") },
                             onClick = { menu = false; rename = true },
                         )
                         DropdownMenuItem(
@@ -57,7 +57,7 @@ fun WorkoutComposition(
                             onClick = { menu = false; reordering = !reordering },
                         )
                         DropdownMenuItem(
-                            text = { Text("Discard Workout Draft") },
+                            text = { Text("Discard workout draft") },
                             onClick = { menu = false; discard = true },
                         )
                     }
@@ -72,7 +72,7 @@ fun WorkoutComposition(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Text("Target Muscles", style = MaterialTheme.typography.headlineSmall)
+                Text("Target muscles", style = MaterialTheme.typography.headlineSmall)
             }
             if (muscles.isEmpty()) item {
                 Surface(
@@ -113,7 +113,7 @@ fun WorkoutComposition(
                         )
                     }
                     FilledTonalIconButton(onAdd, Modifier.size(52.dp)) {
-                        Icon(Icons.Rounded.Add, "Add Exercises")
+                        Icon(Icons.Rounded.Add, "Add exercises")
                     }
                 }
             }
@@ -161,9 +161,9 @@ fun WorkoutComposition(
                 }
             }
         }
-        Box(Modifier.padding(18.dp)) { PrimaryAction("Start Workout", { runPersistenceAction { onStart() } }, enabled = canStart) }
+        Box(Modifier.padding(18.dp)) { PrimaryAction("Start workout", { runPersistenceAction { onStart() } }, enabled = canStart) }
     }
-    if (rename) NameDialog("Rename Workout", draft.name, { rename = false }) { name ->
+    if (rename) NameDialog("Rename workout", draft.name, { rename = false }) { name ->
         runPersistenceAction {
             onEdit { it.copy(name = name.trim()) }
             rename = false
@@ -171,7 +171,7 @@ fun WorkoutComposition(
     }
     if (gymPicker) AlertDialog(
         onDismissRequest = { gymPicker = false },
-        title = { Text("Workout Gym") },
+        title = { Text("Workout gym") },
         text = {
             LazyColumn {
                 items(gyms, key = { it.id }) { gym ->
@@ -187,7 +187,7 @@ fun WorkoutComposition(
         confirmButton = { TextButton({ gymPicker = false }) { Text("Cancel") } },
     )
     if (discard) ConfirmDialog(
-        "Discard Workout Draft?",
+        "Discard workout draft?",
         "This removes this composition. Saved workouts, programs and history stay unchanged.",
         "Discard",
         { discard = false },

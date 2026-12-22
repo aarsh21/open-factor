@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Settings
@@ -183,28 +184,16 @@ internal fun QuietButton(onClick: () -> Unit, modifier: Modifier = Modifier, ena
             disabledContainerColor = OF.card.copy(alpha = .6f)), content = content)
 }
 
+/** Nothing here yet: one line in the page's own voice, why, and at most one way forward. */
 @Composable
-fun EmptyContent(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    action: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, Modifier.size(40.dp), tint = OF.muted)
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(
-            body,
-            color = OF.muted,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        if (action != null) TextButton(onAction) { Text(action) }
+fun EmptyContent(title: String, body: String, action: String? = null, onAction: () -> Unit = {}, loud: Boolean = false, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp)) {
+        Text(title, style = MaterialTheme.typography.displaySmall)
+        Text(body, Modifier.padding(top = 10.dp).widthIn(max = 420.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+        if (action != null) {
+            Spacer(Modifier.height(24.dp))
+            if (loud) PrimaryAction(action, onAction) else QuietAction(action, null, onAction)
+        }
     }
 }
 

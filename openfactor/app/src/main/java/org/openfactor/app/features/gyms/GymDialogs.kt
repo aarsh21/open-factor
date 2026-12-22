@@ -53,14 +53,14 @@ internal fun NewGymDialog(
     onDismiss: () -> Unit,
     onSave: (String, String, Set<String>) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("New Gym") }
+    var name by rememberSaveable { mutableStateOf("New gym") }
     var icon by rememberSaveable { mutableStateOf("gym") }
     var preset by rememberSaveable { mutableStateOf("everything") }
     var expanded by remember { mutableStateOf(false) }
     var chooseIcon by rememberSaveable { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Gym Profile") },
+        title = { Text("New gym profile") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -70,19 +70,19 @@ internal fun NewGymDialog(
                     Icon(gymIcons[icon] ?: Icons.Rounded.Warehouse, "Choose gym icon")
                 }
                 InputField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                Text("Pre-fill Equipment?", style = MaterialTheme.typography.titleMedium)
+                Text("Pre-fill equipment?", style = MaterialTheme.typography.titleMedium)
                 Box {
                     QuietButton({ expanded = true }) {
                         Text(
                             EquipmentCatalog.presetLabels[preset]
-                                ?: if (preset == "everything") "Everything Gym" else "Blank Gym"
+                                ?: if (preset == "everything") "Everything gym" else "Blank gym"
                         )
                         Icon(Icons.Rounded.ExpandMore, null)
                     }
                     DropdownMenu(expanded, { expanded = false }) {
-                        (linkedMapOf("everything" to "Everything Gym") +
+                        (linkedMapOf("everything" to "Everything gym") +
                                 EquipmentCatalog.presetLabels +
-                                ("blank" to "Blank Gym"))
+                                ("blank" to "Blank gym"))
                             .forEach { (key, label) ->
                                 DropdownMenuItem(
                                     text = { Text("$label · ${catalog.prefill(key).size}") },
@@ -107,7 +107,7 @@ internal fun NewGymDialog(
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
     if (chooseIcon) AlertDialog(
-        onDismissRequest = { chooseIcon = false }, title = { Text("Gym Icon") },
+        onDismissRequest = { chooseIcon = false }, title = { Text("Gym icon") },
         text = { GymIconChoices(icon) { icon = it; chooseIcon = false } },
         confirmButton = { TextButton({ chooseIcon = false }) { Text("Cancel") } },
     )
@@ -175,7 +175,7 @@ internal fun WeightSelectionDialog(
                                     TextButton({
                                         update(rows.map { if (it == row) it.copy(quantity = if (it.quantity == null) 2 else null) else it })
                                     }, contentPadding = PaddingValues(0.dp)) {
-                                        Text(if (row.quantity == null) "Set Qty" else "Remove Qty")
+                                        Text(if (row.quantity == null) "Set quantity" else "Remove quantity")
                                     }
                                 }
                                 Checkbox(row.enabled, { checked ->

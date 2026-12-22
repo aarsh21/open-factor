@@ -13,7 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -25,7 +29,6 @@ import androidx.compose.ui.unit.dp
 internal fun FoodSettingsScreen(preferences: Preferences, onTracking: (Boolean) -> Unit, onGoals: () -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val notice = remember(context) { context.foodNotice() }
     Column(Modifier.fillMaxSize()) {
         PageHeading("Food log", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -36,7 +39,9 @@ internal fun FoodSettingsScreen(preferences: Preferences, onTracking: (Boolean) 
                 color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             Text("India’s own food tables (IFCT 2017, National Institute of Nutrition) may not be copied into an app without written permission, so they are not used here.",
                 color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-            SelectionContainer { Text(notice, color = OF.muted, style = MaterialTheme.typography.bodySmall) }
+            var reading by rememberSaveable { mutableStateOf(false) }
+            QuietAction(if (reading) "Hide sources and licenses" else "Sources and licenses", null, { reading = !reading })
+            if (reading) SelectionContainer { Text(remember(context) { context.foodNotice() }, color = OF.muted, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }

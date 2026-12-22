@@ -93,7 +93,7 @@ internal fun SessionExerciseItem(
                         if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
                         DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
                         DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
-                        DropdownMenuItem(text = { Text("Remove Exercise") }, onClick = { exerciseMenu = false; remove = true })
+                        DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { exerciseMenu = false; remove = true })
                     }
                 }
             }

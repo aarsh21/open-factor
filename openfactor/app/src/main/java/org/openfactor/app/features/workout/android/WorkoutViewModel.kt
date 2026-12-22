@@ -180,7 +180,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun restore(backup: PreparedPhotoBackup) {
         val decoded = backup.data
         val restored = if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
-            GymProfile(name = "Everything Gym", equipmentIds = equipmentCatalog.prefill("everything")),
+            GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
         )) else decoded
         commands.replaceData(restored) {
             historySync.beforeRestore()

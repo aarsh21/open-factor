@@ -29,7 +29,7 @@ fun WorkoutCommands.restartOnboarding() = update { d ->
                 name = d.preferences.displayName,
                 pounds = d.preferences.pounds,
                 preset = "current",
-                gymName = d.gyms.firstOrNull()?.name ?: "Everything Gym",
+                gymName = d.gyms.firstOrNull()?.name ?: "Everything gym",
                 gymId = null,
                 profileDraft = d.profileSetupDraft(),
             )

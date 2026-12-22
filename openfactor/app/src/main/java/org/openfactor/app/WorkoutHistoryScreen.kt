@@ -54,7 +54,7 @@ fun HistoryScreen(
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val dates = remember(history) { history.groupBy { it.localDate() } }
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Workout History", onBack)
+        PageHeading("Workout history", onBack)
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 24.dp),

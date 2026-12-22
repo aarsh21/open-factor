@@ -3,7 +3,7 @@ package org.openfactor.app
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -16,9 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 private val programColors =
     listOf(0xFFFF2F4A, 0xFFFF642B, 0xFFFFB500, 0xFF3C9D6A, 0xFF286CF5, 0xFF965FF8, 0xFF0099AA)
@@ -67,36 +65,15 @@ private val programIcons =
 fun programIcon(id: String) = programIcons[id] ?: Icons.Rounded.RocketLaunch
 
 @Composable
-internal fun ProgramHeader(title: String, onBack: () -> Unit, onSettings: (() -> Unit)? = null) {
-    Box(Modifier.fillMaxWidth().height(56.dp).background(OF.top)) {
-        IconButton(onBack, Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.Rounded.ChevronLeft, "Back")
-        }
-        Text(
-            title,
-            Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
-            fontSize = 20.sp,
-            fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
-        if (onSettings != null)
-            IconButton(onSettings, Modifier.align(Alignment.CenterEnd)) {
-                Icon(Icons.Rounded.Tune, "Program settings")
-            }
-    }
-}
-
-@Composable
 internal fun ProgramColorChoices(selected: Long, icon: String, onSelect: (Long) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier.bleed().horizontalScroll(rememberScrollState()).padding(horizontal = Gutter),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         programColors.forEachIndexed { index, color ->
             Surface(
                 onClick = { onSelect(color) },
-                shape = RoundedCornerShape(10.dp),
+                shape = CircleShape,
                 color = Color(color),
                 border = if (selected == color) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null,
                 modifier =
@@ -129,9 +106,9 @@ internal fun ProgramIconChoices(selected: String, onSelect: (String) -> Unit) {
                                 this.selected = selected == id
                                 role = Role.RadioButton
                             },
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Transparent,
-                        border = if (selected == id) BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface) else null,
+                        shape = CircleShape,
+                        color = if (selected == id) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        contentColor = if (selected == id) MaterialTheme.colorScheme.onPrimary else OF.muted,
                     ) {
                         Box(contentAlignment = Alignment.Center) { Icon(icon, null) }
                     }

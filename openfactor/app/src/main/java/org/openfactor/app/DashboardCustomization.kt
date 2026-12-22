@@ -48,7 +48,7 @@ internal fun DashboardCustomization(
     val labels = remember(optionsBySection) { optionsBySection.mapValues { (_, options) -> options.toMap() } }
     BackHandler { if (choosing != null) choosing = null else onBack() }
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Customize Dashboard", onBack, actions = { TextButton({ onSave(draft) }) { Text("Save") } })
+        PageHeading("Customize dashboard", onBack, actions = { TextButton({ onSave(draft) }) { Text("Save") } })
         LazyColumn(
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -139,7 +139,7 @@ internal fun DashboardCustomization(
             }
         }
     }
-    if (reset) ConfirmDialog("Reset Dashboard?", "Restore the default tile selections and order. Save applies the reset; Back cancels it. Saved data is not changed.", "Reset",
+    if (reset) ConfirmDialog("Reset dashboard?", "Restore the default tile selections and order. Save applies the reset; Back cancels it. Saved data is not changed.", "Reset",
         { reset = false }, { change(DashboardPreferences()); reset = false })
 }
 

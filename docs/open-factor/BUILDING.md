@@ -90,4 +90,4 @@ Dashboard customization uses cached options and background exercise search. Week
 
 [Open Factor 0.2.0](https://github.com/aarsh21/open-factor/releases/tag/v0.2.0) is the earlier source-only APK with the limited licensed preview collection and no original demonstration videos. Its [release notes and verification scope](releases/v0.2.0.md) remain the record for that artifact, not the restored-media 0.3.0 work.
 
-**Upgrading from a testing alpha to 0.2.0:** that release introduced a dedicated signing key. Export Backup in the old app, keep the backup outside the app, uninstall the alpha, install 0.2.0, then Restore Backup. Android rejects an in-place update signed by a different key. Uninstalling without a backup deletes local training and photos.
+**Upgrading from a testing alpha to 0.2.0:** that release introduced a dedicated signing key. Export backup in the old app, keep the backup outside the app, uninstall the alpha, install 0.2.0, then Restore backup. Android rejects an in-place update signed by a different key. Uninstalling without a backup deletes local training and photos.

@@ -211,7 +211,7 @@ fun SettingsScreen(
             DataPortabilityRows(onOpen = { portabilityPage = it })
             SettingsRow(
                 Icons.Rounded.FileUpload,
-                "Export Backup",
+                "Export backup",
                 if (backupTask == BackupTask.EXPORTING) "Preparing backup…" else "Includes original photos; keep the file private",
                 enabled = !backupBusy,
                 busy = backupTask == BackupTask.EXPORTING,
@@ -220,7 +220,7 @@ fun SettingsScreen(
             }
             SettingsRow(
                 Icons.Rounded.FileDownload,
-                "Restore Backup",
+                "Restore backup",
                 when (backupTask) {
                     BackupTask.READING -> "Reading backup…"
                     BackupTask.RESTORING -> "Restoring backup…"
@@ -241,7 +241,7 @@ fun SettingsScreen(
             SettingsRow(Icons.Rounded.Info, "About", "Version ${BuildConfig.VERSION_NAME}") {
                 dialog = "about"
             }
-            SettingsRow(Icons.Rounded.Code, "Source Code", "aarsh21/open-factor") {
+            SettingsRow(Icons.Rounded.Code, "Source code", "aarsh21/open-factor") {
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                         android.net.Uri.parse("https://github.com/aarsh21/open-factor")))
@@ -249,8 +249,8 @@ fun SettingsScreen(
             }
             SettingsRow(
                 Icons.Rounded.Description,
-                "Licenses & Attribution",
-                "MIT License",
+                "Licenses & attribution",
+                "MIT license",
             ) {
                 dialog = "licenses"
             }
@@ -282,7 +282,7 @@ fun SettingsScreen(
     }
     restoreBackup?.let { prepared ->
         ConfirmDialog(
-            "Restore Backup?",
+            "Restore backup?",
             "This replaces all training, body data, private progress photos and preferences on this device. Records absent from the backup will be removed, including photos when restoring an older backup.",
             "Restore",
             onDismiss = { restoreBackup = null },

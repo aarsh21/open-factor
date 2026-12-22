@@ -1,8 +1,8 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -10,65 +10,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.util.Date
 
 @Composable
-internal fun FullBodyNumberField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    unit: String,
-    invalid: Boolean,
-    message: String,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val focus = remember { FocusRequester() }
-    Column(
-        Modifier.fillMaxWidth().clickable { focus.requestFocus() },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            TextField(
-                value,
-                onChange,
-                Modifier.weight(1f).focusRequester(focus).semantics {
-                    contentDescription = "$label ($unit)"
-                },
-                suffix = { Text(unit) },
-                singleLine = true,
-                isError = invalid,
-                shape = RoundedCornerShape(8.dp),
-                colors =
-                    TextFieldDefaults.colors(
-                        focusedContainerColor = OF.elevated,
-                        unfocusedContainerColor = OF.elevated,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            trailing?.invoke()
-        }
-        if (invalid)
-            Text(
-                message,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-    }
-}
+internal fun FullBodyNumberField(value: String, onChange: (String) -> Unit, label: String, unit: String, invalid: Boolean, message: String) =
+    NumberLine(label, value, unit, onChange, problem = message.takeIf { invalid }, description = "$label ($unit)")
 
 @Composable
 internal fun BodyNumberField(
@@ -97,19 +48,18 @@ internal fun BodyNumberField(
 internal fun BodyDateField(value: String, onChange: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val parsed = runCatching { LocalDate.parse(value) }.getOrNull()
-    InputField(
-        value,
-        onChange,
-        Modifier.fillMaxWidth(),
-        label = { Text("Date (YYYY-MM-DD)") },
-        singleLine = true,
-        isError = parsed == null,
-        supportingText =
-            if (parsed == null) ({ Text("Enter a valid date, for example 2026-10-22.") }) else null,
-        trailingIcon = {
-            IconButton({ picking = true }) { Icon(Icons.Rounded.CalendarMonth, "Choose date") }
-        },
-    )
+    // A date is chosen, not spelled; the picker has its own keyboard for old ones.
+    Row(
+        Modifier.fillMaxWidth().clip(OF.field).background(MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
+            .clickable(onClickLabel = "Choose date", role = Role.Button) { picking = true }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Date", color = OF.muted, style = MaterialTheme.typography.bodySmall)
+            Text(parsed?.dayTitle(rememberToday()) ?: "Choose a date")
+        }
+        Icon(Icons.Rounded.CalendarMonth, null, tint = OF.muted)
+    }
     if (picking) {
         val state =
             rememberDatePickerState(

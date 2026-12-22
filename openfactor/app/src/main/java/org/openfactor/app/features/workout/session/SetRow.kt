@@ -145,14 +145,14 @@ internal fun SetRow(
                     },
                 ) }
                 DropdownMenuItem(
-                    text = { Text(if (set.warmup) "Mark as Working Set" else "Mark as Warm-Up") },
+                    text = { Text(if (set.warmup) "Mark as working set" else "Mark as warm-up") },
                     onClick = {
                         options = false
                         if (hasExtras) pendingKind = SetKind.STANDARD to !set.warmup else onKind(SetKind.STANDARD, !set.warmup)
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove Set") },
+                    text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set") },
                     onClick = {
                         options = false
                         remove = true
@@ -161,7 +161,7 @@ internal fun SetRow(
             }
         }
         if (showTargets) Text(
-            set.targetDescription().takeUnless { it == "No Target" } ?: "—", Modifier.width(48.dp),
+            set.targetDescription().takeUnless { it == "No target" } ?: "—", Modifier.width(48.dp),
             color = OF.muted, style = MaterialTheme.typography.labelSmall,
         )
         metrics.forEach { metric ->

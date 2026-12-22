@@ -28,7 +28,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(dismiss) { Icon(Icons.Rounded.Close, "Close Resistance") }
+                IconButton(dismiss) { Icon(Icons.Rounded.Close, "Close resistance") }
                 Text("Resistance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.width(48.dp))
             }
@@ -36,7 +36,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
                 LazyColumn(Modifier.weight(1f)) {
                     item {
                         ListItem(
-                            headlineContent = { Text("All Resistance") },
+                            headlineContent = { Text("All resistance") },
                             trailingContent = { RadioButton(selected.isEmpty(), null) },
                             modifier = Modifier.clickable { select("") },
                         )

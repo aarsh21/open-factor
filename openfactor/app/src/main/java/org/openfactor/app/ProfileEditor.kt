@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
+import java.time.LocalDate
 
 internal val ProfileSetupDraftSaver = Saver<ProfileSetupDraft, String>(
     save = { it.json().toString() },
@@ -77,6 +78,7 @@ internal fun ProfileEditor(data: AppData, vm: WorkoutViewModel, onClose: () -> U
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileBasicsFields(draft: ProfileSetupDraft, onChange: (ProfileSetupDraft) -> Unit) {
     val focus = LocalFocusManager.current
@@ -93,18 +95,14 @@ internal fun ProfileBasicsFields(draft: ProfileSetupDraft, onChange: (ProfileSet
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Gender (optional)", style = MaterialTheme.typography.labelLarge, color = OF.muted)
-            ProfileGender.entries.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { gender ->
-                        ChoiceChip(
-                            selected = draft.gender == gender,
-                            onClick = { focus.clearFocus(); onChange(draft.copy(gender = gender)) },
-                            label = { Text(gender.label) },
-                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                .semantics { contentDescription = "Gender ${gender.label}" },
-                        )
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProfileGender.entries.forEach { gender ->
+                    ChoiceChip(
+                        selected = draft.gender == gender,
+                        onClick = { focus.clearFocus(); onChange(draft.copy(gender = gender)) },
+                        label = { Text(gender.label) },
+                        modifier = Modifier.semantics { contentDescription = "Gender ${gender.label}" },
+                    )
                 }
             }
         }
@@ -130,7 +128,7 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
             keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         )
         if (!draft.weightEdited && draft.weightSourceDate != null) {
-            Text("Latest reading · ${draft.weightSourceDate}", style = MaterialTheme.typography.labelMedium, color = OF.muted)
+            Text("Weighed ${LocalDate.parse(draft.weightSourceDate).dayTitle(rememberToday()).inSentence()}", style = MaterialTheme.typography.labelMedium, color = OF.muted)
         }
         SegmentedChoice(listOf(false to "Centimeters", true to "Feet and inches"), draft.heightInFeet,
             { focus.clearFocus(); onChange(draft.withHeightInFeet(it)) }, Modifier.fillMaxWidth(), enabled = !heightError)

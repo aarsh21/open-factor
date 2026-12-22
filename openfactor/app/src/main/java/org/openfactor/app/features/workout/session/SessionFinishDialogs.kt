@@ -46,7 +46,7 @@ internal fun DiscardWorkoutDialog(workout: Workout, onDismiss: () -> Unit, onCon
         SheetBody("Discard workout?", if (done == 0) "Nothing has been logged yet." else
             "${counted(done, "logged set")} will be lost. This can't be undone.") {
             HoldToConfirm("Hold to discard", "Discard workout", onConfirm)
-            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Keep Training") }
+            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Keep training") }
         }
     }
 }
@@ -65,7 +65,7 @@ internal fun FinishWorkoutDialog(
     val done = workout.completedSets()
     val open = remember(workout.exercises) { workout.exercises.sumOf { it.logicalSets().size } - done }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.card) {
-        SheetBody("Finish Workout?", "${counted(done, "set")} logged." +
+        SheetBody("Finish workout?", "${counted(done, "set")} logged." +
             if (open > 0) " ${counted(open, "planned set")} not logged." else "") {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -77,7 +77,7 @@ internal fun FinishWorkoutDialog(
             }
             finishError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryAction(if (finishing) "Saving…" else "Finish", onSubmit, Modifier.padding(top = 4.dp), enabled = !finishing)
-            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !finishing) { Text("Keep Training") }
+            TextButton(onDismiss, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !finishing) { Text("Keep training") }
         }
     }
 }

@@ -45,7 +45,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 TextButton({
                     navigator.leaveProgramDraft()
                 }) {
-                    Text("Keep Draft")
+                    Text("Keep draft")
                 }
             },
             dismissButton = {
@@ -55,7 +55,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                         navigator.leaveProgramDraft()
                     }
                 }) {
-                    Text("Discard Draft")
+                    Text("Discard draft")
                 }
             },
         )

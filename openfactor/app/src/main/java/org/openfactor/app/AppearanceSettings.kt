@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,11 +40,8 @@ internal fun AppearanceSettings(p: Preferences, vm: WorkoutViewModel, onClose: (
         PageHeading("Appearance", onClose)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp)) {
             SettingsSection("Mode") {
-                Column(Modifier.selectableGroup()) {
-                    AppTheme.entries.forEach { theme ->
-                        PreferenceChoice(theme.label, p.theme == theme) { runPersistenceAction { vm.commands.settings { it.copy(theme = theme) } } }
-                    }
-                }
+                SegmentedChoice(AppTheme.entries.map { it to it.label }, p.theme, { theme -> runPersistenceAction { vm.commands.settings { it.copy(theme = theme) } } },
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp))
             }
             SettingsSection("Color palette") {
                 Row(
@@ -65,14 +61,16 @@ internal fun AppearanceSettings(p: Preferences, vm: WorkoutViewModel, onClose: (
                 )
             }
             SettingsSection("Touch") {
-                PreferenceSwitch("Vibration", "A short buzz when you log a set or a food, and a tick on the keypad. It also follows your phone’s own touch vibration setting.",
-                    p.vibration) { on -> runPersistenceAction { vm.commands.settings { it.copy(vibration = on) } } }
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    PreferenceSwitch("Vibration", "You feel it when a set or a food is logged. Your phone’s own touch vibration setting still applies.",
+                        p.vibration) { on -> runPersistenceAction { vm.commands.settings { it.copy(vibration = on) } } }
+                }
             }
         }
     }
 }
 
-/** A miniature of the app in that palette: page, card, text, a finished set, the action, the bar. */
+/** A miniature of the app in that palette: a heading, the training and food planes, a finished set and the action. */
 @Composable
 private fun PaletteSwatch(
     palette: AppPalette,
@@ -107,26 +105,19 @@ private fun PaletteSwatch(
                 .background(colors.background)
                 .border(1.dp, colors.line, RoundedCornerShape(10.dp)),
         ) {
-            Column(Modifier.fillMaxSize().padding(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colors.surface).padding(5.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Box(Modifier.fillMaxWidth(.75f).height(4.dp).background(colors.content, CircleShape))
-                    Box(Modifier.fillMaxWidth(.5f).height(3.dp).background(colors.muted, CircleShape))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(Modifier.size(11.dp).background(colors.complete, CircleShape), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Check, null, Modifier.size(8.dp), tint = colors.onComplete)
-                        }
-                        Box(Modifier.weight(1f).height(3.dp).background(colors.elevated, CircleShape))
+            Column(Modifier.fillMaxSize().padding(vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Box(Modifier.padding(horizontal = 6.dp).fillMaxWidth(.6f).height(4.dp).background(colors.content, CircleShape))
+                // The two planes of the app: training, then food.
+                Box(Modifier.fillMaxWidth().height(20.dp).background(colors.accent))
+                Row(Modifier.fillMaxWidth().height(7.dp).background(colors.elevated)) { Box(Modifier.fillMaxWidth(.6f).fillMaxHeight().background(colors.food)) }
+                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(11.dp).background(colors.complete, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Check, null, Modifier.size(8.dp), tint = colors.onComplete)
                     }
+                    Box(Modifier.weight(1f).height(3.dp).background(colors.muted, CircleShape))
                 }
                 Spacer(Modifier.weight(1f))
-                Box(Modifier.fillMaxWidth().height(9.dp).background(colors.primary, RoundedCornerShape(3.dp)))
-                Box(Modifier.fillMaxWidth().height(10.dp).background(colors.navigation, CircleShape).padding(1.5.dp)) {
-                    Box(Modifier.fillMaxWidth(.34f).fillMaxHeight().graphicsLayer { translationX = size.width * .98f }
-                        .background(colors.navigationSelected, CircleShape))
-                }
+                Box(Modifier.padding(horizontal = 6.dp).fillMaxWidth().height(9.dp).background(colors.primary, CircleShape))
             }
         }
         Text(

@@ -41,7 +41,7 @@ fun WorkoutSummary(
     val compared = remember(w, history) { w.comparedWithLast(history) }
     val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Workout Complete", onBack, actions = {
+        PageHeading("Workout complete", onBack, actions = {
             if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
             IconButton({ delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
         })
@@ -52,7 +52,7 @@ fun WorkoutSummary(
         ) {
             item { SummaryHero(w, compared, prefs, celebrate = onDone != null) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
-            item { Text("Workout Details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
+            item { Text("Workout details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
             items(trained, key = { it.id }) { entry ->
                 SummaryExercise(entry, catalog[entry.exerciseId], prefs)
             }
@@ -72,7 +72,7 @@ fun WorkoutSummary(
         }
     }
     if (delete) ConfirmDialog(
-        "Delete Workout?", "This permanently removes this workout from your local history.", "Delete",
+        "Delete workout?", "This permanently removes this workout from your local history.", "Delete",
         { delete = false }, onDelete,
     )
 }

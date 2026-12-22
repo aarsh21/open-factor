@@ -61,7 +61,7 @@ internal fun TrainingPeriodPanel(
         // Sets carry the picture below; muscles and exercises are facts beside them.
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
             BigNumber(summary.workingSets.toString(), if (summary.workingSets == 1) "set" else "sets",
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${summary.workingSets} Sets in selected training period" })
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${summary.workingSets} sets in selected training period" })
             TrainingFigure("Muscles", summary.trainedMuscles)
             TrainingFigure("Exercises", summary.exercises)
         }

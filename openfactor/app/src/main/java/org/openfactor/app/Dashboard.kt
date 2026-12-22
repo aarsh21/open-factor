@@ -77,7 +77,7 @@ fun DashboardScreen(
         selection.sections.filter { data.hasVisibleDashboardSection(it, today) }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-        item { PageHeading("Dashboard", actions = { RoundAction(Icons.Rounded.Tune, "Customize Dashboard", { customize = true }) }) }
+        item { PageHeading("Dashboard", actions = { RoundAction(Icons.Rounded.Tune, "Customize dashboard", { customize = true }) }) }
         data.active?.let { active -> item {
             Box(Modifier.padding(horizontal = 18.dp)) { PrimaryAction("Resume ${active.name}", onResume, icon = Icons.Rounded.PlayArrow) }
         } }

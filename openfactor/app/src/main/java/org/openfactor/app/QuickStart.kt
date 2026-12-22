@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.util.Date
@@ -231,14 +232,14 @@ internal fun ProfileTrainingFields(draft: ProfileSetupDraft, onChange: (ProfileS
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Text("Weekly workout goal", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal - 1)) }, Modifier.size(48.dp), enabled = draft.weeklyGoal > 1) {
+            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal - 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal > 1, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Remove, "Fewer workouts per week")
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Weekly workout goal: ${draft.weeklyGoal}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${draft.weeklyGoal}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                Text("${draft.weeklyGoal}", style = bigFigure(64.sp))
                 Text(if (draft.weeklyGoal == 1) "workout per week" else "workouts per week", style = MaterialTheme.typography.bodyMedium, color = OF.muted, textAlign = TextAlign.Center)
             }
-            OutlinedIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal + 1)) }, Modifier.size(48.dp), enabled = draft.weeklyGoal < 7) {
+            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal + 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal < 7, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Add, "More workouts per week")
             }
         }
@@ -270,3 +271,5 @@ private fun ProfileSetupSwitch(label: String, checked: Boolean, onChange: (Boole
         Switch(checked, onCheckedChange = null)
     }
 }
+
+private val QuietIconColors @Composable get() = IconButtonDefaults.filledIconButtonColors(containerColor = OF.card, contentColor = MaterialTheme.colorScheme.onSurface, disabledContainerColor = OF.card.copy(alpha = .4f))

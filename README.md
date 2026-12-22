@@ -56,7 +56,7 @@ You'll need **Android 8.0 or newer**.
 
 ### Updating
 
-Install the new version over the old one the same way, and your workouts are kept. To be safe, save a backup first under **Settings → Export Backup** and keep the file somewhere outside the app.
+Install the new version over the old one the same way, and your workouts are kept. To be safe, save a backup first under **Settings → Export backup** and keep the file somewhere outside the app.
 
 ## Need help or found a bug?
 

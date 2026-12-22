@@ -32,7 +32,7 @@ class PastWorkoutEditJourneyTest {
             val saved = Workout(name = "Effort validation", startedAt = now - 120000, finishedAt = now, exercises = listOf(entry))
             store.save(AppData(history = listOf(saved), pastWorkoutEdit = PastWorkoutEdit(saved), onboarding = OnboardingState(completed = true)))
             scenario = ActivityScenario.launch(MainActivity::class.java)
-            await("Edit Workout")
+            await("Edit workout")
             val left = "Edit ${bench.title} Set 1 · Left · Myo"
             val right = "Edit ${bench.title} Set 1 · Right · Myo"
             compose.onNodeWithContentDescription("$left RIR").performScrollTo().performTextReplacement("bad")
@@ -57,7 +57,7 @@ class PastWorkoutEditJourneyTest {
             compose.onNodeWithText("Save").assertIsEnabled()
             assertEquals(saved, store.load().history.single())
             compose.onNodeWithText("Save").performClick()
-            await("Workout Complete")
+            await("Workout complete")
             assertEquals(entry.sets.take(2).map { it.copy(warmup = true, kind = SetKind.STANDARD) }, store.load().history.single().exercises.single().sets)
         } finally { scenario?.close(); store.save(before) }
     }
@@ -85,7 +85,7 @@ class PastWorkoutEditJourneyTest {
             store.save(AppData(history = listOf(saved), active = active, pastWorkoutEdit = PastWorkoutEdit(saved),
                 onboarding = OnboardingState(completed = true)))
             scenario = ActivityScenario.launch(MainActivity::class.java)
-            await("Edit Workout")
+            await("Edit workout")
             val options = "Options for ${bench.title} Set 1 · Left · Myo"
             fun markWarmup() {
                 compose.onNodeWithContentDescription(options).performScrollTo().performClick()
@@ -108,7 +108,7 @@ class PastWorkoutEditJourneyTest {
                 assertEquals(active, store.load().active)
             }
             compose.onNodeWithText("Save").assertIsEnabled().performClick()
-            await("Workout Complete")
+            await("Workout complete")
             compose.runOnIdle {
                 val data = store.load()
                 assertEquals(saved.id, data.history.single().id)
@@ -136,7 +136,7 @@ class PastWorkoutEditJourneyTest {
             val active = Workout(id = "separate-active", name = "Active stays unchanged")
             store.save(AppData(history = listOf(saved), active = active, pastWorkoutEdit = PastWorkoutEdit(saved), onboarding = OnboardingState(completed = true)))
             scenario = ActivityScenario.launch(MainActivity::class.java)
-            await("Edit Workout")
+            await("Edit workout")
             val weight = "Edit Barbell Bench Press Set 1 Weight"
             compose.onNodeWithContentDescription(weight).performScrollTo().performTextReplacement("wrong")
             compose.onNodeWithText("Save").assertIsNotEnabled()
@@ -147,10 +147,10 @@ class PastWorkoutEditJourneyTest {
                 assertEquals(60.0, store.load().pastWorkoutEdit!!.edited.exercises.single().sets.single().weightKg!!, .001)
             }
             scenario.recreate()
-            await("Edit Workout")
+            await("Edit workout")
             compose.onNodeWithContentDescription(weight).performScrollTo().assertTextContains("60")
             compose.onNodeWithText("Save").assertIsEnabled().performClick()
-            await("Workout Complete")
+            await("Workout complete")
             compose.runOnIdle {
                 val data = store.load()
                 assertEquals(60.0, data.history.single().exercises.single().sets.single().weightKg!!, .001)
@@ -159,12 +159,12 @@ class PastWorkoutEditJourneyTest {
                 assertNull(data.pastWorkoutEdit)
             }
             compose.onNodeWithContentDescription("Edit workout").performClick()
-            await("Edit Workout")
+            await("Edit workout")
             compose.onNodeWithContentDescription(weight).performScrollTo().performTextReplacement("70")
             compose.onNodeWithContentDescription("Back").performClick()
             await("Discard changes?")
             compose.onNodeWithText("Discard", useUnmergedTree = true).performClick()
-            await("Workout Complete")
+            await("Workout complete")
             compose.runOnIdle {
                 assertEquals(60.0, store.load().history.single().exercises.single().sets.single().weightKg!!, .001)
                 assertEquals(active, store.load().active)

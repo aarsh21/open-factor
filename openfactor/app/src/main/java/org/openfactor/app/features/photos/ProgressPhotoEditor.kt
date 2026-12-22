@@ -178,13 +178,13 @@ fun ProgressPhotoEditor(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 LocalDate.parse(date)
-                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu")),
+                                    .dayTitle(rememberToday()),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Icon(Icons.Rounded.ArrowDropDown, null)
                         }
                         Text(
-                            "Progress Photos",
+                            "Progress photos",
                             color = OF.muted,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -238,7 +238,7 @@ fun ProgressPhotoEditor(
                 if (visiblePositions.size < PhotoPosition.entries.size)
                     Text(
                         if (visiblePositions.isEmpty())
-                            "All photo slots are hidden in Data Visibility. Existing photos stay saved."
+                            "All photo slots are hidden in Data visibility. Existing photos stay saved."
                         else "Hidden photo slots stay saved. Change their visibility in Settings.",
                         color = OF.muted,
                         style = MaterialTheme.typography.bodySmall,

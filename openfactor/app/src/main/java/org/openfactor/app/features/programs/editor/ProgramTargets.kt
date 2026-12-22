@@ -179,8 +179,8 @@ internal fun ProgramTargets(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Set", Modifier.width(48.dp))
-                    Text("Reps Min", Modifier.weight(1f))
-                    Text("Reps Max", Modifier.weight(1f))
+                    Text("Reps min", Modifier.weight(1f))
+                    Text("Reps max", Modifier.weight(1f))
                     Text("RIR", Modifier.width(48.dp), textAlign = TextAlign.Center)
                 }
                 rows.forEachIndexed { index, input ->
@@ -207,10 +207,10 @@ internal fun ProgramTargets(
                     },
                     Modifier.size(48.dp),
                 ) {
-                    Icon(Icons.Rounded.Add, "Add Set")
+                    Icon(Icons.Rounded.Add, "Add set")
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Skip Exercise", Modifier.weight(1f))
+                    Text("Skip exercise", Modifier.weight(1f))
                     Switch(
                         skip,
                         {
@@ -258,8 +258,8 @@ internal fun ProgramTargets(
                 Modifier.padding(top = 16.dp).fillMaxWidth(),
                 enabled = valid,
             )
-            if (deload == null) TextButton({ savingOptions = true }, Modifier.fillMaxWidth(), enabled = valid) { Text("More Options") }
-            if (onReset != null) TextButton(onReset, Modifier.fillMaxWidth()) { Text("Use Derived Targets") }
+            if (deload == null) TextButton({ savingOptions = true }, Modifier.fillMaxWidth(), enabled = valid) { Text("More options") }
+            if (onReset != null) TextButton(onReset, Modifier.fillMaxWidth()) { Text("Use derived targets") }
             TextButton(onDismiss, Modifier.fillMaxWidth()) { Text("Cancel") }
         }
     }
@@ -270,7 +270,7 @@ internal fun ProgramTargets(
             containerColor = OF.top,
         ) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
-                Text("Saving Options", style = MaterialTheme.typography.titleLarge)
+                Text("Saving options", style = MaterialTheme.typography.titleLarge)
                 Text("${rows.size} ${if (rows.size == 1) "set" else "sets"}", color = OF.muted)
                 if (cycle >= 0) {
                     Spacer(Modifier.height(18.dp))
@@ -300,7 +300,7 @@ internal fun ProgramTargets(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                Text("Exercise Settings", style = MaterialTheme.typography.titleMedium)
+                Text("Exercise settings", style = MaterialTheme.typography.titleMedium)
                 Column(Modifier.selectableGroup()) {
                     listOf(
                             TargetSaveScope.EXERCISE to "$name only",
