@@ -62,9 +62,9 @@ Volunteer rows are held to the energy check too (`tooling/extract_packaged_foods
 
 Three helpers who had not seen the catalogue wrote down what people eat in each state and union territory, and by kind, from 181 public pages and, where those ran out, from general knowledge. That gave 2,028 foods and 5,120 other names, regional spellings and names in their own script. Every name went through the app's real search, and a food counts only when the **first** result is right. Foods we could not add stay in the count.
 
-- **0.13.0** is the last release.
+- **0.13.0** is the release before this work.
 - **Before** is this catalogue as it was when the lists were opened. It is the fair measure, because nobody had looked at the lists yet.
-- **Now** is after the gaps were filled from the same lists. It says what is covered, not how well the app would do on a list nobody has seen.
+- **Now** is version 0.14.0, after the gaps were filled from the same lists. It says what is covered, not how well the app would do on a list nobody has seen.
 
 | State or union territory | Foods | 0.13.0 | Before | Now |
 | --- | --- | --- | --- | --- |
