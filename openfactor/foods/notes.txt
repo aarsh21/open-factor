@@ -9,7 +9,6 @@ mutton-keema|Counted with lean goat. Bought keema is often fattier.
 nihari|Counted with lean goat. Fatty mutton has more.
 seekh-kebab|Counted with lean goat. Restaurant kebabs often add fat to the mince.
 bajra-roti|Bajra is counted with the USDA record for millet grain, which mixes millet kinds.
-suran-sabzi|Suran is counted as yam, the closest record we may use.
 kori-ghassi|Xacuti and gassi differ in coconut. Check the recipe card.
 maggi-veg|Fried noodle cake is counted as pasta plus the oil it holds. The packet itself is under packaged foods.
 jackfruit_raw|These values are for the ripe flesh. No free source gives unripe jackfruit, which has much less sugar.
@@ -31,7 +30,6 @@ ghari|Mawa is counted as milk powder, milk and ghee.
 dudhi-halvo|Mawa is counted as milk powder and milk.
 kopra-pak|Mawa is counted as milk powder and milk.
 peda|Thabdi penda is browned longer and is often sweeter, so it can have a little more sugar.
-moraiyo-khichdi|Moraiyo (samo) is counted with the USDA record for millet, as no free source gives it on its own.
 methia-keri|Counts the oil that clings to a piece. Oil left in the jar is not counted.
 khichu|Oil makes most of the difference here. The salt does not include papad khar or soda.
 fafda|Counts besan and the oil it keeps. Papad khar adds sodium that is not counted.

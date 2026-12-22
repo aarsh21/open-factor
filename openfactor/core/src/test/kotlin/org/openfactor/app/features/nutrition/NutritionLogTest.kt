@@ -101,6 +101,15 @@ class NutritionLogTest {
         assertEquals(data, DataCodec.decode(DataCodec.encode(data, pretty = false)))
     }
 
+    @Test fun aStandInSurvivesABackupThatOlderVersionsCanStillRead() {
+        val tindora = FoodTestData.food("tindora")
+        assertEquals(FoodKind.STAND_IN, tindora.kind)
+        val log = NutritionLog(entries = listOf(FoodEntry("one", FoodTestData.today, Meal.LUNCH, tindora.serving(), 1, 1)))
+        val text = NutritionCodec.encode(log).toString()
+        assertFalse("0.13 stops at a kind it does not know", "\"STAND_IN\"" in text)
+        assertEquals(log, NutritionCodec.decode(JSONObject(text)))
+    }
+
     @Test fun olderBackupsRestoreAndDamagedOnesAreRefused() {
         val old = JSONObject(DataCodec.encode(AppData())).apply { remove("nutrition"); getJSONObject("preferences").remove("foodTracking") }
         assertEquals(AppData(), DataCodec.decode(old))

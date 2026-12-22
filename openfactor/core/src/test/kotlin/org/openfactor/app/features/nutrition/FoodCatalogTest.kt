@@ -22,8 +22,8 @@ class FoodCatalogTest {
     }
 
     @Test fun nothingInTheCatalogLooksMistyped() {
-        // Alcohol has calories of its own that no macro shows.
-        assertEquals(setOf("of:beer", "of:spirits", "of:wine"), catalog.filter { it.per100g.energyLooksWrong() }.map { it.id }.toSet())
+        // Alcohol and vinegar have calories of their own that no macro shows.
+        assertEquals(setOf("beer", "spirits", "wine", "rice_beer", "toddy", "feni", "vinegar").map { "of:$it" }.toSet(), catalog.filter { it.per100g.energyLooksWrong() }.map { it.id }.toSet())
         assertTrue(catalog.all { it.per100g.protein + it.per100g.carbs + it.per100g.fat <= 101 })
     }
 

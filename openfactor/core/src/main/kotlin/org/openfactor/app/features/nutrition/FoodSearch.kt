@@ -88,7 +88,7 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
         var score = food.prominence * 9 / 20 - (document.name.size - wanted.size).coerceIn(0, 6) * 5
         if (document.name == wanted) score += 60
         // Someone logging a meal means the cooked food, unless they say otherwise. Fruit and nuts are eaten as they are.
-        if (food.state == "raw" && food.category !in eatenRaw && wanted.none { it in rawWords }) score -= 34
+        if (food.state == "raw" && food.category !in eatenRaw) score += if (wanted.none { it in rawWords }) -34 else 24
         if (food.mine) score += 45
         familiar[food.id]?.let { score += 50 + 4 * it.coerceAtMost(15) }
         return score

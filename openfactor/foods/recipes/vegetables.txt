@@ -25,7 +25,7 @@ lauki-sabzi|Lauki sabzi|लौकी की सब्ज़ी|bottle gourd curr
 turai-sabzi|Turai sabzi|तुरई की सब्ज़ी|tori, ridge gourd curry, dodka bhaji, beerakaya, turiya nu shaak, plain turiya|Vegetable dishes|North|@gravy|ridge_gourd 500,onion 60,tomato 60,oil 14,garlic 3,spices 3,salt 5>440
 kaddu-sabzi|Kaddu ki sabzi|कद्दू की सब्ज़ी|pumpkin sabzi, khatta meetha kaddu, bhopla bhaji|Vegetable dishes|North|@dry|pumpkin 500,oil 14,jaggery 10,methi_seed 2,ginger 4,spices 3,salt 5>430
 arbi-masala|Arbi masala|अरबी मसाला|arvi fry, colocasia fry, seppankizhangu fry|Vegetable dishes|North|@dry|arbi 400,oil 24,onion 40,spices 4,salt 5>390
-suran-sabzi|Suran sabzi|सूरन की सब्ज़ी|jimikand, yam curry, senai fry, સૂરણનું શાક, સૂરણ, suran nu shaak, farali suran|Vegetable dishes|North|@dry|yam 400,oil 24,onion 50,tomato 50,garlic 4,spices 5,salt 6>440
+suran-sabzi|Suran sabzi|सूरन की सब्ज़ी|jimikand, yam curry, senai fry, સૂરણનું શાક, સૂરણ, suran nu shaak, farali suran|Vegetable dishes|North|@dry|suran 400,oil 24,onion 50,tomato 50,garlic 4,spices 5,salt 6>440
 kathal-sabzi|Kathal ki sabzi|कटहल की सब्ज़ी|jackfruit curry, echor torkari, kathal masala|Vegetable dishes|North|@gravy|jackfruit_raw 400,onion 100,tomato 80,oil 28,ginger 5,garlic 6,spices 6,salt 6>560
 gajar-matar|Gajar matar|गाजर मटर|carrot peas sabzi|Vegetable dishes|North|@dry|carrot 300,peas 150,oil 14,cumin 2,ginger 3,spices 2,salt 4>390
 gobi-matar|Gobi matar|गोभी मटर|cauliflower peas|Vegetable dishes|North|@dry|cauliflower 350,peas 120,onion 50,tomato 60,oil 18,ginger 4,spices 3,salt 5>480

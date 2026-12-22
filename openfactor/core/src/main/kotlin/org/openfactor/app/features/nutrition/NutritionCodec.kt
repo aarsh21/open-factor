@@ -51,12 +51,15 @@ object NutritionCodec {
 
     private fun requireDistinct(ids: List<String>, what: String) = require(ids.toHashSet().size == ids.size) { "Duplicate $what" }
 
-    private fun FoodServing.json() = JSONObject().put("foodId", foodId).put("name", name).put("kind", kind.name)
+    /** Versions before 0.14 refuse a kind they do not know, so a stand-in is written as a recipe estimate with a mark. */
+    private fun FoodServing.json() = JSONObject().put("foodId", foodId).put("name", name)
+        .put("kind", if (kind == FoodKind.STAND_IN) FoodKind.RECIPE.name else kind.name).put("standIn", true.takeIf { kind == FoodKind.STAND_IN })
         .put("cite", cite.ifEmpty { null }).put("per100", per100g.json()).put("grams", grams.stored()).put("measure", measure?.json())
         .put("byVolume", byVolume.takeIf { it }).put("extraFat", extraFat.takeIf { fat != null }?.stored()).put("fat", fat?.name)
 
     private fun JSONObject.serving() = FoodServing(
-        foodId = text("foodId"), name = getString("name"), kind = FoodKind.valueOf(getString("kind")), cite = text("cite").orEmpty(),
+        foodId = text("foodId"), name = getString("name"),
+        kind = if (optBoolean("standIn")) FoodKind.STAND_IN else FoodKind.valueOf(getString("kind")), cite = text("cite").orEmpty(),
         per100g = getJSONArray("per100").nutrients(), grams = getDouble("grams"),
         measure = if (isNull("measure")) null else getJSONArray("measure").measure(), byVolume = optBoolean("byVolume"),
         extraFat = if (isNull("extraFat")) 0.0 else getDouble("extraFat"), fat = text("fat")?.let(CookingFat::valueOf),
