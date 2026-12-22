@@ -9,10 +9,14 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.records.metadata.Device
+import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Percentage
 import androidx.lifecycle.lifecycleScope
@@ -32,6 +36,10 @@ class MainActivity : ComponentActivity() {
     private val permissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
         if (granted.containsAll(required)) writeFixture() else status.text = "Test permissions not granted. No fixture written."
     }
+    private val readNutrition = HealthPermission.getReadPermission(NutritionRecord::class)
+    private val nutritionPermission = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
+        if (readNutrition in granted) showNutrition() else status.text = "Nutrition access not granted."
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this).apply {
@@ -50,7 +58,27 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 80, 32, 32)
             addView(status); addView(seed)
+            addView(Button(this@MainActivity).apply { text = "Read today's food"; setOnClickListener {
+                lifecycleScope.launch {
+                    val granted = HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions()
+                    if (readNutrition in granted) showNutrition() else nutritionPermission.launch(setOf(readNutrition))
+                }
+            } })
         })
+    }
+    /** What any other health app sees after Open Factor shares food. */
+    private fun showNutrition() {
+        lifecycleScope.launch {
+            runCatching {
+                val client = HealthConnectClient.getOrCreate(this@MainActivity)
+                val day = LocalDate.now().atStartOfDay().let { TimeRangeFilter.between(it, it.plusDays(1)) }
+                val total = client.aggregate(AggregateRequest(setOf(NutritionRecord.ENERGY_TOTAL, NutritionRecord.PROTEIN_TOTAL), day))
+                val foods = client.readRecords(ReadRecordsRequest(NutritionRecord::class, day)).records
+                "FOOD TODAY: %d records\nTotal %.0f kcal, %.1f g protein\n\n".format(foods.size,
+                    total[NutritionRecord.ENERGY_TOTAL]?.inKilocalories ?: 0.0, total[NutritionRecord.PROTEIN_TOTAL]?.inGrams ?: 0.0) +
+                    foods.joinToString("\n") { "${it.name}: %.0f kcal from ${it.metadata.dataOrigin.packageName}".format(it.energy?.inKilocalories ?: 0.0) }
+            }.onSuccess { status.text = it }.onFailure { status.text = "Reading failed: ${it.javaClass.simpleName}" }
+        }
     }
     private fun writeFixture() {
         seed.isEnabled = false

@@ -5,6 +5,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.WeightRecord
@@ -27,6 +28,7 @@ enum class HealthConnectAction(val label: String, val permissions: Set<String>) 
         HealthPermission.getWritePermission(WeightRecord::class),
         HealthPermission.getWritePermission(BodyFatRecord::class),
     )),
+    SHARE_FOOD("Share food", setOf(HealthPermission.getWritePermission(NutritionRecord::class))),
     EXPORT_WORKOUTS("Export finished workouts", setOf(
         HealthPermission.getWritePermission(ExerciseSessionRecord::class),
     )),
