@@ -21,6 +21,13 @@ class FoodCatalogTest(unittest.TestCase):
         self.assertGreater(len(products), 9000)
         self.assertEqual([], extract_packaged_foods.check(products))
 
+    def test_one_serving_typed_in_as_100_g_is_left_out(self):
+        def product(name, solids, serving='30', unit='g'):
+            return {'name': name, 'brand': '', 'unit': unit, 'serving': serving, 'protein': '4', 'carbs': str(solids - 8), 'fat': '4', 'fibre': ''}
+        wrong = [product('Nutty Chips', 27), product('Whey Protein', 33, ''), product('Malkist', 28)]
+        right = [product('Nutty Chips', 95), product('Chocolate Ice Cream', 40), product('Tomato Sauce', 28), product('Almond Drink', 20, unit='ml')]
+        self.assertEqual([True] * 3 + [False] * 4, [extract_packaged_foods.one_serving_as_100(p) for p in wrong + right])
+
     def test_values_read_by_hand_from_the_original_tables(self):
         # kcal, protein, carbohydrate, fat per 100 g as printed by the source. CoFID carbohydrate has fibre added.
         printed = {

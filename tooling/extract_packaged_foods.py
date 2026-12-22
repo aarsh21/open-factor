@@ -18,6 +18,17 @@ TARGET = ASSETS / 'foods/packaged.tsv'
 SODIUM_LIMIT = 3000
 SALTY = re.compile(r'salt|namak|masala|magic|pickle|achar|sauce|soya?\b|soup|chow|podi|chutney|paste|electro|rehydration|aam pa|jalani|'
                    r'manchurian|raita|thokku|peri|spice|season|pizza mix|hot and sour|knorr', re.I)
+# 100 g of a dry food holds close to 100 g of food. Far less means the label's one serving was typed in as 100 g.
+DRY_SOLIDS = 62
+DRY = re.compile(r'\b(biscuits?|cookies?|chips|wafers?|namkeen|bhujia|sev|mixture|khakhra|chakli|papad|rusk|crackers?|puffs?|crusties|nachos|popcorn|'
+                 r'(pea|wal|hazel)?nuts?|almonds?|cashews?|pista|pistachios?|makhana|seeds?|oats|muesli|granola|flakes|cereal|vermicell?i|'
+                 r'noodles|spaghetti|macaroni|flour|atta|besan|maida|sooji|rava|rice|dal|chana|chocolates?|cacao|bars?|laddoos?|brittle|toffee|'
+                 r'cand(y|ies)|whey|isolate|gainer|protein powder|pre-?workout|premix|coffee mix|malt|sugar|jaggery|honey|dates|ghee|oil|'
+                 r'(peanut|almond|cashew) butter|mustard seeds)\b', re.I)
+MOIST = re.compile(r'ice ?cream|kulfi|sundae|cone\b|milk|shake|smoothie|sauce|ketchup|yogh?urt|curd|paneer|tofu|pickle|chutney|thecha|\bdips?\b|spread|'
+                   r'dressing|mayo|cheese|bread|\bpav\b|pizza|kulcha|sandwich|cooked|soup|batter|dhokla|momo|sausage|patty|cutlet|tikki|shotz|frozen|bao\b|'
+                   r'roll|samosa|cake|brownie|makhani|palak|pakoda|pulao|(lemon|fried) rice|khichdi|butter masala|curry|konjac|shirataki|shrikhand|'
+                   r'drink|juice|fizzy|coulis|cream|mozzarella|pesto|dough|creatine|magnum|klondike|minus 30|mustard$|honey mustard|chill?i oil|sardine|tuna|chicken|pork|fish|olive|fudge|dinshaw|baskin|havmor|kwality|\bnic\b|apples', re.I)
 SMALL_WORDS = {'And', 'With', 'Of', 'In', 'The', 'For', 'Ki', 'Ka', 'Ke'}
 
 
@@ -33,6 +44,16 @@ def clean(value, limit):
 
 def unlikely_salt(product):
     return (number(product['sodium']) or 0) > SODIUM_LIMIT and not SALTY.search(f"{product['name']} {product['brand']}")
+
+
+def one_serving_as_100(product):
+    if product['unit'] != 'g':
+        return False
+    label, serving = f"{product['name']} {product['brand']}", number(product['serving']) or 0
+    solids = sum(number(product[k]) or 0 for k in ('protein', 'carbs', 'fat', 'fibre'))
+    if solids >= DRY_SOLIDS or serving > 100 or MOIST.search(label):
+        return False
+    return bool(DRY.search(product['name'])) or 8 <= serving <= 60 and .8 <= solids / serving <= 1.03
 
 
 def shape(row):
@@ -59,7 +80,7 @@ def extract(path):
         if re.search('nutrition|energy|value-over', row['data_quality_errors_tags'] or ''):
             continue
         product = shape(row)
-        if product and product['barcode'] not in wrong:
+        if product and product['barcode'] not in wrong and not one_serving_as_100(product):
             mark = (product['name'].casefold(), product['brand'].casefold(), product['kcal'], product['unit'])
             if mark not in seen:
                 seen.add(mark)
@@ -79,6 +100,8 @@ def check(products):
             found.append('energy does not match')
         if unlikely_salt(product):
             found.append('more sodium than such a food can hold')
+        if one_serving_as_100(product):
+            found.append('a dry food this light is one serving typed in as 100 g')
         codes.add(product['barcode'])
         errors += [f"{product['barcode']}: {f}" for f in found]
     return errors

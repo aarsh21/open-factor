@@ -16,7 +16,7 @@ Where the numbers in the food log come from, how they were checked, and what the
 | --- | --- | --- |
 | Everyday foods and dishes (`catalog.tsv`) | 901 | 324 from composition tables, 468 our recipes, 46 published recipes, 26 analysed dishes, 36 medians of Indian pack labels, 1 maker's label |
 | Makers' labels (`products.tsv`) | 581 products, 91 brands | Copied by hand from the maker's own label. 482 have a serving size and 106 a barcode |
-| Other packets (`packaged.tsv`) | 9,627 | Typed in by Open Food Facts volunteers. 6,862 have a serving size |
+| Other packets (`packaged.tsv`) | 9,480 | Typed in by Open Food Facts volunteers. 6,745 have a serving size |
 
 The app says which list a packet comes from. When a maker's label and a volunteer's row are the same packet, the maker's label is shown.
 
@@ -54,7 +54,7 @@ Exceptions are listed by name, with a reason, in `openfactor/foods/exceptions.tx
 
 Makers' labels go through the same energy and total checks (`tooling/build_product_labels.py --check`). A label that contradicts itself is left out.
 
-Volunteer rows are held to the energy check too (`tooling/extract_packaged_foods.py --check`), but nobody has compared each one with its packet. Ten rows known to be wrong are left out by barcode in `packaged-errors.txt`. A sodium value above 3,000 mg per 100 g is left blank unless the food is one that can really be that salty.
+Volunteer rows are held to the energy check too (`tooling/extract_packaged_foods.py --check`), but nobody has compared each one with its packet. A dry food such as chips, flour or whey holds close to 100 g of food in 100 g, so rows with less than 62 g of protein, carbohydrate, fat and fibre together are taken as one serving typed in as 100 g; 147 were left out for that. Ten more rows known to be wrong are left out by barcode in `packaged-errors.txt`. A sodium value above 3,000 mg per 100 g is left blank unless the food is one that can really be that salty.
 
 ## How close is it?
 
