@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import android.os.Bundle
 import androidx.compose.runtime.saveable.Saver
 
 /** Versioned, primitive-only Compose state. No Bundle/JSON/platform dependency in the model. */

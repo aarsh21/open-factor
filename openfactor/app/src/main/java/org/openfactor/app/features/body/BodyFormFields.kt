@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.util.Date
 
 @Composable
 internal fun FullBodyNumberField(value: String, onChange: (String) -> Unit, label: String, unit: String, invalid: Boolean, message: String) =
