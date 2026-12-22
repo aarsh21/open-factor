@@ -120,14 +120,11 @@ internal fun AppShellContent(ctx: AppShellContext) {
                 contentKey = { it.transitionKey },
             ) { screen ->
                 // Without motion there is nothing to watch leave: never stack two opaque screens.
-                if (motion || screen == screenTransition.targetState)
-                    Column(
-                        Modifier.fillMaxSize().padding(
-                            bottom = if (screen is AppScreen.Root) 0.dp else padding.calculateBottomPadding()
-                        )
-                    ) {
-                        AppScreenRoutes(ctx, screen)
-                    }
+                if (motion || screen == screenTransition.targetState) {
+                    val below = PaddingValues(bottom = if (screen is AppScreen.Root) 0.dp else padding.calculateBottomPadding())
+                    // Consumed, so a page's imePadding does not add the navigation bar a second time above the keyboard.
+                    Column(Modifier.fillMaxSize().padding(below).consumeWindowInsets(below)) { AppScreenRoutes(ctx, screen) }
+                }
             }
             // Content dissolves under the floating bar instead of being cut by it.
             screenTransition.AnimatedVisibility(

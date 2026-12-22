@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -112,10 +113,12 @@ private fun IngredientPicker(log: NutritionLog, library: FoodLibrary?, finder: F
     val results = rememberFoodResults(query, log, library, finder)
     // A pot starts from raw ingredients, the opposite of a plate.
     val foods = remember(results) { results?.let { found -> (found.everyday.sortedBy { it.recipe != null } + found.mine + found.packaged).distinctBy { it.id } }.orEmpty() }
+    val list = rememberLazyListState()
+    StartAtTop(list, results?.query)
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(Modifier.fillMaxSize().imePadding()) {
         FoodSearchField(query, { query = it }, focus, onBack, placeholder = "Search ingredients")
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             if (results != null && foods.isEmpty()) item { Text("Nothing called “${results.query}”. Add it as a new food first, then use it here.", Modifier.padding(18.dp), color = OF.muted) }
             items(foods, key = { it.id }) { food ->
                 val amount = remember(food) { FoodAmount(food) }

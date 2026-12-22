@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -54,15 +55,30 @@ internal fun rememberFoodResults(query: String, log: NutritionLog, library: Food
     val results = remember { mutableStateOf<FoodResults?>(null) }
     LaunchedEffect(query, mine, library, familiar) {
         val text = query.trim()
-        val barcode = Barcode.digits(text)
-        results.value = if (text.isEmpty() || library == null || mine == null) null else withContext(Dispatchers.Default) {
-            if (barcode != null) {
-                val pack = listOfNotNull(finder.withBarcode(barcode))
-                FoodResults(text, pack.filter { it.mine }, emptyList(), pack.filterNot { it.mine })
-            } else FoodResults(text, mine.search(text, familiar, 8), library.everyday(text, familiar, 40), library.packaged(text, familiar, 25))
-        }
+        results.value = if (text.isEmpty() || library == null || mine == null) null
+            else withContext(Dispatchers.Default) { foodResults(text, mine, library, finder, familiar) }
     }
     return results.value.takeIf { query.isNotBlank() }
+}
+
+/** Null while packets are still being read and nothing else matches: "not in the app" is only said once every pack was asked. */
+internal fun foodResults(text: String, mine: FoodSearchIndex, library: FoodLibrary, finder: FoodFinder, familiar: Map<String, Int>): FoodResults? {
+    val barcode = Barcode.digits(text)
+    val found = if (barcode != null) {
+        val pack = listOfNotNull(finder.withBarcode(barcode))
+        FoodResults(text, pack.filter { it.mine }, emptyList(), pack.filterNot { it.mine })
+    } else FoodResults(text, mine.search(text, familiar, 8), library.everyday(text, familiar, 40), library.packaged(text, familiar, 25))
+    return found.takeUnless { it.isEmpty && library.packaged == null }
+}
+
+/**
+ * Opens the list at the best match whenever [answer] changes. A list otherwise holds on to the row it was showing,
+ * and a better match that arrives above that row would stay out of sight.
+ */
+@Composable
+internal fun StartAtTop(list: LazyListState, answer: Any?) = DisposableEffect(list, answer) {
+    list.requestScrollToItem(0)
+    onDispose { }
 }
 
 /** What one visit to the search page can do; the page itself owns no data. */
@@ -93,8 +109,8 @@ internal fun FoodSearchScreen(
     val results = rememberFoodResults(query, log, library, finder)
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
-    // The suggestions arrive above whatever was first; without this the list would hold its old place and hide them.
-    LaunchedEffect(query, library == null) { list.scrollToItem(0) }
+    // Suggestions arrive above whatever was first too, once the food list is read.
+    StartAtTop(list, results?.query to (library == null))
     // Reading the list means the keyboard has done its job.
     LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     Column(Modifier.fillMaxSize().imePadding()) {

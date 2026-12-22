@@ -1,6 +1,7 @@
 package org.openfactor.app
 
 import android.Manifest
+import android.os.ParcelFileDescriptor
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -24,11 +25,20 @@ class BarcodeJourneyTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val unknown = "8907003120464"
 
-    @Before fun allowTheCamera() = InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+    // The shell command works on every Android the app supports; UiAutomation can only grant from Android 9. Reading to the end waits for it.
+    @Before fun allowTheCamera() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("pm grant ${context.packageName} ${Manifest.permission.CAMERA}")
+            .let { ParcelFileDescriptor.AutoCloseInputStream(it) }.use { it.readBytes() }
+    }
 
     private fun exists(matcher: SemanticsMatcher) = runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     private fun await(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { exists(matcher) }
-    private fun tap(matcher: SemanticsMatcher) { await(matcher and hasClickAction()); compose.onAllNodes(matcher and hasClickAction()).onFirst().performClick() }
+    private fun tap(matcher: SemanticsMatcher) {
+        await(matcher and hasClickAction())
+        val node = compose.onAllNodes(matcher and hasClickAction()).onFirst()
+        runCatching { node.performScrollTo() } // The keyboard may cover it; what is on no list is already in view.
+        node.performClick()
+    }
     private fun field(label: String, value: String) = compose.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription("$label, ", substring = true)))
         .performScrollTo().performTextReplacement(value)
 

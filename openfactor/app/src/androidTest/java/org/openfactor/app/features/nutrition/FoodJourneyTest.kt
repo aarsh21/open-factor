@@ -37,6 +37,10 @@ class FoodJourneyTest {
     private fun reveal(list: String, matcher: SemanticsMatcher) {
         // A row that a change has just added is composed a moment after the change is saved.
         compose.waitUntil(20_000) { runCatching { compose.onNodeWithTag(list).performScrollToNode(matcher) }.isSuccess }
+        // That stops as soon as the row is on the page, which can be behind the floating bar. A person scrolls on until it is clear.
+        val bar = compose.onAllNodesWithContentDescription("Quick actions").fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return
+        val covered = compose.onAllNodes(matcher).onFirst().fetchSemanticsNode().boundsInRoot.bottom - bar.top
+        if (covered > -24f) compose.onNodeWithTag(list).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, covered + 48f) }
     }
     /** Buttons whose name follows the amount: "Log · 125 kcal". */
     private fun primary(start: String) = hasText("$start · ", substring = true) and hasClickAction()
@@ -139,7 +143,8 @@ class FoodJourneyTest {
         compose.onNode(primary("Save")).performClick()
         awaitSaved(store) { it.entries.single().serving.count == 3.0 }
         await(hasText("3 rotis"))
-        compose.onNodeWithText("3 rotis").performClick()
+        // On a small phone the message about the change lies over the row for its few seconds.
+        compose.onNodeWithText("3 rotis").performSemanticsAction(SemanticsActions.OnClick)
         tap("Remove from log")
         awaitSaved(store) { it.entries.isEmpty() }
         await(hasText("Undo"))
@@ -156,12 +161,24 @@ class FoodJourneyTest {
         search(pack.cite)
         await(hasText("Bourbon"))
         search("britannia bourbon")
-        await(hasText("Packaged"))
+        // The barcode's answer stays until this one is ready.
+        reveal("Food results", hasText("New food “britannia bourbon”"))
+        reveal("Food results", hasText("Bourbon"))
         compose.onAllNodesWithText("Bourbon").onFirst().performClick()
         tap("About this food")
         await(hasText("Typed from the pack by Open Food Facts volunteers", substring = true))
         search("zzqx")
         await(hasText("Nothing called “zzqx”"))
+    }
+
+    @Test fun aNewSearchStartsAtItsBestMatch() = journey(tracking()) { _ ->
+        tapText("Food"); tapText("Log ${meal.label.lowercase()}")
+        search("rajma chawal")
+        await(hasText("Rajma chawal"))
+        // It is second now. Holding on to it would leave the better answer above the top of the list.
+        search("rajma")
+        await(hasText("Rajma, boiled"))
+        compose.onNodeWithText("Rajma masala").assertIsDisplayed()
     }
 
     @Test fun myOwnVersionKeepsTheDishAndChangesTheGhee() = journey(tracking()) { store ->
@@ -194,7 +211,7 @@ class FoodJourneyTest {
         tapText("Food"); tapText("Log ${meal.label.lowercase()}")
         search("zzqx bar")
         await(hasText("New food “zzqx bar”"))
-        compose.onNodeWithText("New food “zzqx bar”").performClick()
+        compose.onNodeWithText("New food “zzqx bar”").performScrollTo().performClick()
         await(hasText("Save food"))
         fun field(label: String, value: String) = compose.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription("$label, ", substring = true))).performScrollTo().performTextReplacement(value)
         compose.onNode(hasText("Serving") and hasClickAction()).performScrollTo().performClick()
