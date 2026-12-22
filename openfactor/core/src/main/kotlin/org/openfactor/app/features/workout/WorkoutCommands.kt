@@ -118,9 +118,6 @@ class WorkoutCommands(
 
     fun saveScaleWeight(record: ScaleWeightRecord) = update { it.withScaleWeight(record) }
 
-    fun importHealthConnectWeights(records: List<ScaleWeightRecord>) =
-        update { it.withHealthConnectWeights(records) }
-
     fun importHealthConnectSync(sync: HealthConnectSyncData) = update { it.withHealthConnectSync(sync) }
 
     /** Deleting an imported reading remembers it, so the next Health Connect sync cannot restore it. */

@@ -94,7 +94,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 },
                 integrationSettings = {
                     if (healthConnectAvailability(ctx.context) != HealthConnectAvailability.UNAVAILABLE)
-                        HealthConnectSettingsRow { ctx.ui.autoConnectHealth = false; ctx.ui.healthConnect = true }
+                        HealthConnectSettingsRow { ctx.ui.healthConnect = true }
                 },
             )
         }
