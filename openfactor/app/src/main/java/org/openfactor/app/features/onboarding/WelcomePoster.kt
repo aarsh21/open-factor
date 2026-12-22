@@ -2,6 +2,7 @@ package org.openfactor.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,20 +33,21 @@ import androidx.compose.ui.unit.sp
 internal fun WelcomePoster(onStart: () -> Unit, onSignIn: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onPrimary
     Column(Modifier.fillMaxSize().background(OF.background)) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().background(OF.accent).statusBarsPadding().padding(horizontal = 24.dp).padding(top = 18.dp, bottom = 26.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Rounded.FitnessCenter, null, Modifier.size(22.dp), tint = ink)
-                Text("Open Factor", color = ink, style = MaterialTheme.typography.titleMedium)
-            }
-            Column(Modifier.verticalScroll(rememberScrollState(), reverseScrolling = true)) {
-                Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
-                    listOf("Every set.", "Every roti.").forEach { FitText(it, PosterTitle.copy(fontSize = 84.sp), color = ink) }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(OF.accent).statusBarsPadding().padding(horizontal = 24.dp).padding(top = 18.dp, bottom = 26.dp)) {
+            // Large text on a small phone: say less, so the headline still fits whole.
+            val short = maxHeight / LocalDensity.current.fontScale < 240.dp
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Rounded.FitnessCenter, null, Modifier.size(22.dp), tint = ink)
+                    Text("Open Factor", color = ink, style = MaterialTheme.typography.titleMedium)
                 }
-                Text("A training log and a food log in one. Free, open source, and it works without a network.",
-                    Modifier.padding(top = 16.dp), color = ink, style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+                        listOf("Every set.", "Every roti.").forEach { FitText(it, PosterTitle.copy(fontSize = 84.sp), color = ink) }
+                    }
+                    Text(if (short) "Free, and works without a network." else "A training log and a food log in one. Free, open source, and it works without a network.",
+                        Modifier.padding(top = if (short) 6.dp else 16.dp), color = ink, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
         Text("Your data stays on this phone, unless you turn on sync.", Modifier.fillMaxWidth().background(OF.food).padding(horizontal = 24.dp, vertical = 18.dp),
