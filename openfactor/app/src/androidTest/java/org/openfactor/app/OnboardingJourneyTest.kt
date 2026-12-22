@@ -155,11 +155,15 @@ class OnboardingJourneyTest {
         }
     }
 
-    @Test fun skipKeepsUnfinishedAnswersAndReviewSetupResumesThem() = journey(AppData()) { store, _ ->
+    @Test fun skipKeepsUnfinishedAnswersAndReviewSetupResumesThem() = journey(AppData()) { store, activity ->
         await("Get started")
         compose.onNodeWithText("Get started").performClick()
         await("What will you log?")
         next("Pick your days")
+        next("Your weight")
+        // The phone's own Back is one question back, never the way out.
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("Pick your days")
         next("Your weight")
         weight.reach().performTextReplacement("80")
         compose.onNodeWithText("Skip").performClick()

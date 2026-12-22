@@ -55,6 +55,11 @@ internal class SetupStage(from: PosterPlanes?) {
     /** Where this step wants its planes, in the window. */
     var plane by mutableStateOf<Rect?>(null)
 
+    /** The part of the screen between the header and the button. The planes keep to it on a page that [scrolls]. */
+    var page by mutableStateOf(Rect.Zero)
+    /** True where large text on a small phone makes this step longer than the screen. */
+    var scrolls by mutableStateOf(false)
+
     /** All the training strips taken as one plane. */
     fun trainingPlane(): Rect = Rect(training.minOf { it.value.left }, training.minOf { it.value.top }, training.maxOf { it.value.right }, training.maxOf { it.value.bottom })
 
@@ -106,8 +111,8 @@ internal fun Modifier.setupPlanes(stage: SetupStage, training: Color, food: Colo
         val left = floor(rect.left); val top = floor(rect.top)
         drawRect(color, Offset(left, top), Size(ceil(rect.right) - left, ceil(rect.bottom) - top))
     }
-    plane(stage.food.value, food)
-    stage.training.forEach { plane(it.value, training) }
+    fun planes() { plane(stage.food.value, food); stage.training.forEach { plane(it.value, training) } }
+    if (stage.scrolls) stage.page.let { clipRect(it.left, it.top, it.right, it.bottom) { planes() } } else planes()
 }
 
 /** Tells the stage where this step's planes belong. */

@@ -25,10 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -89,6 +92,7 @@ internal fun QuickStartScreen(
         settle()
         if (leaving) return
         leaving = true
+        stage.scrolls = false
         feel.play(Touch.FINISHED)
         scope.launch {
             // The colour takes the whole window, and the first page is found underneath it.
@@ -97,7 +101,8 @@ internal fun QuickStartScreen(
             if (saveError == null) onReady(draft) else leaving = false
         }
     }
-    BackHandler(onBack = ::back)
+    // A lambda, not ::back: a reference to a local function equals the one before it, and Back would keep the first answers.
+    BackHandler { back() }
     // The stripe leans out once to say which way it goes. A finger always wins.
     LaunchedEffect(draft.step) {
         if (draft.step != SetupStep.PRACTICE || !motion) return@LaunchedEffect
@@ -115,7 +120,7 @@ internal fun QuickStartScreen(
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = content.value }.safeDrawingPadding().imePadding()) {
             SetupHeader(draft, ::back, ::skip)
             AnimatedContent(
-                draft.step, Modifier.weight(1f).fillMaxWidth(),
+                draft.step, Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { stage.page = Rect(it.positionInRoot(), it.size.toSize()) },
                 transitionSpec = {
                     // Only the words change hands; the planes behind them carry the movement.
                     (if (motion) fadeIn(tween(AppMotion.Enter, 90, AppMotion.EaseOut)) togetherWith fadeOut(tween(AppMotion.Quick))
@@ -149,9 +154,10 @@ private fun SetupPage(
     val scale = LocalDensity.current.fontScale
     val typing = WindowInsets.isImeVisible && step == SetupStep.WEIGHT
     val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 230.dp; else -> 116.dp }
-    val least = when (step) { SetupStep.WEIGHT -> 96.dp; else -> 200.dp } * scale.coerceIn(1f, 1.5f)
+    val least = when (step) { SetupStep.WEIGHT -> 96.dp; SetupStep.WEEK -> 170.dp; else -> 200.dp } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
     val room = maxHeight - words * scale >= least
+    if (current) SideEffect { stage.scrolls = !room }
     Column(Modifier.fillMaxSize().then(if (room) Modifier else Modifier.verticalScroll(rememberScrollState()))) {
         val fill = if (room) Modifier.weight(1f).fillMaxWidth() else Modifier.height(least).fillMaxWidth()
         val templates = data.routines.isNotEmpty()
@@ -197,14 +203,17 @@ private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean,
     val error = draft.bodyError()
     val field = remember { FocusRequester() }
     // The whole plane is the field: touching it anywhere starts typing.
-    Row(plane.pointerInput(Unit) { detectTapGestures { field.requestFocus(); keyboard?.show() } }.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-        BigNumberField(draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) }, "Profile weight",
-            Modifier.weight(1f, fill = false).width(IntrinsicSize.Max).widthIn(min = 48.dp).alignByBaseline().focusRequester(field), ink = ink, cursor = ink)
-        Text(if (draft.pounds) "lb" else "kg", Modifier.alignByBaseline().padding(start = 10.dp), color = ink, style = MaterialTheme.typography.headlineSmall)
+    Box(plane.pointerInput(Unit) { detectTapGestures { field.requestFocus(); keyboard?.show() } }.padding(horizontal = Gutter, vertical = 8.dp), contentAlignment = Alignment.BottomStart) {
+        Row {
+            BigNumberField(draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) }, "Profile weight",
+                Modifier.weight(1f, fill = false).width(IntrinsicSize.Max).widthIn(min = 48.dp).alignByBaseline().focusRequester(field), ink = ink, cursor = ink)
+            Text(if (draft.pounds) "lb" else "kg", Modifier.alignByBaseline().padding(start = 10.dp), color = ink, style = MaterialTheme.typography.headlineSmall)
+        }
     }
     Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        SegmentedChoice(listOf(false to "Kilograms", true to "Pounds"), draft.pounds, { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = error == null)
+        val short = LocalDensity.current.fontScale > 1.6f
+        SegmentedChoice(listOf(false to if (short) "kg" else "Kilograms", true to if (short) "lb" else "Pounds"), draft.pounds, { focus.clearFocus(); onChange(draft.withPounds(it)) }, Modifier.fillMaxWidth(), enabled = error == null)
         if (!typing) SetupHealthConnect(data, draft, onConnect)
     }
 }
