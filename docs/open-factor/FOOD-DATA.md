@@ -42,6 +42,8 @@ The app marks an estimate with `~`.
 - **Recipe:** calculated by us from a typical recipe. This is most of the home cooking.
 - **Stand-in:** nobody openly licensed has measured this food, so it is counted as a close relative. The food says which one, and it is always marked as an estimate.
 
+- **AI estimate:** the person's own AI provider gave these numbers for a food that is not in the list. Nobody has checked them. They are only ever in that person's log. See [Logging a meal with AI](AI-LOGGING.md).
+
 ## Checks
 
 `python3 tooling/build_food_catalog.py --check` rebuilds the catalog from the source files and fails if the shipped file differs. The build fails if any of these is untrue:

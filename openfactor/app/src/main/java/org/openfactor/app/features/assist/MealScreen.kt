@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -147,9 +148,14 @@ private fun Foot(draft: MealDraft, on: MealActions) = Column(Modifier.padding(ho
             QuietAction("Search instead", null, on.search, Modifier.fillMaxWidth())
         }
         draft.items.isEmpty() -> PrimaryAction("Search instead", on.search)
-        else -> Row(verticalAlignment = Alignment.CenterVertically) {
-            MealMenu(draft.meal, on.meal, Modifier.padding(end = 6.dp))
-            if (ready > 0) PrimaryAction("Log ${if (ready < draft.items.size) "$ready of ${draft.items.size} " else ""}· ${draft.kcal.kcalText()}", on.log, Modifier.weight(1f))
+        else -> {
+            // With large type the button has the line to itself, so it stays one line.
+            val large = LocalDensity.current.fontScale > 1.3f
+            if (large) MealMenu(draft.meal, on.meal)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!large) MealMenu(draft.meal, on.meal, Modifier.padding(end = 6.dp))
+                if (ready > 0) PrimaryAction(if (ready < draft.items.size) "Log $ready of ${draft.items.size}" else "Log · ${draft.kcal.kcalText()}", on.log, Modifier.weight(1f))
+            }
         }
     }
 }

@@ -163,7 +163,13 @@ private fun SetupPage(
     val scale = LocalDensity.current.fontScale
     val typing = WindowInsets.isImeVisible && step == SetupStep.WEIGHT
     val words = when (step) { SetupStep.WEEK -> 210.dp; SetupStep.WEIGHT -> if (typing) 150.dp else 190.dp; else -> 116.dp }
-    val least = when (step) { SetupStep.WEIGHT -> 96.dp; SetupStep.WEEK -> 170.dp; SetupStep.HEALTH -> if (draft.shares(health).isEmpty()) 150.dp else 270.dp; else -> 200.dp } * scale.coerceIn(1f, 1.8f)
+    val least = when (step) {
+        SetupStep.WEIGHT -> 96.dp
+        SetupStep.WEEK -> 170.dp
+        SetupStep.HEALTH -> if (draft.shares(health).isEmpty()) 150.dp else 270.dp
+        SetupStep.ASSIST -> if (reader != null) 120.dp else 200.dp
+        else -> 200.dp
+    } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
     val room = maxHeight - words * scale >= least
     if (current) SideEffect { stage.scrolls = !room }

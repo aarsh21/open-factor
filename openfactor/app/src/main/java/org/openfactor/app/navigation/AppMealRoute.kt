@@ -25,6 +25,13 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         LaunchedEffect(Unit) { meals.opened.join(); if (!leaving && meals.draft.value == null) actions.back() }
         return
     }
+    val feel = LocalFeel.current
+    var waited by remember { mutableStateOf(false) }
+    // Whoever looked away during the wait feels that there is something to look at.
+    LaunchedEffect(now.phase) {
+        if (waited && now.phase == MealPhase.DONE && now.items.isNotEmpty() && !now.cut) feel.play(Touch.FOUND)
+        waited = now.phase == MealPhase.READING
+    }
     fun food(): AppScreen.Root = (screen.returnTo as? AppScreen.Root)?.takeIf { it.tab == AppTab.FOOD } ?: AppScreen.Root(AppTab.FOOD)
     fun leave(to: AppScreen) {
         leaving = true

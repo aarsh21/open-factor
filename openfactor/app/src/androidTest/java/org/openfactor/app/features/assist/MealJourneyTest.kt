@@ -45,7 +45,7 @@ class MealJourneyTest {
     private fun row(food: String) = hasText(food) and hasClickAction()
     private fun reveal(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { runCatching { compose.onNodeWithTag("Meal").performScrollToNode(matcher) }.isSuccess }
     private fun type(field: String, value: String) { await(hasSetTextAction() and hasText(field)); compose.onNode(hasSetTextAction() and hasText(field)).performTextReplacement(value) }
-    private val log = hasText("Log ", substring = true) and hasText(" kcal", substring = true) and hasClickAction()
+    private val log = hasText("Log ", substring = true) and (hasText(" kcal", substring = true) or hasText(" of ", substring = true)) and hasClickAction()
 
     private fun journey(data: AppData = AppData(preferences = Preferences(foodTracking = true)), test: (WorkoutStore, ActivityScenario<MainActivity>) -> Unit) {
         val store = WorkoutStore(context)

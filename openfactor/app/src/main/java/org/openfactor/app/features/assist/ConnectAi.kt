@@ -110,7 +110,7 @@ private fun ProviderPage(
     if (removing) ConfirmDialog("Remove the key?", "It is deleted from this phone. To use ${connection?.label ?: provider.label} again, paste it again.", "Remove", { removing = false }) { removing = false; onRemove() }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val tall = maxHeight > 440.dp
-        val plane = if (tall) maxHeight * .4f else 132.dp * LocalDensity.current.fontScale.coerceAtMost(1.4f)
+        val plane = if (maxHeight > 640.dp) maxHeight * .4f else if (tall) maxHeight * .3f else 132.dp * LocalDensity.current.fontScale.coerceAtMost(1.4f)
         Column(Modifier.fillMaxSize()) {
             IconButton(onBack, Modifier.padding(start = 6.dp, top = 10.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {

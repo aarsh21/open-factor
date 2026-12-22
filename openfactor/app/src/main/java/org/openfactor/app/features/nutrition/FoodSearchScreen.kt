@@ -130,6 +130,8 @@ internal fun FoodSearchScreen(
             MealMenu(meal, onMeal)
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("Food results"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            // It needs no food list to be offered, and what the list finds goes under it.
+            if (meant) item(key = "meal") { ReadMeal(query, on) }
             when {
                 load == FoodLibraryLoad.Failed -> item {
                     EmptyContent("The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry, modifier = Modifier.padding(horizontal = 18.dp))
@@ -138,9 +140,8 @@ internal fun FoodSearchScreen(
                     on.unlogged?.let { item(key = "unlogged") { UnloggedRow(it, on.openUnlogged) } }
                     startingPoints(log, finder, date, meal, on)
                 }
-                results != null && results.isEmpty -> item { if (on.reader != null && readsAsMeal(query)) ReadMeal(query, on) else NoFoodFound(results.query, on) }
+                results != null && results.isEmpty -> if (!meant) item { NoFoodFound(results.query, on) }
                 results != null -> {
-                    if (on.reader != null && readsAsMeal(query)) item(key = "meal") { ReadMeal(query, on) }
                     foodSection("Your foods", results.mine, finder, on)
                     foodSection(if (results.mine.isEmpty()) "" else "Foods", results.everyday, finder, on)
                     foodSection("Packaged", results.packaged, finder, on)

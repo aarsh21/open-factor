@@ -197,6 +197,9 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 - **New food.** Search, amount, done. Home measures come first (katori, roti, glass) and grams are always there. `~` marks an estimate from a typical recipe.
 - **Tone.** Going over a goal is a fact, not a failure: no red, no streaks, no praise. Goals are optional and a very low one points to a doctor or dietitian.
 - **Barcode.** The scanner is one tap from the Food page and from the empty search field. The camera fills the screen with one window and one sentence. A known packet goes straight to its amount. An unknown one offers New food with the number already filled in.
+- **A meal at once.** With a provider connected, the camera also has a shutter and the search field takes a whole sentence. The wait and the answer are one page: the photo or the words stay on top, a stretch of food colour wanders the ribbon, and each food takes its place in it as it is recognised. The photo makes room; nothing jumps and nothing pretends to know how long it will take. No sparkles, no chat, no talk of intelligence.
+- **Nothing is eaten until it is accepted.** The one loud button says how much it will log. A food the model doubts says *Not sure*, one without numbers says *Choose the food* and is not counted, and numbers from the model say *AI estimate* wherever they are shown, in the log too. See [AI-LOGGING.md](docs/open-factor/AI-LOGGING.md).
+- **Connecting is pick, paste, done.** Providers are plain names in the display face. The chosen name stands on a stripe of food colour that leans while the key is tried and floods once it works. Who receives photos and words, and who charges for it, is said there, once.
 - **New food reads like a packet.** The form follows the printed label line by line, so eyes go down the pack and the screen together. Only the name and calories are needed.
 - **Trust.** Every food names its source and record. Missing values are shown as missing, never as zero. See [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md).
 
@@ -272,7 +275,7 @@ Screen changes use one depth-aware transition (`AppNavigation.kt`). Deeper route
 | Key | A keypad key or a step |
 | Logged | A set or a food is saved. A light touch, then a firm one |
 | Undone | It was taken back. The light half only |
-| Found | The camera read a barcode |
+| Found | The camera read a barcode, a meal was recognised, or a key works |
 | Finished | The workout is finished |
 
 It plays after the save succeeds, never on the press alone. Nothing vibrates for scrolling, opening a page or a mistake in a form.
@@ -291,7 +294,8 @@ The first run is one picture that keeps changing (`features/onboarding`). The we
 2. **Pick your days.** The training plane parts into seven strips. Tap a day or draw across several. The ready-made week writes itself on the strips that stand: full body up to three days, upper/lower at four, push/pull/legs beyond. A switch leaves it out. The goal is the number of days, so it is never asked twice. Food-only people skip this one.
 3. **Health Connect.** Three touches on one page. **Weight and steps** is the large plane on top: what comes in. **Workouts** and **Food** lie side by side under it, each in its own colour: what goes out, and only the halves someone logs. All three wait as stripes and flood when they are really on, never on consent alone. Once connected, the offer gives way to the person's own number, and the tops of the seven strips become their last seven days of steps. A day nobody counted adds nothing; a measured zero keeps a mark. While Android is asked or the readings are saved, the stripe leans out and waits. What went wrong is one line on the plane, and touching it tries again. Skipped where Health Connect cannot exist; a single plane where it still has to be installed.
 4. **Your weight.** The strips close into one plane with one number typed on it, already there if Health Connect had one. Optional, with units.
-5. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
+5. **Log with AI.** Only for someone who logs food. One food plane as a stripe, *A photo or a sentence*. Touching it opens the provider page; once a key works, the plane floods and carries the provider's name. Continue passes it by.
+6. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
 
 Finishing floods the window with the colour of the page that comes next. Everything is drawn by `SetupStage` with springs that keep their speed when retargeted, so a change of mind is one movement. Words cross-fade; letters change ink exactly where a plane's edge crosses them. With animations removed, every plane is simply in place.
 
