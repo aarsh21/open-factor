@@ -17,9 +17,17 @@ sheets keep their calling screen behind them and return there on dismissal.
 History edits keep Body data behind them and return to that history. Save still
 opens local Body data history; the source Save destination is unobserved.
 
+## Where photos are logged
+
+The Dashboard has three stretches, Front, Side and Back, each with the day it was
+last taken. Touching one opens the camera for that pose, and the photo then waits
+in the dated record for Save. A stretch takes the training colour once it has
+today's photo. The photos are not shown on the Dashboard. Edit dashboard turns the
+stretches off, and a pose hidden in Data visibility has no stretch.
+
 ## Record and storage policy
 
-Body data → Photos and Shortcuts → Log photos open the dated photo workflow.
+Body data → Photos and + → Photos open the dated photo workflow.
 Each record needs at least one of the three views. Same-day records coexist by
 stable ID. Reopening permits a date change, replacement, individual-slot removal,
 full-image viewing, and confirmed record deletion. Save applies edits. Close,
@@ -33,7 +41,7 @@ their three-column size. If all slots are hidden, the editor explains the settin
 and still permits a date-only edit of an existing record. These responsive
 layouts are local adaptations; the hidden-slot source layout is unobserved.
 
-Quick Log photos first opens the Front, Side and Back pose slots. Choosing an empty slot or its camera button opens the camera for that pose; opening the editor never launches it automatically. The native
++ → Photos first opens the Front, Side and Back pose slots. Choosing an empty slot or its camera button opens the camera for that pose; opening the editor never launches it automatically. The native
 camera writes a full-resolution image into a narrowly shared private cache URI;
 returning with a successful capture imports those exact bytes into private photo
 storage and opens the dated record for Save. Each visible pose has a camera

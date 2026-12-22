@@ -44,7 +44,8 @@ data class LabelDraft(
 
     fun build(id: String, base: Food?): Food = Food(id, name.trim(), requireNotNull(per100g),
         measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty()).distinctBy { it.label },
-        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = brand.trim(), barcode = Barcode.digits(barcode).orEmpty())
+        addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = brand.trim(), barcode = Barcode.digits(barcode).orEmpty(),
+        source = base?.takeIf { it.kind == FoodKind.CUSTOM }?.source.orEmpty())
 
     companion object {
         fun from(food: Food) = LabelDraft(food.name, false, food.measures.firstOrNull()?.label.orEmpty(), food.measures.firstOrNull()?.grams?.foodNumber(1).orEmpty(),

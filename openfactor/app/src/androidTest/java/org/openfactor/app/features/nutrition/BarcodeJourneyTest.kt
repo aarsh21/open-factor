@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import java.io.ByteArrayOutputStream
 import android.Manifest
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -123,7 +125,7 @@ class BarcodeJourneyTest {
                 assertTrue("reading is not saving", store.load().nutrition.foods.isEmpty())
                 // Fat was not legible. It is asked for, not made up.
                 tap(hasText("Save food"))
-                await(hasText("Enter fat", substring = true))
+                await(SemanticsMatcher("asks for fat") { "Enter fat" in it.config.getOrNull(SemanticsProperties.Error).orEmpty() })
                 field("Fat", "8.4")
                 tap(hasText("Save food"))
                 await(hasTestTag("Food amount"))

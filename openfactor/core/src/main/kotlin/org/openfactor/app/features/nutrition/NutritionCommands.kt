@@ -45,8 +45,8 @@ fun WorkoutCommands.saveOwnFood(food: Food): Food {
     val saved = food.copy(
         name = food.name.trim(), kind = if (food.recipe == null) FoodKind.CUSTOM else FoodKind.MY_RECIPE,
         per100g = food.recipe?.per100g() ?: food.per100g, updatedAt = nowMillis(),
-        // What described the bundled food it may have started from no longer applies.
-        cite = "", source = "", note = "", hindi = "", aliases = "", category = "", region = "", state = "", prominence = 0,
+        // What described the bundled food it may have started from no longer applies. A label copied from a photo cites nothing, and says so for good.
+        cite = "", source = food.source.takeIf { food.recipe == null && food.cite.isEmpty() }.orEmpty(), note = "", hindi = "", aliases = "", category = "", region = "", state = "", prominence = 0,
     )
     nutrition { log -> log.copy(foods = log.foods.filterNot { it.id == saved.id } + saved) }
     return saved
