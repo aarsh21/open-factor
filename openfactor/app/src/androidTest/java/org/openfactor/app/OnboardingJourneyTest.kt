@@ -84,6 +84,8 @@ class OnboardingJourneyTest {
         compose.onNodeWithText("Pounds").reach().performClick()
         weight.assertTextContains("166.449")
 
+        // Food was chosen, so it is offered here. Going on without it is one touch.
+        next("Log with AI")
         next("Try it once")
         compose.onNodeWithContentDescription("Log the practice set").reach().performTouchInput { swipeRight() }
         compose.onNodeWithContentDescription("Log the practice set").assert(hasStateDescription("Logged"))
@@ -130,6 +132,7 @@ class OnboardingJourneyTest {
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         half("Food").performClick()
         toWeight()
+        next("Log with AI")
         next("Try it once")
         compose.onNodeWithContentDescription("Log the practice set").assertDoesNotExist()
         compose.onNodeWithText("Start logging").performClick()
@@ -151,6 +154,7 @@ class OnboardingJourneyTest {
             compose.onNodeWithText("Full body").assertDoesNotExist()
             day("Monday").assert(hasStateDescription("Training"))
             toWeight()
+            next("Log with AI")
             next("Try it once")
             compose.onNodeWithText("Start training").performClick()
             compose.waitUntil(15_000) { store.load().onboarding.completed }

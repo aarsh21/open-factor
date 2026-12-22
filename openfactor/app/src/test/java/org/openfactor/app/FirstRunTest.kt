@@ -51,8 +51,10 @@ class FirstRunTest {
         val both = ProfileSetupDraft(eats = true)
         assertEquals(SetupStep.entries, both.steps(health = true))
         val food = ProfileSetupDraft(trains = false, eats = true)
-        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.WEIGHT, SetupStep.PRACTICE), food.steps(health = true))
-        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.PRACTICE), food.steps(health = false))
+        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = true))
+        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = false))
+        assertFalse("photos of meals are only for someone who logs food", SetupStep.ASSIST in ProfileSetupDraft().steps(health = true))
+        assertTrue("connecting is optional", both.copy(step = SetupStep.ASSIST).canContinue())
         assertTrue("connecting is optional", both.copy(step = SetupStep.HEALTH).canContinue())
         assertFalse(ProfileSetupDraft(trains = false, eats = false).canContinue())
         assertFalse(ProfileSetupDraft(step = SetupStep.WEEK, days = emptySet()).canContinue())
@@ -95,6 +97,24 @@ class FirstRunTest {
         assertEquals(listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.PRACTICE, SetupStep.PRACTICE), (0..3).map { old(it, false).step })
         assertEquals("80", old(2, true).weightText)
         assertEquals(SetupStep.CHOOSE, ProfileSetupDraft.fromJson(ProfileSetupDraft().json().put("step", "FROM_THE_FUTURE")).step)
+    }
+
+    @Test fun aSetupLeftHalfwayIn016OpensOnTheSameQuestion() {
+        // 0.16.0 wrote the question by name and had no question about photos.
+        for (step in listOf("CHOOSE", "WEEK", "HEALTH", "WEIGHT", "PRACTICE"))
+            assertEquals(step, ProfileSetupDraft.fromJson(ProfileSetupDraft(eats = true).json().put("step", step)).on(health = true).step.name)
+        val before = ProfileSetupDraft(step = SetupStep.PRACTICE, eats = true)
+        assertEquals("one step back finds the new question", SetupStep.ASSIST, before.moved(-1, health = true)!!.step)
+        // Food was switched off again after the question was reached.
+        assertEquals(SetupStep.PRACTICE, ProfileSetupDraft(step = SetupStep.ASSIST).on(health = true).step)
+    }
+
+    @Test fun connectingAProviderFloodsTheFoodPlaneAndTrainingWaitsOnTheFloor() {
+        fun at(assist: Float) = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false, assist = assist)
+        assertEquals(Rect(0f, 200f, 20f, 1000f), at(0f).food)
+        assertEquals(plane, at(1f).food)
+        assertTrue(at(1f).training.all { it.height == 0f } && at(1f).share.height == 0f)
+        assertFalse("connecting is a move worth seeing", at(0f).key == at(1f).key)
     }
 
     @Test fun finishingSetsUpTheHalvesThatWereChosen() {

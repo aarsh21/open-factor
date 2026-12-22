@@ -123,7 +123,7 @@ private fun MealRow(item: MealItem, modifier: Modifier, onOpen: () -> Unit) {
             Text(serving?.name ?: item.guess.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (item.doubtful) Text(if (serving == null) "Choose the food" else "Not sure", color = OF.foodMark, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                if (serving != null) Text(serving.amountLabel() + if (serving.kind == FoodKind.AI) " · AI estimate" else "", color = OF.muted, style = MaterialTheme.typography.bodyMedium,
+                if (serving != null) Text(serving.amountNote(), color = OF.muted, style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }

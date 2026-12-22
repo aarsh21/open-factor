@@ -97,7 +97,7 @@ private fun AmountHeading(food: Food, onDelete: (() -> Unit)?, onAbout: () -> Un
             // A known way the numbers can be off is said here, before logging, not behind the info button.
             if (food.note.isNotEmpty()) Text(food.note, Modifier.padding(top = 4.dp, bottom = 10.dp), style = MaterialTheme.typography.bodySmall)
         }
-        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove from log", tint = OF.muted) }
+        if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove", tint = OF.muted) }
         IconButton(onAbout) { Icon(Icons.Rounded.Info, "About this food", tint = OF.muted) }
     }
 }

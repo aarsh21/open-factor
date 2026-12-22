@@ -86,7 +86,7 @@ internal fun BarcodeCamera(
             provider = cameras
             val uses = listOfNotNull(preview, analysis, shutter?.use)
             val seen = if (shutter == null) null else view.awaitViewPort()
-            camera = cameras.bindToLifecycle(owner, lens, UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()).also { ready(it.cameraInfo.hasFlashUnit()) }
+            camera = cameras.bindToLifecycle(owner, lens, UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()).also { ready(it.cameraInfo.hasFlashUnit()); shutter?.open = true }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {
             android.util.Log.w("OpenFactorFood", "The camera did not open", error)

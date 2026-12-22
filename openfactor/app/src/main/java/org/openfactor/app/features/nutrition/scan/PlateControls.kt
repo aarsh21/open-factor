@@ -34,7 +34,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -49,9 +51,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** The camera also takes a photo of a meal once somebody can read it. [reader] is who. */
@@ -61,11 +65,14 @@ internal class PlateReader(val reader: String, val onPhoto: (ByteArray) -> Unit)
 @Stable
 internal class Shutter {
     var pressed by mutableStateOf(false)
+    /** The camera can take a picture. Somebody quicker than the camera is only kept waiting, not told that it failed. */
+    var open by mutableStateOf(false)
     val use: ImageCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(ResolutionStrategy(android.util.Size(2560, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
 
     suspend fun take(): ByteArray? {
+        withTimeoutOrNull(5_000) { snapshotFlow { open }.first { it } } ?: return null
         val worker = Executors.newSingleThreadExecutor()
         return try {
             suspendCancellableCoroutine { waiting ->
@@ -91,6 +98,8 @@ internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> 
     val scope = rememberCoroutineScope()
     val feel = LocalFeel.current
     var failed by remember { mutableStateOf(false) }
+    // Without a camera the page already says so.
+    val usable by rememberUpdatedState(shutter != null)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val photo = withContext(Dispatchers.IO) { context.mealPhoto(uri) }
@@ -101,10 +110,11 @@ internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> 
     fun take(with: Shutter) {
         if (with.pressed) return
         with.pressed = true
+        failed = false
         feel.play(Touch.KEY)
         scope.launch {
             val photo = with.take()
-            failed = photo == null
+            failed = photo == null && usable
             if (photo != null) plate.onPhoto(photo) else with.pressed = false
         }
     }
