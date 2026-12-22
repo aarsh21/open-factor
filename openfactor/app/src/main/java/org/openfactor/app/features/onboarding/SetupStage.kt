@@ -90,13 +90,18 @@ internal class SetupStage(from: PosterPlanes?) {
                             if (mine == move) strip.animateTo(to.training[i], Settle)
                         }
                     }
-                    scope.launch { food.animateTo(to.food, Settle) }
-                    // Folded away it waits on the floor of whatever comes next, so it never crosses the page to get there.
-                    scope.launch { if (share.value.height < 1f) share.snapTo(to.share.copy(top = to.share.bottom)); share.animateTo(to.share, Settle) }
+                    scope.launch { food.unfoldTo(to.food) }
+                    scope.launch { share.unfoldTo(to.share) }
                 }
                 placed = true
             }
         }
+    }
+
+    /** A folded plane rises from the floor in its own place and folds down where it stands. It never crosses the page. */
+    private suspend fun Animatable<Rect, *>.unfoldTo(to: Rect) {
+        if (value.height < 1f) snapTo(to.copy(top = to.bottom))
+        animateTo(if (to.height < 1f) value.copy(top = to.bottom, bottom = to.bottom) else to, Settle)
     }
 
     private companion object {
