@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,6 +115,7 @@ fun OpenFactorTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = AppTypography,
+        shapes = AppShapes,
         content = {
             CompositionLocalProvider(LocalConfiguration provides appConfiguration,
                 LocalAppMotionEnabled provides motionEnabled, LocalPalette provides colors, LocalFeel provides rememberFeel(vibration),
@@ -121,6 +123,9 @@ fun OpenFactorTheme(
         },
     )
 }
+
+// Menus take this shape. Material's 4 dp corner looks sharp beside everything else here.
+private val AppShapes = Shapes(extraSmall = RoundedCornerShape(18.dp))
 
 @Composable
 internal fun WorkoutNavigation(

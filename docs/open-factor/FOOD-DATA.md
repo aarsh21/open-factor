@@ -84,7 +84,7 @@ These foods have no openly licensed record, so the app does not guess. They can 
 - Tindora, suran, green garlic, ponk, moraiyo (samo), kodri, singoda flour, edible gum and unripe jackfruit.
 - Vinegar, and peri peri seasoning.
 
-Stand-ins are named in the app on the food itself, for example moraiyo khichdi (millet), mosambi (orange) and mawa (milk powder). Green chana (jinjra) rests on the label of a single frozen pack.
+Stand-ins are named in the app on the food itself, for example moraiyo khichdi (millet), mosambi (orange) and mawa (milk powder). Green chana (jinjra) rests on the label of a single frozen pack, whose protein looks low; the amount page says so before it is logged.
 
 Regional coverage is uneven: Gujarat, Punjab and the common pan-Indian dishes are deep, the South is fair, and the East and especially the Northeast are thin. Restaurant dishes are few, because portions and fat vary too much to be honest about.
 

@@ -94,6 +94,8 @@ private fun AmountHeading(food: Food, onDelete: (() -> Unit)?, onAbout: () -> Un
             Text(food.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOf(food.brand, food.hindi, food.kind.label).filter(String::isNotEmpty).joinToString(" · "), color = OF.muted,
                 style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // A known way the numbers can be off is said here, before logging, not behind the info button.
+            if (food.note.isNotEmpty()) Text(food.note, Modifier.padding(top = 4.dp, bottom = 10.dp), style = MaterialTheme.typography.bodySmall)
         }
         if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove from log", tint = OF.muted) }
         IconButton(onAbout) { Icon(Icons.Rounded.Info, "About this food", tint = OF.muted) }
