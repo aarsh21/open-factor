@@ -111,7 +111,7 @@ python3 -I tooling/generate_workout_fixture.py \
 
 This creates 2,000 completed workouts, **48,000 working sets plus 12,000 warmups**, 2,000 dated weight readings, and a template. Exercises use real bundled catalog IDs; all training values and notes are explicitly synthetic. Generation is deterministic and refuses to overwrite an existing file. Limits prevent accidentally creating more than one million set rows.
 
-The tool does **not** install, inject, or import anything. Use Settings → Restore Backup in a **disposable test installation** to load the file. Restoration replaces the destination's saved data. Never load it into a personal installation without first exporting and verifying a full backup.
+The tool does **not** install, inject, or import anything. Use Settings → Restore backup in a **disposable test installation** to load the file. Restoration replaces the destination's saved data. Never load it into a personal installation without first exporting and verifying a full backup.
 
 A generated 2,000-workout example was checked locally at `/tmp/open-factor-performance/synthetic-2000-workouts.json` (11,323,980 bytes). Generated personal/test backups stay out of Git.
 

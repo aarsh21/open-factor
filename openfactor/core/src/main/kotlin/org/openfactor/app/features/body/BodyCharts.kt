@@ -18,7 +18,7 @@ fun AppData.bodyChartSeries(): List<BodyChartSeries> =
     listOf(
         BodyChartSeries(
             "weight",
-            "Scale Weight",
+            "Scale weight",
             if (preferences.pounds) "lb" else "kg",
             scaleWeights.map {
                 BodyChartPoint(
@@ -30,7 +30,7 @@ fun AppData.bodyChartSeries(): List<BodyChartSeries> =
         ),
         BodyChartSeries(
             "bodyFat",
-            "Scale Body Fat",
+            "Scale body fat",
             "%",
             scaleWeights.mapNotNull { record ->
                 record.bodyFatPercent?.let { BodyChartPoint(record.id, record.date, it) }
@@ -38,7 +38,7 @@ fun AppData.bodyChartSeries(): List<BodyChartSeries> =
         ),
         BodyChartSeries(
             "visualBodyFat",
-            "Visual Body Fat",
+            "Visual body fat",
             "%",
             bodyMeasurements.mapNotNull { record ->
                 record.visualBodyFatPercent?.let { BodyChartPoint(record.id, record.date, it) }

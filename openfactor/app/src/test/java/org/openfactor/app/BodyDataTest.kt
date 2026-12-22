@@ -298,7 +298,7 @@ class BodyDataTest {
                     BodyChartPoint("after", last.plusDays(1), 63.0),
                     BodyChartPoint("first", first, 94.0),
                 )
-            val series = BodyChartSeries("weight", "Scale Weight", "kg", points)
+            val series = BodyChartSeries("weight", "Scale weight", "kg", points)
             val window = range.window(today, points)
             assertEquals(first..last, window)
             assertEquals(listOf("first", "last"), series.inWindow(window).map { it.recordId })

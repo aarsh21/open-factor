@@ -33,6 +33,7 @@ private val WorkoutShortcut.icon: ImageVector get() = when (this) {
     WorkoutShortcut.EMPTY_WORKOUT -> Icons.Rounded.FitnessCenter
     WorkoutShortcut.NEW_PROGRAM -> Icons.Rounded.EventNote
     WorkoutShortcut.NEW_WORKOUT -> Icons.Rounded.Add
+    WorkoutShortcut.FOOD -> Icons.Rounded.Restaurant
 }
 
 @Composable
@@ -44,6 +45,8 @@ private fun ShortcutIcon(shortcut: WorkoutShortcut, color: ShortcutColor?) {
         Icon(shortcut.icon, null, tint = if (color != null) Color(0xFF202020) else LocalContentColor.current)
     }
 }
+
+private fun ShortcutPreferences.moved(from: Int, to: Int) = copy(order = order.toMutableList().apply { add(to, removeAt(from)) })
 
 @Composable
 internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, onSave: (ShortcutPreferences) -> Unit) {
@@ -59,17 +62,13 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
             TextButton({ onSave(draft) }) { Text("Save") }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Order", "Color").forEach { label ->
-                    FilterChip(mode == label, { mode = label }, label = { Text(label) })
-                }
-            }
-            Text("The first four enabled actions are top shortcuts. Save applies changes; Back or Cancel discards them.", color = OF.muted)
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SegmentedChoice(listOf("Order" to "Order", "Color" to "Color"), mode, { mode = it }, Modifier.fillMaxWidth())
+            Text(if (mode == "Order") "The first four are the easiest to reach." else "Tap one to give it a color.", color = OF.muted)
             val visibleOrder = (draft.order + WorkoutShortcut.entries.filterNot { it in draft.order }).filter { it.availableInShortcuts }
             visibleOrder.forEach { shortcut ->
                 val index = draft.order.indexOf(shortcut)
-                Surface(shape = OF.shape, color = OF.card) {
+                OpenRows(inset = Gutter) {
                     val color = draft.colors[shortcut]
                     val row = if (mode == "Color") Modifier
                         .clickable(role = Role.Button) { colorKey = shortcut.name }
@@ -77,44 +76,24 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                             contentDescription = "${shortcut.label} color"
                             stateDescription = color?.label ?: "Default"
                         } else Modifier
-                    Column(row.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            ShortcutIcon(shortcut, color)
-                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                Text(shortcut.label)
-                                Text(if (index in 0..3) "Top Shortcut" else if (index >= 0) "More Shortcuts" else "Hidden", color = OF.muted,
-                                    style = MaterialTheme.typography.bodySmall)
+                    Row(row.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ShortcutIcon(shortcut, color)
+                        Text(shortcut.label, Modifier.weight(1f).padding(horizontal = 14.dp), color = if (index >= 0) MaterialTheme.colorScheme.onSurface else OF.muted)
+                        if (mode == "Order") {
+                            if (index > 0) IconButton({ draft = draft.moved(index, index - 1) }) { Icon(Icons.Rounded.ArrowUpward, "Move ${shortcut.label} up", tint = OF.muted) }
+                            if (index >= 0 && index < draft.order.lastIndex) IconButton({ draft = draft.moved(index, index + 1) }) { Icon(Icons.Rounded.ArrowDownward, "Move ${shortcut.label} down", tint = OF.muted) }
+                            else if (index >= 0) Spacer(Modifier.size(48.dp))
+                            IconButton({ draft = draft.copy(order = if (index < 0) draft.order + shortcut else draft.order - shortcut) }) {
+                                if (index < 0) Icon(Icons.Rounded.Add, "Show ${shortcut.label}") else Icon(Icons.Rounded.Close, "Hide ${shortcut.label}", tint = OF.muted)
                             }
-                            if (mode == "Order") {
-                                IconButton({
-                                    val list = draft.order.toMutableList()
-                                    list.add(index - 1, list.removeAt(index))
-                                    draft = draft.copy(order = list)
-                                }, enabled = index > 0, modifier = Modifier.size(48.dp)) {
-                                    Icon(Icons.Rounded.ArrowUpward, "Move ${shortcut.label} up")
-                                }
-                                IconButton({
-                                    val list = draft.order.toMutableList()
-                                    list.add(index + 1, list.removeAt(index))
-                                    draft = draft.copy(order = list)
-                                }, enabled = index >= 0 && index < draft.order.lastIndex, modifier = Modifier.size(48.dp)) {
-                                    Icon(Icons.Rounded.ArrowDownward, "Move ${shortcut.label} down")
-                                }
-                            } else {
-                                Text(color?.label ?: "Default")
-                                Icon(Icons.Rounded.ArrowDropDown, null)
-                            }
-                        }
-                        if (mode == "Order") PreferenceSwitch("Show ${shortcut.label}", "", index >= 0) { enabled ->
-                            draft = draft.copy(order = if (enabled) draft.order + shortcut else draft.order - shortcut)
+                        } else {
+                            Text(color?.label ?: "Default", color = OF.muted)
+                            Icon(Icons.Rounded.ArrowDropDown, null, Modifier.padding(end = 12.dp), tint = OF.muted)
                         }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton({ draft = ShortcutPreferences() }) { Text("Reset Shortcuts") }
-                TextButton(onCancel) { Text("Cancel") }
-            }
+            TextButton({ draft = ShortcutPreferences() }) { Text("Reset shortcuts") }
         }
     }
     if (colorKey.isNotEmpty()) {
@@ -130,7 +109,7 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                         }), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected, null)
                         Text(color?.label ?: "Default", Modifier.weight(1f))
-                        if (color != null) Box(Modifier.size(24.dp).background(Color(color.argb)))
+                        if (color != null) Box(Modifier.size(24.dp).background(Color(color.argb), OF.action))
                     }
                 }
             }
@@ -150,7 +129,7 @@ internal fun ShortcutSheet(p: Preferences, active: Workout?, onClose: () -> Unit
             }
             val actions = p.shortcuts.order.filter { it.availableInShortcuts }
             actions.forEachIndexed { index, shortcut ->
-                val label = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) "Resume Workout" else shortcut.label
+                val label = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) "Resume workout" else shortcut.label
                 ListItem(headlineContent = { Text(label) },
                     supportingContent = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) ({ Text("Started ${p.clockTime(active.startedAt)}") }) else null,
                     leadingContent = { ShortcutIcon(shortcut, p.shortcuts.colors[shortcut]) },

@@ -49,7 +49,7 @@ fun ExerciseDetail(
             displayTitle = false,
             compact = true,
             actions = {
-                if (closeable) IconButton(onBack) { Icon(Icons.Rounded.Close, "Close Info") }
+                if (closeable) IconButton(onBack) { Icon(Icons.Rounded.Close, "Close info") }
                 if (onSettings != null) IconButton(onSettings) { Icon(Icons.Rounded.Tune, "Exercise settings") }
                 // A toggle, so assistive technology announces whether this exercise is a favorite.
                 val favorite = e.id in data.favorites
@@ -61,7 +61,7 @@ fun ExerciseDetail(
                 }
             },
         )
-        SecondaryTabRow(tab, containerColor = OF.top) {
+        SecondaryTabRow(tab, containerColor = OF.background) {
             listOf("Guide", "Muscles", "History").forEachIndexed { i, s ->
                 Tab(tab == i, { tab = i }, text = { Text(s) })
             }
@@ -112,7 +112,7 @@ fun ExerciseDetail(
                             ) {
                                 listOf("Range of Motion", "Stability").forEach { p ->
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(p, color = OF.muted)
+                                        Text(p.sentenceCase(), color = OF.muted)
                                         Text(
                                             "${e.properties[p] ?: "–"}/5",
                                             style = MaterialTheme.typography.headlineMedium,
@@ -122,14 +122,14 @@ fun ExerciseDetail(
                             }
                         }
                     item {
-                        SectionTitle("Resistance Equipment")
+                        SectionTitle("Resistance equipment")
                         Text(
                             e.equipmentOptions.ifEmpty { listOf(e.equipment) }.joinToString(if (e.custom) " or " else ", "),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                     if (e.custom && e.supportEquipment.isNotEmpty()) item {
-                        SectionTitle("Support Equipment")
+                        SectionTitle("Support equipment")
                         val names = vm.equipmentCatalog.items.associate { it.id to it.name }
                         Text(e.supportEquipment.joinToString(" or ") { group ->
                             group.map { names[it] ?: it }.sorted().joinToString(" + ")
@@ -138,26 +138,25 @@ fun ExerciseDetail(
                     item {
                         SectionTitle("Details")
                         if (e.aliases.isNotEmpty()) {
-                            Text("Alternative Names", color = OF.muted)
+                            Text("Alternative names", color = OF.muted)
                             Text(e.aliases.joinToString(", "), Modifier.padding(bottom = 12.dp))
                         }
                         val type = e.infoTypeLabel
                         e.properties
                             .filterKeys { it !in listOf("Range of Motion", "Stability", "Movement Patterns") && (it != "Region" || type == null) }
                             .forEach { (label, value) ->
-                                Text(label, color = OF.muted)
+                                Text(label.sentenceCase(), color = OF.muted)
                                 Text(if (label == "Type") type ?: value else value, Modifier.padding(bottom = 12.dp))
                             }
-                        Text("Body Weight Contribution", color = OF.muted)
+                        Text("Body weight contribution", color = OF.muted)
                         Text("${(e.bodyweight*100).toInt()}%")
                     }
                 } else {
                     if (history.isEmpty())
                         item {
                             EmptyContent(
-                                Icons.Rounded.History,
-                                "No exercise history",
-                                "Completed sets will appear here after your first workout.",
+                                "Not done yet",
+                                "Your sets and records for this exercise show up here.",
                             )
                         }
                     if (!strengthRecords.isEmpty) item(key = "strength") { ExerciseStrengthCard(history, strengthRecords, e, data.preferences) }
@@ -169,7 +168,7 @@ fun ExerciseDetail(
         }
         if (onAdd != null) Box(Modifier.padding(18.dp)) {
             PrimaryAction(
-                "Add Exercise",
+                "Add exercise",
                 { runPersistenceAction { onAdd() } },
                 icon = Icons.Rounded.Add,
             )
@@ -198,3 +197,6 @@ private fun markdownItems(text: String): List<Pair<String?, String>> =
             else null to cleanMarkdown(part)
         }
         .filter { it.first != null || it.second.isNotBlank() }
+
+/** Catalog property names are stored in title case; labels on a page are not. */
+private fun String.sentenceCase() = take(1) + drop(1).lowercase()

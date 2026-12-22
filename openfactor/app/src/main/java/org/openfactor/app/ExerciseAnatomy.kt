@@ -61,7 +61,7 @@ fun ExerciseAnatomy(exercise: Exercise, initialFigure: String = "male") {
                 }
             }
         }
-        Surface(Modifier.fillMaxWidth(), color = OF.card, shape = OF.shape) {
+        OpenRows(inset = 12.dp) {
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(false, true).forEach { back ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

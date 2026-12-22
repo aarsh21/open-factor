@@ -48,8 +48,8 @@ class WorkoutSummaryLayoutTest {
         val secondCard = compose.onNodeWithTag("summary-exercise-${second.id}").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertEquals(firstCard.left.value, secondCard.left.value, .5f)
         assertEquals(firstCard.right.value, secondCard.right.value, .5f)
-        assertEquals(284f, (firstCard.right - firstCard.left).value, .5f) //320dp viewport minus18dp on each side.
-        assertEquals(284f, (secondCard.right - secondCard.left).value, .5f)
+        assertEquals(316f, (firstCard.right - firstCard.left).value, .5f) //320dp viewport minus18dp on each side.
+        assertEquals(316f, (secondCard.right - secondCard.left).value, .5f)
         compose.onNodeWithContentDescription("Leg Press, Warm-up, 55 kg · 99 Reps").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Repeat workout").assertIsDisplayed().performClick()
         compose.runOnIdle { assertTrue(repeated) }

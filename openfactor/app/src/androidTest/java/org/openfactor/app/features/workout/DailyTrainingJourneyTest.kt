@@ -96,7 +96,7 @@ class DailyTrainingJourneyTest {
 
         // With nothing left, finishing is the one loud action, and the summary says what changed.
         compose.onNodeWithText("Finish workout").performScrollTo().performClick()
-        await(hasText("Finish Workout?"))
+        await(hasText("Finish workout?"))
         compose.onNodeWithText("2 sets logged.").assertIsDisplayed()
         compose.onAllNodesWithText("Finish").onLast().performClick()
         await(hasTestTag("summary-hero"))
@@ -147,7 +147,7 @@ class DailyTrainingJourneyTest {
     )) { store ->
         await(hasContentDescription("Workout options"))
         compose.onNodeWithContentDescription("Workout options").performClick()
-        compose.onNodeWithText("Discard Workout").performClick()
+        compose.onNodeWithText("Discard workout").performClick()
         await(hasText("Discard workout?"))
         compose.onNodeWithText("1 logged set will be lost.", substring = true).assertIsDisplayed()
         val hold = compose.onNode(hasText("Discard workout") and hasClickAction())

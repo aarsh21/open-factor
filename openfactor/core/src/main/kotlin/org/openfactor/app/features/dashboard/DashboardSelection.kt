@@ -1,9 +1,9 @@
 package org.openfactor.app
 
 fun dashboardOptions(data: AppData, exercises: List<Exercise>, section: DashboardSection): List<Pair<String, String>> = when (section) {
-    DashboardSection.INSIGHTS -> listOf("workouts" to "Workouts", "trend" to "Weight Trend")
-    DashboardSection.HABITS -> listOf("weighIn" to "Weigh-In", "workouts" to "Workouts")
-    DashboardSection.BODY -> (listOf("weight" to "Scale Weight", "visualBodyFat" to "Visual Body Fat") + BodyMeasurement.entries.map { it.key to it.label })
+    DashboardSection.INSIGHTS -> listOf("workouts" to "Workouts", "trend" to "Weight trend")
+    DashboardSection.HABITS -> listOf("weighIn" to "Weigh-in", "workouts" to "Workouts")
+    DashboardSection.BODY -> (listOf("weight" to "Scale weight", "visualBodyFat" to "Visual body fat") + BodyMeasurement.entries.map { it.key to it.label })
         .filter { data.preferences.dataVisibility.isVisible(it.first) }
     DashboardSection.MUSCLES -> (upperMuscleGroups + lowerMuscleGroups).map { it to it }
     DashboardSection.EXERCISES -> exercises.sortedBy { it.title }.map { it.id to it.title }

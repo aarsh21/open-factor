@@ -67,7 +67,7 @@ internal fun WorkoutSessionHeader(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            if (workout.pausedAt == null) "Pause Workout" else "Resume Workout"
+                            if (workout.pausedAt == null) "Pause workout" else "Resume workout"
                         )
                     },
                     onClick = {
@@ -76,14 +76,14 @@ internal fun WorkoutSessionHeader(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Minimize Workout") },
+                    text = { Text("Minimize workout") },
                     onClick = {
                         menu = false
                         onBack()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Finish Workout") },
+                    text = { Text("Finish workout") },
                     enabled = workout.completedSets() > 0,
                     onClick = {
                         menu = false
@@ -92,7 +92,7 @@ internal fun WorkoutSessionHeader(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Rename Workout") },
+                    text = { Text("Rename workout") },
                     onClick = {
                         menu = false
                         onRename()
@@ -103,7 +103,7 @@ internal fun WorkoutSessionHeader(
                     onClick = { menu = false; onNotes() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Save as Workout Template") },
+                    text = { Text("Save as workout template") },
                     // An empty session would save an empty template.
                     enabled = workout.exercises.isNotEmpty(),
                     onClick = {
@@ -112,7 +112,7 @@ internal fun WorkoutSessionHeader(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("Discard Workout") },
+                    text = { Text("Discard workout") },
                     onClick = {
                         menu = false
                         onDiscard()

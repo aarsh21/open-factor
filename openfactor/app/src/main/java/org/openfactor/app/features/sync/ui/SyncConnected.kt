@@ -41,8 +41,8 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
             )
             HorizontalDivider(thickness = 0.5.dp, color = OF.line)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Metric("PENDING", state.pending.toString(), Modifier.weight(1f))
-                Metric("LAST SYNC", state.lastSync?.let { relativeTime(it, now, clock24Hour) } ?: "Never", Modifier.weight(1.4f))
+                Metric("Pending", state.pending.toString(), Modifier.weight(1f))
+                Metric("Last sync", state.lastSync?.let { relativeTime(it, now, clock24Hour) } ?: "Never", Modifier.weight(1.4f))
             }
         }
     }
@@ -50,7 +50,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
     BusyAction("Sync now", "Syncing…", state.busy, true, sync::syncNow, icon = Icons.Rounded.Sync)
 
     if (state.conflicts.isNotEmpty()) {
-        SectionLabel("NEEDS REVIEW")
+        SectionLabel("Needs review")
         Panel {
             state.conflicts.forEachIndexed { index, conflict ->
                 val workout = conflict.local ?: conflict.remote
@@ -69,7 +69,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
         }
     }
 
-    SectionLabel("DEVICES", "Refresh", enabled = !state.busy, onAction = sync::refreshDevices)
+    SectionLabel("Devices", "Refresh", enabled = !state.busy, onAction = sync::refreshDevices)
     Panel {
         if (state.devices.isEmpty())
             Text(
@@ -96,7 +96,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
         }
     }
 
-    SectionLabel("CONNECTION")
+    SectionLabel("Connection")
     Panel {
         ListRow(
             Icons.Rounded.LinkOff, "Disconnect", "Workouts stay on this device",

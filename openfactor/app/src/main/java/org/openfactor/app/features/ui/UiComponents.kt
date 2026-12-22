@@ -1,11 +1,9 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,18 +15,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,13 +34,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -54,18 +59,19 @@ internal fun Modifier.hairline(shape: androidx.compose.ui.graphics.Shape = OF.sh
 /** Small tracked capitals: the quiet instrument-panel voice used for labels above values. */
 @Composable
 internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = OF.muted) {
-    Text(text, modifier, color = color, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.1.sp, maxLines = 1)
+    Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1)
 }
 
 @Composable
 fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
-    IconButton(onClick, Modifier.size(48.dp).pressFeedback(interactions).clip(RoundedCornerShape(50)).background(OF.elevated),
-        interactionSource = interactions) {
+    IconButton(onClick, Modifier.size(48.dp).pressFeedback(interactions), interactionSource = interactions) {
         Icon(icon, description, Modifier.size(24.dp))
     }
 }
+
+/** Set around the root pages while Food holds the place Settings has in the bar. */
+internal val LocalOpenSettings = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun PageHeading(
@@ -73,6 +79,8 @@ fun PageHeading(
     back: (() -> Unit)? = null,
     displayTitle: Boolean = back == null,
     compact: Boolean = false,
+    /** What a screen reader hears instead of [title], when the title is shortened for the eye. */
+    spoken: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val display = AppFonts.serif
@@ -80,16 +88,16 @@ fun PageHeading(
         // The page's own colour: a heading is type and space, not a band with an edge to notice.
         Modifier.fillMaxWidth().background(OF.background).padding(
             start = if (compact) 4.dp else if (back != null) 6.dp else 18.dp,
-            end = if (compact) 4.dp else 18.dp,
+            end = if (compact) 4.dp else 8.dp,
             top = if (compact) 4.dp else 14.dp, bottom = if (compact) 4.dp else 10.dp,
         ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 2.dp),
     ) {
         if (back != null) IconButton(back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
         Text(
             title,
-            Modifier.weight(1f),
+            Modifier.weight(1f).semantics { heading(); if (spoken != null) contentDescription = spoken },
             style = if (displayTitle) MaterialTheme.typography.displaySmall else MaterialTheme.typography.titleLarge,
             fontFamily = if (displayTitle) display else AppFonts.sans,
             fontSize = if (compact) 16.sp else if (displayTitle) 32.sp else 20.sp,
@@ -100,6 +108,7 @@ fun PageHeading(
             overflow = TextOverflow.Ellipsis,
         )
         actions()
+        if (back == null) LocalOpenSettings.current?.let { RoundAction(Icons.Rounded.Settings, "Settings", it) }
     }
 }
 
@@ -115,13 +124,17 @@ internal fun ScrollEdgeFade(height: androidx.compose.ui.unit.Dp, modifier: Modif
     Spacer(modifier.fillMaxWidth().height(height).background(brush))
 }
 
+/** Headings carry the structure that boxes used to, so they are set with some weight. */
+internal val SectionStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-.7).sp)
+
 @Composable
 fun SectionTitle(title: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = SectionStyle)
         if (action != null) TextButton(onAction) { Text(action, color = OF.muted) }
     }
 }
@@ -154,41 +167,32 @@ fun PrimaryAction(
 
 /** Present, reachable and never competing with the primary action beside or above it. */
 @Composable
-internal fun QuietAction(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    val press = remember { MutableInteractionSource() }
-    OutlinedButton(onClick, modifier.heightIn(min = 48.dp).pressFeedback(press, enabled), enabled, interactionSource = press,
-        border = BorderStroke(0.5.dp, OF.line), contentPadding = PaddingValues(horizontal = 14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+internal fun QuietAction(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+    QuietButton(onClick, modifier.heightIn(min = 48.dp), enabled) {
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) OF.muted else LocalContentColor.current); Spacer(Modifier.width(8.dp)) }
-        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        FitText(text, LocalTextStyle.current, color = LocalContentColor.current, smallest = .8f)
     }
+
+/** The second button on a page: a quiet fill that says "press me" without a line drawn around it. */
+@Composable
+internal fun QuietButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    Button(onClick, modifier.pressFeedback(press, enabled), enabled, OF.action, interactionSource = press, elevation = null,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = OF.card, contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = OF.card.copy(alpha = .6f)), content = content)
 }
 
+/** Nothing here yet: one line in the page's own voice, why, and at most one way forward. */
 @Composable
-fun EmptyContent(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    action: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(64.dp).clip(RoundedCornerShape(50)).background(OF.card).hairline(RoundedCornerShape(50)),
-            contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(28.dp), tint = OF.muted)
+fun EmptyContent(title: String, body: String, action: String? = null, onAction: () -> Unit = {}, loud: Boolean = false, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp)) {
+        Text(title, style = MaterialTheme.typography.displaySmall)
+        Text(body, Modifier.padding(top = 10.dp).widthIn(max = 420.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+        if (action != null) {
+            Spacer(Modifier.height(24.dp))
+            if (loud) PrimaryAction(action, onAction) else QuietAction(action, null, onAction)
         }
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(
-            body,
-            color = OF.muted,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        if (action != null) TextButton(onAction) { Text(action) }
     }
 }
 
@@ -221,7 +225,7 @@ fun NameDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+            InputField(name, { name = it }, label = { Text("Name") }, singleLine = true)
         },
         confirmButton = {
             TextButton({ onSave(name.trim()) }, enabled = name.isNotBlank()) { Text("Save") }

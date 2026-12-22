@@ -2,6 +2,8 @@ package org.openfactor.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 
 /** Deliberate outcomes, including ignoring a completion that must not interrupt another workflow. */
 internal enum class WorkoutFinishDisposition {
@@ -22,8 +24,9 @@ internal fun WorkoutFinishNavigation(
     commands: WorkoutCommands,
     navigator: AppNavigator,
 ) {
+    val feel by rememberUpdatedState(LocalFeel.current)
     LaunchedEffect(controller, commands, navigator) {
-        coordinateWorkoutFinishNavigation(controller, commands, navigator)
+        coordinateWorkoutFinishNavigation(controller, commands, navigator) { feel.play(Touch.FINISHED) }
     }
 }
 
@@ -32,12 +35,13 @@ internal suspend fun coordinateWorkoutFinishNavigation(
     controller: WorkoutFinishController,
     commands: WorkoutCommands,
     navigator: AppNavigator,
+    onFinished: () -> Unit = {},
 ) {
     controller.state.collect { state ->
         if (state is WorkoutFinishState.Finished) {
             // No suspension between the decision and acknowledgement. Concurrent product changes
             // cannot invalidate the active/history check while the navigation decision is made.
-            commands.withSnapshot { snapshot -> navigator.resolveFinishedWorkout(state.workoutId, snapshot) }
+            if (commands.withSnapshot { snapshot -> navigator.resolveFinishedWorkout(state.workoutId, snapshot) } == WorkoutFinishDisposition.OPENED_SUMMARY) onFinished()
             controller.acknowledgeFinished(state.workoutId)
         }
     }

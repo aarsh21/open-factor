@@ -14,26 +14,26 @@ cropping it. The date header opens a separate date input with calendar selection
 The tour shows Photos over the Levels page around 100 seconds and dismissal
 to that same page around 107.5 seconds. Local quick-log photo and measurement
 sheets keep their calling screen behind them and return there on dismissal.
-History edits keep Body Data behind them and return to that history. Save still
-opens local Body Data history; the source Save destination is unobserved.
+History edits keep Body data behind them and return to that history. Save still
+opens local Body data history; the source Save destination is unobserved.
 
 ## Record and storage policy
 
-Body Data → Photos and Shortcuts → Log Photos open the dated photo workflow.
+Body data → Photos and Shortcuts → Log photos open the dated photo workflow.
 Each record needs at least one of the three views. Same-day records coexist by
 stable ID. Reopening permits a date change, replacement, individual-slot removal,
 full-image viewing, and confirmed record deletion. Save applies edits. Close,
 Back, an outside tap, or a downward sheet drag discards unsaved changes.
 Cancelling the Android camera or document picker does not change a slot. Optional notes are saved with the record, included in complete backups and restored on edit. Older photo records without notes remain readable.
 
-Data Visibility hides individual editor slots, not saved photos. Hidden slots
+Data visibility hides individual editor slots, not saved photos. Hidden slots
 keep their hashes when another slot or the date changes. History and complete
 backups still include every saved pose and its original bytes. Visible slots keep
 their three-column size. If all slots are hidden, the editor explains the setting
 and still permits a date-only edit of an existing record. These responsive
 layouts are local adaptations; the hidden-slot source layout is unobserved.
 
-Quick Log Photos first opens the Front, Side and Back pose slots. Choosing an empty slot or its camera button opens the camera for that pose; opening the editor never launches it automatically. The native
+Quick Log photos first opens the Front, Side and Back pose slots. Choosing an empty slot or its camera button opens the camera for that pose; opening the editor never launches it automatically. The native
 camera writes a full-resolution image into a narrowly shared private cache URI;
 returning with a successful capture imports those exact bytes into private photo
 storage and opens the dated record for Save. Each visible pose has a camera
@@ -72,7 +72,7 @@ records and their files remain durable.
 
 ## Complete JSON backup
 
-Export Backup includes photo records and a `photoAssets` object mapping hashes
+Export backup includes photo records and a `photoAssets` object mapping hashes
 to Base64 original bytes. Image bytes stream to the chosen document instead of
 collecting every attachment in memory. The normal private app-data JSON contains
 only references. Backups include original image metadata and can contain
@@ -106,7 +106,7 @@ python tooling/android_photo_sheet_smoke.py --serial emulator-5582 \
 The older `android_progress_photos_smoke.py` still requires an empty photo
 history. It now opens Change photo date, types the date and uses Apply date.
 Its final shortcut-dismissal check expects the Dashboard caller, then reopens
-Body Data to check the saved photo history.
+Body data to check the saved photo history.
 
 The photo-sheet smoke preserves existing photos. It checks the compact square
 slots, invalid dates, picker Cancel, three attachments, full-image reopen after

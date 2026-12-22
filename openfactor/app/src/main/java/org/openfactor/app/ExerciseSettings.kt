@@ -32,7 +32,7 @@ fun ExerciseSettingsScreen(
         PageHeading(exercise.title, onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             SectionTitle("General")
-            Surface(shape = OF.shape, color = OF.card) {
+            OpenRows {
                 Column {
                     if (!exercise.archived) {
                         ListItem(
@@ -41,63 +41,59 @@ fun ExerciseSettingsScreen(
                             leadingContent = { Icon(Icons.Rounded.Info, null) },
                             trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
                             modifier = Modifier.clickable(onClick = onInfo),
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
-                        HorizontalDivider(color = OF.line)
                         ListItem(
-                            headlineContent = { Text("Exercise Note") },
+                            headlineContent = { Text("Exercise note") },
                             supportingContent = { Text(defaults.note.ifBlank { "Display a note every time you work out with this exercise." }) },
                             leadingContent = { Icon(Icons.Rounded.EditNote, null) },
                             trailingContent = { Text(if (defaults.note.isBlank()) "Add" else "Edit", color = MaterialTheme.colorScheme.primary) },
                             modifier = Modifier.clickable { editor = "note" },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
-                        HorizontalDivider(color = OF.line)
                         ListItem(
-                            headlineContent = { Text("Do Not Recommend") },
+                            headlineContent = { Text("Do not recommend") },
                             supportingContent = { Text("Keep this exercise in Deprioritized. Automatic program generation is not available yet.") },
                             leadingContent = { Icon(Icons.Rounded.Block, null) },
                             trailingContent = { Switch(defaults.doNotRecommend, null) },
                             modifier = Modifier.toggleable(defaults.doNotRecommend, role = Role.Switch) {
                                 runPersistenceAction { onSave(defaults.copy(doNotRecommend = it)) }
                             },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
-                        HorizontalDivider(color = OF.line)
                         ListItem(
-                            headlineContent = { Text("Edit Duplicate") },
+                            headlineContent = { Text("Edit duplicate") },
                             supportingContent = { Text("To edit all available exercise properties, create a duplicate.") },
                             leadingContent = { Icon(Icons.Rounded.ContentCopy, null) },
                             trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
                             modifier = Modifier.clickable(onClick = onDuplicate),
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                     }
                     if (exercise.custom) {
-                        if (!exercise.archived) HorizontalDivider(color = OF.line)
                         ListItem(
-                            headlineContent = { Text(if (exercise.archived) "Unarchive Exercise" else "Archive Exercise") },
+                            headlineContent = { Text(if (exercise.archived) "Unarchive exercise" else "Archive exercise") },
                             supportingContent = {
                                 Text(if (exercise.archived) "Make this exercise available in your custom library and search again."
                                     else "Hide this exercise from your custom library and search without changing your history.")
                             },
                             leadingContent = { Icon(if (exercise.archived) Icons.Rounded.Unarchive else Icons.Rounded.Archive, null) },
                             modifier = Modifier.clickable { runPersistenceAction { onArchive(!exercise.archived) } },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
+                            colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                     }
                 }
             }
             if (!exercise.archived) {
                 SectionTitle("Overrides")
-                Surface(shape = OF.shape, color = OF.card) {
+                OpenRows {
                     ListItem(
-                        headlineContent = { Text("Rest Timer") },
+                        headlineContent = { Text("Rest timer") },
                         supportingContent = { Text(defaults.restSeconds?.let { "${it}s" } ?: "Default · ${workoutRestSeconds}s") },
                         leadingContent = { Icon(Icons.Rounded.Timer, null) },
                         trailingContent = { Text("Edit", color = MaterialTheme.colorScheme.primary) },
                         modifier = Modifier.clickable { editor = "rest" },
-                        colors = ListItemDefaults.colors(containerColor = OF.card),
+                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                     )
                 }
                 TextButton(
@@ -121,11 +117,11 @@ fun ExerciseSettingsScreen(
         val valid = !rest || text.isBlank() || text.toIntOrNull()?.let { it in 0..1800 } == true
         AlertDialog(
             onDismissRequest = { editor = "" },
-            title = { Text(if (rest) "Rest Timer" else "Exercise Note") },
+            title = { Text(if (rest) "Rest timer" else "Exercise note") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(if (rest) "Override the workout rest timer for new entries." else "This note stays pinned to the exercise and is not copied into workout history.")
-                    OutlinedTextField(
+                    InputField(
                         text, { text = it }, Modifier.fillMaxWidth(),
                         label = { Text(if (rest) "Rest seconds" else "Note") },
                         minLines = if (rest) 1 else 3,

@@ -54,7 +54,7 @@ internal fun ProgramTargetSetRow(
             }
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Remove Set") },
+                    text = { Text("Remove set") },
                     onClick = {
                         onRemove()
                         menu = false

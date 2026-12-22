@@ -23,7 +23,7 @@ class ImportOptionsTest {
             activity = ActivityScenario.launch(MainActivity::class.java)
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Settings").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Settings").performClick()
-            compose.onNodeWithText("Data Export").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Data export").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Import spreadsheet").assertDoesNotExist()
             compose.onNodeWithText("Import Fitbod CSV").assertDoesNotExist()
             compose.onAllNodes(hasText("Fitbod", substring = true)).assertCountEquals(0)

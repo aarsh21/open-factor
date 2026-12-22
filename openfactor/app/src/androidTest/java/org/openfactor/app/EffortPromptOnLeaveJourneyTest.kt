@@ -161,17 +161,17 @@ class EffortPromptOnLeaveJourneyTest {
 
             compose.onNodeWithText("Finish").performClick()
             awaitText("Rate your last set")
-            compose.onNodeWithText("Finish Workout?").assertDoesNotExist()
+            compose.onNodeWithText("Finish workout?").assertDoesNotExist()
             compose.onNodeWithContentDescription("Skip effort rating").performScrollTo().performClick()
             // Skipping still counts as reviewed, and the finish intent carries on.
-            awaitText("Finish Workout?")
+            awaitText("Finish workout?")
             compose.runOnIdle {
                 val logged = store.load().active!!.exercises.single()
                 assertNull(logged.sets.last().rir)
                 assertEquals(setOf("leave-a2"), logged.reviewedEffortSetIds)
             }
             compose.onAllNodesWithText("Finish").onLast().performClick()
-            awaitText("Workout Complete")
+            awaitText("Workout complete")
             compose.runOnIdle {
                 val data = store.load()
                 assertNull(data.active)

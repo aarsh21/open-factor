@@ -32,13 +32,13 @@ internal fun RestTimersDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rest Timers") },
+        title = { Text("Rest timers") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 var seconds by rememberSaveable { mutableStateOf(data.preferences.restSeconds.toString()) }
                 val duration = seconds.toIntOrNull()
                 val durationError = seconds.isNotEmpty() && (duration == null || duration !in 0..1800)
-                OutlinedTextField(
+                InputField(
                     seconds,
                     { value ->
                         seconds = value
@@ -60,9 +60,9 @@ internal fun RestTimersDialog(
                     if (timerSettingsError) Text("Open Android Settings → Apps → Open Factor → Alarms & reminders.", color = MaterialTheme.colorScheme.error)
                 }
                 listOf(
-                    Triple("Use Rest Timers", data.preferences.autoRest, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(autoRest = checked) } } }),
-                    Triple("Rest After Last Warm-up Set", data.preferences.restAfterLastWarmupSet, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(restAfterLastWarmupSet = checked) } } }),
-                    Triple("Rest Between Exercises", data.preferences.restBetweenExercises, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(restBetweenExercises = checked) } } }),
+                    Triple("Use rest timers", data.preferences.autoRest, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(autoRest = checked) } } }),
+                    Triple("Rest after last warm-up set", data.preferences.restAfterLastWarmupSet, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(restAfterLastWarmupSet = checked) } } }),
+                    Triple("Rest between exercises", data.preferences.restBetweenExercises, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(restBetweenExercises = checked) } } }),
                     Triple("Advance within supersets", data.preferences.supersetAutoNext, { checked: Boolean -> runPersistenceAction { vm.commands.settings { it.copy(supersetAutoNext = checked) } } }),
                 ).forEach { (label, checked, change) ->
                     Row(

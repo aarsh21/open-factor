@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -58,7 +59,7 @@ fun BodyChartScreen(
     }
     Column(Modifier.fillMaxSize()) {
         PageHeading(
-            "Body Charts",
+            "Body charts",
             onBack,
             actions = {
                 IconButton({ help = true }) { Icon(Icons.Rounded.HelpOutline, "About body charts") }
@@ -70,7 +71,7 @@ fun BodyChartScreen(
         ) {
             item {
                 Box {
-                    OutlinedButton({ choosingMetric = true }, Modifier.fillMaxWidth()) {
+                    QuietButton({ choosingMetric = true }, Modifier.fillMaxWidth()) {
                         Text(metric.label, Modifier.weight(1f))
                         Icon(Icons.Rounded.ExpandMore, null)
                     }
@@ -114,7 +115,7 @@ fun BodyChartScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 options.forEach { option ->
-                                    FilterChip(
+                                    ChoiceChip(
                                         range == option,
                                         { onRange(option) },
                                         label = { Text(option.label, maxLines = 1) },
@@ -125,20 +126,19 @@ fun BodyChartScreen(
                         }
                     }
                 }
-                Text("${window.start} – ${window.endInclusive}", color = OF.muted)
+                Text(window.spoken(today), Modifier.padding(top = 6.dp), color = OF.muted)
             }
             item {
                 if (points.isEmpty()) {
                     EmptyContent(
-                        Icons.Rounded.ShowChart,
-                        "No entries in this range",
-                        "Choose another range or add a reading.",
+                        "Nothing in this range",
+                        "Choose a longer one, or add a reading.",
                     )
                     if (metric.key == "weight" && onLogWeight != null) PrimaryAction("Log weight", onLogWeight)
                 } else {
                     val latest = points.last()
-                    Text("${latest.value.bodyNumber()} ${metric.unit}", style = MaterialTheme.typography.headlineMedium)
-                    Text(latest.date.toString(), color = OF.muted)
+                    BigNumber(latest.value.bodyNumber(), metric.unit, size = 64.sp)
+                    Text(latest.date.dayTitle(today), color = OF.muted)
                     Spacer(Modifier.height(16.dp))
                     if (metric.key == "weight") {
                         val trend = data.scaleWeights.weightTrend(today).filter { it.date in window }
@@ -148,14 +148,14 @@ fun BodyChartScreen(
             }
             if (chosen != null)
                 item {
-                    Surface(shape = OF.shape, color = OF.card) {
+                    OpenRows {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text("Selected entry", color = OF.muted)
                             Text(
                                 "${chosen.value.bodyNumber()} ${metric.unit}",
                                 style = MaterialTheme.typography.headlineSmall,
                             )
-                            Text(chosen.date.toString())
+                            Text(chosen.date.dayTitle(today))
                         }
                     }
                 }
@@ -169,8 +169,14 @@ fun BodyChartScreen(
                 }
                 items(points.asReversed(), key = { it.recordId }) { point ->
                     ListItem(
+                        modifier = Modifier.bleed(16.dp).clickable { selection = point.recordId }
+                                .semantics {
+                                    contentDescription =
+                                        "Select ${metric.label} ${point.date} ${point.value.bodyNumber()} ${metric.unit}"
+                                    selected = point.recordId == chosen?.recordId
+                                },
                         headlineContent = { Text("${point.value.bodyNumber()} ${metric.unit}") },
-                        supportingContent = { Text(point.date.toString()) },
+                        supportingContent = { Text(point.date.dayTitle(today)) },
                         trailingContent =
                             if (point.recordId == chosen?.recordId)
                                 ({ Icon(Icons.Rounded.Check, null) })
@@ -181,13 +187,6 @@ fun BodyChartScreen(
                                     if (point.recordId == chosen?.recordId) OF.card
                                     else OF.background
                             ),
-                        modifier =
-                            Modifier.clickable { selection = point.recordId }
-                                .semantics {
-                                    contentDescription =
-                                        "Select ${metric.label} ${point.date} ${point.value.bodyNumber()} ${metric.unit}"
-                                    selected = point.recordId == chosen?.recordId
-                                },
                     )
                 }
             }

@@ -1,0 +1,44 @@
+# Extra sentence shown with a food in the app, for a known way it can be wrong. key | note
+mutton|Lean goat. Mutton sold with its fat has clearly more fat and calories.
+mutton-curry|Counted with lean goat. Fatty mutton has more, so raise the amount of fat if yours is.
+mutton-biryani|Counted with lean goat. Fatty mutton has more.
+mutton-korma|Counted with lean goat. Fatty mutton has more.
+laal-maas|Counted with lean goat. Fatty mutton has more.
+mutton-sukka|Counted with lean goat. Fatty mutton has more.
+mutton-keema|Counted with lean goat. Bought keema is often fattier.
+nihari|Counted with lean goat. Fatty mutton has more.
+seekh-kebab|Counted with lean goat. Restaurant kebabs often add fat to the mince.
+bajra-roti|Bajra is counted with the USDA record for millet grain, which mixes millet kinds.
+suran-sabzi|Suran is counted as yam, the closest record we may use.
+kori-ghassi|Xacuti and gassi differ in coconut. Check the recipe card.
+maggi-veg|Fried noodle cake is counted as pasta plus the oil it holds. The packet itself is under packaged foods.
+jackfruit_raw|These values are for the ripe flesh. No free source gives unripe jackfruit, which has much less sugar.
+kathal-sabzi|Unripe jackfruit is counted as ripe flesh, so the real dish may have fewer calories.
+dragon_fruit|USDA has no analysis of its own for this fruit and uses its average for mixed fruit.
+bajra|USDA groups several millets in this record. Pearl millet alone may differ a little.
+bajra_flour|Counted as whole millet ground to flour, with nothing lost.
+orange|Closest record for mosambi (sweet lime) too. The weight is without peel.
+orange_juice|Closest record for mosambi juice too, with no sugar added.
+rose_apple|Counted from the rose apple, a close relative of the pink and white water apple.
+mayo_eggless|Eggless mayo varies a lot between brands, mainly in oil. Check your pack.
+pasta_sauce|Some Indian jars add much more oil and sugar. Check your pack.
+pizza_sauce|Some Indian jars add much more oil and sugar. Check your pack.
+fruit_bowl|USDA average for mixed cut fruit, with no sugar or cream.
+sukhdi|Homes differ mostly in ghee. A soft, low-ghee sukhdi has fewer calories.
+adadiya|Edible gum and the spice mix are not counted. Mawa is counted as milk powder.
+mohanthal|Mawa is counted as milk powder and milk.
+ghari|Mawa is counted as milk powder, milk and ghee.
+dudhi-halvo|Mawa is counted as milk powder and milk.
+kopra-pak|Mawa is counted as milk powder and milk.
+peda|Thabdi penda is browned longer and is often sweeter, so it can have a little more sugar.
+moraiyo-khichdi|Moraiyo (samo) is counted with the USDA record for millet, as no free source gives it on its own.
+methia-keri|Counts the oil that clings to a piece. Oil left in the jar is not counted.
+khichu|Oil makes most of the difference here. The salt does not include papad khar or soda.
+fafda|Counts besan and the oil it keeps. Papad khar adds sodium that is not counted.
+vanela-gathiya|Counts besan and the oil it keeps. Papad khar or soda adds sodium that is not counted.
+papdi-gathiya|Counts besan and the oil it keeps. Papad khar or soda adds sodium that is not counted.
+sev-usal|Without pav. Add pav separately.
+locho|With butter and sev on top. Plain locho has much less fat.
+gathiya-shaak|Gathiya is counted as sev.
+ghughra-mawa|Mawa is counted as milk powder and milk.
+green_chana|From one maker’s label of a frozen pack, 2 g protein in 85 g. That looks low: another listing of it shows 5 g.

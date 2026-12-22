@@ -68,7 +68,7 @@ class StrengthRecordsJourneyTest {
             compose.onAllNodesWithText("History").onLast().performClick()
             await(hasTestTag("exercise-strength-$bench"))
             compose.onNodeWithContentDescription("Heaviest weight: 85 kg × 8").assertExists()
-            compose.onNodeWithContentDescription("Close Info").performClick()
+            compose.onNodeWithContentDescription("Close info").performClick()
             compose.waitUntil(15_000) { !exists(hasTestTag("exercise-strength-$bench")) }
             compose.runOnIdle { assertTrue(store.load().active!!.exercises.single().sets.all { it.weightKg == null && it.reps == null }) }
 
@@ -89,9 +89,9 @@ class StrengthRecordsJourneyTest {
             compose.waitUntil(10_000) { !exists(hasText("Consider adding weight", substring = true)) }
 
             compose.onNodeWithText("Finish").performClick()
-            awaitText("Finish Workout?")
+            awaitText("Finish workout?")
             compose.onAllNodesWithText("Finish").onLast().performClick()
-            awaitText("Workout Complete")
+            awaitText("Workout complete")
             await(hasTestTag("personal-records"))
             compose.onNodeWithText("3 personal records").assertExists()
             compose.onNodeWithContentDescription("New heaviest weight: 87.5 kg × 8. Previous best 85 kg × 8.", useUnmergedTree = true).assertExists()

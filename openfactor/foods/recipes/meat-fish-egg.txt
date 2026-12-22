@@ -1,0 +1,35 @@
+# slug|name|Hindi|other names|category|region|measures|ingredients in grams > cooked weight
+chicken-curry|Chicken curry, home style|चिकन करी (घर की)|murgh curry, desi chicken, chicken gravy, kozhi kuzhambu, chicken masala|Chicken|All India|@gravy|chicken_thigh_raw 500,onion 150,tomato 130,oil 30,ginger 8,garlic 10,spices 9,salt 8>860
+butter-chicken|Butter chicken|बटर चिकन|murgh makhani, chicken makhani|Chicken|North|@gravy|chicken_thigh_raw 400,tomato 300,dahi 60,butter 45,cream 60,cashew 25,oil 10,ginger 7,garlic 8,sugar 6,spices 7,salt 8>830
+kadai-chicken|Kadai chicken|कड़ाही चिकन|karahi chicken, chicken karahi|Chicken|North|@gravy|chicken_thigh_raw 500,tomato 200,onion 120,capsicum 80,oil 35,ginger 8,garlic 10,spices 9,salt 8>800
+chicken-chettinad|Chicken Chettinad|चिकन चेट्टिनाड|chettinad kozhi, pepper chicken curry|Chicken|South|@gravy|chicken_thigh_raw 500,onion 140,tomato 90,coconut 45,sesame_oil 32,ginger 8,garlic 10,spices 13,pepper 3,salt 8>780
+chicken-stew|Kerala chicken stew|चिकन स्टू|ishtu, chicken ishtew|Chicken|South|@gravy|chicken_thigh_raw 400,potato 130,carrot 70,onion 80,coconut_milk 200,coconut_oil 14,ginger 8,green_chilli 6,spices 2,salt 7>830
+chicken-65|Chicken 65|चिकन 65|fried chicken south indian, chicken pakora|Chicken|South|piece=20;plate=150|chicken_thigh_raw 400,cornflour 30,rice_flour 15,egg 30,dahi 20,oil 45,ginger 6,garlic 8,spices 8,salt 6>425
+chicken-tikka|Chicken tikka|चिकन टिक्का|grilled chicken tikka, murgh tikka, chicken kabab boneless|Chicken|North|piece=30;plate (6 pieces)=180|chicken_breast_raw 400,dahi 60,oil 12,ginger 6,garlic 7,lemon_juice 10,spices 7,salt 6>345
+tandoori-chicken-leg|Tandoori chicken with skin, meat only|तंदूरी चिकन|tandoori murgh, tandoori leg|Chicken|North|leg, meat only=110;half chicken, meat only=250|chicken_thigh_raw 400,dahi 60,oil 12,ginger 6,garlic 7,lemon_juice 10,spices 8,salt 7>350
+chilli-chicken|Chilli chicken|चिली चिकन|chicken chilli, chilly chicken|Indo-Chinese|All India|katori=130;plate=250|chicken_thigh_raw 400,cornflour 35,egg 30,capsicum 80,onion 80,oil 45,soy_sauce 18,ketchup 20,garlic 12,ginger 6,salt 4>620
+chicken-roast-kerala|Kerala chicken roast|केरल चिकन रोस्ट|chicken varattiyathu, chicken sukka, chicken fry dry, kozhi varuval|Chicken|South|@dry|chicken_thigh_raw 500,onion 180,tomato 60,coconut 20,coconut_oil 32,ginger 8,garlic 10,spices 11,salt 8>560
+kori-ghassi|Goan / Mangalorean chicken with coconut|नारियल चिकन करी|xacuti, shagoti, kori gassi, coconut chicken curry|Chicken|West|@gravy|chicken_thigh_raw 500,coconut 90,onion 120,coconut_oil 20,garlic 8,tamarind 8,spices 12,salt 8>860
+chicken-keema|Chicken keema|चिकन कीमा|minced chicken, kheema|Chicken|North|@dry|chicken_mince 400,onion 110,tomato 90,peas 60,oil 24,ginger 6,garlic 8,spices 7,salt 6>560
+chicken-breast-grill|Grilled chicken breast, light oil|ग्रिल्ड चिकन ब्रेस्ट|pan seared chicken, gym chicken, tawa chicken|Chicken|All India|piece=120|chicken_breast_raw 400,oil 8,spices 3,pepper 1,salt 3>300
+chicken-shawarma|Chicken shawarma roll|चिकन शावरमा|shawarma, shavarma, chicken frankie|Snacks|All India|roll=220|maida 60,chicken_thigh_raw 110,mayo 20,cabbage 25,onion 15,oil 8,dahi 10,spices 2,salt 2>222
+mutton-curry|Mutton curry|मटन करी|gosht curry, goat curry, bakre ka gosht, aattu kari, kosha mangsho, mutton masala|Mutton|All India|@gravy|mutton 500,onion 160,tomato 110,dahi 40,oil 38,ginger 9,garlic 11,spices 10,salt 8>760
+mutton-korma|Mutton korma|मटन कोरमा|gosht korma, qorma|Mutton|North|@gravy|mutton 500,onion 140,dahi 120,cashew 25,ghee 42,ginger 9,garlic 10,spices 9,salt 8>740
+laal-maas|Laal maas|लाल मांस|rajasthani mutton curry, lal mas|Mutton|West|@gravy|mutton 500,onion 120,dahi 110,ghee 50,garlic 15,chilli_powder 12,spices 7,salt 8>720
+mutton-sukka|Mutton sukka|मटन सुक्का|mutton chukka, mutton fry, mutton varuval|Mutton|South|@dry|mutton 500,onion 120,coconut 20,sesame_oil 34,ginger 8,garlic 10,pepper 4,spices 9,salt 7>470
+mutton-keema|Mutton keema matar|कीमा मटर|kheema, keema curry, minced mutton, kheema pav keema|Mutton|North|@dry|mutton 400,peas 90,onion 120,tomato 100,oil 30,ginger 8,garlic 9,spices 8,salt 7>610
+nihari|Nihari|निहारी|nalli nihari, mutton nihari|Mutton|North|@gravy|mutton 500,atta 25,onion 80,ghee 50,ginger 9,garlic 10,spices 11,salt 9>900
+haleem|Haleem|हलीम|hyderabadi haleem, daleem|Mutton|South|bowl=250;katori=150|mutton 250,dalia 60,chana_dal 15,urad_dal 10,moong_dal 10,ghee 42,onion 60,cashew 10,ginger 7,garlic 7,spices 5,salt 7>720
+seekh-kebab|Seekh kebab|सीख कबाब|mutton seekh, kabab|Mutton|North|kebab=50|mutton 400,onion 50,oil 24,besan 12,ginger 6,garlic 7,spices 8,salt 6>370
+shami-kebab|Shami kebab|शामी कबाब|galouti, tikiya kebab|Mutton|North|kebab=40|mutton 350,chana_dal 70,onion 40,egg 40,oil 34,ginger 7,garlic 7,spices 7,salt 6>520
+fish-fry|Fish fry, tawa|मछली फ्राई|machli fry, meen varuval, fish tawa fry, rava fry fish, maach bhaja|Fish|All India|piece=80|rohu 400,oil 32,rice_flour 15,lemon_juice 8,ginger 5,garlic 6,spices 8,salt 6>365
+fish-curry-mustard|Bengali mustard fish|सरसों मछली|shorshe maach, sorshe ilish, sarson machli|Fish|East|@gravy|rohu 400,mustard_seed 20,mustard_oil 36,green_chilli 8,turmeric 3,salt 7>620
+fish-curry-coconut|Fish curry with coconut|नारियल मछली करी|goan fish curry, meen curry, meen kuzhambu, malvani fish, chepala pulusu|Fish|South|@gravy|kingfish 400,coconut 80,onion 60,tomato 60,tamarind 12,coconut_oil 16,garlic 7,spices 10,salt 8>800
+meen-moilee|Fish moilee|फिश मोइली|meen molly, coconut milk fish|Fish|South|@gravy|pomfret 400,coconut_milk 250,onion 80,tomato 50,coconut_oil 14,ginger 7,green_chilli 6,spices 2,salt 7>740
+amritsari-fish|Amritsari fish|अमृतसरी मछली|fish pakora, machli pakora, apollo fish, fried fish batter|Fish|North|piece=50;plate=200|basa 400,besan 60,oil 48,ginger 6,garlic 7,lemon_juice 8,spices 7,salt 6>440
+prawn-masala|Prawn masala|झींगा मसाला|jhinga curry home, chemmeen, eral thokku, chingri|Fish|All India|@gravy|prawn 400,onion 130,tomato 120,oil 28,coconut 20,ginger 6,garlic 9,spices 9,salt 6>600
+egg-curry|Egg curry, home style|अंडा करी (घर की)|anda curry, mutta curry, muttai kuzhambu, kodi guddu|Eggs|All India|egg with gravy=140;katori=150|egg_boiled 200,onion 120,tomato 130,oil 22,ginger 6,garlic 7,spices 7,salt 6>560
+pork-vindaloo|Pork vindaloo|पोर्क विंडालू|goan pork, vindalho|Pork|West|@gravy|pork 500,onion 130,oil 20,garlic 16,ginger 8,sugar 5,spices 13,salt 8>680
+pork-naga|Pork with bamboo shoot, northeast style|पोर्क (पूर्वोत्तर)|naga pork, smoked pork curry, assamese pork|Pork|Northeast|@gravy|pork 400,pork_fat 60,tomato 60,green_chilli 10,ginger 10,garlic 12,salt 7>600
+beef-fry|Beef ularthiyathu|बीफ फ्राई|kerala beef fry, beef roast, beef curry dry|Beef|South|@dry|beef 500,coconut 50,onion 130,coconut_oil 30,ginger 9,garlic 11,spices 11,salt 8>520
+fish-tenga|Assamese masor tenga|मासोर टेंगा|assam fish sour curry, tenga|Fish|Northeast|@gravy|rohu 400,tomato 200,mustard_oil 18,lemon_juice 12,methi_seed 1,turmeric 1,salt 7>800

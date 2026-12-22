@@ -31,7 +31,7 @@ internal fun TemplateEditorExerciseCard(
 ) {
     val title = exercise?.title ?: "Unavailable exercise"
     var menu by remember { mutableStateOf(false) }
-    Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
+    OpenRows(inset = 14.dp) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (exercise != null) ExerciseImage(exercise, Modifier.size(52.dp))
@@ -78,7 +78,7 @@ internal fun TemplateEditorExerciseCard(
                     TemplateNumberField("Max reps", input.max, { edit(input.copy(max = it)) }, Modifier.weight(1f), maxInvalid)
                 }
                 val noteTooLong = input.note.trim().length > TEMPLATE_NOTE_LIMIT
-                OutlinedTextField(input.note, { edit(input.copy(note = it)) }, Modifier.fillMaxWidth(),
+                InputField(input.note, { edit(input.copy(note = it)) }, Modifier.fillMaxWidth(),
                     label = { Text("Template note") }, leadingIcon = { Icon(TemplateNoteIcon, null) },
                     placeholder = { Text("Only for this template, e.g. slow tempo") },
                     supportingText = { Text(if (noteTooLong) "Use $TEMPLATE_NOTE_LIMIT characters or fewer."
@@ -97,6 +97,6 @@ internal fun TemplateEditorExerciseCard(
 
 @Composable
 private fun TemplateNumberField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier, error: Boolean) {
-    OutlinedTextField(value, onChange, modifier, label = { Text(label) }, singleLine = true, isError = error,
+    InputField(value, onChange, modifier, label = { Text(label) }, singleLine = true, isError = error,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }

@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -81,8 +79,8 @@ internal fun WorkoutKeypadPanel(keypad: WorkoutKeypad, onHide: () -> Unit) {
 
 @Composable
 private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () -> Unit) {
-    val view = LocalView.current
-    val tick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
+    val feel = LocalFeel.current
+    val tick = { feel.play(Touch.KEY) }
     val metric = node.target.metric
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     // At most ~42% of the window (header and gaps included), so landscape and large text keep the list visible.
@@ -155,14 +153,14 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
     }
 }
 
-private enum class KeyTone { Digit, Function, Primary }
+internal enum class KeyTone { Digit, Function, Primary }
 
 @Composable
-private fun KeyRow(content: @Composable RowScope.() -> Unit) =
+internal fun KeyRow(content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
 
 @Composable
-private fun KeyLabel(text: String) = BasicText(
+internal fun KeyLabel(text: String) = BasicText(
     text, style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current),
     maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
 )
@@ -172,7 +170,7 @@ private fun KeyLabel(text: String) = BasicText(
  * press feedback; values change instantly. [repeat] fires on press and repeats while held.
  */
 @Composable
-private fun RowScope.KeypadButton(
+internal fun RowScope.KeypadButton(
     description: String,
     height: Dp,
     tone: KeyTone = KeyTone.Digit,

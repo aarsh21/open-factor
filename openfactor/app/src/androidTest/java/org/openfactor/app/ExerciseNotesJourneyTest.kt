@@ -66,11 +66,11 @@ class ExerciseNotesJourneyTest {
             lazyNode(hasContentDescription("Edit targets for Barbell Bench Press")).performClick()
             lazyNode(hasSetTextAction() and hasText("Template note")).performTextReplacement("Go heavy on Upper A")
             compose.onNodeWithText("Save template").assertIsEnabled().performClick()
-            awaitText("Start Upper A")
+            compose.waitUntil(15_000) { compose.onAllNodes(hasContentDescription("Start Upper A")).fetchSemanticsNodes().isNotEmpty() }
             compose.runOnIdle {
                 assertEquals("Go heavy on Upper A", store.load().routines.single().prescriptions.single().note)
             }
-            compose.onNodeWithText("Start Upper A").performScrollTo().performClick()
+            lazyNode(hasContentDescription("Start Upper A")).performClick()
             awaitText("Warmup")
             compose.onNodeWithText("Template · Upper A").assertIsDisplayed()
             compose.onNodeWithText("Go heavy on Upper A").assertIsDisplayed()

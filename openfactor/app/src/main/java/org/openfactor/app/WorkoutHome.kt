@@ -45,7 +45,7 @@ fun WorkoutHome(
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
             PageHeading("Workout", actions = {
@@ -53,21 +53,23 @@ fun WorkoutHome(
             })
         }
         item {
-            Column(Modifier.padding(horizontal = 18.dp).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val active = data.active
-                if (active != null) ActiveWorkoutCard(active, catalog, onResume)
-                else if (next != null) UpNextCard(next, catalog, today) { onRoutine(next.routine) }
-                else PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.weight(1f))
+            val active = data.active
+            if (active != null) ActiveWorkoutPoster(active, catalog, onResume)
+            else if (next != null) UpNextPoster(next, catalog, today) { onRoutine(next.routine) }
+            else OpenDayPoster(today, onStart)
+        }
+        item {
+            Column(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (data.active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.weight(1f))
                     QuietAction("Programs", Icons.Rounded.CalendarMonth, onPrograms, Modifier.weight(1f))
                 }
-                if (data.workoutDraft != null && active == null)
+                if (data.workoutDraft != null && data.active == null)
                     QuietAction("Continue workout draft", Icons.Rounded.Edit, onDraft, Modifier.fillMaxWidth())
-                WeeklyWorkoutCard(week, onHistory, Modifier.padding(top = 4.dp))
-                SectionTitle("Templates", "Browse", onTemplates)
             }
         }
+        item { TrainingWeekView(week, onHistory, Modifier.padding(top = 12.dp)) }
+        item { Box(Modifier.padding(horizontal = 18.dp)) { SectionTitle("Templates", "Browse", onTemplates) } }
         if (data.routines.isEmpty()) item {
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 QuietAction("Browse splits", null, onTemplates, Modifier.weight(1f))
@@ -76,7 +78,7 @@ fun WorkoutHome(
         }
         items(data.routines.take(HomeTemplates), key = { it.id }) { routine ->
             TemplateRow(routine, catalog, data.active == null, { onRoutine(routine) }, onExercise,
-                { onEditRoutine(routine) }, { delete = routine }, Modifier.itemMotion(this).padding(horizontal = 18.dp))
+                { onEditRoutine(routine) }, { delete = routine }, Modifier.itemMotion(this))
         }
         if (data.routines.isNotEmpty()) item {
             TextButton(onTemplates, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("All templates (${data.routines.size})"); Icon(Icons.Rounded.ChevronRight, null) }

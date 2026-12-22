@@ -11,6 +11,7 @@ import coil3.svg.SvgDecoder
 class OpenFactorApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
     override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
     internal val exerciseLibrary = ExerciseLibraryRepository()
+    internal val foodLibrary = FoodLibraryRepository()
     override fun onCreate() {
         super.onCreate()
         exerciseLibrary.load(this)

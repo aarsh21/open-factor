@@ -18,19 +18,22 @@ internal interface NavigationWorkoutActions {
 internal class AppNavigator(
     initialDestination: AppDestination = AppScreen.Root(),
     initialTab: AppTab = AppTab.WORKOUT,
+    initialFrom: AppTab? = null,
 ) {
     var destination by mutableStateOf(initialDestination)
         private set
     var rootTab by mutableStateOf((initialDestination as? AppScreen.Root)?.tab ?: initialTab)
         private set
+    /** Where Settings was opened from, kept while its own pages are on top. */
+    private var rootFrom: AppTab? = (initialDestination as? AppScreen.Root)?.from ?: initialFrom
     var programExitRequested by mutableStateOf(false)
         private set
 
-    val root: AppScreen.Root get() = AppScreen.Root(rootTab)
+    val root: AppScreen.Root get() = AppScreen.Root(rootTab, rootFrom)
     val contentScreen: AppScreen get() = destination.contentScreen
 
     fun navigate(to: AppDestination) {
-        if (to is AppScreen.Root) rootTab = to.tab
+        if (to is AppScreen.Root) { rootTab = to.tab; rootFrom = to.from }
         programExitRequested = false
         destination = to
     }
@@ -42,11 +45,30 @@ internal class AppNavigator(
 
     fun selectTab(tab: AppTab) = navigate(AppScreen.Root(tab))
 
+    /**
+     * Keeps every root reachable when the bar changes: Settings gives its place to Food and gets it back.
+     * The person stays exactly where they are, except on the Food pages themselves once food is hidden.
+     */
+    fun foodInBar(shown: Boolean) {
+        val from = when {
+            shown && rootTab == AppTab.SETTINGS && rootFrom == null -> AppTab.FOOD
+            !shown -> null
+            else -> rootFrom
+        }
+        val tab = if (!shown && rootTab == AppTab.FOOD) AppTab.DASHBOARD else rootTab
+        if (tab == rootTab && from == rootFrom) return
+        rootTab = tab
+        rootFrom = from
+        if (destination is AppScreen.Root || tab == AppTab.DASHBOARD && contentScreen is AppScreen.FoodSearch) destination = root
+    }
+
     /** Null means Back needs the program-draft confirmation before navigation can commit. */
     fun backDestination(from: AppDestination = destination): AppDestination? = when (from) {
         is MeasurementEntry -> from.returnTo
         is PhotoEntry -> from.returnTo
-        is AppScreen.Root -> null
+        is AppScreen.Root -> from.from?.let { AppScreen.Root(it) }
+        is AppScreen.FoodSearch -> from.returnTo
+        is AppScreen.FoodEditor -> from.returnTo
         is AppScreen.Exercise -> from.returnTo
         is AppScreen.ExerciseSettings -> from.returnTo
         is AppScreen.CustomExercise -> from.returnTo
@@ -80,6 +102,10 @@ internal class AppNavigator(
         navigate(AppScreen.Programs)
     }
 
+    /** Logging leads to the food day, wherever it was started from; before the first log Back returns there instead. */
+    fun logFood(from: AppScreen = contentScreen) =
+        navigateFrom(from, AppScreen.FoodSearch(java.time.LocalDate.now().toEpochDay(), Meal.at(java.time.LocalTime.now()), root))
+
     fun openExercise(exerciseId: String, from: AppScreen = contentScreen) =
         navigateFrom(from, AppScreen.Exercise(exerciseId, from))
 
@@ -103,6 +129,7 @@ internal class AppNavigator(
     fun templateSaved(from: AppScreen.RoutineEditor) {
         if (destination != from) return
         rootTab = AppTab.WORKOUT
+        rootFrom = null
         navigate(AppScreen.Templates)
     }
 

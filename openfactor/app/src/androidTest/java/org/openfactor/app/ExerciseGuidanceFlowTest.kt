@@ -48,7 +48,7 @@ class ExerciseGuidanceFlowTest {
             compose.onNodeWithContentDescription("Female anatomy figure").performClick()
             compose.onNodeWithContentDescription("Female anatomy figure").assertIsSelected()
             compose.onAllNodesWithText("Chest").onFirst().assertExists()
-            compose.onNodeWithContentDescription("Close Info").performClick()
+            compose.onNodeWithContentDescription("Close info").performClick()
             compose.onNodeWithContentDescription("Barbell Bench Press set 1 weight (kg)").assertTextContains("47.5")
             compose.onNodeWithContentDescription("Barbell Bench Press set 1 reps (Reps)").assertTextContains("8")
             assertEquals(active, store.load().active)

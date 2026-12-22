@@ -41,6 +41,11 @@ class AppNavigatorTest {
             AppScreen.RoutineEditor("routine-id", "edit-draft", AppScreen.Templates),
             MeasurementEntry("", AppScreen.Session()), MeasurementEntry("measurement", root),
             PhotoEntry("", root), PhotoEntry("photo", AppScreen.BodyData),
+            AppScreen.FoodSearch(20_000, Meal.DINNER, AppScreen.Root(AppTab.FOOD)),
+            AppScreen.FoodSearch(20_000, Meal.LUNCH, AppScreen.Root(AppTab.FOOD), scan = true),
+            AppScreen.FoodEditor("", false, root, "Mum's dal"),
+            AppScreen.FoodEditor("", false, root, "", "8901058000290"),
+            AppScreen.FoodEditor("of:roti", true, AppScreen.FoodSearch(-1, Meal.LUNCH, root)),
         )
         for (destination in destinations) {
             val original = AppNavigator(destination, AppTab.SETTINGS)
@@ -72,6 +77,10 @@ class AppNavigatorTest {
             arrayListOf("1", "WORKOUT", "false", "custom", "invalid-optional", "history"),
             arrayListOf("1", "WORKOUT", "false", "session", "true", "entry"),
             arrayListOf("1", "WORKOUT", "false", "session", "true", "entry", ""),
+            arrayListOf("1", "SETTINGS<FOOD", "false", "root", "SETTINGS"),
+            arrayListOf("1", "FOOD<SETTINGS", "false", "root", "FOOD<SETTINGS"),
+            arrayListOf("1", "WORKOUT", "false", "food-search", "today", "LUNCH", "root", "FOOD"),
+            arrayListOf("1", "WORKOUT", "false", "food-search", "1", "LUNCH", "history"),
         )
         invalid.forEach { assertNull("Must reject $it", AppNavigatorSaver.restore(it)) }
     }
@@ -296,5 +305,42 @@ class AppNavigatorTest {
         navigator.startWorkout(workouts)
         assertEquals(AppScreen.SessionPicker, navigator.destination)
         assertEquals(listOf("prepare", "start"), workouts.operations)
+    }
+
+    @Test fun settingsGivesItsPlaceToFoodAndGetsItBack() {
+        val navigator = AppNavigator(AppScreen.Root(AppTab.SETTINGS))
+        navigator.foodInBar(true)
+        assertEquals("the person stays on Settings, now with a way back", AppScreen.Root(AppTab.SETTINGS, AppTab.FOOD), navigator.destination)
+        assertEquals(AppScreen.Root(AppTab.SETTINGS).transitionKey, navigator.contentScreen.transitionKey)
+        navigator.foodInBar(false)
+        assertEquals(AppScreen.Root(AppTab.SETTINGS), navigator.destination)
+
+        navigator.selectTab(AppTab.FOOD)
+        navigator.foodInBar(false)
+        assertEquals("no tab is left without a place in the bar", AppScreen.Root(AppTab.DASHBOARD), navigator.destination)
+        for (food in listOf(true, false)) assertEquals(4, bottomTabs(food).distinct().size)
+    }
+
+    @Test fun settingsOpenedFromATabReturnsThereThroughItsOwnPages() {
+        val navigator = AppNavigator(AppScreen.Root(AppTab.FOOD))
+        val settings = AppScreen.Root(AppTab.SETTINGS, AppTab.FOOD)
+        navigator.navigate(settings)
+        navigator.navigate(AppScreen.Profile)
+        val copy = restored(navigator)
+        copy.back()
+        assertEquals(settings, copy.destination)
+        copy.back()
+        assertEquals(AppScreen.Root(AppTab.FOOD), copy.destination)
+        assertNull(copy.backDestination())
+    }
+
+    @Test fun loggingFoodReturnsWhereItBegan() {
+        val navigator = AppNavigator(AppScreen.Root(AppTab.DASHBOARD))
+        navigator.logFood()
+        assertTrue(navigator.destination is AppScreen.FoodSearch)
+        navigator.foodInBar(true)
+        assertTrue("the first log keeps the search open", navigator.destination is AppScreen.FoodSearch)
+        navigator.back()
+        assertEquals(AppScreen.Root(AppTab.DASHBOARD), navigator.destination)
     }
 }

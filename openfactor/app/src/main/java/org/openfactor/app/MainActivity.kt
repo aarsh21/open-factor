@@ -1,6 +1,10 @@
 package org.openfactor.app
 
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
@@ -10,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toDrawable
@@ -103,7 +108,8 @@ class MainActivity : ComponentActivity() {
         // The window root needs only the theme; set-row edits must not recompose it.
         val theme by remember { derivedStateOf { data.preferences.theme } }
         val palette by remember { derivedStateOf { data.preferences.palette } }
-        OpenFactorTheme(theme, palette) {
+        val vibration by remember { derivedStateOf { data.preferences.vibration } }
+        OpenFactorTheme(theme, palette, vibration) {
             // Bar icons follow the palette's actual tone, mid cross-fade included, so neither they nor
             // the window behind the app keep charcoal under another palette.
             val dark = OF.palette.isDark

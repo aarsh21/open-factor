@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,29 +23,25 @@ fun ProgressPhotoHistory(
         contentPadding = PaddingValues(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { PrimaryAction("Log Photos", { onEdit("") }, icon = Icons.Rounded.Add) }
-        item {
+        if (records.isNotEmpty()) item { PrimaryAction("Log photos", { onEdit("") }, icon = Icons.Rounded.Add) }
+        if (records.isNotEmpty()) item {
             Text(
-                "Private on this device · original images included in JSON backups",
+                "They stay on this phone, and in the backups you save.",
                 color = OF.muted,
             )
         }
         if (records.isEmpty())
             item {
                 EmptyContent(
-                    Icons.Rounded.PhotoLibrary,
-                    "No progress photos yet",
-                    "Add a dated Front, Side or Back photo. Choose files stored on this device to stay offline.",
+                    "No photos yet",
+                    "Take a front, side or back photo now and then. They stay on this phone, and in the backups you save.",
+                    "Log photos",
+                    { onEdit("") },
+                    loud = true,
                 )
             }
         items(records.sortedByDescending { it.date }, key = { it.id }) { record ->
-            Surface(
-                shape = OF.shape,
-                color = OF.card,
-                modifier =
-                    Modifier.clickable { onEdit(record.id) }
-                        .semantics { contentDescription = "Edit photos ${record.date}" },
-            ) {
+            OpenRows(Modifier.actionRow { onEdit(record.id) }.semantics { contentDescription = "Edit photos ${record.date}" }) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -143,7 +143,6 @@ fun ExerciseLibrary(
         Row(
             searchModifier
                 .fillMaxWidth()
-                .then(if (onBack != null) Modifier.background(OF.top) else Modifier)
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -151,7 +150,7 @@ fun ExerciseLibrary(
             OutlinedTextField(
                 query,
                 { query = it },
-                Modifier.weight(1f).background(OF.top, RoundedCornerShape(50)),
+                Modifier.weight(1f),
                 placeholder = { Text("Search exercises", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = {
@@ -160,6 +159,7 @@ fun ExerciseLibrary(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(50),
+                colors = searchFieldColors(),
             )
             if (picking && onBack != null)
                 Button(onBack, shape = RoundedCornerShape(50)) { Text(if (onSelectionChange != null) "Done (${selectedIds.size})" else "Done") }
@@ -182,7 +182,7 @@ fun ExerciseLibrary(
             ) {
                 if (!picking) FilterChooser("Scope", listOf("All", "Performed", "Deprioritized", "Modified", "Archived"), scope) { scope = it }
                 if (!picking || filter) Box {
-                    FilterChip(
+                    ChoiceChip(
                         gym != null,
                         { gymMenu = true },
                         label = { Text(gym?.name ?: "All equipment") },
@@ -206,27 +206,27 @@ fun ExerciseLibrary(
                     FilterChooser("Type", types, type) { type = it }
                     FilterChooser("Laterality", lateralities, laterality) { laterality = it }
                 }
-                if (equipmentCatalog != null) FilterChip(
+                if (equipmentCatalog != null) ChoiceChip(
                     resistanceId.isNotEmpty(),
                     { resistanceSheet = true },
                     label = { Text(resistanceItems.find { it.id == resistanceId }?.name ?: "Resistance") },
                     trailingIcon = { Icon(Icons.Rounded.ExpandMore, null) },
                     modifier = Modifier.semantics { contentDescription = "Resistance filter" },
                 )
-                FilterChip(
+                ChoiceChip(
                     filter,
                     { filter = !filter },
                     label = { Text("Filters") },
                     leadingIcon = { Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp)) },
                 )
-                FilterChip(
+                ChoiceChip(
                     onlyFavorites,
                     { onlyFavorites = !onlyFavorites },
                     label = { Text("Favorites") },
                     leadingIcon = { Icon(Icons.Rounded.Star, null, Modifier.size(18.dp)) },
                 )
                 if (muscle != "All muscles")
-                    InputChip(
+                    ChoiceChip(
                         true,
                         { muscle = "All muscles" },
                         label = { Text("Clear $muscle") },
@@ -257,9 +257,8 @@ fun ExerciseLibrary(
                     LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 12.dp))
                 } else if (filtered.isEmpty()) item {
                     EmptyContent(
-                        Icons.Rounded.SearchOff,
-                        if (hasActiveFilters) "No matches with these filters" else "No exercises found",
-                        if (hasActiveFilters) "Clear filters to search the full catalog."
+                        if (hasActiveFilters) "No matches" else "Nothing found",
+                        if (hasActiveFilters) "No exercise fits all of these filters."
                         else "Try a movement, equipment name, or abbreviation such as DB or RDL.",
                         if (hasActiveFilters) "Clear filters" else "Clear search",
                         { if (hasActiveFilters) clearFilters() else query = "" },

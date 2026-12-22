@@ -96,6 +96,8 @@ class TwoPhoneSyncTest {
     }
 
     private fun signIn(server: String) {
+        waitText("Sign in to sync")
+        tap("Sign in to sync")
         waitText("Continue offline")
         if (BuildConfig.SYNC_SERVER.isNotEmpty()) {
             ui.onNodeWithText(syncServerName(BuildConfig.SYNC_SERVER)).assertExists()
@@ -119,7 +121,7 @@ class TwoPhoneSyncTest {
 
     private fun history() {
         ui.onNodeWithContentDescription("Workout history").performClick()
-        waitText("Workout History")
+        waitText("Workout history")
     }
 
     private fun detail() {
@@ -160,10 +162,10 @@ class TwoPhoneSyncTest {
         pause(900)
         if (ui.onAllNodesWithTag("Workout keypad").fetchSemanticsNodes().isNotEmpty()) back()
         tap("Finish")
-        waitText("Finish Workout?")
+        waitText("Finish workout?")
         pause(800)
         tap("Finish")
-        waitText("Workout Complete")
+        waitText("Workout complete")
         signal("saved", evidence())
         gate("stop") // The recorder force-stops this process instead of closing the activity.
         error("Expected force-stop")

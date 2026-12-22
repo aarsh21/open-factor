@@ -127,6 +127,7 @@ object DataCodec {
             .put("favorites", JSONArray(d.favorites.toList()))
             .put("customExercises", JSONArray(d.customExercises.map { it.json() }))
             .put("exerciseDefaults", ExerciseDefaultsCodec.encode(d.exerciseDefaults))
+            .put("nutrition", NutritionCodec.encode(d.nutrition))
             .put(
                 "preferences",
                 JSONObject()
@@ -160,7 +161,9 @@ object DataCodec {
                     .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
                     .put("workoutKeypad", d.preferences.workoutKeypad)
                     .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
-                    .put("videoStreaming", d.preferences.videoStreaming.name),
+                    .put("videoStreaming", d.preferences.videoStreaming.name)
+                    .put("foodTracking", d.preferences.foodTracking)
+                    .put("vibration", d.preferences.vibration),
             )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
@@ -252,9 +255,11 @@ object DataCodec {
         require(version == 1 || version == 1L) { "Unsupported backup version" }
     }
 
-    fun decode(j: JSONObject, historyOverride: List<Workout>? = null): AppData {
+    fun decode(j: JSONObject, historyOverride: List<Workout>? = null, foodOverride: List<FoodEntry>? = null): AppData {
         requireSupportedVersion(j)
-        require(!j.has("storageHistory") || historyOverride != null) { "Internal storage snapshot is not a restore backup" }
+        require((!j.has("storageHistory") || historyOverride != null) && (!j.has("storageFood") || foodOverride != null)) {
+            "Internal storage snapshot is not a restore backup"
+        }
         val p = j.optionalObject("preferences") ?: JSONObject()
         val programs = j.array("programs").objects().map { ProgramCodec.decode(it) }
         require(programs.map { it.id }.distinct().size == programs.size) { "Duplicate program" }
@@ -307,6 +312,8 @@ object DataCodec {
                 weeklyWorkoutGoal = if (p.isNull("weeklyWorkoutGoal")) null else p.optInt("weeklyWorkoutGoal").takeIf { it in 1..7 },
                 // Older backups predate the setting; unknown values get the conservative default.
                 videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
+                foodTracking = p.optBoolean("foodTracking", false),
+                vibration = p.optBoolean("vibration", true),
             ),
             j.optString("activeProgramId").takeIf { it.isNotBlank() && it != "null" },
             j.array("gyms").objects().map { GymCodec.decode(it) },
@@ -330,6 +337,7 @@ object DataCodec {
                 PastWorkoutEdit(it.getJSONObject("original").workout(), it.getJSONObject("edited").workout())
             },
             templateSplits = TemplateCodec.decodeSplits(j.array("templateSplits"), routines),
+            nutrition = NutritionCodec.decode(j.optionalObject("nutrition"), foodOverride),
         )
     }
 

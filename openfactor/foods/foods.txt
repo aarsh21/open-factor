@@ -1,0 +1,393 @@
+# Single foods. No nutrition value is typed here: every line points at a source record.
+# key | source | name | Hindi | other names | category | state | measures
+# Sources: usda:<FDC id> or usda:=<exact description>; fndds:<food code>; cofid:<food code>;
+#          label:<name in labels.json> (median of Indian pack labels); mix:<key>*<share>+...
+# Measures: label=grams;... or a shared set from measures.txt (@name). Grams come from the source's own
+#          portion weights where it has them; the rest are listed and explained in measures.txt.
+
+## Grains, flours
+rice_raw|usda:169756|Rice, white, raw|चावल (कच्चा)|chawal, chaval, uncooked rice, sona masoori, kolam, ponni|Grains|raw|@grain_raw
+rice_cooked|usda:169757|Rice, plain, cooked|चावल|chawal, chaval, steamed rice, boiled rice, white rice, bhaat, sadam, annam, choru|Rice|cooked|@rice
+basmati_raw|cofid:11-857|Basmati rice, raw|बासमती चावल (कच्चा)|basmati chawal|Grains|raw|@grain_raw
+basmati_cooked|cofid:11-858|Basmati rice, cooked|बासमती चावल|basmati chawal, steamed basmati|Rice|cooked|@rice
+parboiled_raw|usda:169758|Parboiled rice, raw|उसना चावल (कच्चा)|sela, ukda chawal, idli rice, boiled rice raw, ponni|Grains|raw|@grain_raw
+parboiled_cooked|usda:169759|Parboiled rice, cooked|उसना चावल|sela, ukda chawal, matta rice, kerala rice|Rice|cooked|@rice
+brown_rice_raw|usda:169703|Brown rice, raw|ब्राउन राइस (कच्चा)|whole rice|Grains|raw|@grain_raw
+brown_rice_cooked|usda:169704|Brown rice, cooked|ब्राउन राइस|whole rice|Rice|cooked|@rice
+red_rice_raw|usda:2710838|Red rice, raw|लाल चावल (कच्चा)|rosematta, matta, navara|Grains|raw|@grain_raw
+black_rice_raw|usda:2710825|Black rice, raw|काला चावल (कच्चा)|chak hao, manipuri black rice, forbidden rice|Grains|raw|@grain_raw
+rice_flour|usda:169714|Rice flour|चावल का आटा|chawal ka atta, arisi maavu, akki hittu|Flours|raw|@flour
+atta|label:atta;minerals=usda:168893|Atta (whole wheat flour)|गेहूं का आटा|wheat flour, gehu, chapati flour, chakki atta, roti flour|Flours|raw|@flour
+maida|usda:169761|Maida (refined flour)|मैदा|white flour, all purpose flour, refined wheat flour|Flours|raw|@flour
+sooji|usda:168933|Sooji / rava, raw|सूजी|suji, rava, rawa, semolina, bombay rava|Grains|raw|katori=106;tbsp=10.5
+dalia|label:dalia|Dalia (broken wheat), raw|दलिया (कच्चा)|daliya, bulgur, cracked wheat, lapsi, godhuma rava|Grains|raw|katori=89;tbsp=8.9
+besan|label:besan;minerals=usda:174288|Besan (gram flour)|बेसन|gram flour, chickpea flour, kadalai maavu|Flours|raw|katori=58;tbsp=6
+ragi_flour|label:ragi flour|Ragi flour|रागी का आटा|nachni, finger millet, mandua, kezhvaragu, ragulu|Flours|raw|@flour
+bajra|usda:169702|Millet grain, raw|मिलेट / बाजरा (कच्चा)|bajra, millet, kangni, foxtail, bajri, pearl millet, kambu|Grains|raw|@grain_raw
+jowar_flour|usda:168943|Jowar flour|ज्वार का आटा|jwari, sorghum flour, jola, jonna, juvar no lot, jowar atta|Flours|raw|@flour
+jowar|usda:169716|Jowar grain, raw|ज्वार (कच्चा)|sorghum, jola, jonna, cholam, juvar|Grains|raw|@grain_raw
+makki_flour|usda:169697|Makki ka atta (maize flour)|मक्की का आटा|corn flour, maize flour, makai, cornmeal, makai no lot|Flours|raw|@flour
+cornflour|usda:169698|Cornflour (starch)|कॉर्नफ्लोर|cornstarch, corn starch, thickener|Flours|raw|tbsp=8;tsp=2.7
+barley|usda:170284|Barley (jau), pearled, raw|जौ (कच्चा)|jau, jav|Grains|raw|@grain_raw
+kuttu|usda:170687|Kuttu flour (buckwheat)|कुट्टू का आटा|buckwheat, vrat atta, okhla|Flours|raw|@flour
+rajgira|usda:170682|Rajgira (amaranth), raw|राजगीरा (कच्चा)|amaranth, ramdana, chaulai seeds, rajgaro|Grains|raw|@grain_raw
+quinoa_raw|usda:168874|Quinoa, raw|क्विनोआ (कच्चा)||Grains|raw|@grain_raw
+quinoa_cooked|usda:168917|Quinoa, cooked|क्विनोआ||Grains|cooked|katori=117
+oats|usda:169705|Oats, dry|ओट्स|rolled oats, jai, oatmeal|Grains|raw|katori=50;tbsp=6
+poha_raw|label:poha|Poha (flattened rice), raw|पोहा (कच्चा)|pohe, chivda, aval, avalakki, atukulu, chura, beaten rice, flattened rice, pauva, powa|Grains|raw|katori=45;handful=20
+murmura|label:murmura|Murmura (puffed rice)|मुरमुरा|kurmura, puffed rice, muri, mudhi, pori, laiya, mamra, mumra|Snacks|ready to eat|katori=9;handful=5
+sabudana_raw|usda:169717|Sabudana, raw|साबूदाना (कच्चा)|sago, tapioca pearls, javvarisi, sabakki|Grains|raw|katori=96;tbsp=9.6
+vermicelli_raw|usda:168927|Sevai / vermicelli, raw|सेवई (कच्ची)|semiya, seviyan, sewai, shavige|Grains|raw|katori=60
+pasta_raw|usda:168927|Pasta, dry|पास्ता (कच्चा)|macaroni, spaghetti, penne|Grains|raw|katori=60
+pasta_cooked|usda:168928|Pasta, plain, cooked|पास्ता|macaroni, spaghetti, penne|Grains|cooked|katori=80;plate=200
+noodles_rice_cooked|usda:168914|Rice noodles, cooked|राइस नूडल्स|sevai, idiyappam noodles|Grains|cooked|katori=110
+batter|label:idli dosa batter|Idli / dosa batter|इडली डोसा बैटर|maavu, dosa batter, idli batter, dosa mix|Grains|raw|ladle=60;katori=155
+bajra_flour|usda:169702|Bajra flour|बाजरे का आटा|bajri no lot, bajri atta, pearl millet flour, kambu maavu, sajje hittu|Flours|raw|@flour
+rajgira_flour|usda:2512371|Rajgira flour (amaranth)|राजगीरा आटा|rajgaro, rajgira atta, rajgara no lot, amaranth flour, farali atta|Flours|raw|@flour
+
+## Pulses, dry
+toor|cofid:13-104|Toor dal, raw|तूर दाल (कच्ची)|arhar, tur dal, pigeon pea, thuvaram paruppu, kandi pappu, yellow dal, tuver dal, toovar|Pulses|raw|@pulse_raw
+moong_dal|cofid:13-098|Moong dal (split, yellow), raw|मूंग दाल (कच्ची)|mung dal, pasi paruppu, pesara pappu, yellow moong|Pulses|raw|@pulse_raw
+moong|usda:174256|Moong, whole green, raw|साबुत मूंग (कच्ची)|mung, green gram, sabut moong, payaru, cherupayar, pesalu|Pulses|raw|@pulse_raw
+urad_dal|cofid:13-060|Urad dal (split, white), raw|उड़द दाल (कच्ची)|black gram dal, dhuli urad, ulundu, minapappu, adad ni dal|Pulses|raw|@pulse_raw
+urad|usda:174259|Urad, whole black, raw|साबुत उड़द (कच्ची)|black gram, sabut urad, maa ki dal, kali dal, black lentil, adad|Pulses|raw|@pulse_raw
+masoor_dal|label:masoor dal;minerals=usda:174284|Masoor dal (split, red), raw|मसूर दाल (कच्ची)|red lentil, mysore paruppu, pink lentils|Pulses|raw|@pulse_raw
+masoor|usda:172420|Masoor, whole brown, raw|साबुत मसूर (कच्ची)|brown lentil, sabut masoor, lentils|Pulses|raw|@pulse_raw
+chana_dal|label:chana dal|Chana dal, raw|चना दाल (कच्ची)|bengal gram, split chickpea, kadalai paruppu, senaga pappu|Pulses|raw|@pulse_raw
+chana|usda:173756|Chana (chickpeas), raw|चना (कच्चा)|chole, kabuli chana, kala chana, garbanzo, chickpea, konda kadalai, sanagalu|Pulses|raw|@pulse_raw
+chana_boiled|usda:173757|Chana (chickpeas), boiled|उबला चना|chole, kabuli chana, kala chana, garbanzo, sundal|Pulses|cooked|katori=104
+roasted_chana|label:roasted chana|Roasted chana (bhuna chana)|भुना चना|bhuna chana, chana jor, phutana, pottukadalai, dalia split|Snacks|ready to eat|handful=30;katori=90
+sattu|label:sattu|Sattu|सत्तू|roasted gram flour, chana sattu|Flours|ready to eat|tbsp=8;katori=75
+rajma|usda:173744|Rajma, raw|राजमा (कच्चा)|kidney beans, red beans|Pulses|raw|@pulse_raw
+rajma_boiled|usda:175194|Rajma, boiled|उबला राजमा|kidney beans, red beans|Pulses|cooked|katori=112
+lobia|usda:173758|Lobia (chawli), raw|लोबिया (कच्चा)|chawli, chavli, black eyed peas, cowpea, karamani, alasande, vanpayar, chora, choli|Pulses|raw|@pulse_raw
+lobia_boiled|usda:173759|Lobia (chawli), boiled|उबला लोबिया|chawli, black eyed peas, cowpea, karamani|Pulses|cooked|katori=108
+moth|usda:172425|Moth beans (matki), raw|मोठ (कच्ची)|matki, moth, turkish gram, math, mathh|Pulses|raw|@pulse_raw
+moth_boiled|usda:172426|Moth beans (matki), boiled|उबली मोठ|matki, moth, math, mathh|Pulses|cooked|katori=112
+moong_boiled|usda:174257|Moong, whole green, boiled|उबली मूंग|mung, green gram, sabut moong|Pulses|cooked|katori=128
+masoor_boiled|usda:172421|Masoor, whole brown, boiled|उबली मसूर|lentils, brown lentil|Pulses|cooked|katori=125
+toor_boiled|cofid:13-105|Toor dal, boiled plain|उबली तूर दाल|arhar, tur dal, plain dal, paruppu|Pulses|cooked|katori=150
+moong_dal_boiled|cofid:13-099|Moong dal, boiled plain|उबली मूंग दाल|mung dal, plain dal|Pulses|cooked|katori=150
+urad_dal_boiled|cofid:13-061|Urad dal, boiled plain|उबली उड़द दाल|plain dal|Pulses|cooked|katori=150
+peas_dry|usda:172428|Dried green peas, raw|सूखे मटर|safed matar, vatana, white peas, split peas|Pulses|raw|@pulse_raw
+soybean|usda:174270|Soybean, raw|सोयाबीन (कच्चा)|soya bean, bhatmas|Pulses|raw|@pulse_raw
+soya_chunks|label:soya chunks|Soya chunks, dry|सोया चंक्स (सूखे)|nutrela, meal maker, soya bari, soya wadi, soy nuggets, tvp, soyabean badi|Pulses|raw|katori=30;handful=15
+tofu|usda:172475|Tofu, firm|टोफू|soya paneer, bean curd|Pulses|ready to eat|piece (2.5 cm cube)=16
+moong_sprouts|usda:169957|Moong sprouts, raw|अंकुरित मूंग|sprouts, ankurit, bean sprouts, matki sprouts|Pulses|raw|katori=66
+toor_whole|usda:172436|Tuver, whole, raw|साबुत अरहर (कच्ची)|sukki tuver, whole toor, whole pigeon pea, sabut arhar, red gram|Pulses|raw|katori=130
+toor_whole_boiled|usda:172437|Tuver, whole, boiled|उबली साबुत अरहर|sukki tuver, whole toor, whole pigeon pea, red gram|Pulses|cooked|katori=106
+urad_chilka|cofid:13-058|Urad dal, split with skin, raw|उड़द छिलका दाल (कच्ची)|chilka urad, kali urad dal split, black gram split, fotrawali adad dal|Pulses|raw|@pulse_raw
+urad_boiled|usda:172427|Urad, whole black, boiled|उबली साबुत उड़द|adad, black gram, sabut urad|Pulses|cooked|katori=114
+val_dry|usda:175210|Val (dried field beans), raw|वाल (कच्चे)|vaal, sukka val, lablab, hyacinth beans, sem beej, avarekalu, mochai, pavta|Pulses|raw|katori=133
+val_boiled|usda:175211|Val (dried field beans), boiled|उबले वाल|vaal, lablab, hyacinth beans, avarekalu, mochai, pavta|Pulses|cooked|katori=123
+rangoon_val|usda:174252|Rangoon val (lima beans), raw|रंगून वाल (कच्चे)|rangoon vaal, rangoon na val, lima beans, butter beans, double beans|Pulses|raw|katori=113;tbsp=11
+rangoon_val_boiled|usda:174253|Rangoon val (lima beans), boiled|उबले रंगून वाल|rangoon vaal, rangoon na val, lima beans, butter beans, double beans|Pulses|cooked|katori=119
+
+## Dairy, eggs
+milk_toned|label:toned milk;fibre=usda:171265;minerals=usda:171265|Milk, toned (3% fat)|टोंड दूध|doodh, dudh, toned milk, taaza, blue packet, paal|Dairy|ready to eat|@milk
+milk_full|label:full cream milk|Milk, full cream (6% fat)|फुल क्रीम दूध|doodh, dudh, full fat milk, gold, whole milk, paal|Dairy|ready to eat|@milk
+milk_double|label:double toned milk|Milk, double toned (1.5% fat)|डबल टोंड दूध|doodh, dudh, low fat milk, slim|Dairy|ready to eat|@milk
+milk_cow|label:cow milk|Milk, cow|गाय का दूध|doodh, dudh, cow's milk, gai ka doodh|Dairy|ready to eat|@milk
+milk_buffalo|usda:171280|Milk, buffalo|भैंस का दूध|doodh, dudh, bhains ka doodh|Dairy|ready to eat|@milk
+milk_goat|usda:171278|Milk, goat|बकरी का दूध|doodh, bakri ka doodh|Dairy|ready to eat|@milk
+milk_skim|usda:173432|Milk, skimmed|स्किम्ड दूध|doodh, skim milk, fat free milk|Dairy|ready to eat|@milk
+soy_milk|usda:1999630|Soy milk, unsweetened|सोया दूध|soya milk|Dairy|ready to eat|@milk
+almond_milk|usda:1999631|Almond milk, unsweetened|बादाम का दूध (बिना चीनी)|badam milk, plant milk|Dairy|ready to eat|@milk
+milk_powder|usda:173454|Milk powder, whole|दूध पाउडर|dairy whitener, doodh powder|Dairy|ready to eat|tbsp=8;tsp=2.7
+milk_powder_skim|usda:170877|Milk powder, skimmed|स्किम्ड दूध पाउडर|smp|Dairy|ready to eat|tbsp=7.5;tsp=2.5
+condensed_milk|usda:171275|Condensed milk, sweetened|कंडेंस्ड मिल्क|milkmaid, mithai mate|Dairy|ready to eat|tbsp=19
+dahi|label:dahi;fibre=usda:171284;minerals=usda:171284|Curd / dahi|दही|dahi, curd, yogurt, yoghurt, thayir, perugu, mosaru, doi, tairu|Dairy|ready to eat|@curd
+dahi_low|usda:170886|Curd, low fat|लो फैट दही|dahi, skim curd, low fat yogurt|Dairy|ready to eat|@curd
+greek_yogurt|usda:171304|Greek yogurt, whole milk|ग्रीक योगर्ट|hung curd, chakka, strained yogurt, thick dahi|Dairy|ready to eat|katori=150;tbsp=15
+greek_yogurt_low|usda:170894|Greek yogurt, fat free|ग्रीक योगर्ट (फैट फ्री)|hung curd, high protein curd|Dairy|ready to eat|katori=150;tbsp=15
+paneer|label:paneer|Paneer|पनीर|cottage cheese, chhena, fresh cheese|Dairy|ready to eat|piece (2.5 cm cube)=15;katori=100
+cheese_slice|label:cheese slice|Cheese slice|चीज़ स्लाइस|processed cheese, amul cheese|Dairy|ready to eat|slice=20
+cheese|usda:173414|Cheese, cheddar|चेडर चीज़||Dairy|ready to eat|tbsp grated=7;slice=20
+mozzarella|usda:171244|Mozzarella cheese|मोज़ेरेला चीज़|pizza cheese|Dairy|ready to eat|tbsp grated=7
+butter|label:amul butter|Butter, salted|मक्खन|makhan, makkhan, vennai|Fats|ready to eat|tsp=4.7;tbsp=14.2
+ghee|cofid:17-640|Ghee|घी|desi ghee, clarified butter, neyyi, neyi, tuppa|Fats|ready to eat|tsp=4.5;tbsp=13.6
+cream|usda:170858|Cream, fresh (30% fat)|मलाई|malai, fresh cream|Dairy|ready to eat|tbsp=15
+chaas_plain|label:chaas|Chaas / buttermilk|छाछ|buttermilk, chaach, mattha, taak, majjiga, moru, neer mor, sambaram|Drinks|ready to eat|glass (200 ml)=204;katori=153
+whey|usda:173180|Whey protein powder|व्हे प्रोटीन|protein powder, protein shake|Protein|ready to eat|scoop=30
+egg|usda:171287|Egg, whole, raw|अंडा (कच्चा)|anda, mutta, guddu, dim|Eggs|raw|egg=50
+egg_boiled|usda:173424|Egg, boiled|उबला अंडा|anda, ubla anda, hard boiled egg, muttai, dim sheddo|Eggs|cooked|egg=50
+egg_white|usda:172183|Egg white|अंडे की सफेदी|anda white, safedi|Eggs|raw|egg white=33
+egg_fried|usda:173423|Egg, fried|फ्राइड एग|half fry, full fry, bullseye, sunny side up, anda fry|Eggs|cooked|egg=46
+egg_poached|usda:172186|Egg, poached|पोच्ड एग|anda|Eggs|cooked|egg=50
+
+## Fats, sugar, basics
+oil|usda:171411|Cooking oil|तेल|tel, refined oil, vegetable oil, soybean oil, sunflower oil, rice bran oil|Fats|raw|@oil
+mustard_oil|usda:172337|Mustard oil|सरसों का तेल|sarson ka tel, kachi ghani|Fats|raw|@oil
+groundnut_oil|usda:171410|Groundnut oil|मूंगफली का तेल|peanut oil, kadalai ennai|Fats|raw|@oil
+coconut_oil|usda:171412|Coconut oil|नारियल का तेल|nariyal tel, velichenna|Fats|raw|@oil
+sesame_oil|usda:171016|Sesame oil (gingelly)|तिल का तेल|til oil, gingelly, nallennai|Fats|raw|@oil
+olive_oil|usda:171413|Olive oil|जैतून का तेल|jaitun|Fats|raw|@oil
+sugar|usda:169655|Sugar|चीनी|cheeni, chini, shakkar, sakkarai, white sugar, khand, sakar, khadi sakar, mishri, misri, rock sugar|Sugar & sweeteners|ready to eat|tsp=4.2;tbsp=12.5
+jaggery|label:jaggery|Jaggery (gud)|गुड़|gud, gur, bella, vellam, bellam, gol, gor|Sugar & sweeteners|ready to eat|tsp=5;small piece=10
+honey|usda:169640|Honey|शहद|shahad, madhu, then|Sugar & sweeteners|ready to eat|tsp=7;tbsp=21
+salt|usda:173468|Salt|नमक|namak, uppu|Spices|ready to eat|pinch=0.4;tsp=6
+
+## Vegetables
+onion|usda:170000|Onion, raw|प्याज|pyaz, kanda, vengayam, ulli, ullipaya, piyaj|Vegetables|raw|medium=110;katori chopped=100
+tomato|usda:170457|Tomato, raw|टमाटर|tamatar, thakkali|Vegetables|raw|medium=123;katori chopped=114
+potato|usda:170026|Potato, raw|आलू (कच्चा)|aloo, alu, batata, urulaikizhangu, bangaladumpa, bateta|Vegetables|raw|medium=120;large=213
+potato_boiled|usda:170440|Potato, boiled|उबला आलू|aloo, alu, batata|Vegetables|cooked|medium=110;large=167
+sweet_potato|usda:168482|Sweet potato, raw|शकरकंद (कच्चा)|shakarkand, shakkariya, ratale, sakkaravalli kizhangu|Vegetables|raw|medium=130
+sweet_potato_boiled|usda:168484|Sweet potato, boiled|उबला शकरकंद|shakarkand, shakkariya, ratale|Vegetables|cooked|medium=151
+carrot|usda:170393|Carrot, raw|गाजर|gajar|Vegetables|raw|medium=61
+beetroot|usda:169145|Beetroot, raw|चुकंदर|chukandar, beet|Vegetables|raw|medium=82
+radish|usda:168451|Radish (mooli), raw|मूली|mooli, muli, daikon, mullangi|Vegetables|raw|medium=150;large=340;katori=74
+turnip|usda:170465|Turnip, raw|शलजम|shalgam, shaljam|Vegetables|raw|medium=122
+cucumber|usda:168409|Cucumber, raw|खीरा|kheera, khira, kakdi, vellarikka, dosakai|Vegetables|raw|medium=180;large=300;katori sliced=66
+cauliflower|usda:169986|Cauliflower, raw|फूलगोभी|gobi, gobhi, phool gobi, phulkopi|Vegetables|raw|katori=68
+cabbage|usda:169975|Cabbage, raw|पत्ता गोभी|patta gobi, bandh gobi, muttaikose, kobi|Vegetables|raw|katori=56
+broccoli|usda:170379|Broccoli, raw|ब्रोकली||Vegetables|raw|katori=58
+spinach|usda:168462|Spinach (palak), raw|पालक|palak, keerai, palakura|Vegetables|raw|katori=19;bunch=340
+mustard_greens|usda:169256|Mustard greens (sarson), raw|सरसों का साग|sarson, sarson ka saag|Vegetables|raw|katori=35
+amaranth_leaves|usda:168385|Amaranth leaves (chaulai), raw|चौलाई|chaulai, thotakura, lal saag, cheera, mulai keerai, rajgira leaves, tandaljo, tandalja ni bhaji, rajgira bhaji|Vegetables|raw|katori=18
+drumstick_leaves|usda:168416|Drumstick leaves (moringa), raw|सहजन के पत्ते|moringa, murungai keerai, munagaku, sahjan|Vegetables|raw|katori=13
+taro_leaves|usda:168487|Colocasia leaves, raw|अरबी के पत्ते|arbi patta, patra leaves, alu leaves, chembu, patarveliya, advi na pan|Vegetables|raw|leaf=10
+okra|usda:169260|Bhindi (okra), raw|भिंडी (कच्ची)|bhindi, lady finger, vendakkai, bendakaya, bhendi, bhinda|Vegetables|raw|katori=63;pod=12
+brinjal|usda:169228|Brinjal (baingan), raw|बैंगन (कच्चा)|baingan, eggplant, aubergine, kathirikai, vankaya, begun, vangi, ringan, ringna, ravaiya, ravaya, oro, bharta baingan|Vegetables|raw|katori=52
+bottle_gourd|usda:169232|Lauki (bottle gourd), raw|लौकी (कच्ची)|lauki, dudhi, ghiya, sorakaya, sorakkai, bottle gourd, doodhi|Vegetables|raw|katori=73
+ridge_gourd|cofid:13-254|Turai (ridge gourd), raw|तुरई (कच्ची)|turai, tori, dodka, peerkangai, beerakaya, turiya, turia, ridged luffa|Vegetables|raw|katori=75
+bitter_gourd|usda:168393|Karela (bitter gourd), raw|करेला (कच्चा)|karela, pavakkai, kakarakaya, bitter melon|Vegetables|raw|katori=59
+snake_gourd|cofid:13-255|Snake gourd, raw|चिचिंडा (कच्चा)|chichinda, padwal, pudalangai, potlakaya|Vegetables|raw|katori=75
+tinda|cofid:13-256|Tinda, raw|टिंडा (कच्चा)|apple gourd, round gourd|Vegetables|raw|piece=60
+ash_gourd|usda:170069|Ash gourd (petha), raw|पेठा (कच्चा)|petha, winter melon, poosanikai, kumbalanga|Vegetables|raw|katori=84
+pumpkin|usda:168448|Kaddu (pumpkin), raw|कद्दू (कच्चा)|kaddu, bhopla, parangikai, gummadikaya, mathanga, kumro|Vegetables|raw|katori=73
+drumstick|usda:170483|Drumstick pods, raw|सहजन की फली|murungakkai, munagakaya, sahjan, shevga, saragvo, saragva ni sing|Vegetables|raw|piece=11
+beans|usda:169961|French beans, raw|फलियां (कच्ची)|green beans, farasbi, beans|Vegetables|raw|katori=63
+long_beans|usda:169222|Long beans, raw|लंबी फली|barbati, chawli beans, payar, yardlong bean, chora fali, chori, choli|Vegetables|raw|katori=58
+cluster_beans|cofid:13-080|Gavar (cluster beans), raw|ग्वार फली (कच्ची)|guar, gawar, kothavarangai, gavar, guvar|Vegetables|raw|katori=60
+peas|usda:170419|Green peas, raw|हरे मटर|matar, mattar, pattani, batani, lila vatana|Vegetables|raw|katori=92
+peas_boiled|usda:170420|Green peas, boiled|उबले मटर|matar, mattar|Vegetables|cooked|katori=101
+capsicum|usda:170427|Capsicum, raw|शिमला मिर्च|shimla mirch, bell pepper, kudamilagai|Vegetables|raw|medium=119
+mushroom|usda:169251|Mushroom, raw|मशरूम (कच्चा)|khumb, kumbh, button mushroom|Vegetables|raw|katori=60
+corn|usda:169998|Sweet corn, raw|भुट्टा (कच्चा)|bhutta, makai, maize, corn|Vegetables|raw|cob (medium)=90;katori=92
+corn_boiled|usda:169999|Sweet corn, boiled|उबला भुट्टा|bhutta, makai, corn on the cob|Vegetables|cooked|cob (medium)=103;katori=94
+raw_banana|usda:168215|Raw banana (kachcha kela)|कच्चा केला|kachha kela, vazhakkai, aratikaya, green plantain|Vegetables|raw|medium=150
+yam|usda:170071|Yam (ratalu), raw|रतालू (कच्चा)|ratalu, kachil, kaachil, kand, purple yam, violet yam, garadu|Vegetables|raw|katori=95
+arbi|usda:169308|Arbi (colocasia), raw|अरबी (कच्ची)|colocasia, taro, seppankizhangu, chamadumpa, arvi|Vegetables|raw|katori=66
+lotus_root|usda:169250|Lotus root (kamal kakdi), raw|कमल ककड़ी (कच्ची)|kamal kakdi, nadru, bhee|Vegetables|raw|katori=80
+tapioca|usda:169985|Tapioca (kappa), raw|कसावा (कच्चा)|kappa, cassava, maravalli kizhangu, simla alu|Vegetables|raw|katori=130
+jackfruit_raw|cofid:13-259|Jackfruit, raw (vegetable)|कटहल (कच्चा)|kathal, kathhal, chakka, palakkai, echor|Vegetables|raw|katori=95
+lettuce|usda:169249|Lettuce, raw|सलाद पत्ता|salad leaves|Vegetables|raw|katori=23
+spring_onion|usda:170005|Spring onion, raw|हरा प्याज|hara pyaz, scallion|Vegetables|raw|katori=63
+garlic|usda:169230|Garlic, raw|लहसुन|lahsun, lehsun, poondu, vellulli, lasan|Vegetables|raw|clove=3;tsp=2.8
+ginger|usda:169231|Ginger, raw|अदरक|adrak, inji, allam, adu|Vegetables|raw|tsp=2;tbsp=6
+green_chilli|usda:170497|Green chilli, raw|हरी मिर्च|hari mirch, pachai milagai|Vegetables|raw|chilli=5
+coriander|usda:169997|Coriander leaves, raw|हरा धनिया|dhania, dhaniya, kothamalli, cilantro, kothmir|Vegetables|raw|tbsp=1
+mint|usda:173475|Mint leaves (pudina), raw|पुदीना|pudina, pudhina|Vegetables|raw|tbsp=1.6;handful=10
+lemon_juice|usda:167747|Lemon juice|नींबू का रस|nimbu ras, limbu|Vegetables|ready to eat|small lemon=20;large lemon=48;tbsp=15;tsp=5
+curry_leaves|cofid:13-821|Curry leaves|करी पत्ता|kadi patta, karuveppilai|Vegetables|raw|sprig=1
+tamarind|usda:167763|Tamarind (imli)|इमली|imli, puli, chintapandu|Vegetables|raw|tbsp pulp=15
+green_chana|usda:2091230|Green chana (jinjra), fresh or frozen|हरा चना|jinjra, jinjara, zinjra, zinzra, jinjri, lila chana, leela chana, hara chana, cholia, chholia, chhola green, harbhara, green chickpeas, green channa, ઝીંઝરા, જીંજરા, લીલા ચણા|Vegetables|raw|katori=108
+tuver_lilva|usda:170025|Tuver lilva (fresh pigeon peas), raw|हरी अरहर (कच्ची)|lilva, lilwa, lili tuver, tuver na dana, green toor, fresh toor|Vegetables|raw|katori=97
+tuver_lilva_boiled|usda:170430|Tuver lilva (fresh pigeon peas), boiled|उबली हरी अरहर|lilva, lilwa, lili tuver, tuver na dana, green toor|Vegetables|cooked|katori=97
+surti_papdi|cofid:13-100|Surti papdi, raw|सूरती पापड़ी (कच्ची)|papdi, papri beans, undhiyu papdi, sem, flat beans|Vegetables|raw|katori=63
+valor|cofid:13-049|Valor (sem), raw|सेम फली (कच्ची)|valor papdi, valod, balor, sem, sem phali, avarakkai, chikkudukaya, ghevda, broad beans, flat beans|Vegetables|raw|katori=63
+parval|cofid:13-277|Parval (pointed gourd), raw|परवल (कच्चा)|parwal, potol, patal, pointed gourd|Vegetables|raw|piece=30;katori=75
+kantola|cofid:13-250|Kantola (kankoda, spiny gourd), raw|ककोड़ा (कच्चा)|kankoda, kankola, kakora, kartoli, spiny gourd, teasel gourd, agakara|Vegetables|raw|piece=15;katori=60
+sponge_gourd|usda:168414|Galka (sponge gourd), raw|गिल्की (कच्ची)|galka, gilki, nenua, ghosale, dhundhul, smooth luffa, chikni turai|Vegetables|raw|katori=60;gourd=178
+methi_leaves|cofid:13-243|Methi leaves (fresh fenugreek), raw|मेथी के पत्ते|methi, methi bhaji, methi ni bhaji, fenugreek leaves, menthulu, vendhaya keerai, menthya soppu|Vegetables|raw|katori=20
+bathua|usda:169244|Bathua, raw|बथुआ|bathuva, bathua saag, chil ni bhaji, lambsquarters, chenopodium, parupu keerai|Vegetables|raw|katori=20
+suva_leaves|usda:172233|Suva (dill leaves), raw|सोआ|suva bhaji, suva ni bhaji, soya leaves, sowa, shepu, sabsige soppu, dill|Vegetables|raw|katori=6
+radish_leaves|cofid:13-332|Mooli leaves, raw|मूली के पत्ते|mula ni bhaji, mooli patta, radish greens|Vegetables|raw|katori=20
+raw_mango|cofid:13-273|Raw green mango (kachi keri)|कच्चा आम / कैरी|kachi keri, kairi, kaccha aam, mangai, green mango|Vegetables|raw|katori=104;small (flesh)=100
+raw_papaya|cofid:13-311|Raw green papaya|कच्चा पपीता|kacha papaya, kachu papaiyu, sambharo papaya, green papaya|Vegetables|raw|katori=92
+
+## Fruit
+banana|usda:173944|Banana|केला|kela, elaichi kela, robusta, vazhaipazham, arati pandu, kola|Fruit|raw|medium=118;small=101;large=136;elaichi (small)=50
+mango|usda:169910|Mango|आम|keri, paki keri, kesar keri, કેરી, aam, alphonso, hapus, kesar, langra, dasheri, mampazham, mamidi pandu|Fruit|raw|medium (flesh)=170;large (flesh)=336;katori=104
+apple|usda:171688|Apple|सेब|seb, safarchand|Fruit|raw|medium=182;small=149
+orange|usda:169097|Orange|संतरा|santra, narangi, mosambi, malta|Fruit|raw|medium=131;small=96
+mandarin|usda:169105|Kinnow / mandarin|किन्नू|kinnu, nagpur santra, tangerine|Fruit|raw|medium=88;large=120
+papaya|usda:169926|Papaya|पपीता|papita, pappali, boppayi|Fruit|raw|katori=92;slice=150
+guava|usda:173044|Guava|अमरूद|amrood, amrud, peru, koyya, jama|Fruit|raw|small=55;medium=150
+grapes|usda:174683|Grapes|अंगूर|angoor, angur, draksha|Fruit|raw|katori=96;10 grapes=50
+watermelon|usda:167765|Watermelon|तरबूज|tarbuj, tarbooz, kalingad, tharpoosani|Fruit|raw|slice=286;katori=96
+muskmelon|usda:169092|Muskmelon|खरबूजा|kharbuja, kharbooza, cantaloupe|Fruit|raw|katori=101
+pineapple|usda:169124|Pineapple|अनानास|ananas|Fruit|raw|katori=104;slice=84
+pomegranate|usda:169134|Pomegranate|अनार|anar, dalimb, madhulam|Fruit|raw|katori arils=110;medium (arils)=150;large (arils)=282
+chikoo|usda:167759|Chikoo (sapota)|चीकू|sapota, chiku, sapodilla|Fruit|raw|medium (flesh)=85;large (flesh)=170
+sitaphal|usda:168175|Sitaphal (custard apple)|सीताफल|custard apple, sharifa, sitaphal, sugar apple|Fruit|raw|medium (pulp)=90;large (pulp)=155
+litchi|usda:169086|Litchi|लीची|lychee, lichi|Fruit|raw|fruit=9.6;10 fruits=96
+jackfruit|usda:174687|Jackfruit, ripe|पका कटहल|kathal, phanas, chakka pazham|Fruit|raw|katori=95
+jamun|usda:168150|Jamun|जामुन|jambu, jambuda, જાંબુ, java plum, black plum, naval pazham, neredu|Fruit|raw|katori=85
+amla|cofid:14-001|Amla (Indian gooseberry)|आंवला|indian gooseberry, nellikai, usirikaya, awla|Fruit|raw|fruit=30
+ber|usda:168151|Ber (Indian jujube)|बेर|jujube, bor, elandai|Fruit|raw|fruit=20
+pear|usda:169118|Pear|नाशपाती|nashpati, babugosha|Fruit|raw|medium=178
+peach|usda:169928|Peach|आड़ू|aadu, aaru|Fruit|raw|medium=150
+plum|usda:169949|Plum|आलूबुखारा|aloo bukhara|Fruit|raw|fruit=66
+apricot|usda:171697|Apricot|खुबानी|khubani, jardalu|Fruit|raw|fruit=35
+kiwi|usda:168153|Kiwi|कीवी||Fruit|raw|fruit=69
+strawberry|usda:167762|Strawberry|स्ट्रॉबेरी||Fruit|raw|medium=12;katori=96
+fig|usda:173021|Fig, fresh|अंजीर (ताज़ा)|anjeer|Fruit|raw|medium=50
+avocado|usda:171705|Avocado|एवोकाडो|makhanphal, butter fruit|Fruit|raw|half=100
+dates|usda:171726|Dates (khajur)|खजूर|khajoor, khajur, pericham pazham|Fruit|ready to eat|date=7.1
+dates_medjool|usda:168191|Dates, medjool|मेडजूल खजूर|khajoor|Fruit|ready to eat|date=24
+raisins|usda:168164|Raisins (kishmish)|किशमिश|kishmish, draksh|Dry fruit & nuts|ready to eat|tbsp=10;handful=30
+fig_dry|usda:174665|Dried fig (anjeer)|सूखा अंजीर|anjeer, athipazham|Dry fruit & nuts|ready to eat|fig=8.4
+apricot_dry|usda:173941|Dried apricot (khubani)|सूखी खुबानी|khubani|Dry fruit & nuts|ready to eat|half=3.5
+coconut|usda:170169|Coconut, fresh|नारियल|nariyal, thengai, kobbari, nalikeram|Dry fruit & nuts|raw|tbsp grated=5;katori grated=50;piece=45
+coconut_dry|usda:170170|Coconut, dry (kopra)|सूखा नारियल|kopra, desiccated coconut, copra|Dry fruit & nuts|ready to eat|tbsp=5
+coconut_milk|usda:170173;fibre=cofid:14-889|Coconut milk, thick|नारियल का दूध|thengai paal, nariyal doodh|Dairy|ready to eat|tbsp=15;katori=143
+coconut_water|usda:170174|Coconut water|नारियल पानी|nariyal pani, elaneer, tender coconut|Drinks|ready to eat|glass (200 ml)=203;coconut=300
+starfruit|usda:171715|Starfruit (kamrakh)|कमरख|kamrakh, kamrak, carambola, thambaratham|Fruit|raw|medium=91;small=70;katori cubes=84
+dragon_fruit|fndds:63116010|Dragon fruit (kamalam)|ड्रैगन फ्रूट|kamalam, pitaya, pitahaya|Fruit|raw|katori flesh=114
+blueberry|usda:171711|Blueberries|ब्लूबेरी|neelbadri|Fruit|raw|katori=94;handful=30
+raspberry|usda:167755|Raspberries|रास्पबेरी|hisalu|Fruit|raw|katori=78;handful=30
+blackberry|usda:173946|Blackberries|ब्लैकबेरी||Fruit|raw|katori=91;handful=30
+cherry|usda:171719|Cherries|चेरी|gilas, sweet cherry|Fruit|raw|cherry (without stone)=8.2;katori=97
+nectarine|usda:169914|Nectarine|नेक्टरिन|smooth peach|Fruit|raw|medium (without stone)=142;small (without stone)=129
+longan|usda:169089|Longan|लोंगन|dragon eye|Fruit|raw|fruit (flesh)=3.2;katori flesh=95
+rambutan|cofid:14-243|Rambutan|रामबुतान|rambutan pazham|Fruit|raw|fruit (flesh)=9;katori flesh=95
+mangosteen|cofid:14-151|Mangosteen|मैंगोस्टीन|mangustan|Fruit|raw|fruit (flesh)=25;katori flesh=95
+passion_fruit|usda:169108|Passion fruit|कृष्णा फल|krishna phal|Fruit|raw|fruit (pulp)=18;katori pulp=149
+grapefruit|usda:173033|Grapefruit|ग्रेपफ्रूट|chakotra|Fruit|raw|half (flesh)=128;katori flesh=146
+pomelo|usda:167754|Pomelo (chakotra)|चकोतरा|chakotara, papnas, bamplimas, pampara panasa, batabi lebu|Fruit|raw|katori flesh=120;quarter (flesh)=152
+lemon|usda:167746|Lemon, flesh|नींबू|nimbu, limbu, elumichai|Fruit|raw|small (without peel)=58;large (without peel)=84
+lime|usda:168155|Lime, flesh|कागज़ी नींबू|kagzi nimbu, kagdi limbu, nimbu|Fruit|raw|large (flesh)=67
+kharek|cofid:14-083|Dates, fresh (kharek)|ताज़ा खजूर|khalal, kutchi kharek, barhi, fresh khajur|Fruit|raw|date (without stone)=10;katori=95
+ramphal|cofid:14-075|Ramphal|रामफल|bullock's heart, ramaphala, nona ata|Fruit|raw|katori pulp=140;tbsp=15
+soursop|usda:167761|Soursop (lakshman phal)|लक्ष्मण फल|laxman phal, mullu sitaphal, graviola, mullatha|Fruit|raw|katori pulp=142
+persimmon|usda:169941|Persimmon (japani phal)|जापानी फल|japani phal, amarphal, kaki|Fruit|raw|fruit (flesh)=168
+loquat|usda:169908|Loquat|लोकाट|lokat, lukat|Fruit|raw|fruit (flesh)=16;katori flesh=94
+mulberry|usda:169913|Mulberries (shahtoot)|शहतूत|shahtoot, shetur, tut|Fruit|raw|katori=89;10 berries=15
+cape_gooseberry|usda:173043|Cape gooseberry (rasbhari)|रसभरी|rasbhari, physalis, golden berry, popti|Fruit|raw|katori=89;handful=30
+rose_apple|usda:168171|Rose apple (safed jamun)|सफ़ेद जामुन|water apple, jambu, safed jambu, chambakka, jamrul, panneer naval|Fruit|raw|katori=95
+breadfruit|usda:171714|Breadfruit|ब्रेडफ्रूट|kadachakka, neer phanas, seema panasa, vilayati phanas|Fruit|raw|katori=139;quarter=96
+prunes|usda:168162|Prunes (dried plum)|सूखा आलूबुखारा|sukha aloo bukhara, dried plum|Dry fruit & nuts|ready to eat|prune (without stone)=9.5
+raisins_dark|usda:168165|Dark raisins (munakka, kali draksh)|मुनक्का|munakka, kali draksh, black raisins, kali kishmish|Dry fruit & nuts|ready to eat|tbsp=10;handful=30
+cranberry_dry|usda:171723|Dried cranberries, sweetened|सूखी क्रैनबेरी||Dry fruit & nuts|ready to eat|tbsp=10;handful=30
+fruit_bowl|fndds:63311000|Cut fruit bowl|कटे फल|fruit salad, mixed fruit, fruit plate|Fruit|raw|bowl=150;katori=95
+
+## Nuts, seeds
+almond|usda:170567|Almonds (badam)|बादाम|badam|Dry fruit & nuts|ready to eat|10 almonds=12;handful=28
+cashew|usda:170162|Cashews (kaju)|काजू|kaju, mundhiri|Dry fruit & nuts|ready to eat|10 cashews=16;handful=28
+pista|usda:170184|Pistachios (pista)|पिस्ता|pista|Dry fruit & nuts|ready to eat|10 pistachios=6;handful=28
+walnut|usda:170187|Walnuts (akhrot)|अखरोट|akhrot|Dry fruit & nuts|ready to eat|half=2;handful=28
+peanut|usda:172430|Peanuts, raw|मूंगफली (कच्ची)|moongfali, groundnut, singdana, verkadalai, shengdana, sing, mungfali|Dry fruit & nuts|raw|handful=28;katori=92
+peanut_roasted|usda:173806|Peanuts, roasted|भुनी मूंगफली|moongfali, groundnut, singdana, shengdana|Dry fruit & nuts|ready to eat|handful=28;katori=92
+peanut_butter|usda:172470|Peanut butter|पीनट बटर||Dry fruit & nuts|ready to eat|tbsp=16
+makhana|label:makhana|Makhana (fox nuts), plain|मखाना|fox nuts, lotus seeds, phool makhana|Snacks|ready to eat|katori=12;handful=6
+sesame|usda:170150|Sesame seeds (til)|तिल|til, ellu, nuvvulu, tal|Dry fruit & nuts|ready to eat|tsp=3;tbsp=9
+flax|usda:169414|Flax seeds (alsi)|अलसी|alsi, linseed, aviri|Dry fruit & nuts|ready to eat|tbsp=10.3
+chia|usda:170554|Chia seeds|चिया सीड्स|sabja like|Dry fruit & nuts|ready to eat|tbsp=12
+pumpkin_seeds|usda:170556|Pumpkin seeds|कद्दू के बीज|pepita, magaz|Dry fruit & nuts|ready to eat|tbsp=8
+sunflower_seeds|usda:170562|Sunflower seeds|सूरजमुखी के बीज||Dry fruit & nuts|ready to eat|tbsp=9
+melon_seeds|usda:169407|Melon seeds (magaz)|मगज|magaz, char magaz|Dry fruit & nuts|ready to eat|tbsp=7
+poppy|usda:171330|Poppy seeds (khus khus)|खसखस|khus khus, posto, gasagasa|Dry fruit & nuts|ready to eat|tsp=2.8;tbsp=8.8
+
+## Spices
+spices|usda:170924|Masala powder, mixed|मसाला|garam masala, curry powder, sambar powder|Spices|ready to eat|tsp=2
+cumin|usda:170923|Cumin (jeera)|जीरा|jeera, zeera, seeragam|Spices|ready to eat|tsp=2.1
+mustard_seed|usda:170929|Mustard seeds (rai)|राई|rai, sarson, kadugu|Spices|ready to eat|tsp=2
+turmeric|usda:172231|Turmeric (haldi)|हल्दी|haldi, manjal|Spices|ready to eat|tsp=3
+chilli_powder|usda:170932|Red chilli powder|लाल मिर्च पाउडर|lal mirch, milagai thool|Spices|ready to eat|tsp=1.8
+coriander_seed|usda:170922|Coriander seeds (dhania)|धनिया|dhania, dhaniya powder|Spices|ready to eat|tsp=1.8
+pepper|usda:170931|Black pepper (kali mirch)|काली मिर्च|kali mirch, milagu|Spices|ready to eat|tsp=2.3
+cardamom|usda:170919|Cardamom (elaichi)|इलायची|elaichi, elakkai|Spices|ready to eat|tsp=2
+methi_seed|usda:171324|Fenugreek seeds (methi dana)|मेथी दाना|methi dana, vendhayam|Spices|ready to eat|tsp=3.7
+dry_ginger|usda:170926|Dry ginger powder (sunth)|सोंठ|sunth, sonth, saunth, sukku, shunti, ginger powder|Spices|ready to eat|tsp=1.8;tbsp=5.2
+
+## Meat, fish
+chicken_breast_raw|usda:171077|Chicken breast, raw|चिकन ब्रेस्ट (कच्चा)|murgh, boneless chicken|Meat|raw|piece=170
+chicken_breast|usda:171477|Chicken breast, cooked, no oil|चिकन ब्रेस्ट|murgh, grilled chicken, boiled chicken, roasted chicken|Meat|cooked|piece=120;katori diced=89
+chicken_thigh_raw|usda:173627|Chicken thigh, skinless, raw|चिकन थाई (कच्चा)|murgh, chicken leg boneless|Meat|raw|thigh=149
+chicken_thigh|usda:172388|Chicken thigh, skinless, cooked, no oil|चिकन थाई|murgh|Meat|cooked|thigh=116
+chicken_leg|usda:172376|Chicken drumstick, skinless, cooked, no oil|चिकन लेग|tangdi, leg piece, murgh|Meat|cooked|drumstick (meat)=96
+chicken|usda:171052|Chicken, curry cut (meat only), raw|चिकन (कच्चा)|murgh, murgi, kozhi, kodi|Meat|raw|piece (meat)=45
+chicken_mince|usda:171116|Chicken mince (keema), raw|चिकन कीमा (कच्चा)|chicken keema, ground chicken|Meat|raw|katori=140
+mutton|usda:175303|Mutton (goat), raw|मटन (कच्चा)|goat, bakra, gosht, aattu iraichi, mamsam|Meat|raw|piece (meat)=35
+mutton_cooked|usda:175304|Mutton (goat), cooked, no oil|मटन|goat, bakra, gosht|Meat|cooked|piece (meat)=25
+lamb_mince|usda:174370|Lamb mince (keema), raw|मटन कीमा (कच्चा)|mutton keema, ground lamb, qeema|Meat|raw|katori=140
+pork|usda:168220|Pork, lean, raw|पोर्क (कच्चा)|suar, pandi, dukra|Meat|raw|piece=35
+pork_fat|usda:167888|Pork with fat, raw|पोर्क, चर्बी सहित (कच्चा)|pandi|Meat|raw|piece=35
+beef|usda:171206|Beef, raw|बीफ (कच्चा)|buff, erachi|Meat|raw|piece=35
+rohu|cofid:16-132|Rohu, raw|रोहू (कच्ची)|rui, rohu fish, river fish|Fish|raw|piece=80
+katla|cofid:16-186|Carp (katla), raw|कतला (कच्ची)|catla, katla, carp|Fish|raw|piece=80
+hilsa|cofid:16-184|Hilsa (ilish), raw|हिलसा (कच्ची)|ilish, pulasa, palla|Fish|raw|piece=80
+pomfret|cofid:16-125|Pomfret, raw|पॉम्फ्रेट (कच्ची)|paplet, vaval, avoli|Fish|raw|medium fish (flesh)=120
+mackerel|usda:173672|Mackerel (bangda), raw|बांगड़ा (कच्ची)|bangda, bangada, ayala, aylai|Fish|raw|fish (flesh)=90
+kingfish|usda:175122|Kingfish (surmai), raw|सुरमई (कच्ची)|surmai, seer fish, vanjaram, neymeen, anjal|Fish|raw|slice=100
+tuna|usda:175156|Tuna, raw|टूना (कच्ची)|choora, kera, soorai|Fish|raw|slice=100
+tuna_canned|usda:173709|Tuna, canned in water|टूना (डिब्बाबंद)|tin fish|Fish|ready to eat|can=120
+salmon|usda:173686|Salmon, raw|सैल्मन (कच्ची)|rawas like|Fish|raw|fillet=150
+catfish|usda:174186|Catfish (magur), raw|मांगुर (कच्ची)|magur, singhara fish, tengra|Fish|raw|piece=80
+basa|cofid:16-382|Basa fillet, raw|बासा मछली (कच्ची)|pangasius, white fish, fish fillet|Fish|raw|fillet=150
+sardine|cofid:16-401|Sardine (mathi), raw|मथी (कच्ची)|mathi, chaala, tarli, pedvey|Fish|raw|fish (flesh)=40
+prawn|usda:175179|Prawns, raw|झींगा (कच्चा)|jhinga, chingri, eral, chemmeen, royyalu, kolambi, shrimp|Fish|raw|medium=6;katori=85
+crab|usda:174204|Crab, raw|केकड़ा (कच्चा)|kekda, nandu, kurlya|Fish|raw|katori=85
+squid|usda:174223|Squid, raw|स्क्विड (कच्चा)|koonthal, kanava, calamari|Fish|raw|katori=85
+
+## Breads, bakery, breakfast (plain items)
+bread_white|usda:174924|Bread, white|ब्रेड|double roti, sliced bread|Breads|ready to eat|slice=25
+bread_brown|usda:172688|Bread, whole wheat|ब्राउन ब्रेड|brown bread, atta bread|Breads|ready to eat|slice=32
+bread_multi|usda:168013|Bread, multigrain|मल्टीग्रेन ब्रेड||Breads|ready to eat|slice=26
+pav|usda:172796|Pav / bun|पाव|pao, ladi pav, burger bun, dinner roll|Breads|ready to eat|pav=40;burger bun=50
+rusk|label:rusk|Rusk (toast)|रस्क|toast biscuit, suji toast, papay|Snacks|ready to eat|rusk=9
+marie|usda:171867|Marie biscuit|मैरी बिस्किट|tea biscuit, marie gold|Snacks|ready to eat|biscuit=5.6
+digestive|cofid:11-799|Digestive biscuit|डाइजेस्टिव बिस्किट|wheat biscuit|Snacks|ready to eat|biscuit=14
+cornflakes|usda:174648|Corn flakes|कॉर्न फ्लेक्स|breakfast cereal|Breakfast|ready to eat|katori=18;bowl=30
+muesli|cofid:11-780|Muesli|मूसली|swiss muesli|Breakfast|ready to eat|katori=45;bowl=60
+popcorn|usda:169861|Popcorn, popped in oil|पॉपकॉर्न|makai dhani|Snacks|ready to eat|katori=6;bowl=20
+chips|usda:169677|Potato chips, salted|आलू चिप्स|wafers, aloo chips, crisps|Snacks|ready to eat|10 chips=13;small pack=26
+khakhra|label:khakhra|Khakhra|खाखरा|methi khakhra, jeera khakhra|Snacks|ready to eat|khakhra=18
+papad_raw|label:papad|Papad, dry|पापड़ (कच्चा)|appalam, papadum|Snacks|raw|papad=12
+ketchup|label:ketchup|Tomato ketchup|टोमेटो केचप|sauce, tomato sauce|Condiments|ready to eat|tbsp=17;tsp=5.7;sachet=9
+jam|usda:169641|Jam|जैम|mixed fruit jam|Condiments|ready to eat|tbsp=20;tsp=7
+mayo|usda:171009|Mayonnaise, with egg|मेयोनेज़|mayo|Condiments|ready to eat|tbsp=13.8;tsp=4.6
+soy_sauce|usda:174277|Soy sauce|सोया सॉस||Condiments|ready to eat|tbsp=16;tsp=5.3
+dark_choc|usda:170273|Dark chocolate (70–85%)|डार्क चॉकलेट||Sweets|ready to eat|square=10
+milk_choc|usda:167587|Milk chocolate|मिल्क चॉकलेट|chocolate bar|Sweets|ready to eat|square=7;bar=44
+ice_cream|usda:167575|Ice cream, vanilla|वनीला आइसक्रीम|icecream|Sweets|ready to eat|scoop=66;cup=100
+mayo_eggless|label:eggless mayonnaise|Mayonnaise, eggless|एगलेस मेयोनेज़|veg mayo, veg mayonnaise|Condiments|ready to eat|tbsp=13.8;tsp=4.6
+chilli_sauce_red|usda:171186|Red chilli sauce|लाल मिर्च सॉस|sriracha, hot chilli sauce|Condiments|ready to eat|tsp=6.5;tbsp=19.5
+chilli_sauce_green|label:green chilli sauce|Green chilli sauce|हरी मिर्च सॉस|hari mirch sauce|Condiments|ready to eat|tbsp=16;tsp=5.3
+schezwan_sauce|label:schezwan sauce|Schezwan sauce / chutney|शेज़वान चटनी|szechuan sauce, sichuan chutney, schezwan chutney|Condiments|ready to eat|tbsp=16;tsp=5.3
+mustard_sauce|usda:172234|Mustard sauce, yellow|सरसों सॉस|mustard, sandwich mustard, mustard paste|Condiments|ready to eat|tsp=5;tbsp=15
+bbq_sauce|usda:174523|Barbecue sauce|बारबेक्यू सॉस|bbq sauce|Condiments|ready to eat|tbsp=17;tsp=5.7
+pasta_sauce|usda:171192|Tomato pasta sauce|पास्ता सॉस|marinara, red sauce, spaghetti sauce|Condiments|ready to eat|katori=157;tbsp=16
+pizza_sauce|usda:172880|Pizza sauce|पिज़्ज़ा सॉस|pizza topping sauce|Condiments|ready to eat|tbsp=15.8;tsp=5.3
+oyster_sauce|usda:174529|Oyster sauce|ऑयस्टर सॉस||Condiments|ready to eat|tbsp=18;tsp=6
+hoisin_sauce|usda:172886|Hoisin sauce|होइसिन सॉस||Condiments|ready to eat|tbsp=16;tsp=5.3
+salsa|usda:174524|Tomato salsa|साल्सा|nacho dip, salsa dip|Condiments|ready to eat|tbsp=18;katori=164
+tahini|usda:170189|Tahini|ताहिनी|til paste, sesame paste, sesame butter|Condiments|ready to eat|tbsp=15;tsp=5
+hummus|usda:174289|Hummus, packed|हम्मस|chickpea dip, houmous, kabuli chana dip|Condiments|ready to eat|tbsp=15;katori=156
+maple_syrup|usda:169661|Maple syrup|मेपल सिरप|pancake syrup|Sugar & sweeteners|ready to eat|tbsp=20;tsp=6.7
+chocolate_syrup|usda:174117|Chocolate syrup|चॉकलेट सिरप|hersheys syrup, chocolate sauce|Sugar & sweeteners|ready to eat|tbsp=19.5;tsp=6.5
+
+## Drinks
+tea_black|usda:173227|Black tea, no sugar|काली चाय|kali chai, lemon tea, sulaimani|Drinks|ready to eat|cup=150
+green_tea|usda:171917|Green tea, no sugar|ग्रीन टी||Drinks|ready to eat|cup=150
+coffee_black|usda:171890|Black coffee, no sugar|ब्लैक कॉफी|americano|Drinks|ready to eat|cup=150
+coffee_powder|usda:171893|Instant coffee powder|कॉफी पाउडर|nescafe, bru|Drinks|ready to eat|tsp=1
+cola|usda:174852|Cola|कोला|coke, pepsi, thums up, cold drink, soft drink|Drinks|ready to eat|can (300 ml)=310;glass (200 ml)=207
+cola_diet|usda:175099|Diet cola|डाइट कोला|coke zero, diet coke|Drinks|ready to eat|can (300 ml)=300
+lemon_soda|usda:173205|Lemon-lime soda|लेमन सोडा|sprite, limca, 7up, cold drink|Drinks|ready to eat|can (300 ml)=310;glass (200 ml)=207
+orange_juice|usda:169098|Orange juice, fresh|संतरे का रस|santra juice, mosambi juice|Drinks|ready to eat|glass (200 ml)=209
+beer|usda:168746|Beer|बीयर|lager|Drinks|ready to eat|bottle (650 ml)=650;pint (330 ml)=330
+spirits|usda:171919|Whisky, rum, vodka or gin (43%)|व्हिस्की, रम, वोदका|whiskey, daru, liquor, old monk|Drinks|ready to eat|small peg (30 ml)=28;large peg (60 ml)=57
+wine|usda:173190|Red wine|रेड वाइन||Drinks|ready to eat|glass (150 ml)=147
+sugarcane_juice|fndds:92612010|Sugarcane juice|गन्ने का रस|ganne ka ras, sherdi no ras, ganna juice, karumbu juice|Drinks|ready to eat|glass (200 ml)=205
+pomegranate_juice|usda:167787|Pomegranate juice|अनार का रस|anar juice, dadam no ras|Drinks|ready to eat|glass (200 ml)=210
+watermelon_juice|fndds:64133100|Watermelon juice|तरबूज का रस|tarbuj juice, kalingar juice|Drinks|ready to eat|glass (200 ml)=205
+pineapple_juice|usda:169947|Pineapple juice, unsweetened|अनानास का रस|ananas juice|Drinks|ready to eat|glass (200 ml)=211
+apple_juice|usda:173933|Apple juice, unsweetened|सेब का रस|seb juice, safarjan juice|Drinks|ready to eat|glass (200 ml)=209
+coconut_water_pack|usda:174831|Coconut water, packed, unsweetened|नारियल पानी (पैक)|tetra pack nariyal pani, bottled coconut water|Drinks|ready to eat|glass (200 ml)=207
+
+## Eating out: composite foods measured or modelled by USDA
+pizza_cheese|fndds:58106210|Pizza, cheese|चीज़ पिज़्ज़ा|margherita, dominos|Eating out|ready to eat|medium slice=107
+burger_veg|fndds:41811890|Veggie burger patty|वेज पैटी|vegetarian burger patty, veg patty|Eating out|ready to eat|patty=70
+french_fries|usda:170698|French fries|फ्रेंच फ्राइज़|finger chips, fries|Eating out|ready to eat|small=71;medium=117
+fried_chicken|usda:170757|Fried chicken, drumstick|फ्राइड चिकन|kfc, crispy chicken|Eating out|ready to eat|drumstick=75
+
+## Indian packaged snacks and sweets, from pack labels
+sev|label:sev bhujia|Sev / bhujia|सेव / भुजिया|aloo bhujia, ganthia, gathiya, omapodi, karasev, bikaneri bhujia, nylon sev|Snacks|ready to eat|@snack_dry
+mixture|label:namkeen mixture|Namkeen mixture|मिक्सचर|bombay mix, navratan mix, chanachur, south indian mixture, farsan|Snacks|ready to eat|@snack_dry
+chivda|label:chivda|Chivda|चिवड़ा|chiwda, chevda, poha mixture, namkeen poha|Snacks|ready to eat|@snack_dry
+mango-pickle|label:mango pickle|Mango pickle|आम का अचार|achar, aam ka achaar, avakaya, manga oorugai, pickle|Condiments|ready to eat|piece=10;tsp=6
+shrikhand|label:shrikhand|Shrikhand|श्रीखंड|amrakhand, matho|Sweets|ready to eat|katori=160;tbsp=16
+soan-papdi|label:soan papdi|Soan papdi|सोन पापड़ी|son papdi, patisa, sohan papdi|Sweets|ready to eat|piece=20

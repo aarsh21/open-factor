@@ -28,7 +28,7 @@ fun ProgramEditor(
     var options by remember { mutableStateOf(false) }
     var targetId by rememberSaveable { mutableStateOf<String?>(null) }
     var deloadTargetId by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(OF.top)) {
+    Column(Modifier.fillMaxSize().background(OF.background)) {
         ProgramEditorDayHeader(
             p,
             day,
@@ -51,7 +51,7 @@ fun ProgramEditor(
         ProgramEditorSaveActions(p, vm, onSaved)
     }
     if (rename)
-        NameDialog("Rename Day", day.name, { rename = false }) { name ->
+        NameDialog("Rename day", day.name, { rename = false }) { name ->
             runPersistenceAction {
                 editProgramDay(vm, day.id) { it.copy(name = name) }
                 rename = false

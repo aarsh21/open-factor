@@ -28,6 +28,7 @@ internal fun backupRoundTripFixture(
     val draftSession = backupRoundTripWorkout("composition", workoutCount + 1, active = true, dense = true)
     val savedProgram = backupRoundTripProgram("program")
     return AppData(
+        nutrition = backupRoundTripNutrition(),
         active = active,
         history = history,
         routines = listOf(
@@ -212,7 +213,21 @@ private fun backupRoundTripProgram(id: String) = TrainingProgram(
     },
 )
 
+private fun backupRoundTripNutrition(): NutritionLog {
+    val dal = Food("own-dal", "Mum's dal · दाल", FoodRecipe(listOf(
+        RecipeItem("of:toor", "Toor dal", Nutrients.of(324.0, 21.8, 58.6, 1.9), 100.0),
+        RecipeItem("of:ghee", "Ghee", Nutrients.of(878.0, .1, 0.0, 97.6, 0.0), 14.123456789),
+    ), 612.5).per100g(), listOf(FoodMeasure("katori", 150.0)), FoodKind.MY_RECIPE, addedFat = CookingFat.GHEE, addedFatPer100g = 2.3, updatedAt = 5,
+        recipe = FoodRecipe(listOf(RecipeItem(null, "Dal", Nutrients.of(324.0, 21.8, 58.6, 1.9), 100.0)), 612.5))
+    val servings = listOf(dal.serving(count = 1.5, extraFatGrams = -1.25), FoodServing.quick("Wedding", Nutrients(listOf(900.5) + List(9) { null })))
+    return NutritionLog(
+        entries = List(40) { FoodEntry("meal-$it", java.time.LocalDate.of(2026, 1, 20).plusDays(it / 2L), Meal.entries[it % 4], servings[it % 2], 1_000L + it, 2_000L + it) },
+        foods = listOf(dal), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, null),
+    )
+}
+
 private fun backupRoundTripPreferences() = Preferences(
+    foodTracking = true,
     pounds = true, restSeconds = 77, autoRest = false, showRir = false, displayName = "Renée · 日本語 🏋️",
     dashboardAllWorkouts = true, showWeeklyWorkouts = false, showInsights = false, showHabits = false,
     exerciseAutoNext = false, keepAlive = true, showWorkoutTimer = false, showBodyweightContribution = false,

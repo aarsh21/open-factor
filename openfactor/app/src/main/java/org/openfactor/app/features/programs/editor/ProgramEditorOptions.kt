@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +57,7 @@ internal fun ProgramOptions(
         containerColor = OF.top,
     ) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding().padding(18.dp)) {
-            Text("Program Settings", style = MaterialTheme.typography.titleLarge)
+            Text("Program settings", style = MaterialTheme.typography.titleLarge)
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -100,13 +99,13 @@ internal fun ProgramOptions(
                     }
                 }
                 Text("Adds a separate deload without replacing normal ${p.cycleUnit.plural.lowercase()}. Changes apply to this draft when you save.", color = OF.muted, style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
+                InputField(
                     name,
                     { name = it },
                     Modifier.fillMaxWidth(),
                     label = { Text("Program name") },
                 )
-                Text("Color & Icon", style = MaterialTheme.typography.titleMedium)
+                Text("Color & icon", style = MaterialTheme.typography.titleMedium)
                 ProgramColorChoices(color, icon) { color = it }
                 ProgramIconChoices(icon) { icon = it }
             }

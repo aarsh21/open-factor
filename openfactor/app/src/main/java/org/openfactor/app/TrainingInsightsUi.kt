@@ -1,10 +1,8 @@
 package org.openfactor.app
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -14,19 +12,19 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,16 +41,16 @@ internal fun TrainingPeriodPanel(
     onPeriod: (TrainingPeriod) -> Unit,
     onOffset: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val dateLabel = if (period == TrainingPeriod.MONTH) {
+        summary.first.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+    } else {
+        val firstPattern = if (summary.first.year != summary.last.year) "d MMM yyyy" else "d MMM"
+        "${summary.first.format(DateTimeFormatter.ofPattern(firstPattern))} – ${summary.last.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}"
+    }
+    Column {
         SegmentedChoice(TrainingPeriod.entries.map { it to it.label }, period, onPeriod, Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val dateLabel = if (period == TrainingPeriod.MONTH) {
-                summary.first.format(DateTimeFormatter.ofPattern("MMMM yyyy"))
-            } else {
-                val firstPattern = if (summary.first.year != summary.last.year) "d MMM yyyy" else "d MMM"
-                "${summary.first.format(DateTimeFormatter.ofPattern(firstPattern))} – ${summary.last.format(DateTimeFormatter.ofPattern("d MMM yyyy"))}"
-            }
-            Text(dateLabel, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(dateLabel, Modifier.weight(1f), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
             IconButton({ onOffset(offset - 1) }, enabled = offset > -520) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous training ${period.label.lowercase()}")
             }
@@ -60,53 +58,21 @@ internal fun TrainingPeriodPanel(
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next training ${period.label.lowercase()}")
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            TrainingCircle("Muscles", summary.trainedMuscles, Icons.Rounded.AccessibilityNew, Modifier.weight(1f))
-            TrainingCircle("Sets", summary.workingSets, Icons.Rounded.Layers, Modifier.weight(1.4f), prominent = true)
-            TrainingCircle("Exercises", summary.exercises, Icons.Rounded.FitnessCenter, Modifier.weight(1f))
+        // Sets carry the picture below; muscles and exercises are facts beside them.
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
+            BigNumber(summary.workingSets.toString(), if (summary.workingSets == 1) "set" else "sets",
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${summary.workingSets} sets in selected training period" })
+            TrainingFigure("Muscles", summary.trainedMuscles)
+            TrainingFigure("Exercises", summary.exercises)
         }
-        if (summary.includesActive) Text("Includes completed sets in your active workout", color = OF.muted, style = MaterialTheme.typography.bodySmall)
+        DayColumns(summary.days.map { it.date to it.sets }, Modifier.bleed(), 120.dp)
+        if (summary.includesActive) Text("Includes completed sets in your active workout", Modifier.padding(top = 12.dp), color = OF.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun TrainingCircle(label: String, count: Int, icon: ImageVector, modifier: Modifier, prominent: Boolean = false) {
-    val line = OF.line
-    val accent = OF.accent
-    val surface = OF.card
-    val foreground = MaterialTheme.colorScheme.onSurface
-    val number = count.toString()
-    val numberSize = (if (prominent) 40f else 30f) / (number.length / 3f).coerceAtLeast(1f)
-    Column(modifier.semantics(mergeDescendants = true) {
-        contentDescription = "$count $label in selected training period"
-    }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-            // These are counters, not goal rings: every keyline is complete and constant.
-            // The larger center medallion carries the one accent; no invented completion ratio.
-            Canvas(Modifier.fillMaxSize()) {
-                val width = if (prominent) 2.5.dp.toPx() else 1.5.dp.toPx()
-                val radius = (size.minDimension - width) / 2
-                drawCircle(if (prominent) accent.copy(alpha = .09f) else surface, radius = radius)
-                drawCircle(if (prominent) accent.copy(alpha = .85f) else line, radius = radius, style = Stroke(width))
-                drawCircle(if (prominent) accent.copy(alpha = .16f) else foreground.copy(alpha = .05f),
-                    radius = radius - 6.dp.toPx(), style = Stroke(.75.dp.toPx()))
-            }
-            Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (prominent) 6.dp else 4.dp)) {
-                Icon(icon, null, Modifier.size(if (prominent) 18.dp else 16.dp),
-                    tint = if (prominent) accent else OF.muted)
-                Text(number, maxLines = 1, softWrap = false, color = if (count == 0) OF.muted else foreground,
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = numberSize.sp, lineHeight = (numberSize + 2).sp,
-                        fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
-                        letterSpacing = (-.5).sp,
-                    ))
-            }
-        }
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 18.sp),
-            color = if (prominent) foreground else OF.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
+private fun TrainingFigure(label: String, count: Int) = Figure(count.toString(), label,
+    Modifier.padding(bottom = 8.dp).clearAndSetSemantics { contentDescription = "$count $label in selected training period" })
 
 internal fun muscleWorkloadColor(sets: Double, ramp: PaletteColors = AppPalette.CHARCOAL.colors(dark = true)): String = when {
     sets >= 10 -> ramp.highlight.svgHex()
@@ -144,7 +110,7 @@ internal fun TrainingMusclePanel(week: TrainingWeek, onDetails: () -> Unit, onMu
     var back by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Muscle workload", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text("Muscle workload", Modifier.weight(1f).semantics { heading() }, style = SectionStyle)
             TextButton(onDetails) { Text("All muscles"); Icon(Icons.Rounded.ChevronRight, null) }
         }
         if (week.trainedMuscles == 0) {
@@ -153,7 +119,7 @@ internal fun TrainingMusclePanel(week: TrainingWeek, onDetails: () -> Unit, onMu
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(.42f).height(280.dp)) {
                     TrainingMuscleMap(week.muscles.associate { it.muscle to it.weightedSets }, Modifier.fillMaxSize(), back)
-                    IconButton({ back = !back }, Modifier.align(Alignment.BottomStart).background(OF.top, RoundedCornerShape(50))) {
+                    IconButton({ back = !back }, Modifier.align(Alignment.BottomStart)) {
                         Icon(Icons.Rounded.Sync, "Show ${if (back) "front" else "back"} muscle map")
                     }
                 }
@@ -182,38 +148,34 @@ internal fun TrainingMusclePanel(week: TrainingWeek, onDetails: () -> Unit, onMu
     }
 }
 
+/** The seven-day average is the number to trust, so it is the big one; today's reading sits beside it. */
 @Composable
-internal fun WeightTrendCard(data: AppData, onChart: () -> Unit, onLogWeight: () -> Unit) {
+internal fun WeightTrend(data: AppData, onChart: () -> Unit, onLogWeight: () -> Unit) {
     val today = rememberToday()
     val readings = remember(data.scaleWeights, today) { data.scaleWeights.weightTrend(today) }
     val latest = readings.lastOrNull()
-    Surface(Modifier.fillMaxWidth(), shape = OF.shape, color = OF.card) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Weight trend", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                TextButton(onLogWeight) { Icon(Icons.Rounded.Add, null); Text(" Log weight") }
-            }
-            if (latest == null) {
-                Text("No weight readings yet", color = OF.muted)
-                OutlinedButton(onLogWeight, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Log your first weight") }
-            } else {
-                val factor = if (data.preferences.pounds) 2.2046226218 else 1.0
-                val unit = if (data.preferences.pounds) "lb" else "kg"
-                Row(Modifier.fillMaxWidth().clickable(onClick = onChart), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("${(latest.weightKg * factor).bodyNumber()} $unit", style = MaterialTheme.typography.headlineMedium)
-                        Text(latest.date.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("${(latest.averageKg * factor).bodyNumber()} $unit", style = MaterialTheme.typography.titleLarge)
-                        Text("7-day average", color = OF.muted, style = MaterialTheme.typography.labelMedium)
-                    }
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Weight trend", Modifier.weight(1f).semantics { heading() }, style = SectionStyle)
+            TextButton(onLogWeight) { Icon(Icons.Rounded.Add, null); Text(" Log weight") }
+        }
+        if (latest == null) {
+            Text("No weight readings yet", Modifier.padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
+            QuietButton(onLogWeight, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Log your first weight") }
+        } else {
+            val factor = if (data.preferences.pounds) 2.2046226218 else 1.0
+            val unit = if (data.preferences.pounds) "lb" else "kg"
+            Row(Modifier.bleed().fillMaxWidth().clickable(onClick = onChart).padding(horizontal = Gutter, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    BigNumber((latest.averageKg * factor).bodyNumber(), unit, size = 60.sp)
+                    Text("7-day average", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                 }
-                val first = today.minusDays(29)
-                val visible = readings.filter { it.date >= first }.ifEmpty { readings.takeLast(30) }
-                WeightTrendPlot(visible, data.preferences.pounds, Modifier.fillMaxWidth().height(168.dp).clickable(onClick = onChart))
-                TextButton(onChart, Modifier.align(Alignment.End)) { Text("View chart"); Icon(Icons.Rounded.ChevronRight, null) }
+                Figure((latest.weightKg * factor).bodyNumber(), latest.date.format(DateTimeFormatter.ofPattern("d MMM")), unit = unit)
             }
+            val first = today.minusDays(29)
+            val visible = readings.filter { it.date >= first }.ifEmpty { readings.takeLast(30) }
+            WeightTrendPlot(visible, data.preferences.pounds, Modifier.fillMaxWidth().height(190.dp).clickable(onClick = onChart))
         }
     }
 }
@@ -230,48 +192,39 @@ internal fun WeightTrendPlot(readings: List<WeightTrendReading>, pounds: Boolean
     val last = readings.last().date
     val days = ChronoUnit.DAYS.between(first, last).coerceAtLeast(1)
     val foreground = MaterialTheme.colorScheme.onSurface
-    val line = OF.line
     val accent = OF.accent
-    Column {
-        Text(if (pounds) "lb" else "kg", Modifier.align(Alignment.End), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-        Row(modifier) {
-            Column(Modifier.fillMaxHeight().widthIn(min = 46.dp).padding(end = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(high.bodyNumber(), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-                Text(((high + low) / 2).bodyNumber(), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-                Text(low.bodyNumber(), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-            }
-            Canvas(Modifier.weight(1f).fillMaxHeight().semantics {
-                contentDescription = "Weight chart, ${readings.size} dated readings, ${first} to ${last}. Latest ${readings.last().weightKg * factor} ${if (pounds) "pounds" else "kilograms"}. The bold line is the seven-day average."
-            }) {
-                val inset = 8.dp.toPx()
-                fun point(date: LocalDate, kg: Double) = Offset(
-                    if (readings.size == 1) size.width / 2 else inset + ((ChronoUnit.DAYS.between(first, date).toFloat() / days) * (size.width - inset * 2)),
-                    inset + (((high - kg * factor) / (high - low)) * (size.height - inset * 2)).toFloat(),
-                )
-                listOf(inset, size.height / 2, size.height - inset).forEach { y ->
-                    drawLine(line.copy(alpha = .7f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-                }
-                if (readings.size > 1) {
-                    val raw = Path().apply { readings.forEachIndexed { i, value -> val p = point(value.date, value.weightKg); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-                    val trend = Path().apply { readings.forEachIndexed { i, value -> val p = point(value.date, value.averageKg); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-                    drawPath(raw, foreground.copy(alpha = .5f), style = Stroke(1.5.dp.toPx()))
-                    drawPath(trend, accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                } else drawCircle(accent, 6.dp.toPx(), point(readings.single().date, readings.single().averageKg))
-                readings.forEach { value -> drawCircle(foreground, 3.dp.toPx(), point(value.date, value.weightKg)) }
-            }
+    val unit = if (pounds) "lb" else "kg"
+    Column(Modifier.bleed().fillMaxWidth()) {
+        // The line enters and leaves at the screen edges: it is a stretch of time, not a picture in a frame.
+        Canvas(modifier.semantics {
+            contentDescription = "Weight chart, ${readings.size} dated readings, $first to $last. Latest ${readings.last().weightKg * factor} ${if (pounds) "pounds" else "kilograms"}. The bold line is the seven-day average."
+        }) {
+            val inset = 8.dp.toPx()
+            fun point(date: LocalDate, kg: Double) = Offset(
+                if (readings.size == 1) size.width / 2 else ChronoUnit.DAYS.between(first, date).toFloat() / days * size.width,
+                inset + (((high - kg * factor) / (high - low)) * (size.height - inset * 2)).toFloat(),
+            )
+            if (readings.size > 1) {
+                val trend = Path().apply { readings.forEachIndexed { i, value -> val p = point(value.date, value.averageKg); if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+                val under = Path().apply { addPath(trend); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                drawPath(under, accent.copy(alpha = .14f))
+                drawPath(trend, accent, style = Stroke(3.dp.toPx(), join = StrokeJoin.Round))
+            } else drawCircle(accent, 6.dp.toPx(), point(readings.single().date, readings.single().averageKg))
+            readings.forEach { value -> drawCircle(foreground.copy(alpha = .7f), 2.5.dp.toPx(), point(value.date, value.weightKg)) }
         }
-        Row(Modifier.fillMaxWidth().padding(start = 46.dp, top = 6.dp), horizontalArrangement = if (first == last) Arrangement.Center else Arrangement.SpaceBetween) {
-            Text(first.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelSmall)
-            if (last != first) Text(last.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(first.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
+            Text("${values.min().bodyNumber()} to ${values.max().bodyNumber()} $unit", color = OF.muted, style = MaterialTheme.typography.labelMedium)
+            Text(last.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
         }
-        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.padding(horizontal = Gutter).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Canvas(Modifier.size(8.dp)) { drawCircle(foreground) }
-                Text("Readings", color = OF.muted, style = MaterialTheme.typography.labelSmall)
+                Canvas(Modifier.size(6.dp)) { drawCircle(foreground.copy(alpha = .7f)) }
+                Text("Readings", color = OF.muted, style = MaterialTheme.typography.labelMedium)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Canvas(Modifier.width(14.dp).height(8.dp)) { drawLine(accent, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 3.dp.toPx()) }
-                Text("7-day average", color = OF.muted, style = MaterialTheme.typography.labelSmall)
+                Text("7-day average", color = OF.muted, style = MaterialTheme.typography.labelMedium)
             }
         }
     }
