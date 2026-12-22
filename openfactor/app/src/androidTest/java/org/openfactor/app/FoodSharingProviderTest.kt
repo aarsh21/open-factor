@@ -3,6 +3,7 @@ package org.openfactor.app
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.MealType
 import androidx.health.connect.client.records.NutritionRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -38,8 +39,10 @@ class FoodSharingProviderTest {
     private fun entry(id: String, serving: FoodServing = rajma, date: LocalDate = today.minusDays(1), meal: Meal = Meal.LUNCH) =
         FoodEntry(id, date, meal, serving, System.currentTimeMillis())
 
+    /** Without read access an app may still read back what it wrote itself, and nothing else. */
+    private val own = setOf(DataOrigin(context.packageName))
     private fun written() = runBlocking {
-        client.readRecords(ReadRecordsRequest(NutritionRecord::class, TimeRangeFilter.after(today.minusDays(20).atStartOfDay(zone).toInstant())))
+        client.readRecords(ReadRecordsRequest(NutritionRecord::class, TimeRangeFilter.after(today.minusDays(20).atStartOfDay(zone).toInstant()), own))
             .records.associateBy { it.metadata.clientRecordId!!.substringAfterLast(':') }
     }
 
@@ -89,7 +92,7 @@ class FoodSharingProviderTest {
             assertNull(sharer.status.value.problem)
             assertEquals(setOf("b", "c"), written().keys)
             val energy = client.aggregate(AggregateRequest(setOf(NutritionRecord.ENERGY_TOTAL),
-                TimeRangeFilter.between(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay())))[NutritionRecord.ENERGY_TOTAL]
+                TimeRangeFilter.between(today.minusDays(1).atStartOfDay(), today.plusDays(1).atStartOfDay()), own))[NutritionRecord.ENERGY_TOTAL]
             assertNotNull(energy)
             assertEquals("nothing is counted twice", 360.0, energy!!.inKilocalories, .001)
 
