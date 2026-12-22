@@ -37,8 +37,8 @@ class PersistenceActionJourneyTest {
 
     @After fun closeScope() { scope.cancel() }
 
-    private fun verifyOnboardingFailure(stage: Int, action: String) {
-        val initial = AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(stage = stage, plan = false)))
+    private fun verifyOnboardingFailure(step: SetupStep, action: String) {
+        val initial = AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = step, plan = false)))
         val failWrites = AtomicBoolean(true)
         val durable = AtomicReference(initial)
         val commands = WorkoutCommands(initial, scope, write = {
@@ -66,7 +66,7 @@ class PersistenceActionJourneyTest {
             assertEquals(commands.data.value, durable.get())
             if (action == "Continue") {
                 assertFalse(ready)
-                assertEquals(stage + 1, durable.get().onboarding.profileDraft!!.stage)
+                assertEquals(SetupStep.WEEK, durable.get().onboarding.profileDraft!!.step)
             } else {
                 assertTrue(ready)
                 assertTrue(durable.get().onboarding.completed || durable.get().onboarding.deferred)
@@ -74,11 +74,11 @@ class PersistenceActionJourneyTest {
         }
     }
 
-    @Test fun onboardingContinueExplainsRejectedSaveAndRetriesWithoutAdvancingEarly() = verifyOnboardingFailure(0, "Continue")
+    @Test fun onboardingContinueExplainsRejectedSaveAndRetriesWithoutAdvancingEarly() = verifyOnboardingFailure(SetupStep.CHOOSE, "Continue")
 
-    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(3, "Start training")
+    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(SetupStep.PRACTICE, "Start training")
 
-    @Test fun onboardingSkipExplainsRejectedSaveAndRetriesBeforeLeaving() = verifyOnboardingFailure(0, "Skip")
+    @Test fun onboardingSkipExplainsRejectedSaveAndRetriesBeforeLeaving() = verifyOnboardingFailure(SetupStep.CHOOSE, "Skip")
 
     @Test fun failingClickKeepsAcceptedEditsAliveAndNoticeRetriesTheActualPendingSnapshot() {
         val initial = AppData(active = Workout(name = "Boundary fixture", exercises = listOf(

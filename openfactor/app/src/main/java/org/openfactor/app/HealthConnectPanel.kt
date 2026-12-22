@@ -1,10 +1,7 @@
 package org.openfactor.app
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,8 +11,6 @@ import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,16 +20,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import java.time.LocalDate
-import java.time.ZoneId
 import java.util.Date
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun HealthConnectSettingsRow(onClick: () -> Unit) {
@@ -43,157 +30,25 @@ fun HealthConnectSettingsRow(onClick: () -> Unit) {
 
 /** One action handles connection, Android consent and the first real provider sync. */
 @Composable
-fun HealthConnectPanel(
-    data: AppData,
-    onImportWeights: (List<ScaleWeightRecord>) -> Unit,
-    onClose: () -> Unit,
-    onSync: ((HealthConnectSyncData) -> Unit)? = null,
-    autoConnectOnOpen: Boolean = false,
-    onSuccessfulSync: (() -> Unit)? = null,
-) {
+fun HealthConnectPanel(data: AppData, onClose: () -> Unit, onSync: (HealthConnectSyncData) -> Unit) {
     val context = LocalContext.current
-    val transfers = remember(context) { HealthConnectTransfers(context.applicationContext) }
-    val scope = rememberCoroutineScope()
-    var availability by remember { mutableStateOf(healthConnectAvailability(context)) }
-    var grants by remember { mutableStateOf(emptySet<String>()) }
-    var checking by remember { mutableStateOf(true) }
-    var busy by remember { mutableStateOf(false) }
-    var waitingForPermission by rememberSaveable { mutableStateOf(false) }
-    var message by rememberSaveable { mutableStateOf<String?>(null) }
-    var autoConnectConsumed by rememberSaveable { mutableStateOf(false) }
-    val importSync by rememberUpdatedState(onSync)
-    val importWeights by rememberUpdatedState(onImportWeights)
-    val successfulSync by rememberUpdatedState(onSuccessfulSync)
-    val syncCommitter = rememberSaveable(saver = Saver<HealthConnectSyncCommitter, Boolean>(
-        save = { it.returnedToCaller }, restore = { HealthConnectSyncCommitter(it) },
-    )) { HealthConnectSyncCommitter() }
-
-    fun syncNow() {
-        if (busy) return
-        busy = true
-        message = null
-        scope.launch {
-            try {
-                val today = LocalDate.now()
-                when (val result = withContext(Dispatchers.IO) {
-                    transfers.sync(today.minusDays(29), today, ZoneId.systemDefault(), context.packageName)
-                }) {
-                    is HealthConnectResult.Success -> {
-                        val outcome = syncCommitter.commit(result, save = { sync ->
-                            val save = importSync
-                            if (save != null) save(sync) else importWeights(sync.weights)
-                            val state = sync.state
-                            message = if (state.weightReadings == 0 && state.dailySteps.isEmpty())
-                                "Connected. No shared readings in the last 30 days."
-                            else "Synced from Health Connect."
-                        }, onSuccessfulSync = successfulSync)
-                        if (outcome == HealthConnectSyncCommitOutcome.SAVE_FAILED) {
-                            message = "Readings couldn’t be saved. Sync again to retry."
-                        }
-                    }
-                    is HealthConnectResult.PermissionRequired -> {
-                        grants = emptySet()
-                        message = "Allow weight or steps access to connect."
-                    }
-                    is HealthConnectResult.ProviderUnavailable -> {
-                        availability = result.availability
-                        grants = emptySet()
-                        message = "Health Connect is unavailable on this device."
-                    }
-                    HealthConnectResult.PermissionRevoked -> {
-                        grants = emptySet()
-                        message = "Access changed. Review Health Connect access, then connect again."
-                    }
-                    HealthConnectResult.Failed -> message = "Health Connect couldn’t read your records. Try syncing again."
-                }
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    val permissions = rememberLauncherForActivityResult(
-        PermissionController.createRequestPermissionResultContract(),
-    ) { granted ->
-        waitingForPermission = false
-        grants = granted.intersect(healthConnectReadPermissions)
-        if (canSyncHealthConnect(grants)) syncNow()
-        else message = "Access wasn’t allowed. You can connect again whenever you’re ready."
-    }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        availability = healthConnectAvailability(context)
-        scope.launch {
-            checking = true
-            try {
-                grants = when (val result = withContext(Dispatchers.IO) { transfers.grantedReadPermissions() }) {
-                    is HealthConnectResult.Success -> result.value
-                    else -> emptySet()
-                }
-            } finally { checking = false }
-        }
-    }
-
-    fun openAccess() {
-        try {
-            context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
-        } catch (_: Exception) {
-            message = "Health Connect settings couldn’t open. Open Android Settings and search for Health Connect."
-        }
-    }
-
-    fun connectOrSync() {
-        if (busy || checking || waitingForPermission) return
-        message = null
-        if (availability == HealthConnectAvailability.UPDATE_REQUIRED) {
-            val uri = Uri.parse("market://details?id=com.google.android.apps.healthdata&url=healthconnect%3A%2F%2Fonboarding")
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.vending"))
-            } catch (_: Exception) {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")))
-                } catch (_: Exception) {
-                    message = "Install or update Health Connect from Google Play, then return here."
-                }
-            }
-            return
-        }
-        if (availability != HealthConnectAvailability.AVAILABLE) return
-        if (canSyncHealthConnect(grants)) syncNow()
-        else {
-            waitingForPermission = true
-            try {
-                permissions.launch(healthConnectReadPermissions)
-            } catch (_: Exception) {
-                waitingForPermission = false
-                availability = healthConnectAvailability(context)
-                message = "The Health Connect permission screen couldn’t open. Update Health Connect and try again."
-            }
-        }
-    }
-
-    LaunchedEffect(autoConnectOnOpen, checking, availability) {
-        if (autoConnectOnOpen && !checking && !autoConnectConsumed) {
-            autoConnectConsumed = true
-            connectOrSync()
-        }
-    }
+    val reading = rememberHealthReading(onSync)
+    val availability = reading.availability
     val state = data.healthConnect
-    val connected = canSyncHealthConnect(grants)
-    val pending = busy || waitingForPermission || checking
+    val connected = reading.canRead
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 PageHeading("Health Connect", back = onClose, actions = {
                     if (availability == HealthConnectAvailability.AVAILABLE)
-                        IconButton(::openAccess) { Icon(Icons.Rounded.Tune, "Manage Health Connect access") }
+                        IconButton(reading::openAccess) { Icon(Icons.Rounded.Tune, "Manage Health Connect access") }
                 })
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Icon(Icons.Rounded.HealthAndSafety, null, Modifier.size(36.dp))
                         Text(when {
-                            checking -> "Checking access"
+                            reading.checking -> "Checking access"
                             availability == HealthConnectAvailability.UNAVAILABLE -> "Unavailable on this device"
                             availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
                             connected -> "Connected"
@@ -202,16 +57,16 @@ fun HealthConnectPanel(
                     }
                     PrimaryAction(
                         when {
-                            busy -> "Syncing"
-                            waitingForPermission -> "Waiting for access"
+                            reading.busy -> "Syncing"
+                            reading.waiting -> "Waiting for access"
                             availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
                             connected -> "Sync now"
                             else -> "Connect Health Connect"
                         },
-                        ::connectOrSync,
-                        enabled = !pending && availability != HealthConnectAvailability.UNAVAILABLE,
+                        reading::connect,
+                        enabled = !reading.pending && availability != HealthConnectAvailability.UNAVAILABLE,
                     )
-                    if (pending) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (reading.pending) LinearProgressIndicator(Modifier.fillMaxWidth())
                     state.lastSyncedAtMillis?.let { syncedAt ->
                         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                             HealthSyncValue("Last synced", android.text.format.DateFormat.getMediumDateFormat(context)
@@ -226,19 +81,35 @@ fun HealthConnectPanel(
                             })
                         }
                     }
-                    message?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                    reading.message(state)?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
                     if (availability == HealthConnectAvailability.UNAVAILABLE) {
                         Text("Health Connect needs Android 9 or newer and a supported profile. Your local workouts and body records remain available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         Text("Reads weight, scale body fat and daily steps for the last 30 days. Manual weight entries keep priority. Readings stay on this device and appear in your charts.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (connected && !grants.containsAll(healthConnectReadPermissions))
+                        if (connected && !reading.grants.orEmpty().containsAll(healthConnectReadPermissions))
                             Text("Some access is off. Use the access control above to change what Health Connect shares.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (availability == HealthConnectAvailability.AVAILABLE) SharingSection(data, ::openAccess)
+                    if (availability == HealthConnectAvailability.AVAILABLE) SharingSection(data, reading::openAccess)
                 }
             }
         }
     }
+}
+
+private fun HealthReading.message(state: HealthConnectSyncState): String? = when (problem) {
+    null -> when {
+        !synced -> null
+        state.weightReadings == 0 && state.dailySteps.isEmpty() -> "Connected. No shared readings in the last 30 days."
+        else -> "Synced from Health Connect."
+    }
+    ReadingProblem.NOT_ALLOWED -> "Access wasn’t allowed. You can connect again whenever you’re ready."
+    ReadingProblem.ACCESS_CHANGED -> "Access changed. Review Health Connect access, then connect again."
+    ReadingProblem.UNAVAILABLE -> "Health Connect is unavailable on this device."
+    ReadingProblem.FAILED -> "Health Connect couldn’t read your records. Try syncing again."
+    ReadingProblem.NOT_SAVED -> "Readings couldn’t be saved. Sync again to retry."
+    ReadingProblem.NO_ACCESS_SCREEN -> "The Health Connect permission screen couldn’t open. Update Health Connect and try again."
+    ReadingProblem.NO_SETTINGS -> "Health Connect settings couldn’t open. Open Android Settings and search for Health Connect."
+    ReadingProblem.NO_STORE -> "Install or update Health Connect from Google Play, then return here."
 }
 
 @Composable

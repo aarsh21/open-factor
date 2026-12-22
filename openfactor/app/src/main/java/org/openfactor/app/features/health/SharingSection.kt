@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -10,11 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,7 +20,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.time.format.DateTimeFormatter
@@ -59,7 +55,7 @@ private fun <L> KeepShared(sharer: HealthSharer<L, *>, data: Flow<AppData>, late
 }
 
 @Composable
-private fun healthSharers(): HealthSharers {
+internal fun healthSharers(): HealthSharers {
     val context = LocalContext.current
     return remember(context) { HealthSharers.of(context) }
 }
@@ -77,31 +73,18 @@ fun SharingSection(data: AppData, openAccess: () -> Unit) {
 
 @Composable
 private fun <L> SharingChoice(sharer: HealthSharer<L, *>, log: L, words: SharingWords, openAccess: () -> Unit) {
-    val status by sharer.status.collectAsState()
     val latestLog by rememberUpdatedState(log)
     val scope = rememberCoroutineScope()
-    val earlier = remember(log, status.ledger) { sharer.earlier(log) }
-    var refused by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-        if (granted.containsAll(sharer.action.permissions)) {
-            refused = false
-            scope.launch { if (sharer.status.value.ledger.enabled) sharer.sync(latestLog) else sharer.turnOn(latestLog) }
-        } else refused = true
-    }
-    fun ask() {
-        try {
-            permission.launch(sharer.action.permissions)
-        } catch (_: Exception) {
-            refused = true
-        }
-    }
+    val choice = rememberShareChoice(sharer, log)
+    val earlier = remember(log, choice.status.ledger) { sharer.earlier(log) }
     SharingControls(
-        words, status, earlier, refused,
-        onShare = { on -> if (on) ask() else scope.launch { refused = false; sharer.turnOff() } },
+        words, choice.status, earlier, choice.refused,
+        onShare = choice.choose,
         onEarlier = { scope.launch { sharer.shareEarlier(latestLog) } },
         onRemove = { scope.launch { sharer.removeAll() } },
-        onAllow = { if (refused) openAccess() else ask() },
+        onAllow = { if (choice.refused) openAccess() else choice.allow() },
     )
+    if (choice.unsaved) Note("This choice couldn’t be saved. Free up storage and try again.")
 }
 
 /** Everything the two choices say differently. */

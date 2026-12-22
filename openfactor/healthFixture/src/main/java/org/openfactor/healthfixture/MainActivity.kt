@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this).apply {
-            text = "TEST DATA ONLY\nExternal-origin Health Connect fixture\n\nThree dates: today and the previous two days. Today: 72.6 kg, 19% body fat and 4,321 steps. All records are labeled test fixtures and remain in this emulator's Health Connect store."
+            text = "TEST DATA ONLY\nExternal-origin Health Connect fixture\n\nSeven dates: today and the previous six days. Today: 72.6 kg, 19% body fat and 4,321 steps. All records are labeled test fixtures and remain in this emulator's Health Connect store."
             textSize = 18f
         }
         seed = Button(this).apply { text = "Write test records"; setOnClickListener {
@@ -110,18 +110,18 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             runCatching {
                 val zone = ZoneId.systemDefault()
-                val records = (0L..2L).flatMap { offset ->
+                val records = (0L..6L).flatMap { offset ->
                     val date = LocalDate.now().minusDays(offset)
                     val at = date.atStartOfDay(zone).plusHours(1)
                     listOf(
                         WeightRecord(at.toInstant(), at.offset, Mass.kilograms(72.6 + offset * .2), Metadata.manualEntry("test-weight:$date", 1)),
                         BodyFatRecord(at.toInstant(), at.offset, Percentage(19.0), Metadata.manualEntry("test-fat:$date", 1)),
                         StepsRecord(at.toInstant(), at.offset, at.plusMinutes(30).toInstant(), at.offset,
-                            4321 + offset, Metadata.autoRecorded(device = Device(type = Device.TYPE_PHONE), clientRecordId = "test-steps:$date", clientRecordVersion = 1L)),
+                            listOf(4321L, 8210L, 6105L, 9874L, 3120L, 7450L, 5230L)[offset.toInt()], Metadata.autoRecorded(device = Device(type = Device.TYPE_PHONE), clientRecordId = "test-steps:$date", clientRecordVersion = 1L)),
                     )
                 }
                 HealthConnectClient.getOrCreate(this@MainActivity).insertRecords(records)
-            }.onSuccess { status.text = "TEST FIXTURE WRITTEN\n9 records, 3 dates\nToday: 72.6 kg · 19% · 4,321 steps\nOrigin: org.openfactor.healthfixture" }
+            }.onSuccess { status.text = "TEST FIXTURE WRITTEN\n21 records, 7 dates\nToday: 72.6 kg · 19% · 4,321 steps\nOrigin: org.openfactor.healthfixture" }
                 .onFailure { status.text = "Test fixture failed: ${it.javaClass.simpleName}: ${it.message}" }
             seed.isEnabled = true
         }

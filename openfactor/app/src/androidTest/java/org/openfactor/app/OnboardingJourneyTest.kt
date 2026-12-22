@@ -37,6 +37,14 @@ class OnboardingJourneyTest {
     /** The page only scrolls where it does not fit. */
     private fun SemanticsNodeInteraction.reach() = apply { runCatching { performScrollTo() } }
     private fun next(title: String) { compose.onNodeWithText("Continue").assertIsEnabled().performClick(); await(title) }
+    /** Asked only where the phone can have Health Connect, and never in the way. */
+    private fun toWeight() {
+        if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
+            next("Health Connect")
+            compose.onNodeWithText("Weight and steps").reach().assertIsDisplayed()
+        }
+        next("Your weight")
+    }
     private fun half(name: String) = compose.onNode(hasText(name) and isToggleable())
     private fun day(name: String) = compose.onNodeWithContentDescription(name)
     private val weight get() = compose.onNodeWithContentDescription("Profile weight")
@@ -66,7 +74,7 @@ class OnboardingJourneyTest {
         day("Friday").assertIsOff()
         day("Sunday").assertIsOn()
 
-        next("Your weight")
+        toWeight()
         weight.reach().performTextReplacement("wrong")
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         weight.performTextReplacement("75.5")
@@ -101,7 +109,7 @@ class OnboardingJourneyTest {
         assertEquals(1, store.load().scaleWeights.size)
     }
 
-    @Test fun aHalfDraggedSetGoesBackAndAFlickCounts() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(stage = 3)))) { store, _ ->
+    @Test fun aHalfDraggedSetGoesBackAndAFlickCounts() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = SetupStep.PRACTICE)))) { store, _ ->
         await("Try it once")
         val set = compose.onNodeWithContentDescription("Log the practice set").reach()
         compose.onNodeWithContentDescription("Log the practice rotis").assertDoesNotExist()
@@ -121,7 +129,7 @@ class OnboardingJourneyTest {
         half("Training").performClick()
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         half("Food").performClick()
-        next("Your weight")
+        toWeight()
         next("Try it once")
         compose.onNodeWithContentDescription("Log the practice set").assertDoesNotExist()
         compose.onNodeWithText("Start logging").performClick()
@@ -142,7 +150,7 @@ class OnboardingJourneyTest {
             next("Pick your days")
             compose.onNodeWithText("Full body").assertDoesNotExist()
             day("Monday").assert(hasStateDescription("Training"))
-            next("Your weight")
+            toWeight()
             next("Try it once")
             compose.onNodeWithText("Start training").performClick()
             compose.waitUntil(15_000) { store.load().onboarding.completed }
@@ -160,11 +168,15 @@ class OnboardingJourneyTest {
         compose.onNodeWithText("Get started").performClick()
         await("What will you log?")
         next("Pick your days")
-        next("Your weight")
+        toWeight()
         // The phone's own Back is one question back, never the way out.
+        if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
+            activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            await("Health Connect")
+        }
         activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         await("Pick your days")
-        next("Your weight")
+        toWeight()
         weight.reach().performTextReplacement("80")
         compose.onNodeWithText("Skip").performClick()
         await("Start workout")
@@ -181,7 +193,7 @@ class OnboardingJourneyTest {
         await("Your weight")
         weight.reach().assertTextContains("80")
         compose.onNodeWithContentDescription("Back").performClick()
-        await("Pick your days")
+        await(if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) "Health Connect" else "Pick your days")
         assertFalse(store.load().onboarding.deferred)
     }
 }

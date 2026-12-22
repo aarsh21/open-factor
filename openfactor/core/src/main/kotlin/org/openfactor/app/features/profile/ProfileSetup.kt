@@ -10,7 +10,7 @@ enum class ProfileGender(val label: String) {
 }
 
 /** One question each, answered by touching the thing itself. */
-enum class SetupStep { CHOOSE, WEEK, WEIGHT, PRACTICE }
+enum class SetupStep { CHOOSE, WEEK, HEALTH, WEIGHT, PRACTICE }
 
 /** That many days with rest between them where the week allows it. */
 fun spreadDays(count: Int): Set<Int> = when (count) {
@@ -20,7 +20,7 @@ fun spreadDays(count: Int): Set<Int> = when (count) {
 
 /** Raw input stays durable; canonical measurements only reach saved records after validation. */
 data class ProfileSetupDraft(
-    val stage: Int = 0,
+    val step: SetupStep = SetupStep.CHOOSE,
     val name: String = "",
     val gender: ProfileGender = ProfileGender.UNSPECIFIED,
     val pounds: Boolean = false,
@@ -42,12 +42,16 @@ data class ProfileSetupDraft(
     val days: Set<Int> = spreadDays(weeklyGoal),
     val plan: Boolean = true,
 ) {
-    /** The questions that apply, in order. */
-    val steps: List<SetupStep> get() = SetupStep.entries.filter { it != SetupStep.WEEK || trains }
-    val step: SetupStep get() = steps[stage.coerceIn(steps.indices)]
+    /** The questions that apply, in order. Health Connect is only asked about on a phone that can have it. */
+    fun steps(health: Boolean): List<SetupStep> = SetupStep.entries.filter { (it != SetupStep.WEEK || trains) && (it != SetupStep.HEALTH || health) }
+    /** On the same question, or on the next one where this phone or these answers leave it out. */
+    fun on(health: Boolean): ProfileSetupDraft = if (step in steps(health)) this else copy(step = steps(health).first { it > step })
+    /** One question on, or back. Null past either end. */
+    fun moved(by: Int, health: Boolean): ProfileSetupDraft? = steps(health).let { asked -> asked.getOrNull(asked.indexOf(on(health).step) + by) }?.let { copy(step = it) }
     fun canContinue(): Boolean = when (step) {
         SetupStep.CHOOSE -> trains || eats
         SetupStep.WEEK -> days.isNotEmpty()
+        SetupStep.HEALTH -> true
         SetupStep.WEIGHT -> bodyError() == null
         SetupStep.PRACTICE -> validationError() == null
     }
@@ -104,7 +108,7 @@ data class ProfileSetupDraft(
             weightSourceId = latest.id, weightSourceDate = latest.date.toString())
     }
     fun json(): JSONObject = JSONObject()
-        .put("stage", stage).put("name", name).put("gender", gender.name)
+        .put("step", step.name).put("name", name).put("gender", gender.name)
         .put("pounds", pounds).put("heightInFeet", heightInFeet)
         .put("weightText", weightText).put("heightText", heightText).put("heightInchesText", heightInchesText)
         .put("weeklyGoal", weeklyGoal).put("rateEffort", rateEffort).put("autoRest", autoRest).put("restSeconds", restSeconds)
@@ -114,7 +118,7 @@ data class ProfileSetupDraft(
 
     companion object {
         fun fromJson(j: JSONObject): ProfileSetupDraft = ProfileSetupDraft(
-            stage = j.optInt("stage").coerceIn(SetupStep.entries.indices), name = j.optString("name"),
+            step = SetupStep.entries.find { it.name == j.optString("step") } ?: stepBefore016(j), name = j.optString("name"),
             gender = ProfileGender.entries.find { it.name == j.optString("gender") } ?: ProfileGender.UNSPECIFIED,
             pounds = j.optBoolean("pounds"), heightInFeet = j.optBoolean("heightInFeet"),
             weightText = j.optString("weightText"), heightText = j.optString("heightText"), heightInchesText = j.optString("heightInchesText"),
@@ -128,6 +132,11 @@ data class ProfileSetupDraft(
             days = j.optJSONArray("days")?.let { a -> (0 until a.length()).map(a::getInt).filter { it in 0..6 }.toSet() }
                 ?: spreadDays(j.optInt("weeklyGoal", 3)),
         )
+
+        /** Until 0.15.1 a draft counted its way through the questions that applied, and Health Connect was not one of them. */
+        private fun stepBefore016(j: JSONObject): SetupStep = SetupStep.entries
+            .filter { it != SetupStep.HEALTH && (it != SetupStep.WEEK || j.optBoolean("trains", true)) }
+            .let { it[j.optInt("stage").coerceIn(it.indices)] }
     }
 }
 

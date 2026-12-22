@@ -2,9 +2,26 @@
 
 Open Factor does two separate things with Health Connect: it **reads** weight, scale body fat and steps, and, only if you turn it on, it **shares** the food you log. Each has its own switch and its own Android permissions. Allowing one never turns on the other.
 
-Open Factor reads weight, scale body fat and daily steps from the device's Health Connect store. Settings → Health Connect has one primary action: **Connect Health Connect** before access is allowed, and **Sync now** afterward. Android's own consent screen opens directly. Allowing access continues immediately into a real provider read and a durable local save; a second transfer tap or an extra confirmation dialog is not required.
+Open Factor reads weight, scale body fat and daily steps from the device's Health Connect store. Settings → Health Connect has one primary action, and the first run has a page of its own (see [First run](ONBOARDING.md)). In Settings it is **Connect Health Connect** before access is allowed, and **Sync now** afterward. Android's own consent screen opens directly. Allowing access continues immediately into a real provider read and a durable local save; a second transfer tap or an extra confirmation dialog is not required.
 
 The access icon opens Android's Health Connect settings. Denial, partial grants, provider unavailability and save failures have explicit states. Health Connect is built into Android 14 and newer. Android 9–13 need the provider app; Android 8 can run Open Factor but cannot use Health Connect. The setup action opens the provider's Google Play listing when installation or an update is required.
+
+## In the first run
+
+The Health Connect page offers up to three choices, each off until touched: **Weight and steps**, **Workouts** and **Food**. The last two appear for the halves someone chose to log. Skipping them, refusing access or leaving halfway never holds up setup.
+
+| Situation | What the page does |
+| --- | --- |
+| Available | Touching a choice opens Android's consent for that choice only |
+| Allowed and saved | The plane fills and shows the newest weight and steps. Consent alone does not fill it |
+| Only a part allowed | Shows what came, says what is off, and touching it asks for the rest |
+| Nothing from the last 30 days | Says it is connected and that nothing was found |
+| Refused | Says so. Touching it asks again. After two refusals Android no longer shows the question, so its settings open instead; access given there connects on return |
+| Reading or saving failed | Says which. Touching it tries again without another consent |
+| Android 9–13 without the provider | One choice that opens Google Play. Sharing appears once it is installed |
+| Android 8 | The page is left out |
+| Already connected, from Review setup | Shows the last saved readings at once |
+| App closed by Android during consent | Opens on the same page and finishes connecting |
 
 ## Read categories
 
@@ -36,11 +53,11 @@ The dashboard shows actual daily steps in an interactive 7/30-day bar chart with
 
 After an explicit successful connection, `HealthConnectForegroundSync` refreshes once on every foreground visit, even if the last successful sync was seconds ago. Pause cancels an in-flight read and resets the visit gate; resume can retry. Recomposition cannot launch another read in the same visit. It never opens a permission prompt, schedules a background worker or writes readings to the health provider.
 
-Opening the explicit Health Connect panel suppresses the foreground controller, so it cannot compete with the panel's sync. Leaving the app cancels an in-flight read; returning can retry that interrupted attempt. Revocation or a provider error keeps the last successful data and timestamp unchanged. The panel's explicit Sync action provides visible recovery.
+Opening the explicit Health Connect panel in Settings suppresses the foreground controller, so it cannot compete with the panel's sync. Leaving the app cancels an in-flight read; returning can retry that interrupted attempt. Revocation or a provider error keeps the last successful data and timestamp unchanged. The panel's explicit Sync action provides visible recovery.
 
 ## Sharing workouts and food
 
-Settings → Health Connect has two switches, **Share workouts** and **Share food**. Both are off by default, and each asks Android for one permission of its own: `WRITE_EXERCISE` or `WRITE_NUTRITION`. Open Factor does not ask to read workouts or nutrition from other apps. The food switch is there once the food log is on.
+The first run offers sharing, and Settings → Health Connect has two switches, **Share workouts** and **Share food**. Both are off by default, and each asks Android for one permission of its own: `WRITE_EXERCISE` or `WRITE_NUTRITION`. Open Factor does not ask to read workouts or nutrition from other apps. The food switch is there once the food log is on.
 
 **A workout** becomes one `ExerciseSessionRecord` when you finish it: its name, start time and length. The length is the one Open Factor shows, so time spent paused comes off the end. It is strength training when a completed set has reps or weight. If there is only time or distance it could be a run or a plank, so it goes in as "other workout". Some things are left out on purpose:
 
@@ -79,6 +96,8 @@ The earlier export helper for body readings remains pure compatibility code, wit
 ## Verification
 
 Unit coverage checks partial grants, paged scale reads, aggregate step requests without origin filtering, missing versus zero readings, live revocation, failed combined reads, manual-data precedence, stable IDs, backup round trips and malformed snapshots. They also cover recorded-offset dating across a device time-zone change, provider-ID re-import replacement, deletion tombstones (`HealthConnectDeletedWeightTest`) and their backward-compatible decoding. Foreground gate tests cover initial consent, panel exclusion, repeated recomposition, recent-snapshot refresh on a new visit and cancellation/retry boundaries.
+
+`HealthReadingTest` covers asking, refusing, partly allowing, retrying, a failed read or save, a missing provider and an answer that arrives after the app was closed. `HealthStepJourneyTest` shows the first-run page in each of those states on a device.
 
 `HealthConnectProviderTest.oneButtonUiImportMatchesExternalProviderAndSurvivesReload` is an opt-in integration test. It requires a separate fixture app or the official Health Connect Toolbox to write known records to the **real Android Health Connect provider**, then the normal Open Factor Connect button and Android permission UI to import them. The test first asserts that this visible one-button flow already saved the external-origin reading and daily steps. It then reads the actual provider again and verifies idempotent persistence through a new store instance. It does not inject an app-local success result or present synthetic fixture records as a person's real health history.
 
