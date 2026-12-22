@@ -179,10 +179,10 @@ private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, 
         FoodActionRow(Icons.Rounded.Replay, "Same as ${earlier.date.dayTitle(date).inSentence()}",
             earlier.servings.joinToString { it.name } + " · " + earlier.kcal.kcalText()) { on.addAll(earlier.servings.map(finder::again), "${meal.label} copied") }
     }
-    val usual = log.usuals(meal, date, 8)
-    if (usual.isNotEmpty()) {
-        item(key = "usual title") { FoodListTitle("Usual at ${meal.label.lowercase()}") }
-        items(usual, key = { "usual " + it.key }) { serving ->
+    val recent = log.recent(8)
+    if (recent.isNotEmpty()) {
+        item(key = "recent title") { FoodListTitle("Recent") }
+        items(recent, key = { "recent " + it.key }) { serving ->
             val food = serving.foodId?.let(finder::find)
             if (food != null) FoodRow(food, food.usualAmount(serving), { on.open(food) }) { on.add(food.usualAmount(serving)) }
             else ServingRow(serving) { on.addAll(listOf(serving), "Added ${serving.name}") }
@@ -192,11 +192,11 @@ private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, 
         item(key = "meals title") { FoodListTitle("Saved meals") }
         items(log.meals.sortedByDescending { it.updatedAt }, key = { "meal " + it.id }) { saved -> SavedMealRow(saved, { on.openMeal(saved) }) { on.addAll(saved.items.map(finder::again), "Added ${saved.name}") } }
     }
-    val shown = usual.mapNotNullTo(HashSet()) { it.foodId }
-    // Someone new sees dinner on the page before typing a letter; their own habits soon replace it.
-    val common = if (usual.size >= 5) emptyList() else FoodCatalog.common(meal).filterNot { it in shown }.mapNotNull(finder::find).take(10 - usual.size)
+    val shown = recent.mapNotNullTo(HashSet()) { it.foodId }
+    // Someone new sees dinner on the page before typing a letter; what they log soon replaces it.
+    val common = if (recent.size >= 5) emptyList() else FoodCatalog.common(meal).filterNot { it in shown }.mapNotNull(finder::find).take(10 - recent.size)
     if (common.isNotEmpty()) {
-        item(key = "common title") { FoodListTitle("Common at ${meal.label.lowercase()}") }
+        item(key = "common title") { FoodListTitle("Common for ${meal.label.lowercase()}") }
         items(common, key = { "common " + it.id }) { food -> finder.usual(food).let { amount -> FoodRow(food, amount, { on.open(food) }) { on.add(amount) } } }
     }
     val mine = log.foods.filterNot { it.id in shown }.sortedByDescending { it.updatedAt }

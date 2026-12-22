@@ -4,7 +4,7 @@
 
 **Pages without cards.** Every screen is an open page: one large number or name, one colour plane drawn from the person's own data, and plain rows. [DESIGN.md](DESIGN.md) has the rules.
 
-**A food log for India, for those who want one.** Food is off until someone turns it on or taps + → Log food. Then it has its own tab, and training works as before. The day shows energy and protein so far, foods usual at this time are one tap, and anything else is search, amount, done. Search takes English, Hindi, Gujarati and regional names and forgives typing slips. Amounts are home measures or grams. People can set more or less oil, copy a meal, save meals, build recipes, type a label and undo any of it. Goals are optional and never scold.
+**A food log for India, for those who want one.** Food is off until someone turns it on or taps + → Log food. Then it has its own tab, and training works as before. The day shows energy and protein so far, and logging is search, amount, done. The page never guesses what someone will eat; recent foods wait in search. Search takes English, Hindi, Gujarati and regional names and forgives typing slips. Amounts are home measures or grams. People can set more or less oil, copy a meal, save meals, build recipes, type a label and undo any of it. Goals are optional and never scold.
 
 The numbers must be worth trusting: each food names its source, estimates say so, missing values stay blank, and nothing is invented. [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md) records sources, checks and gaps. Food entries stay on the phone and are in backups. They are not synced.
 

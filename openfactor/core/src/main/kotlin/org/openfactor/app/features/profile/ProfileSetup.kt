@@ -2,10 +2,20 @@ package org.openfactor.app
 
 import java.time.LocalDate
 import kotlin.math.floor
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ProfileGender(val label: String) {
     MAN("Man"), WOMAN("Woman"), NON_BINARY("Non-binary"), UNSPECIFIED("Prefer not to say");
+}
+
+/** One question each, answered by touching the thing itself. */
+enum class SetupStep { CHOOSE, WEEK, WEIGHT, PRACTICE }
+
+/** That many days with rest between them where the week allows it. */
+fun spreadDays(count: Int): Set<Int> = when (count) {
+    1 -> setOf(0); 2 -> setOf(0, 3); 3 -> setOf(0, 2, 4); 4 -> setOf(0, 1, 3, 4)
+    5 -> setOf(0, 1, 3, 4, 5); 6 -> (0..5).toSet(); else -> (0..6).toSet()
 }
 
 /** Raw input stays durable; canonical measurements only reach saved records after validation. */
@@ -26,9 +36,24 @@ data class ProfileSetupDraft(
     val weightSourceDate: String? = null,
     val weightSourceId: String? = null,
     val localWeightId: String = newId(),
+    /** What the first run asks: which halves of the app, which days, and whether to begin with ready-made workouts. */
+    val trains: Boolean = true,
+    val eats: Boolean = false,
+    val days: Set<Int> = spreadDays(weeklyGoal),
+    val plan: Boolean = true,
 ) {
+    /** The questions that apply, in order. */
+    val steps: List<SetupStep> get() = SetupStep.entries.filter { it != SetupStep.WEEK || trains }
+    val step: SetupStep get() = steps[stage.coerceIn(steps.indices)]
+    fun canContinue(): Boolean = when (step) {
+        SetupStep.CHOOSE -> trains || eats
+        SetupStep.WEEK -> days.isNotEmpty()
+        SetupStep.WEIGHT -> bodyError() == null
+        SetupStep.PRACTICE -> validationError() == null
+    }
+    /** The goal is the days: nobody is asked the same thing twice. */
+    fun withDays(chosen: Set<Int>) = copy(days = chosen, weeklyGoal = chosen.size.coerceAtLeast(1))
     fun nameError(): String? = when {
-        name.isBlank() -> "Enter a name, or skip setup for now."
         name.trim().length > 60 -> "Keep your name to 60 characters."
         else -> null
     }
@@ -85,10 +110,11 @@ data class ProfileSetupDraft(
         .put("weeklyGoal", weeklyGoal).put("rateEffort", rateEffort).put("autoRest", autoRest).put("restSeconds", restSeconds)
         .put("weightEdited", weightEdited).put("weightSourceDate", weightSourceDate).put("weightSourceId", weightSourceId)
         .put("localWeightId", localWeightId)
+        .put("trains", trains).put("eats", eats).put("days", JSONArray(days.sorted())).put("plan", plan)
 
     companion object {
         fun fromJson(j: JSONObject): ProfileSetupDraft = ProfileSetupDraft(
-            stage = j.optInt("stage").coerceIn(0, 2), name = j.optString("name"),
+            stage = j.optInt("stage").coerceIn(SetupStep.entries.indices), name = j.optString("name"),
             gender = ProfileGender.entries.find { it.name == j.optString("gender") } ?: ProfileGender.UNSPECIFIED,
             pounds = j.optBoolean("pounds"), heightInFeet = j.optBoolean("heightInFeet"),
             weightText = j.optString("weightText"), heightText = j.optString("heightText"), heightInchesText = j.optString("heightInchesText"),
@@ -98,6 +124,9 @@ data class ProfileSetupDraft(
             weightSourceDate = j.optString("weightSourceDate").takeIf { it.isNotBlank() && it != "null" },
             weightSourceId = j.optString("weightSourceId").takeIf { it.isNotBlank() && it != "null" },
             localWeightId = j.optString("localWeightId").takeIf { it.isNotBlank() } ?: newId(),
+            trains = j.optBoolean("trains", true), eats = j.optBoolean("eats"), plan = j.optBoolean("plan", true),
+            days = j.optJSONArray("days")?.let { a -> (0 until a.length()).map(a::getInt).filter { it in 0..6 }.toSet() }
+                ?: spreadDays(j.optInt("weeklyGoal", 3)),
         )
     }
 }
@@ -123,13 +152,14 @@ fun AppData.profileSetupDraft(today: LocalDate = LocalDate.now()): ProfileSetupD
         weightEdited = current == null && legacyWeight != null && !old.completed,
         weightSourceDate = current?.date?.toString(), weightSourceId = current?.id,
         localWeightId = manualToday?.id ?: newId(),
+        eats = p.foodTracking, plan = routines.isEmpty(),
     ).withHeightInFeet(p.heightInFeet)
 }
 
 fun AppData.withProfileSetup(draft: ProfileSetupDraft, today: LocalDate = LocalDate.now()): AppData {
     require(draft.validationError() == null) { draft.validationError().orEmpty() }
     var updated = copy(
-        preferences = preferences.copy(displayName = draft.name.trim(), pounds = draft.pounds,
+        preferences = preferences.copy(displayName = draft.name.trim().ifEmpty { preferences.displayName }, pounds = draft.pounds,
             heightInFeet = draft.heightInFeet, weeklyWorkoutGoal = draft.weeklyGoal,
             rateEffortAfterExercise = draft.rateEffort, autoRest = draft.autoRest, restSeconds = draft.restSeconds),
         onboarding = onboarding.copy(completed = true, deferred = false, step = 0,

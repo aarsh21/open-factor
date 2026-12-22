@@ -20,8 +20,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) {
     val welcome by vm.showSignIn.collectAsState()
+    val poster = remember { PosterPlanes() }
     if (welcome) {
-        WelcomeSignIn(vm.sync, returning = remember { vm.data.value.onboarding.completed }, vm::finishWelcome)
+        WelcomeSignIn(vm.sync, poster, returning = remember { vm.data.value.onboarding.completed }, vm::finishWelcome)
         return
     }
     val dataState = vm.data.collectAsState()
@@ -104,7 +105,9 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         onSave = { vm.commands.saveScaleWeight(it); ui.quickWeight = false },
     )
     if (onboardingPending) {
-        QuickStartScreen(data, vm.commands, onConnect = { ui.autoConnectHealth = true; ui.healthConnect = true }) { navigator.selectTab(AppTab.WORKOUT) }
+        QuickStartScreen(data, vm.commands, poster, onConnect = { ui.autoConnectHealth = true; ui.healthConnect = true }) {
+            navigator.selectTab(if (it.eats && !it.trains) AppTab.FOOD else AppTab.WORKOUT)
+        }
         return
     }
     if (!libraryReady) {

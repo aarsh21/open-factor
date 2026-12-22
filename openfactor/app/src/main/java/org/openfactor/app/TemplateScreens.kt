@@ -172,7 +172,7 @@ fun TemplateLibraryScreen(
     val selectedRoutine = split?.days?.getOrNull(selectedDay)?.let(byId::get)
     LaunchedEffect(starterId, splitId, selectedDay, showStarters) { listState.scrollToItem(0) }
     fun back() { if (starterId.isNotEmpty() || splitId.isNotEmpty()) { starterId = ""; splitId = ""; selectedDay = 0; error = null } else onBack() }
-    BackHandler(onBack = ::back)
+    BackHandler { back() }
     Column(Modifier.fillMaxSize()) {
         PageHeading(starter?.name ?: split?.name ?: "Templates", ::back,
             actions = { if (starter == null && split == null) IconButton(onCreate) { Icon(Icons.Rounded.Add, "Create template") } })

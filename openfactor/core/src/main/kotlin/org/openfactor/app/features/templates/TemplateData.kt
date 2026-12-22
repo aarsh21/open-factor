@@ -68,13 +68,12 @@ fun Routine.toWorkout(
 
 fun StarterTemplateSplit.materialize(catalog: List<Exercise>): MaterializedTemplateSplit {
     require(days.size == 7 && days.any { it != null }) { "This split needs seven days and at least one workout." }
-    val routines = days.filterNotNull().map { day ->
+    // A workout that comes round twice in a week is one template on two days.
+    val routines = days.filterNotNull().distinct().associateWith { day ->
         Routine(name = day.name, exerciseIds = day.prescriptions.map { it.exerciseId }, prescriptions = day.prescriptions.toList())
             .also { require(it.validationError(catalog) == null) { it.validationError(catalog).orEmpty() } }
     }
-    var index = 0
-    val split = TemplateSplit(name = name, days = days.map { day -> if (day == null) null else routines[index++].id })
-    return MaterializedTemplateSplit(routines, split)
+    return MaterializedTemplateSplit(routines.values.toList(), TemplateSplit(name = name, days = days.map { routines[it]?.id }))
 }
 
 fun AppData.withSavedRoutine(routine: Routine, catalog: List<Exercise>): AppData {
@@ -153,8 +152,26 @@ object TemplateCodec {
     }
 }
 
-/** Editable starting points, not individualized plans or claims about any athlete's routine. */
 fun starterTemplateSplits(catalog: List<Exercise>): List<StarterTemplateSplit> {
+    val available = catalog.mapTo(HashSet()) { it.id }
+    return starterPresets.filter { preset -> preset.days.filterNotNull().flatMap { it.prescriptions }.all { it.exerciseId in available } }
+}
+
+/**
+ * A first week on the [days] (0–6) someone can train: full body up to three days, upper and lower at four, and
+ * push, pull and legs beyond that. Null without a day.
+ */
+fun starterWeek(days: Set<Int>): StarterTemplateSplit? {
+    val chosen = days.filter { it in 0..6 }.sorted()
+    if (chosen.isEmpty()) return null
+    val preset = starterPresets.first { it.id == when (chosen.size) { in 1..3 -> "full-body"; 4 -> "upper-lower"; else -> "upper-lower-ppl" } }
+    val workouts = preset.days.filterNotNull().let { if (chosen.size > 5) it.takeLast(3) else it }
+    return StarterTemplateSplit("first-week", if (chosen.size > 5) "Push / Pull / Legs" else preset.name,
+        List(7) { day -> chosen.indexOf(day).takeIf { it >= 0 }?.let { workouts[it % workouts.size] } })
+}
+
+/** Editable starting points, not individualized plans or claims about any athlete's routine. */
+private val starterPresets: List<StarterTemplateSplit> by lazy {
     fun p(id: String, sets: Int = 3, min: Int = 8, max: Int = 12, rest: Int = 120) = TemplateExercise(id, sets, min, max, rest)
     val bench = "19f5c6f170d8808bb424e98de4472a7e"
     val incline = "2245c6f170d880238f4ff9500137ec89"
@@ -192,12 +209,10 @@ fun starterTemplateSplits(catalog: List<Exercise>): List<StarterTemplateSplit> {
     val fullA = day("Full body A", p(squat, min = 6, max = 10, rest = 180), p(bench, rest = 150), p(row), p(hamCurl, min = 10, max = 15, rest = 90), p(lateral, sets = 2, min = 12, max = 20, rest = 75))
     val fullB = day("Full body B", p(rdl, rest = 180), p(incline, rest = 150), p(pulldown), p(extension, min = 10, max = 15, rest = 90), p(calf, min = 10, max = 15, rest = 90))
     val fullC = day("Full body C", p(press, rest = 180), p(shoulder), p(cableRow), p(hamCurl, min = 10, max = 15, rest = 90), p(preacher, sets = 2, min = 10, max = 15, rest = 90), p(overhead, sets = 2, min = 10, max = 15, rest = 90))
-    val presets = listOf(
+    listOf(
         StarterTemplateSplit("upper-lower-ppl", "Upper / Lower / Push / Pull / Legs", listOf(upperA.copy(name = "Upper"), lowerA.copy(name = "Lower"), null, push, pull, legs, null)),
         StarterTemplateSplit("upper-lower", "Upper / Lower", listOf(upperA, lowerA, null, upperB, lowerB, null, null)),
         StarterTemplateSplit("bro-split", "Bro split", listOf(chest, back, legs, shoulders, arms, null, null)),
         StarterTemplateSplit("full-body", "Full body", listOf(fullA, null, fullB, null, fullC, null, null)),
     )
-    val available = catalog.map { it.id }.toSet()
-    return presets.filter { preset -> preset.days.filterNotNull().flatMap { it.prescriptions }.all { it.exerciseId in available } }
 }

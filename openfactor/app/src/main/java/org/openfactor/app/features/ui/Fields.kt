@@ -16,11 +16,15 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,7 +33,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,13 +92,18 @@ internal fun InputField(
 
 /** For a sheet that asks for one number: the answer is typed at the size it will be read. [label] is for screen readers. */
 @Composable
-internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, focusNow: Boolean = false) {
+internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, focusNow: Boolean = false,
+    ink: Color = MaterialTheme.colorScheme.onSurface, cursor: Color = OF.accent) {
     val focus = remember { FocusRequester() }
-    val ink = MaterialTheme.colorScheme.onSurface
     val style = bigFigure(when { value.length <= 5 -> 72.sp; value.length <= 7 -> 52.sp; else -> 34.sp })
     LaunchedEffect(Unit) { if (focusNow) runCatching { focus.requestFocus() } }
-    BasicTextField(value, onChange, modifier.heightIn(min = 84.dp).focusRequester(focus).semantics { text = AnnotatedString(label); contentDescription = label },
-        textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(OF.accent),
+    var typed by remember { mutableStateOf(TextFieldValue(value)) }
+    val shown = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length))
+    BasicTextField(shown, { typed = it; if (it.text != value) onChange(it.text) }, modifier.heightIn(min = 84.dp).focusRequester(focus)
+        // Focus from anywhere but the digits themselves carries on after them.
+        .onFocusChanged { if (it.isFocused) typed = shown.copy(selection = TextRange(value.length)) }
+        .semantics { text = AnnotatedString(label); contentDescription = label },
+        textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(cursor),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)) { field ->
         Box(contentAlignment = Alignment.CenterStart) {
             if (value.isEmpty()) Text("0", Modifier.clearAndSetSemantics { }, color = ink.copy(alpha = .22f), style = style)
