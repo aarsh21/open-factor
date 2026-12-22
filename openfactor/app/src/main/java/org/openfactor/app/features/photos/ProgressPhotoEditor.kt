@@ -34,6 +34,8 @@ import java.time.LocalDate
 fun ProgressPhotoEditor(
     record: ProgressPhotoRecord?,
     vm: WorkoutViewModel,
+    /** The pose that was touched to get here. Its camera opens straight away. */
+    first: PhotoPosition? = null,
     onBack: () -> Unit,
     onSaved: () -> Unit,
 ) {
@@ -143,10 +145,12 @@ fun ProgressPhotoEditor(
         selected = index
         if (context.cameraAllowed()) openCamera() else permission.launch(android.Manifest.permission.CAMERA)
     }
+    var started by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (first != null && !started) { started = true; takePhoto(first.ordinal) } }
     ModalBottomSheet(
         onDismissRequest = { if (!busy && pendingCapture == null) leave() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = OF.card,
+        containerColor = OF.background,
         dragHandle = {
             Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(32.dp, 4.dp).background(OF.line, RoundedCornerShape(2.dp)))
@@ -182,11 +186,6 @@ fun ProgressPhotoEditor(
                             )
                             Icon(Icons.Rounded.ArrowDropDown, null)
                         }
-                        Text(
-                            "Progress photos",
-                            color = OF.muted,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
                     }
                 }
                 if (record != null)
@@ -195,15 +194,14 @@ fun ProgressPhotoEditor(
                     }
                 else Spacer(Modifier.width(48.dp))
             }
-            HorizontalDivider(color = OF.line)
             Column(
                 Modifier.weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp)
-                    .padding(top = 18.dp),
+                    .padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.bleed(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     visiblePositions.forEach { position ->
                         // Keep the full draft indexed by pose, not by visible slot order.
                         val index = position.ordinal
@@ -229,10 +227,6 @@ fun ProgressPhotoEditor(
                             },
                         )
                     }
-                    if (visiblePositions.isNotEmpty())
-                        repeat(PhotoPosition.entries.size - visiblePositions.size) {
-                            Spacer(Modifier.weight(1f))
-                        }
                 }
                 if (visiblePositions.size < PhotoPosition.entries.size)
                     Text(
@@ -302,7 +296,7 @@ fun ProgressPhotoEditor(
         }
     viewing?.let { position ->
         PhotoViewerDialog(
-            "${position.label} · $date",
+            "${position.label}, ${LocalDate.parse(date).dayTitle(rememberToday()).inSentence()}",
             vm.photoStore,
             references[position.ordinal],
             "${position.label} photo",

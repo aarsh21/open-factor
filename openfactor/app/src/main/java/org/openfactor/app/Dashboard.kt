@@ -25,6 +25,8 @@ fun DashboardScreen(
     onLogWeight: (() -> Unit)? = null,
     onHealthConnect: (() -> Unit)? = null,
     onLogFood: (() -> Unit)? = null,
+    onAllPhotos: () -> Unit = {},
+    onPose: ((record: String, position: PhotoPosition, take: Boolean) -> Unit)? = null,
 ) {
     val today = rememberToday()
     var customize by rememberSaveable { mutableStateOf(false) }
@@ -89,6 +91,7 @@ fun DashboardScreen(
                 if (training.workingSets == 0 && periodOffset == 0) PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
             }
         }
+        if (onPose != null && selection.showPhotos && data.preferences.photoPositions().isNotEmpty()) item { PhotoStretches(data, today, onAllPhotos, onPose) }
         item { Box(Modifier.padding(horizontal = 18.dp)) { TrainingMusclePanel(training, { detail = "workload" }) { detail = "muscle:$it" } } }
         items(visibleSections, key = { it.name }) { section ->
             DashboardTiles(data, exercises, section, { detail = it }, { chart = it }, onHistory, onBodyData, onHealthConnect, onLogWeight)

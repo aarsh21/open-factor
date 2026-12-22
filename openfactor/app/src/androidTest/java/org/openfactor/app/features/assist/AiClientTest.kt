@@ -15,13 +15,13 @@ class AiClientTest {
     private val fake = FakeProvider()
     private val client = AiClient(fake::route, patience = 4_000, silence = 1_500)
     private val key = "sk-test-0123456789abcdef"
-    private val question = MealQuestion("2 rotis and dal", null)
+    private val question = MealQuestion("2 rotis and dal", null).asked()
 
     @After fun close() = fake.close()
 
     private fun connection(provider: AiProvider) = AiConnection(provider, AiModel("m-1"), if (provider == AiProvider.CUSTOM) "https://food.example/v1" else "")
     private fun problem(photo: Boolean = false, provider: AiProvider = AiProvider.OPENAI): AiProblem? = runBlocking {
-        try { client.ask(connection(provider), key, if (photo) MealQuestion("", "aGk=") else question, "s") { }; null } catch (failure: AiException) { failure.problem }
+        try { client.ask(connection(provider), key, if (photo) MealQuestion("", "aGk=").asked() else question, "s") { }; null } catch (failure: AiException) { failure.problem }
     }
 
     @Test fun everyProviderIsAskedInItsOwnWordsAndUnderstood() = runBlocking {
@@ -30,7 +30,7 @@ class AiClientTest {
             fake.answer = { FakeProvider.answer(provider.format, FakeProvider.words(FakeProvider.ROTI, FakeProvider.DAL)) }
             val answer = MealAnswer()
             val foods = ArrayList<MealGuess>()
-            val cut = client.ask(connection(provider), key, MealQuestion("with ghee", "aGVsbG8="), "session-1") { foods += answer.add(it) }
+            val cut = client.ask(connection(provider), key, MealQuestion("with ghee", "aGVsbG8=").asked(), "session-1") { foods += answer.add(it) }
             assertFalse(provider.name, cut)
             assertEquals(provider.name, listOf("Roti", "Dal tadka"), foods.map { it.name })
             val asked = fake.asked.single()
@@ -98,6 +98,6 @@ class AiClientTest {
         problem()
         val log = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "4000")).inputStream.bufferedReader().use { it.readText() }
         assertFalse(key in log)
-        assertFalse(key in AiException(AiProblem.KEY).toString() + aiMealCall(connection(AiProvider.OPENAI), key, question, "s"))
+        assertFalse(key in AiException(AiProblem.KEY).toString() + aiCall(connection(AiProvider.OPENAI), key, question, "s"))
     }
 }

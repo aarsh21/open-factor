@@ -197,6 +197,15 @@ class MealJourneyTest {
             await(hasText("judged the amounts from your photo", substring = true))
             assertTrue("data:image/jpeg;base64," in fake.meals.single().body.replace("\\/", "/"))
             compose.waitUntil(5_000) { File(kept, "photo.jpg").exists() }
+            // What the photo cannot show is said once, and remembered for the next meal.
+            reveal(hasText("Add a note")); tap("Add a note")
+            type("Note", "My rotis are millet")
+            tap("Remember for every meal")
+            tap("Read again")
+            compose.waitUntil(10_000) { fake.meals.size == 2 && exists(log) }
+            assertTrue("- My rotis are millet" in fake.meals.last().body)
+            assertEquals(listOf("My rotis are millet"), store.load().preferences.foodNotes)
+            await(hasText("“My rotis are millet”"))
             tap(log)
             store.awaitFoods(2)
             assertEquals(listOf(Meal.DINNER, Meal.DINNER), store.load().nutrition.entries.map { it.meal })

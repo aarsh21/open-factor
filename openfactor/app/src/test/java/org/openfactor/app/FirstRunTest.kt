@@ -109,12 +109,19 @@ class FirstRunTest {
         assertEquals(SetupStep.PRACTICE, ProfileSetupDraft(step = SetupStep.ASSIST).on(health = true).step)
     }
 
-    @Test fun connectingAProviderFloodsTheFoodPlaneAndTrainingWaitsOnTheFloor() {
-        fun at(assist: Float) = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false, assist = assist)
-        assertEquals(Rect(0f, 200f, 20f, 1000f), at(0f).food)
-        assertEquals(plane, at(1f).food)
-        assertTrue(at(1f).training.all { it.height == 0f } && at(1f).share.height == 0f)
-        assertFalse("connecting is a move worth seeing", at(0f).key == at(1f).key)
+    @Test fun askingAboutAProviderFloodsTheFoodPlaneAndTrainingWaitsOnTheFloor() {
+        val at = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false)
+        assertEquals(plane, at.food)
+        assertTrue(at.training.all { it.height == 0f } && at.share.height == 0f)
+    }
+
+    @Test fun theExampleMealHasTheNumbersTheAppWouldLog() {
+        val foods = FoodCatalog.parse(java.io.File("src/main/assets/foods/catalog.tsv").readText()).associateBy { it.id }
+        ExampleMeal.forEach { served ->
+            val food = foods.getValue(served.food)
+            val measure = food.measures.first { it.label.startsWith(served.measure) }
+            assertEquals(served.name, food.serving(measure, served.count).nutrients.kcal, served.kcal.toDouble(), .5)
+        }
     }
 
     @Test fun finishingSetsUpTheHalvesThatWereChosen() {

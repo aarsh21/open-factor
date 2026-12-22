@@ -26,6 +26,7 @@ internal class AppShellUiState(
     foodGoalsState: androidx.compose.runtime.MutableState<Boolean>,
     foodToLogState: androidx.compose.runtime.MutableState<String>,
     mealWordsState: androidx.compose.runtime.MutableState<String>,
+    poseState: androidx.compose.runtime.MutableState<PhotoPosition?>,
 ) {
     var exerciseInfo by exerciseInfoState
     var shortcuts by shortcutsState
@@ -42,6 +43,8 @@ internal class AppShellUiState(
     var foodToLog by foodToLogState
     /** The sentence a meal was read from, for the search it goes back to. */
     var mealWords by mealWordsState
+    /** The pose touched on the dashboard, for the photo sheet that opens on it. */
+    var pose by poseState
 }
 
 @Composable
@@ -59,6 +62,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val foodGoals = rememberSaveable { mutableStateOf(false) }
     val foodToLog = rememberSaveable { mutableStateOf("") }
     val mealWords = rememberSaveable { mutableStateOf("") }
+    val pose = rememberSaveable { mutableStateOf<PhotoPosition?>(null) }
     return remember(
         exerciseInfo,
         shortcuts,
@@ -73,11 +77,12 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         foodGoals,
         foodToLog,
         mealWords,
+        pose,
     ) {
         AppShellUiState(
             exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
             healthConnect, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
-            foodGoals, foodToLog, mealWords,
+            foodGoals, foodToLog, mealWords, pose,
         )
     }
 }
