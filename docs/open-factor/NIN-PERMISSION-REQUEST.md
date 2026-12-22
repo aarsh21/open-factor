@@ -8,7 +8,7 @@
 
 Dear Director,
 
-I maintain Open Factor, a free and open-source Android app for logging workouts and meals. It has no advertisements, no subscription and no paid version, and it works without an internet connection. It is at https://github.com/aarsh21/open-factor.
+I maintain Open Factor, a free and open-source Android app for logging workouts and meals. It has no advertisements, no subscription and no paid version, though people can choose to donate, and it works without an internet connection. It is at https://github.com/aarsh21/open-factor.
 
 We would like people in India to be able to count what they eat using Indian data. The Indian Food Composition Tables 2017 are the right source for that. Page ii of the book asks for prior written permission before any part is stored electronically to create a product, so we have not included any values. We are asking for that permission.
 
