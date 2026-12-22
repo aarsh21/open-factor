@@ -31,7 +31,7 @@ class QuickWeightJourneyTest {
             compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Minimize workout").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Minimize workout").performClick()
             compose.onNodeWithContentDescription("Quick actions").performClick()
-            compose.onNodeWithText("Log Weight").performClick()
+            compose.onNodeWithText("Log weight").performClick()
             compose.onNode(hasSetTextAction() and hasText("Weight")).performTextReplacement("72.4")
             compose.onNodeWithText("Save").performClick()
             compose.waitUntil(5_000) { store.load().scaleWeights.size == 1 }
@@ -39,7 +39,7 @@ class QuickWeightJourneyTest {
             assertEquals(workout, store.load().active)
             compose.onNodeWithText("Resume workout").assertExists()
             compose.onNodeWithContentDescription("Quick actions").performClick()
-            compose.onNodeWithText("Log Weight").performClick()
+            compose.onNodeWithText("Log weight").performClick()
             compose.onNodeWithContentDescription("Back").performClick()
             assertEquals(1, store.load().scaleWeights.size)
             assertEquals(workout, store.load().active)

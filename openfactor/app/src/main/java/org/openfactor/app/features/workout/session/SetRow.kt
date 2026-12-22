@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -114,12 +115,10 @@ internal fun SetRow(
     Row(
         Modifier.fillMaxWidth()
             .setSwipeCollapse(swipe)
-            .padding(vertical = 4.dp)
+            .padding(vertical = 2.dp)
             .setRowSwipe(swipe)
-            .background(
-                rowColor,
-                RoundedCornerShape(8.dp),
-            ),
+            .background(rowColor)
+            .padding(horizontal = Gutter),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -132,7 +131,7 @@ internal fun SetRow(
                 },
                 contentPadding = PaddingValues(0.dp),
             ) {
-                Text(set.side?.label?.take(1) ?: if (set.warmup) "W" else "$displayNumber", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(set.side?.label?.take(1) ?: if (set.warmup) "W" else "$displayNumber", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             DropdownMenu(options, { options = false }) {
                 SetKind.entries.forEach { kind -> DropdownMenuItem(
@@ -144,14 +143,14 @@ internal fun SetRow(
                     },
                 ) }
                 DropdownMenuItem(
-                    text = { Text(if (set.warmup) "Mark as Working Set" else "Mark as Warm-Up") },
+                    text = { Text(if (set.warmup) "Mark as working set" else "Mark as warm-up") },
                     onClick = {
                         options = false
                         if (hasExtras) pendingKind = SetKind.STANDARD to !set.warmup else onKind(SetKind.STANDARD, !set.warmup)
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove Set") },
+                    text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set") },
                     onClick = {
                         options = false
                         remove = true
@@ -160,7 +159,7 @@ internal fun SetRow(
             }
         }
         if (showTargets) Text(
-            set.targetDescription().takeUnless { it == "No Target" } ?: "—", Modifier.width(48.dp),
+            set.targetDescription().takeUnless { it == "No target" } ?: "—", Modifier.width(48.dp),
             color = OF.muted, style = MaterialTheme.typography.labelSmall,
         )
         metrics.forEach { metric ->
@@ -194,7 +193,7 @@ internal fun SetRow(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-.4).sp),
                     shape = RoundedCornerShape(10.dp),
                     field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, ready, stableComplete) },
                     placeholder = lastTime?.takeIf { text.isBlank() },
@@ -205,7 +204,7 @@ internal fun SetRow(
             onComplete,
             Modifier.size(48.dp)
                 .pressFeedback(completionSource, enabled = set.completed || ready)
-                .background(completionColor, RoundedCornerShape(8.dp))
+                .padding(2.dp).background(completionColor, CircleShape)
                 .semantics {
                     customActions = rowActions
                     if (repeats) stateDescription = "Logs last time's values"

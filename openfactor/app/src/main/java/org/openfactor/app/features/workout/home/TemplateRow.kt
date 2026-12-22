@@ -10,7 +10,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +54,7 @@ internal fun TemplateRow(
     catalog: Map<String, Exercise>,
     canStart: Boolean,
     onStart: () -> Unit,
-    onExercise: (String) -> Unit,
+    onExercise: ((String) -> Unit)?,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -66,17 +65,17 @@ internal fun TemplateRow(
     val entries = remember(routine, catalog) { routine.exerciseIds.mapNotNull(catalog::get) }
     val turn by animateFloatAsState(if (expanded) 180f else 0f,
         if (motion) tween(AppMotion.Step, easing = AppMotion.EaseInOut) else snap(), label = "template chevron")
-    Column(modifier.fillMaxWidth().clip(OF.shape).background(OF.card).hairline()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().actionRow { expanded = !expanded }
                 .semantics { stateDescription = if (expanded) "Exercises shown" else "Exercises hidden" }
-                .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                .padding(start = Gutter, end = 10.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(routine.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(routine.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(routine.outline(), color = OF.muted, style = MaterialTheme.typography.bodySmall)
+                    Text(routine.outline(), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                     Icon(Icons.Rounded.KeyboardArrowDown, null, Modifier.size(18.dp).graphicsLayer { rotationZ = turn }, tint = OF.muted)
                 }
             }
@@ -88,8 +87,8 @@ internal fun TemplateRow(
                 }
             }
             val press = remember { MutableInteractionSource() }
-            FilledTonalIconButton(
-                onStart, Modifier.size(48.dp).padding(4.dp).pressFeedback(press, canStart), enabled = canStart, interactionSource = press,
+            if (canStart) FilledTonalIconButton(
+                onStart, Modifier.size(48.dp).padding(4.dp).pressFeedback(press), interactionSource = press,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = OF.elevated,
                     contentColor = MaterialTheme.colorScheme.onSurface),
             ) { Icon(Icons.Rounded.PlayArrow, "Start ${routine.name}", Modifier.size(22.dp)) }
@@ -102,7 +101,7 @@ internal fun TemplateRow(
             Column(Modifier.padding(bottom = 8.dp)) {
                 entries.forEach { exercise ->
                     Row(
-                        Modifier.fillMaxWidth().actionRow { onExercise(exercise.id) }.heightIn(min = 52.dp).padding(horizontal = 16.dp),
+                        (if (onExercise == null) Modifier else Modifier.actionRow { onExercise(exercise.id) }).fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = Gutter),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {

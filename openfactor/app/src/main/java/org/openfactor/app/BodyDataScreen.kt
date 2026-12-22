@@ -1,9 +1,6 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,116 +25,13 @@ fun BodyDataScreen(
     photoStore: ProgressPhotoStore,
     onCharts: () -> Unit,
 ) {
-    val measurements = tab == 1
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Body Data", onBack)
-        ScrollableTabRow(tab, edgePadding = 0.dp) {
-            listOf("Scale Weight", "Measurements", "Photos").forEachIndexed { index, title ->
-                Tab(tab == index, { onTab(index) }, text = { Text(title) })
-            }
-        }
-        if (tab == 2) {
-            ProgressPhotoHistory(data.progressPhotos, photoStore, onPhotos)
-            return@Column
-        }
-        LazyColumn(
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                PrimaryAction(
-                    if (measurements) "Log Measurements" else "Log Weight",
-                    { if (measurements) onMeasurements("") else onWeight("") },
-                    icon = Icons.Rounded.Add,
-                )
-            }
-            item {
-                Text(
-                    "Saved on this device · included in JSON backups",
-                    color = OF.muted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            item {
-                OutlinedButton(onCharts, Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.ShowChart, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("View Charts")
-                }
-            }
-            if (measurements) {
-                if (data.bodyMeasurements.isEmpty())
-                    item {
-                        EmptyContent(
-                            Icons.Rounded.Straighten,
-                            "No measurements yet",
-                            "Log visual body fat or full-body measurements in centimeters. Tap a saved record to edit or delete it.",
-                        )
-                    }
-                items(data.bodyMeasurements.sortedByDescending { it.date }, key = { it.id }) {
-                    record ->
-                    Surface(Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
-                        ListItem(
-                            headlineContent = { Text(record.date.toString()) },
-                            supportingContent = {
-                                Column {
-                                    record.visualBodyFatPercent?.let {
-                                        Text("Visual Body Fat: ${it.bodyNumber()}%")
-                                    }
-                                    BodyMeasurement.entries
-                                        .filter { it in record.centimeters }
-                                        .take(3)
-                                        .forEach {
-                                            Text(
-                                                "${it.label}: ${record.centimeters.getValue(it).bodyNumber()} cm"
-                                            )
-                                        }
-                                    if (record.centimeters.size > 3)
-                                        Text("+${record.centimeters.size - 3} more measurements")
-                                }
-                            },
-                            trailingContent = {
-                                Icon(Icons.Rounded.Edit, "Edit measurements ${record.date}")
-                            },
-                            modifier = Modifier.clickable { onMeasurements(record.id) },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
-                        )
-                    }
-                }
-            } else {
-                if (data.scaleWeights.isEmpty())
-                    item {
-                        EmptyContent(
-                            Icons.Rounded.MonitorWeight,
-                            "No weigh-ins yet",
-                            "Log your scale weight and optional body fat. Tap a saved record to edit or delete it.",
-                        )
-                    }
-                items(data.scaleWeights.sortedByDescending { it.date }, key = { it.id }) { record ->
-                    Surface(Modifier.itemMotion(this), shape = OF.shape, color = OF.card) {
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    "${record.weightKg.bodyWeightNumber(data.preferences.pounds)} ${if (data.preferences.pounds) "lb" else "kg"}"
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    record.date.toString() +
-                                        (record.bodyFatPercent?.let {
-                                            " · Body fat ${it.bodyNumber()}%"
-                                        } ?: "")
-                                )
-                            },
-                            trailingContent = {
-                                Icon(Icons.Rounded.Edit, "Edit weight ${record.date}")
-                            },
-                            modifier = Modifier.clickable { onWeight(record.id) },
-                            colors = ListItemDefaults.colors(containerColor = OF.card),
-                        )
-                    }
-                }
-            }
+        PageHeading("Body data", onBack)
+        SegmentedChoice(listOf(0 to "Weight", 1 to "Measurements", 2 to "Photos"), tab, onTab, Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 8.dp))
+        when (tab) {
+            2 -> ProgressPhotoHistory(data.progressPhotos, photoStore, onPhotos)
+            1 -> MeasurementHistory(data, onMeasurements, onCharts)
+            else -> WeightHistory(data, onWeight, onCharts)
         }
     }
 }
@@ -151,6 +45,7 @@ fun ScaleWeightEditor(
     onDelete: () -> Unit,
 ) {
     val id = rememberSaveable { record?.id ?: newId() }
+    val feel = LocalFeel.current
     var date by rememberSaveable { mutableStateOf((record?.date ?: LocalDate.now()).toString()) }
     var inputPounds by rememberSaveable { mutableStateOf(pounds) }
     var weight by rememberSaveable {
@@ -164,7 +59,7 @@ fun ScaleWeightEditor(
     val fatValid = fat.isBlank() || fat.bodyDecimal()?.let { it in 0.0..100.0 } == true
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading(
-            "Scale Weight",
+            if (record == null) "Log weight" else "Weight",
             onBack,
             actions = {
                 if (record != null)
@@ -177,58 +72,26 @@ fun ScaleWeightEditor(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            BodyDateField(
-                date,
-                {
-                    date = it
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BigNumberField(weight, { weight = it; error = "" }, "Weight", Modifier.weight(1f), focusNow = record == null)
+                SegmentedChoice(listOf(false to "kg", true to "lb"), inputPounds, { usePounds ->
+                    if (parsedWeight != null) weight = parsedWeight.bodyWeightNumber(usePounds, 6)
+                    inputPounds = usePounds
                     error = ""
-                },
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Weight unit", Modifier.weight(1f))
-                listOf(false to "kg", true to "lb").forEach { (usePounds, label) ->
-                    FilterChip(
-                        inputPounds == usePounds,
-                        {
-                            if (inputPounds != usePounds) {
-                                if (parsedWeight != null)
-                                    weight = parsedWeight.bodyWeightNumber(usePounds, 6)
-                                inputPounds = usePounds
-                                error = ""
-                            }
-                        },
-                        label = { Text(label) },
-                    )
-                }
+                }, Modifier.width(112.dp))
             }
-            BodyNumberField(
-                weight,
-                {
-                    weight = it
-                    error = ""
-                },
-                "Weight",
-                if (inputPounds) "lb" else "kg",
-                weight.isNotBlank() && !weightValid,
-                "Enter a positive weight (at most 5000 kg).",
-            )
+            if (weight.isNotBlank() && !weightValid) Text("Enter a positive weight (at most 5000 kg).", color = MaterialTheme.colorScheme.error)
+            BodyDateField(date, { date = it; error = "" })
             BodyNumberField(
                 fat,
                 {
                     fat = it
                     error = ""
                 },
-                "Body Fat (optional)",
+                "Body fat (optional)",
                 "%",
                 !fatValid,
                 "Enter 0–100%, or leave blank.",
-            )
-            Text(
-                "Body fat is a manually entered percentage. No estimate is calculated.",
-                color = OF.muted,
             )
         }
         BodySaveFooter(error) {
@@ -252,6 +115,7 @@ fun ScaleWeightEditor(
                             record.bodyFatPercent
                         else fat.bodyDecimal()
                     onSave(ScaleWeightRecord(id, LocalDate.parse(date), kg, percent))
+                    feel.play(Touch.LOGGED)
                 }
                 .onFailure { error = it.message ?: "Could not save weight" }
         }

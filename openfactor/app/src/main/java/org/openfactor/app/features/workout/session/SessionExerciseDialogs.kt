@@ -44,7 +44,7 @@ internal fun SessionNotesDialog(title: String, initial: String, onDismiss: () ->
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text(title) }, minLines = 3) },
+        text = { InputField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text(title) }, minLines = 3) },
         confirmButton = { TextButton({ runPersistenceAction { onSave(notes) } }) { Text("Save") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
@@ -81,15 +81,15 @@ internal fun WorkoutTargetsDialog(
         (rest.isBlank() || rest.toIntOrNull()?.let { it in 0..1800 } == true)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Workout Targets") },
+        title = { Text("Workout targets") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Today's targets apply only to this workout. Set minimum/maximum reps and RIR, or leave fields blank for no target.")
                 sets.forEachIndexed { index, set ->
                     Text("Working set ${index + 1}", style = MaterialTheme.typography.titleSmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Reps Min" to "Min", "Reps Max" to "Max", "RIR" to "RIR").forEachIndexed { field, (description, label) ->
-                            OutlinedTextField(
+                        listOf("Reps min" to "Min", "Reps max" to "Max", "RIR" to "RIR").forEachIndexed { field, (description, label) ->
+                            InputField(
                                 values[set.id]?.get(field).orEmpty(),
                                 { text ->
                                     values = values + (set.id to (values[set.id] ?: listOf("", "", "")).toMutableList().apply { this[field] = text })
@@ -104,9 +104,9 @@ internal fun WorkoutTargetsDialog(
                         }
                     }
                 }
-                OutlinedTextField(
+                InputField(
                     rest, { rest = it }, Modifier.fillMaxWidth(),
-                    label = { Text("Set Rest Timers (seconds)") },
+                    label = { Text("Set rest timers (seconds)") },
                     supportingText = { Text("0–1800; blank uses workout settings") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,

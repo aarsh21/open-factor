@@ -26,6 +26,8 @@ EXPECTED_COUNTS = {
     "fonts": 2, "licenses": 1, "markdown": 1213, "muscle_groups": 44,
 }
 
+FOODS = {f"assets/foods/{name}" for name in ("catalog.tsv", "packaged.tsv", "products.tsv", "words.txt", "NOTICE.txt")}
+
 
 def require(condition: bool, message: str) -> None:
     if not condition:
@@ -180,6 +182,10 @@ def verify(apk_path: Path, index_path: Path | None = None, reference: Path | Non
         if any(name in names for name in _FONT_PROFILE["FONT_ASSETS"] | set(_FONT_PROFILE["FONT_HASHES"])):
             _FONT_PROFILE["verify_fonts"](apk)
             allowed.update(_FONT_PROFILE["FONT_ASSETS"])
+        # Releases before the food log have none of these; a later one needs them all, the sources notice included.
+        if FOODS & set(names):
+            require(FOODS <= set(names), f"Incomplete food data: {sorted(FOODS - set(names))}")
+            allowed.update(FOODS)
         # Historic release APKs remain usable as verified media-pack inputs.
         allowed.update("assets/" + path for path in manifest_paths)
         previews = json.loads(apk.read("assets/exercise-previews.json"))

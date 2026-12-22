@@ -39,5 +39,4 @@ internal fun ExerciseListRow(
         if (picking) RoundAction(icon, description, onAction)
         else IconButton(onAction) { Icon(icon, description, tint = if (favorite) LocalContentColor.current else OF.muted) }
     }
-    HorizontalDivider(Modifier.padding(start = 62.dp), color = OF.line.copy(alpha = 0.5f))
 }

@@ -51,7 +51,7 @@ fun BodyFatReferenceSheet(onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "Visual Body Fat reference",
+                    "Visual body fat reference",
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                 )

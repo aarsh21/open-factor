@@ -24,7 +24,7 @@ class QuickPhotoJourneyTest {
             store.save(AppData(onboarding = OnboardingState(completed = true)))
             activity = ActivityScenario.launch(MainActivity::class.java)
             compose.onNodeWithContentDescription("Quick actions").performClick()
-            compose.onNodeWithText("Log Photos").performClick()
+            compose.onNodeWithText("Log photos").performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Add Side photo").fetchSemanticsNodes().isNotEmpty() }
             listOf("Front", "Side", "Back").forEach { pose ->
                 compose.onNodeWithContentDescription("Add $pose photo").assertIsDisplayed()

@@ -19,31 +19,31 @@ internal fun UnitsSettings(p: Preferences, vm: WorkoutViewModel, onClose: () -> 
     Column(Modifier.fillMaxSize().background(OF.background)) {
         PageHeading("Units", onClose)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp)) {
-            SettingsSection("WEIGHT UNITS") {
+            SettingsSection("Weight units") {
                 Column(Modifier.selectableGroup()) {
                     PreferenceChoice("Kilograms (kg)", !p.pounds) { runPersistenceAction { vm.commands.settings { it.copy(pounds = false) } } }
                     PreferenceChoice("Pounds (lb)", p.pounds) { runPersistenceAction { vm.commands.settings { it.copy(pounds = true) } } }
                 }
             }
-            SettingsSection("HEIGHT UNITS") {
+            SettingsSection("Height units") {
                 Column(Modifier.selectableGroup()) {
                     PreferenceChoice("Centimeters", !p.heightInFeet) { runPersistenceAction { vm.commands.settings { it.copy(heightInFeet = false) } } }
-                    PreferenceChoice("Feet and Inches", p.heightInFeet) { runPersistenceAction { vm.commands.settings { it.copy(heightInFeet = true) } } }
+                    PreferenceChoice("Feet and inches", p.heightInFeet) { runPersistenceAction { vm.commands.settings { it.copy(heightInFeet = true) } } }
                 }
                 Text("Applies to profile height. Body circumferences remain in centimeters.",
                     Modifier.padding(16.dp), color = OF.muted)
             }
-            SettingsSection("CLOCK UNITS") {
+            SettingsSection("Clock units") {
                 Column(Modifier.selectableGroup()) {
-                    PreferenceChoice("12 Hour", !p.clock24Hour) { runPersistenceAction { vm.commands.settings { it.copy(clock24Hour = false) } } }
-                    PreferenceChoice("24 Hour", p.clock24Hour) { runPersistenceAction { vm.commands.settings { it.copy(clock24Hour = true) } } }
+                    PreferenceChoice("12-hour", !p.clock24Hour) { runPersistenceAction { vm.commands.settings { it.copy(clock24Hour = false) } } }
+                    PreferenceChoice("24-hour", p.clock24Hour) { runPersistenceAction { vm.commands.settings { it.copy(clock24Hour = true) } } }
                 }
                 Text("Workout start times use this format.", Modifier.padding(16.dp), color = OF.muted)
             }
-            SettingsSection("DISTANCE") {
+            SettingsSection("Distance") {
                 Column(Modifier.selectableGroup()) {
-                    PreferenceChoice("Kilometers and Meters", !p.distanceImperial) { runPersistenceAction { vm.commands.settings { it.copy(distanceImperial = false) } } }
-                    PreferenceChoice("Miles and Yards", p.distanceImperial) { runPersistenceAction { vm.commands.settings { it.copy(distanceImperial = true) } } }
+                    PreferenceChoice("Kilometers and meters", !p.distanceImperial) { runPersistenceAction { vm.commands.settings { it.copy(distanceImperial = false) } } }
+                    PreferenceChoice("Miles and yards", p.distanceImperial) { runPersistenceAction { vm.commands.settings { it.copy(distanceImperial = true) } } }
                 }
             }
         }

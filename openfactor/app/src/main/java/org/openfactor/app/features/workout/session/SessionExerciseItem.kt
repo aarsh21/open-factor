@@ -9,9 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +32,7 @@ internal fun SessionExerciseItem(
     onSetRemoved: (SetRemovalUndo, String) -> Unit,
 ) {
     val focus = LocalFocusManager.current
-    val haptics = LocalHapticFeedback.current
+    val feel = LocalFeel.current
     val knownSets = remember(se.id) { se.sets.map { it.id }.toSet() }
     val e = remember(exercises, se.exerciseId) {
         exercises.find { it.id == se.exerciseId } ?: Exercise(se.exerciseId, "Exercise", "Other", "Other")
@@ -62,7 +60,7 @@ internal fun SessionExerciseItem(
     SideEffect { keypad?.order(logicalSets, metrics) }
     var targets by rememberSaveable(se.id) { mutableStateOf(false) }
     val showTargets = se.sets.any { it.targetRepsMin != null || it.targetRepsMax != null || it.targetRir != null }
-    Surface(color = OF.background, modifier = modifier) {
+    Box(modifier) {
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -71,7 +69,7 @@ internal fun SessionExerciseItem(
                 ExerciseImage(e, Modifier.size(44.dp, 56.dp).clip(OF.field))
                 Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
-                TextButton({ focus.clearFocus(); onOpenGuidance(e.id) }) {
+                TextButton({ focus.clearFocus(); onOpenGuidance(e.id) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
                     Text("Guide")
                 }
                 Box {
@@ -95,7 +93,7 @@ internal fun SessionExerciseItem(
                         if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
                         DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
                         DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
-                        DropdownMenuItem(text = { Text("Remove Exercise") }, onClick = { exerciseMenu = false; remove = true })
+                        DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { exerciseMenu = false; remove = true })
                     }
                 }
             }
@@ -132,12 +130,13 @@ internal fun SessionExerciseItem(
                 }
                 Spacer(Modifier.width(48.dp))
             }
-            Column(Modifier.settleSize()) {
+            // Past the page margin before anything clips, so a logged set is a stripe across the whole screen.
+            Column(Modifier.bleed().settleSize()) {
             logicalSets.forEachIndexed { index, group ->
                 group.components.forEachIndexed { componentIndex, logs ->
                     if (group.root.kind != SetKind.STANDARD || logs.size > 1) Text(
                         if (componentIndex == 0) "${if (group.root.warmup) "Warm-up" else "Set ${logicalSets.take(index + 1).count { !it.root.warmup }}"} · ${group.root.kind.label}"
-                        else "Myo component $componentIndex", Modifier.padding(top = 10.dp), color = OF.muted,
+                        else "Myo component $componentIndex", Modifier.padding(top = 10.dp, start = Gutter), color = OF.muted,
                         style = MaterialTheme.typography.labelMedium,
                     )
                     logs.forEach { s -> key(s.id) { Box(Modifier.arrival(s.id !in knownSets)) {
@@ -167,7 +166,7 @@ internal fun SessionExerciseItem(
                                     ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
                                 // Acknowledge a committed log, never undo, validation or restoration.
                                 if (before?.completed == false && after?.completed == true)
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    feel.play(Touch.LOGGED)
                             } },
                             onRemove = { runPersistenceAction { vm.commands.removeSet(seId, setId) } },
                             onDelete = { runPersistenceAction { vm.commands.removeSetWithUndo(seId, setId)?.let { onSetRemoved(it, removedLabel) } } },
@@ -180,7 +179,7 @@ internal fun SessionExerciseItem(
                         )
                     } } }
                 }
-                if (group.root.kind == SetKind.MYO && !group.root.warmup) TextButton({ runPersistenceAction { vm.commands.addMyoComponent(se.id, group.root.id) } }) {
+                if (group.root.kind == SetKind.MYO && !group.root.warmup) TextButton({ runPersistenceAction { vm.commands.addMyoComponent(se.id, group.root.id) } }, Modifier.padding(horizontal = Gutter)) {
                     Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                     Text("Add Myo component", Modifier.padding(start = 6.dp))
                 }
@@ -231,7 +230,7 @@ internal fun SessionExerciseItem(
                         val after = vm.data.value.active?.takeIf { it.id == workout.id }
                             ?.exercises?.find { it.id == se.id }
                         if (pending.isNotEmpty() && after != null && pending.all { id -> after.sets.any { it.id == id && it.completed } })
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            feel.play(Touch.LOGGED)
                     } },
                     Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp),
                 ) {

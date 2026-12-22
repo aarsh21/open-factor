@@ -4,6 +4,18 @@ The public workout app bundles **Geist Sans** and **Geist Serif** by Vercel in c
 
 Open Factor is independently maintained by [aarsh21](https://github.com/aarsh21).
 
+## Food data
+
+The food log is built from these sources. [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md) explains how, and what the numbers cannot tell you.
+
+- **USDA FoodData Central**, U.S. Department of Agriculture, Agricultural Research Service. Public domain (CC0 1.0).
+- **McCance and Widdowson's Composition of Foods Integrated Dataset 2021**, Public Health England. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- **[Open Food Facts](https://world.openfoodfacts.org)**, © Open Food Facts contributors, [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `catalog.tsv` and `packaged.tsv` are offered under the same licence.
+
+- **Makers' labels.** `products.tsv` holds nutrition facts copied by hand from packets sold in India. Brand names belong to their owners and are used only to say which packet it is.
+
+None of them endorses Open Factor.
+
 ## Exercise videos
 
 A special thank you to **[Jeff Nippard](https://www.youtube.com/@JeffNippard)** for the exercise demonstration videos. The videos remain his and their original owners' property and are not relicensed by Open Factor.
@@ -14,7 +26,7 @@ Application code is released under the [MIT License](LICENSE).
 
 ## Libraries and icons
 
-Open Factor uses Kotlin, Jetpack Compose, AndroidX, Coil and Material icons under their respective licenses.
+Open Factor uses Kotlin, Jetpack Compose, AndroidX (including CameraX), Coil and Material icons under their respective licenses. Barcodes are read with [ZXing](https://github.com/zxing/zxing) core, Apache License 2.0.
 
 ## Reference content
 

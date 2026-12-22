@@ -5,8 +5,8 @@
 ## Connect a phone
 
 1. [Start the server](../../backend/server/README.md), create your user from its console, and put it behind an HTTPS address that your phone trusts. No default account exists.
-2. In the Android app, **Export Backup** to a safe location. Repeat on any other phone you want to connect. This is separate from the analysis export.
-3. On first launch, use **Sign in to sync**, or choose **Continue offline** and return later through **Settings → Server & sync**. Check the displayed server before typing credentials. Choose **Change** for another server, or enter the hostname (not a URL ending in `/v1`) if the address is blank. Enter your username and password. If there are no finished workouts on the phone, sign-in immediately downloads your history and enables sync for future workouts.
+2. In the Android app, **Export backup** to a safe location. Repeat on any other phone you want to connect. This is separate from the analysis export.
+3. On first launch, use **Sign in to sync**, or choose **Get started** and return later through **Settings → Server & sync**. Check the displayed server before typing credentials. Choose **Change** for another server, or enter the hostname (not a URL ending in `/v1`) if the address is blank. Enter your username and password. If there are no finished workouts on the phone, sign-in immediately downloads your history and enables sync for future workouts.
 4. If the phone already has finished workouts, check the account, server and counts. Choose **Sync my workouts** to share them and sync future workouts, or **Cancel sign-in** to keep them local. Nothing from your existing history uploads before confirmation. Repeat on your other phone. Different workout IDs are kept, even when the timestamps match. The same ID with different contents needs review.
 5. In **Server & sync → Devices**, review connected phones and revoke lost devices. The server is API-only. A 404 at `/` is intentional; look for a 200 at `/readyz` to check availability.
 

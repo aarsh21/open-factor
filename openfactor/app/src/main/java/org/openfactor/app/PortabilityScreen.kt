@@ -26,8 +26,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal fun DataPortabilityRows(onOpen: (String) -> Unit) {
-    SettingsRow(Icons.Rounded.IosShare, "Data Export", "Quick or granular category and time selection") { onOpen("export") }
-    SettingsRow(Icons.Rounded.Visibility, "Data Visibility", "Hide editor fields without deleting history") { onOpen("visibility") }
+    SettingsRow(Icons.Rounded.IosShare, "Data export", "Pick what to include and which dates") { onOpen("export") }
+    SettingsRow(Icons.Rounded.Visibility, "Data visibility", "Hide fields you don’t use. Nothing is deleted") { onOpen("visibility") }
 }
 
 @Composable
@@ -47,7 +47,7 @@ internal fun PortabilityScreen(
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize()) {
         PageHeading(when {
-            route == "export" -> "Data Export"
+            route == "export" -> "Data export"
             route == "visibility" -> "Metric visibility"
             route == "tutorials" -> "Tutorials"
             else -> "Help & support"
@@ -108,10 +108,7 @@ private fun ScopedExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState
     val selected = ExportCategory.entries.filter { it.key in keys && it.unavailable == null }.toSet()
     val ready = !busy && pendingDate.isEmpty() && (quick || selected.isNotEmpty())
     Column(Modifier.fillMaxSize()) {
-        TabRow(if (quick) 0 else 1) {
-            Tab(quick, { quick = true }, enabled = !busy, text = { Text("Quick Export") })
-            Tab(!quick, { quick = false }, enabled = !busy, text = { Text("Granular Export") })
-        }
+        SegmentedChoice(listOf(true to "Quick export", false to "Custom export"), quick, { quick = it }, Modifier.fillMaxWidth().padding(horizontal = Gutter), enabled = !busy)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -123,7 +120,7 @@ private fun ScopedExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState
                         Text(group, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         val all = categories.all { it.key in keys }
                         TextButton({ keys = if (all) keys - categories.map { it.key }.toSet() else (keys + categories.map { it.key }).distinct() }) {
-                            Text(if (all) "Deselect All" else "Select All")
+                            Text(if (all) "Deselect all" else "Select all")
                         }
                     }
                     categories.forEach { category ->
@@ -139,14 +136,13 @@ private fun ScopedExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState
                             }
                             Checkbox(category in selected, null)
                         }
-                        HorizontalDivider()
                     }
                 }
             }
-            Text("Choose Time Frame", style = MaterialTheme.typography.titleMedium)
+            Text("Dates", style = MaterialTheme.typography.titleMedium)
             var choosing by remember { mutableStateOf(false) }
             Box {
-                OutlinedButton({ choosing = true }, Modifier.fillMaxWidth(), enabled = !busy) {
+                QuietButton({ choosing = true }, Modifier.fillMaxWidth(), enabled = !busy) {
                     Text(frame.label, Modifier.weight(1f))
                     Icon(Icons.Rounded.ExpandMore, null)
                 }
@@ -157,26 +153,21 @@ private fun ScopedExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState
                 }
             }
             val dates = frame.dates(LocalDate.now())
-            Text(dates?.let { "${it.start} – ${it.endInclusive} · inclusive dates" } ?: "All saved dates", color = OF.muted)
-            Text("What's Included?", style = MaterialTheme.typography.titleMedium)
-            Text(if (quick) "Muscle-group set records, the active training program, and completed workout history including notes."
+            Text(dates?.spoken(LocalDate.now()) ?: "Everything saved", color = OF.muted)
+            Text("What's in it", style = MaterialTheme.typography.titleMedium)
+            Text(if (quick) "Your sets by muscle group, your active program, and every finished workout with its notes."
                 else "${selected.size} categories. Dated records use the time frame; libraries and settings export their current state. Workouts means saved routines. User Profile contains your display name, gender, height and weekly workout goal.")
-            Text("Local JSON for analysis, not a restorable backup. No original photos, exercise media, active sessions or unsaved drafts. Hidden measurements still export. Use Export Backup for a complete restore file, including photos. Keep exports private.", color = OF.muted)
-            Text("Exercise and muscle-group data contains raw saved sets and catalog muscle labels, not estimated strength, trend or volume calculations.", color = OF.muted)
+            Text("This is a JSON file for spreadsheets and analysis. It cannot be restored: use Export backup for that. Photos, drafts and a workout in progress are left out, and hidden measurements are kept in.", color = OF.muted)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        Button(
-            onClick = {
-                pendingQuick = quick
-                pendingFrame = frameName
-                pendingKeys = keys
-                pendingDate = LocalDate.now().toString()
-                pendingZone = ZoneId.systemDefault().id
-                save.launch("open-factor-data-${pendingDate}.json")
-            },
-            enabled = ready,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 108.dp).heightIn(min = 52.dp),
-        ) { Text(if (busy) "Exporting…" else "Export") }
+        PrimaryAction(if (busy) "Exporting…" else "Export", {
+            pendingQuick = quick
+            pendingFrame = frameName
+            pendingKeys = keys
+            pendingDate = LocalDate.now().toString()
+            pendingZone = ZoneId.systemDefault().id
+            save.launch("open-factor-data-${pendingDate}.json")
+        }, Modifier.padding(horizontal = Gutter).padding(bottom = 108.dp), enabled = ready)
     }
 }
 

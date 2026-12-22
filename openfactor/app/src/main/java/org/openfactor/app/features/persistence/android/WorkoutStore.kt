@@ -9,8 +9,8 @@ import org.json.JSONObject
 
 /**
  * [restoredPreviousData]: the startup checkpoint replaced unreadable newer data.
- * [historyUnavailable]: settings and other records loaded, but the workout history archive could not
- * be read, so history is empty until a backup or the recovery export is restored.
+ * [historyUnavailable]: settings and other records loaded, but an archive of past workouts or of a month
+ * of food could not be read, so those are missing until a backup or the recovery export is restored.
  */
 data class StorageRecovery(
     val restoredPreviousData: Boolean,
@@ -40,9 +40,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         try { historyArchive.decode(it) } catch (_: Exception) { null }
     }
 
-    /** Settings and records without the history: used only when no complete snapshot is readable. */
-    private fun decodeWithoutHistory(raw: String?): AppData? = raw?.let {
-        try { DataCodec.decode(JSONObject(it), historyOverride = emptyList()) } catch (_: Exception) { null }
+    /** Settings and whichever archives are intact: used only when no complete snapshot is readable. */
+    private fun decodeAvailable(raw: String?): AppData? = raw?.let {
+        try { StorageRecoverySnapshot.decodeAvailable(it, historyArchive::read) } catch (_: Exception) { null }
     }
 
     fun load(): AppData = locked { readSaved().also { savedHistory = it.history } }
@@ -64,7 +64,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         val previous = decode(checkpoint)
         // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
         // keep the newest readable settings and records, and flag the missing history.
-        val partial = if (previous == null) decodeWithoutHistory(raw) ?: decodeWithoutHistory(checkpoint) else null
+        val partial = if (previous == null) decodeAvailable(raw) ?: decodeAvailable(checkpoint) else null
         restoredPreviousData = previous != null
         historyUnavailable = partial != null
         // Missing primary preferences are not a fresh install when a checkpoint still exists. Keep the

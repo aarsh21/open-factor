@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,10 +34,12 @@ internal fun Context.offerSignIn(data: AppData): Boolean {
 }
 
 @Composable
-internal fun WelcomeSignIn(sync: SyncActions, onContinue: () -> Unit) {
+internal fun WelcomeSignIn(sync: SyncActions, returning: Boolean, onContinue: () -> Unit) {
     val context = LocalContext.current
     val state by sync.state.collectAsState()
     val preview = state.preview
+    // Someone who already trains here has no need of an introduction.
+    var signingIn by rememberSaveable { mutableStateOf(returning) }
     fun complete() {
         context.getSharedPreferences(WELCOME, Context.MODE_PRIVATE).edit().putBoolean(DECIDED, true).apply()
         onContinue()
@@ -44,7 +47,12 @@ internal fun WelcomeSignIn(sync: SyncActions, onContinue: () -> Unit) {
     LaunchedEffect(state.connected, state.busy, state.error) {
         if (state.connected && !state.busy && state.error == null) complete()
     }
+    BackHandler(enabled = signingIn && !returning && preview == null && !state.busy) { signingIn = false }
     BackHandler(enabled = preview != null && !state.busy) { sync.cancelPreview() }
+    if (!signingIn && !state.connected && preview == null) {
+        WelcomePoster(::complete) { signingIn = true }
+        return
+    }
     Surface(Modifier.fillMaxSize(), color = OF.background, contentColor = MaterialTheme.colorScheme.onBackground) {
         Column(
             Modifier.safeDrawingPadding().imePadding().wrapContentSize(Alignment.Center)

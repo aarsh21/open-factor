@@ -14,6 +14,7 @@ internal fun AppScreenRoutes(ctx: AppShellContext, screen: AppScreen) {
         AppScreen.WorkoutDraft, is AppScreen.Session, AppScreen.History, is AppScreen.HistoryDetail,
         is AppScreen.HistoryEdit, AppScreen.Templates, is AppScreen.RoutineEditor ->
             AppTrainingRoutes(actions, screen)
+        is AppScreen.FoodSearch, is AppScreen.FoodEditor -> AppFoodRoutes(actions, screen)
         is AppScreen.Root -> AppRootRoute(actions, screen)
     }
 }

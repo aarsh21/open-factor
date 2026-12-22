@@ -33,4 +33,12 @@ class WorkoutComparisonTest {
         assertEquals("123.457 kg", 123456.7.displayVolume(false, Locale.GERMANY))
         assertEquals("0 kg", 0.0.displayVolume(false, Locale.US))
     }
+
+    @Test fun aSharedDefaultNameIsNotTheSameWorkout() {
+        val bench = workout(1_000, 60.0, name = "Workout")
+        val squat = bench.copy(id = "squat", startedAt = 9_000_000, exercises = bench.exercises.map { it.copy(exerciseId = "squat") })
+        assertNull(squat.comparedWithLast(listOf(bench)))
+        val both = squat.copy(id = "both", exercises = squat.exercises + bench.exercises)
+        assertEquals(bench, both.comparedWithLast(listOf(bench))!!.previous)
+    }
 }

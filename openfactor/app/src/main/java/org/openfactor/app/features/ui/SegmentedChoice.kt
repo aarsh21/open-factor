@@ -8,16 +8,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -34,8 +36,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -80,9 +82,9 @@ internal fun <T> SegmentedChoice(
     val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     val position by slidingPosition(index, "segment thumb")
     val haptics = LocalHapticFeedback.current
-    val thumb = MaterialTheme.colorScheme.primary
+    val thumb = OF.elevated
     val alpha = if (enabled) 1f else .5f
-    Box(modifier.clip(OF.action).background(OF.elevated.copy(alpha = .55f)).padding(4.dp).height(IntrinsicSize.Min)) {
+    Box(modifier.clip(OF.action).background(OF.card).padding(4.dp).height(IntrinsicSize.Min)) {
         Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.Start) {
             options.forEachIndexed { at, (value, label) ->
                 val press = remember { MutableInteractionSource() }
@@ -97,7 +99,7 @@ internal fun <T> SegmentedChoice(
             drawInSlidingPill(position, options.size, thumb.copy(alpha = alpha))
         }) {
             options.forEach { (_, label) ->
-                SegmentLabel(label, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f).fillMaxHeight())
+                SegmentLabel(label, MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

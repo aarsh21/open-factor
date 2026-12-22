@@ -146,11 +146,11 @@ class EquipmentCatalog(context: Context) {
 
         val presetLabels =
             linkedMapOf(
-                "commercialGym" to "Commercial Gym",
-                "warehouseGym" to "Warehouse Gym",
-                "localGym" to "Local Gym",
-                "garageGym" to "Garage Gym",
-                "homeGym" to "Home Gym",
+                "commercialGym" to "Commercial gym",
+                "warehouseGym" to "Warehouse gym",
+                "localGym" to "Local gym",
+                "garageGym" to "Garage gym",
+                "homeGym" to "Home gym",
             )
 
         private fun selection(j: JSONObject, key: String): List<Double> =

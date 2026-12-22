@@ -1,12 +1,28 @@
 package org.openfactor.app
 
+
+
 /** Navigation arguments live with their destination, including the exact screen to reveal on Back. */
 internal sealed interface AppDestination
 
-internal enum class AppTab { DASHBOARD, WORKOUT, EXERCISES, SETTINGS }
+/** FOOD is appended: saved state keeps the names, and [bottomTabs] decides the order people see. */
+internal enum class AppTab { DASHBOARD, WORKOUT, EXERCISES, SETTINGS, FOOD }
+
+/** Food takes a place in the bar only for people who log it; Settings then opens from the page heading. */
+internal fun bottomTabs(food: Boolean): List<AppTab> =
+    if (food) listOf(AppTab.DASHBOARD, AppTab.WORKOUT, AppTab.FOOD, AppTab.EXERCISES)
+    else listOf(AppTab.DASHBOARD, AppTab.WORKOUT, AppTab.EXERCISES, AppTab.SETTINGS)
 
 internal sealed interface AppScreen : AppDestination {
-    data class Root(val tab: AppTab = AppTab.WORKOUT) : AppScreen
+    /** [from] is set only for Settings opened from another tab's heading: it is then a page with a way back. */
+    data class Root(val tab: AppTab = AppTab.WORKOUT, val from: AppTab? = null) : AppScreen {
+        init { require(from == null || tab == AppTab.SETTINGS && from != AppTab.SETTINGS) }
+        val showsBar: Boolean get() = from == null
+    }
+    /** Searching and logging; [day] is an epoch day, so saved state stays primitive. [scan] opens on the camera. */
+    data class FoodSearch(val day: Long, val meal: Meal, val returnTo: Root, val scan: Boolean = false) : AppScreen
+    /** An empty [foodId] is a new food; a bundled one is the starting point of the person's own version. */
+    data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "", val barcode: String = "") : AppScreen
     data object Profile : AppScreen
     data object BodyData : AppScreen
     data object BodyCharts : AppScreen
@@ -72,19 +88,20 @@ internal val AppScreen.transitionKey: AppScreen
     get() = when (this) {
         is AppScreen.ProgramEditor -> copy(selectedDayId = "")
         is AppScreen.Session -> copy(swap = null)
+        is AppScreen.Root -> copy(from = null)
         else -> this
     }
 
 /** Exhaustive depth policy; adding a destination requires deciding its motion. */
 internal val AppScreen.depth: Int
     get() = when (this) {
-        is AppScreen.Root -> 0
+        is AppScreen.Root -> if (showsBar) 0 else 1
         AppScreen.Profile, AppScreen.BodyData, AppScreen.Programs, is AppScreen.Gyms,
         AppScreen.Levels, is AppScreen.Session, AppScreen.WorkoutDraft, AppScreen.History,
-        AppScreen.Templates -> 1
+        AppScreen.Templates, is AppScreen.FoodSearch -> 1
         AppScreen.BodyCharts, is AppScreen.WeightEntry, AppScreen.ProgramSetup,
         is AppScreen.ProgramEditor, is AppScreen.Gym, AppScreen.SessionPicker,
-        is AppScreen.SwapPicker, AppScreen.DraftPicker, is AppScreen.RoutineEditor -> 2
+        is AppScreen.SwapPicker, AppScreen.DraftPicker, is AppScreen.RoutineEditor, is AppScreen.FoodEditor -> 2
         is AppScreen.ProgramPicker, is AppScreen.HistoryDetail, is AppScreen.Exercise,
         is AppScreen.CustomExercise -> 3
         is AppScreen.ExerciseSettings, is AppScreen.HistoryEdit -> 4

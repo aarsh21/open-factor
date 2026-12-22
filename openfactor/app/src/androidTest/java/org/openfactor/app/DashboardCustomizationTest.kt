@@ -43,16 +43,16 @@ class DashboardCustomizationTest {
         compose.runOnIdle { assertTrue(closed); assertNull(saved) }
     }
 
-    @Test fun weeklyCardKeepsItsValuesAndHistoryActionAtLargeTypeInLightTheme() {
+    @Test fun weekViewKeepsItsValuesAndHistoryActionAtLargeTypeInLightTheme() {
         var opened = false
         val summary = AppData().trainingWeek(exercises, today = LocalDate.of(2026, 10, 29))
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.4f)) {
-                OpenFactorTheme(AppTheme.LIGHT) { WeeklyWorkoutCard(summary, { opened = true }) }
+                OpenFactorTheme(AppTheme.LIGHT) { TrainingWeekView(summary, { opened = true }) }
             }
         }
-        compose.onNodeWithText("This week", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("working sets", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("sets this week", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("0 sessions · 0 muscles", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("This week: 0 working sets, 0 sessions, 0 muscles. Open workout history").performClick()
         compose.runOnIdle { assertTrue(opened) }
     }

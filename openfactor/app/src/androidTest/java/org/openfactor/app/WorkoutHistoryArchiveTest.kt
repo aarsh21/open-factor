@@ -135,4 +135,43 @@ class WorkoutHistoryArchiveTest {
         assertTrue(File(directory, "${JSONObject(raw).getString("storageHistory")}.json").delete())
         assertEquals(first, WorkoutStore(context, name).load())
     }
+
+    private fun foodLog(days: Int) = NutritionLog(List(days * 5) { index ->
+        val food = Food("of:dal", "Dal tadka", Nutrients.of(83.0, 4.0, 11.6, 2.7, null, 1.0), listOf(FoodMeasure("katori", 150.0)))
+        val date = java.time.LocalDate.of(2025, 1, 1).plusDays(index / 5L)
+        FoodEntry("food-$index", date, Meal.entries[index % 4], food.serving(count = 1.0 + index % 3), date.toEpochDay() * 86_400_000L + index)
+    }.sortedBy { it.date })
+
+    @Test fun twoYearsOfFoodOnlyRewriteTheMonthThatChanged() = withStore { context, name, directory, store ->
+        var data = AppData(history = history(2), nutrition = foodLog(730).copy(goals = NutritionGoals(2000, 90)))
+        store.save(data)
+        val before = directory.listFiles()!!.associate { it.name to it.length() }
+        assertEquals("one file a month and one for workouts", 25, before.size)
+        directory.listFiles()!!.forEach { assertTrue(it.setLastModified(1_000L)) }
+        val last = data.nutrition.entries.last()
+        data = data.copy(nutrition = data.nutrition.copy(entries = data.nutrition.entries + last.copy(id = "new", loggedAt = last.loggedAt + 1)))
+        val start = System.nanoTime()
+        store.save(data)
+        val saveMs = (System.nanoTime() - start) / 1_000_000.0
+        assertEquals("only one file was written", 1, directory.listFiles()!!.count { it.lastModified() > 1_000L })
+        assertTrue(context.getSharedPreferences(name, Context.MODE_PRIVATE).getString("data", null)!!.length < 8_192)
+        assertEquals(data, WorkoutStore(context, name).load())
+        val exported = DataCodec.encode(data)
+        assertEquals("a backup carries everything itself", data, DataCodec.decode(exported))
+        Log.i("OpenFactorPerformance", "3650 food entries: one more saved in ${saveMs}ms; ${before.values.sum()} bytes on disk; backup ${exported.length} bytes")
+    }
+
+    @Test fun aDamagedFoodMonthNeverCostsTheWorkoutsOrTheOtherMonths() = withStore { context, name, directory, store ->
+        val data = AppData(history = history(3), nutrition = foodLog(60))
+        store.save(data)
+        val raw = context.getSharedPreferences(name, Context.MODE_PRIVATE).getString("data", null)!!
+        val february = JSONObject(raw).getJSONObject("storageFood").getString("2025-02")
+        File(directory, "$february.json").writeText("damaged")
+        val recovered = WorkoutStore(context, name)
+        val loaded = recovered.load()
+        assertEquals(data.history, loaded.history)
+        assertEquals(data.nutrition.entries.filter { it.date.monthValue != 2 }, loaded.nutrition.entries)
+        assertTrue("the person is told", recovered.recovery() != null)
+        assertTrue("the damaged bytes are kept for export", File(directory, "$february.json").isFile)
+    }
 }

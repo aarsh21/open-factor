@@ -1,0 +1,11 @@
+# Open Food Facts rows left out because they disagree with the maker's own label, and how.
+8904327600917 | per serving values entered as per 100 g
+8901414000261 | per serving values entered as per 100 g
+8901088065559 | per serving values entered as per 100 g
+8904089920490 | every value doubled
+8901058008234 | protein entered as 0
+8901063093393 | sugars three times the label
+8908003249469 | sodium a tenth of the label
+8901058001433 | energy two thirds of the label
+8901058001198 | energy two thirds of the label
+1111212124473 | not a real barcode

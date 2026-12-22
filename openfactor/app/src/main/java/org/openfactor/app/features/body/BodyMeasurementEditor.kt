@@ -2,7 +2,6 @@ package org.openfactor.app
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -14,7 +13,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,14 +66,13 @@ fun BodyMeasurementEditor(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                LocalDate.parse(date)
-                                    .format(DateTimeFormatter.ofPattern("dd/MM/uuuu")),
+                                LocalDate.parse(date).dayTitle(rememberToday()),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Icon(Icons.Rounded.ArrowDropDown, null)
                         }
                         Text(
-                            "Full Body",
+                            "Full body",
                             color = OF.muted,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -91,32 +88,22 @@ fun BodyMeasurementEditor(
             LazyColumn(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 item {
-                    SectionTitle("Body Fat")
+                    SectionTitle("Body fat")
                     FullBodyNumberField(
                         visualFat,
                         {
                             visualFat = it
                             error = ""
                         },
-                        "Visual Body Fat",
+                        "Visual body fat",
                         "%",
                         !fatValid,
                         "Enter 0–100%, or leave blank.",
-                        trailing = {
-                            FilledTonalButton(
-                                { reference = true },
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.heightIn(min = 56.dp),
-                            ) {
-                                Icon(Icons.Rounded.GridView, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Reference")
-                            }
-                        },
                     )
+                    QuietAction("Compare with pictures", Icons.Rounded.GridView, { reference = true }, Modifier.padding(top = 8.dp))
                 }
                 visibleFields.forEachIndexed { visibleIndex, field ->
                     if (visibleIndex == 0 || visibleFields[visibleIndex - 1].group != field.group)
@@ -154,7 +141,7 @@ fun BodyMeasurementEditor(
                     }
                 item {
                     Text(
-                        "Enter at least one value. Circumferences are stored in cm. Visual body fat is your manually entered percentage; no estimate is calculated.",
+                        "Fill in only what you measured. Body fat is your own estimate; the app never works it out.",
                         color = OF.muted,
                         style = MaterialTheme.typography.bodySmall,
                     )

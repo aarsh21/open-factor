@@ -34,6 +34,8 @@ internal fun AppShellContent(ctx: AppShellContext) {
     val currentDestination = ctx.navigator.destination
     val destination = ctx.navigator.contentScreen
     val tab = ctx.navigator.rootTab
+    val food by remember(ctx.vm) { derivedStateOf { ctx.data.preferences.foodTracking } }
+    LaunchedEffect(food, ctx.navigator.root) { ctx.navigator.foodInBar(food) }
     var scrollEnergy by remember { mutableFloatStateOf(0f) }
     val rootScroll =
         remember(currentDestination) {
@@ -70,7 +72,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
         scrubbing = false
     }
     val screenTransition = rememberTransition(navigation, label = "screen")
-    PredictiveBackHandler(currentDestination !is AppScreen.Root) { gesture ->
+    PredictiveBackHandler((currentDestination as? AppScreen.Root)?.showsBar != true) { gesture ->
         val from = currentDestination
         val target = ctx.navigator.backDestination(from)
         val revealed = target?.contentScreen
@@ -102,8 +104,9 @@ internal fun AppShellContent(ctx: AppShellContext) {
                 ctx.snackbar,
                 Modifier.padding(
                     bottom = when (currentDestination) {
-                        is AppScreen.Root -> 94.dp
+                        is AppScreen.Root -> if (currentDestination.showsBar) 94.dp else 0.dp
                         is AppScreen.Session -> ctx.ui.sessionInset
+                        is AppScreen.FoodSearch -> 76.dp // Above the tray of what was just logged.
                         else -> 0.dp
                     }
                 ),
@@ -117,25 +120,22 @@ internal fun AppShellContent(ctx: AppShellContext) {
                 contentKey = { it.transitionKey },
             ) { screen ->
                 // Without motion there is nothing to watch leave: never stack two opaque screens.
-                if (motion || screen == screenTransition.targetState)
-                    Column(
-                        Modifier.fillMaxSize().padding(
-                            bottom = if (screen is AppScreen.Root) 0.dp else padding.calculateBottomPadding()
-                        )
-                    ) {
-                        AppScreenRoutes(ctx, screen)
-                    }
+                if (motion || screen == screenTransition.targetState) {
+                    val below = PaddingValues(bottom = if (screen is AppScreen.Root) 0.dp else padding.calculateBottomPadding())
+                    // Consumed, so a page's imePadding does not add the navigation bar a second time above the keyboard.
+                    Column(Modifier.fillMaxSize().padding(below).consumeWindowInsets(below)) { AppScreenRoutes(ctx, screen) }
+                }
             }
             // Content dissolves under the floating bar instead of being cut by it.
             screenTransition.AnimatedVisibility(
-                { it is AppScreen.Root }, Modifier.align(Alignment.BottomCenter),
+                { it is AppScreen.Root && it.showsBar }, Modifier.align(Alignment.BottomCenter),
                 enter = if (motion) fadeIn(tween(AppMotion.Step)) else EnterTransition.None,
                 exit = if (motion) fadeOut(tween(AppMotion.Quick)) else ExitTransition.None,
             ) { ScrollEdgeFade(padding.calculateBottomPadding() + 104.dp) }
             // The bar belongs to the root screens, so it rides the same (scrubbable) transition:
             // it sinks away as a screen pushes over it and rises back when that screen pops.
             screenTransition.AnimatedVisibility(
-                { it is AppScreen.Root },
+                { it is AppScreen.Root && it.showsBar },
                 Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding()),
                 enter = if (!motion) EnterTransition.None else
                     fadeIn(tween(AppMotion.Step, easing = AppMotion.EaseOut)) +
@@ -146,14 +146,14 @@ internal fun AppShellContent(ctx: AppShellContext) {
                         slideOutVertically(tween(AppMotion.State, easing = AppMotion.EaseOut)) { it / 3 },
             ) {
                 WorkoutNavigation(
-                    tab.ordinal,
+                    bottomTabs(food),
+                    tab,
                     { scrollEnergy },
                     onAdd = {
                         ctx.ui.shortcuts = true
                     },
-                ) {
-                    ctx.navigator.selectTab(AppTab.entries[it])
-                }
+                    onSelect = ctx.navigator::selectTab,
+                )
             }
         }
     }

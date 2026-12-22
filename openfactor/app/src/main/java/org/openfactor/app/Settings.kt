@@ -3,10 +3,12 @@ package org.openfactor.app
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Timer
@@ -62,6 +65,8 @@ fun SettingsScreen(
     onGyms: () -> Unit,
     onBodyData: () -> Unit,
     onProfile: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    onFoodGoals: () -> Unit = {},
     integrationSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -156,6 +161,10 @@ fun SettingsScreen(
         ServerSyncScreen(vm.sync, p.clock24Hour) { dialog = "" }
         return
     }
+    if (dialog == "food") {
+        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }, onFoodGoals) { dialog = "" }
+        return
+    }
     if (dialog == "media-credits") {
         MediaCreditsScreen { dialog = "" }
         return
@@ -167,38 +176,42 @@ fun SettingsScreen(
             .padding(horizontal = 18.dp)
             .padding(bottom = 112.dp)
     ) {
+        if (onBack != null) Box(Modifier.offset(x = (-18).dp)) { PageHeading("Settings", onBack) }
         // Same place and size as every other tab, so switching tabs moves nothing but the content.
-        Text(
+        else Text(
             "Settings", Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
             style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
             fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
         )
-        SettingsSection("YOU") {
+        SettingsSection("You") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {
                 if (onProfile != null) onProfile() else dialog = "profile"
             }
             SettingsRow(Icons.Rounded.MonitorWeight, "Body data", "", onClick = onBodyData)
             integrationSettings()
         }
-        SettingsSection("TRAINING") {
+        SettingsSection("Training") {
             SettingsRow(Icons.Rounded.FitnessCenter, "Workout logging", "") { dialog = "workout" }
             SettingsRow(Icons.Rounded.Timer, "Rest timer", "") { dialog = "rest" }
             SettingsRow(Icons.Rounded.Warehouse, "Gym equipment", "", onClick = onGyms)
             SettingsRow(Icons.Rounded.Search, "Exercise library", "", onClick = onExercises)
             SettingsRow(Icons.Rounded.History, "Workout history", "", onClick = onHistory)
         }
-        SettingsSection("APP") {
+        SettingsSection("Food") {
+            SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
+        }
+        SettingsSection("App") {
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }
             SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = "shortcuts" }
             SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = "theme" }
             SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = "video" }
         }
-        SettingsSection("DATA") {
+        SettingsSection("Data") {
             SyncSettingsRow(vm.sync) { dialog = "sync" }
             DataPortabilityRows(onOpen = { portabilityPage = it })
             SettingsRow(
                 Icons.Rounded.FileUpload,
-                "Export Backup",
+                "Export backup",
                 if (backupTask == BackupTask.EXPORTING) "Preparing backup…" else "Includes original photos; keep the file private",
                 enabled = !backupBusy,
                 busy = backupTask == BackupTask.EXPORTING,
@@ -207,7 +220,7 @@ fun SettingsScreen(
             }
             SettingsRow(
                 Icons.Rounded.FileDownload,
-                "Restore Backup",
+                "Restore backup",
                 when (backupTask) {
                     BackupTask.READING -> "Reading backup…"
                     BackupTask.RESTORING -> "Restoring backup…"
@@ -219,7 +232,7 @@ fun SettingsScreen(
                 import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
             }
         }
-        SettingsSection("ABOUT") {
+        SettingsSection("About") {
             StorageRecoveryExportRow(vm, snackbar)
             OfflineHelpRows(onOpen = { portabilityPage = it })
             SettingsRow(Icons.Rounded.PhotoLibrary, "Exercise media credits", "") {
@@ -228,7 +241,7 @@ fun SettingsScreen(
             SettingsRow(Icons.Rounded.Info, "About", "Version ${BuildConfig.VERSION_NAME}") {
                 dialog = "about"
             }
-            SettingsRow(Icons.Rounded.Code, "Source Code", "aarsh21/open-factor") {
+            SettingsRow(Icons.Rounded.Code, "Source code", "aarsh21/open-factor") {
                 runCatching {
                     context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
                         android.net.Uri.parse("https://github.com/aarsh21/open-factor")))
@@ -236,8 +249,8 @@ fun SettingsScreen(
             }
             SettingsRow(
                 Icons.Rounded.Description,
-                "Licenses & Attribution",
-                "MIT License",
+                "Licenses & attribution",
+                "MIT license",
             ) {
                 dialog = "licenses"
             }
@@ -269,7 +282,7 @@ fun SettingsScreen(
     }
     restoreBackup?.let { prepared ->
         ConfirmDialog(
-            "Restore Backup?",
+            "Restore backup?",
             "This replaces all training, body data, private progress photos and preferences on this device. Records absent from the backup will be removed, including photos when restoring an older backup.",
             "Restore",
             onDismiss = { restoreBackup = null },

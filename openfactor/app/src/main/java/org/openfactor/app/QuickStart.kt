@@ -22,10 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -34,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.util.Date
@@ -59,7 +58,7 @@ fun QuickStartScreen(
     }
     val motion = LocalAppMotionEnabled.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused && LocalAppWindowRevealed.current
-    val haptic = LocalHapticFeedback.current
+    val feel = LocalFeel.current
     // Only the rare first page earns an entrance. Restored drafts and provider returns stay put.
     var introduced by rememberSaveable { mutableStateOf(stage != 0 || data.onboarding.profileDraft != null) }
     val entrance = remember { Animatable(if (introduced || !motion) 1f else 0f) }
@@ -130,7 +129,7 @@ fun QuickStartScreen(
                 ) {
                     Text(
                         when (displayedStage) { 0 -> "Make it yours"; 1 -> "Your starting point"; else -> "Ready, set, log." },
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                     )
                     when (displayedStage) {
@@ -158,7 +157,7 @@ fun QuickStartScreen(
                             else {
                                 saveError = commands.completeProfileSetup()
                                 if (saveError == null) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    feel.play(Touch.FINISHED)
                                     onReady()
                                 }
                             }
@@ -201,7 +200,7 @@ private fun SetupHealthConnect(data: AppData, onConnect: () -> Unit) {
     val context = LocalContext.current
     var availability by remember { mutableStateOf(healthConnectAvailability(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { availability = healthConnectAvailability(context) }
-    Surface(Modifier.fillMaxWidth(), color = OF.card, shape = OF.shape) {
+    OpenRows {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Rounded.HealthAndSafety, null, Modifier.size(24.dp))
@@ -211,7 +210,7 @@ private fun SetupHealthConnect(data: AppData, onConnect: () -> Unit) {
             if (availability == HealthConnectAvailability.UNAVAILABLE) {
                 Text("Unavailable on this device. Manual works too.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
-                OutlinedButton(onConnect, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                QuietButton(onConnect, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(when {
                         availability == HealthConnectAvailability.UPDATE_REQUIRED -> "Set up Health Connect"
                         data.healthConnect.lastSyncedAtMillis != null -> "Sync Health Connect"
@@ -233,14 +232,14 @@ internal fun ProfileTrainingFields(draft: ProfileSetupDraft, onChange: (ProfileS
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Text("Weekly workout goal", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal - 1)) }, Modifier.size(48.dp), enabled = draft.weeklyGoal > 1) {
+            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal - 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal > 1, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Remove, "Fewer workouts per week")
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Weekly workout goal: ${draft.weeklyGoal}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${draft.weeklyGoal}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                Text("${draft.weeklyGoal}", style = bigFigure(64.sp))
                 Text(if (draft.weeklyGoal == 1) "workout per week" else "workouts per week", style = MaterialTheme.typography.bodyMedium, color = OF.muted, textAlign = TextAlign.Center)
             }
-            OutlinedIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal + 1)) }, Modifier.size(48.dp), enabled = draft.weeklyGoal < 7) {
+            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal + 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal < 7, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Add, "More workouts per week")
             }
         }
@@ -272,3 +271,5 @@ private fun ProfileSetupSwitch(label: String, checked: Boolean, onChange: (Boole
         Switch(checked, onCheckedChange = null)
     }
 }
+
+private val QuietIconColors @Composable get() = IconButtonDefaults.filledIconButtonColors(containerColor = OF.card, contentColor = MaterialTheme.colorScheme.onSurface, disabledContainerColor = OF.card.copy(alpha = .4f))

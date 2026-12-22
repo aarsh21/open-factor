@@ -1,0 +1,23 @@
+# Shared household measures: name | label=grams;...
+# One katori here is a small steel bowl filled level: 150 ml. A glass is 200 ml, a tea cup 150 ml, a tablespoon 15 ml,
+# a teaspoon 5 ml, a serving ladle (karchi) 60 ml. Weights are volume x density; densities come from USDA cup weights
+# (237 ml): cooked rice 158 g, raw rice 185 g, raw lentils 192 g, flour 120 g, milk 244 g, yogurt 245 g, oil 218 g.
+# Fruit and vegetable pieces are the edible part only, without peel, stone or seed where the label says so. Where a USDA
+# piece is larger than what Indian markets sell, "medium" is a typical Indian piece and USDA's piece is kept as "large".
+rice|katori=100;plate=250;tbsp=10
+grain_raw|katori=117;tbsp=12
+pulse_raw|katori=120;tbsp=12;handful=30
+flour|katori=76;tbsp=7.5
+milk|glass (200 ml)=206;cup (150 ml)=154;tbsp=15
+curd|katori=155;tbsp=15;glass (200 ml)=207
+oil|tsp=4.5;tbsp=13.6
+# Cooked dishes. Dal, gravy and porridge weigh about 1 g per ml; dry vegetable dishes about 0.65 g per ml.
+dal|katori=150;bowl=250;ladle=60
+gravy|katori=150;bowl=250;ladle=60
+dry|katori=100;tbsp=10;plate=200
+rice_dish|katori=110;plate=300
+kheer|katori=150;tbsp=15
+chutney|tbsp=15;tsp=5
+drink|glass (200 ml)=205;cup (150 ml)=154
+tea|cup (150 ml)=150;glass (100 ml, cutting)=100;mug (250 ml)=250
+snack_dry|katori=40;handful=25

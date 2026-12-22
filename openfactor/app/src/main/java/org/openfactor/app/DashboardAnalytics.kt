@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -42,69 +49,31 @@ internal fun DashboardTiles(
             DashboardSection.INSIGHTS -> {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     selected.forEach { key ->
-                        if (key == "trend") WeightTrendCard(data, { onChart("weight") }, onLogWeight ?: onBodyData)
-                        else Box(Modifier.clip(OF.shape)) { DashboardRow("Workouts", "${data.history.distinctBy { it.id }.size} saved") { onHistory() } }
+                        if (key == "trend") WeightTrend(data, { onChart("weight") }, onLogWeight ?: onBodyData)
+                        else OpenRows { DashboardRow("Workouts", "${data.history.distinctBy { it.id }.size} saved") { onHistory() } }
                     }
                 }
             }
             DashboardSection.HABITS -> {
                 SectionTitle(section.label)
-                Surface(shape = OF.shape, color = OF.card) {
-                    Column {
-                        selected.forEach { key ->
-                            val dates = remember(data.scaleWeights, data.history, today, key) {
-                                if (key == "weighIn") data.scaleWeights.map { it.date }.filter { !it.isAfter(today) }.toSet()
-                                else data.history.filter { it.localDate() <= today && it.completedSets() > 0 }.map { it.localDate() }.toSet()
-                            }
-                            val monday =
-                                today
-                                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                            Column(
-                                Modifier.fillMaxWidth()
-                                    .clickable(
-                                        onClick = if (key == "weighIn") onBodyData else onHistory
-                                    )
-                                    .padding(16.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        if (key == "weighIn") "Weigh-In" else "Workouts",
-                                        Modifier.weight(1f),
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Text(
-                                        if (key == "workouts" && data.preferences.weeklyWorkoutGoal != null) {
-                                            val count = data.history.distinctBy { it.id }.count { it.localDate() in monday..today && it.completedSets() > 0 }
-                                            "$count of ${data.preferences.weeklyWorkoutGoal} workouts"
-                                        } else "${(0..6).count { monday.plusDays(it.toLong()) in dates }} ${if ((0..6).count { monday.plusDays(it.toLong()) in dates } == 1) "day" else "days"} this week",
-                                        color = OF.muted,
-                                    )
-                                }
-                                Row(
-                                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    (0..6).forEach { index ->
-                                        val date = monday.plusDays(index.toLong())
-                                        val done = date in dates
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Icon(
-                                                if (done) Icons.Rounded.CheckCircle
-                                                else Icons.Rounded.RadioButtonUnchecked,
-                                                "${date}: ${if (done) "logged" else "not logged"}",
-                                                tint = if (done) OF.complete else OF.muted,
-                                                modifier = Modifier.size(22.dp),
-                                            )
-                                            Text(
-                                                date.dayOfWeek.name.take(1),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = OF.muted,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                OpenRows(inset = Gutter) {
+                    selected.forEach { key ->
+                        val weighIn = key == "weighIn"
+                        val dates = remember(data.scaleWeights, data.history, today, key) {
+                            if (weighIn) data.scaleWeights.map { it.date }.filter { !it.isAfter(today) }.toSet()
+                            else data.history.filter { it.localDate() <= today && it.completedSets() > 0 }.map { it.localDate() }.toSet()
                         }
+                        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                        val days = (0L..6L).map(monday::plusDays)
+                        val goal = data.preferences.weeklyWorkoutGoal
+                        HabitRow(
+                            if (weighIn) "Weigh-in" else "Workouts",
+                            if (!weighIn && goal != null) {
+                                val count = data.history.distinctBy { it.id }.count { it.localDate() in monday..today && it.completedSets() > 0 }
+                                "$count of $goal workouts"
+                            } else counted(days.count { it in dates }, "day") + " this week",
+                            days, dates, if (weighIn) onBodyData else onHistory,
+                        )
                     }
                 }
             }
@@ -118,21 +87,19 @@ internal fun DashboardTiles(
                 }
                 if (series.isNotEmpty()) {
                     SectionTitle(section.label, "History", onBodyData)
-                    Surface(shape = OF.shape, color = OF.card) {
-                        Column {
-                            series.forEach { metric ->
-                                val last =
-                                    metric.points
-                                        .filter { !it.date.isAfter(LocalDate.now()) }
-                                        .maxByOrNull { it.date }
-                                DashboardRow(
-                                    metric.label,
-                                    last?.let {
-                                        "${it.value.bodyNumber()} ${metric.unit} · ${it.date}"
-                                    } ?: "No readings yet",
-                                ) {
-                                    onChart(metric.key)
-                                }
+                    OpenRows {
+                        series.forEach { metric ->
+                            val last =
+                                metric.points
+                                    .filter { !it.date.isAfter(LocalDate.now()) }
+                                    .maxByOrNull { it.date }
+                            DashboardRow(
+                                metric.label,
+                                last?.let {
+                                    "${it.value.bodyNumber()} ${metric.unit} · ${it.date}"
+                                } ?: "No readings yet",
+                            ) {
+                                onChart(metric.key)
                             }
                         }
                     }
@@ -145,13 +112,11 @@ internal fun DashboardTiles(
                         .associate { it.muscle to it.weightedSets }
                 }
                 SectionTitle(section.label)
-                Surface(shape = OF.shape, color = OF.card) {
-                    Column {
-                        selected.forEach { muscle ->
-                            val count = counts[muscle] ?: 0.0
-                            DashboardRow(muscle, "${count.bodyNumber()} weighted sets this week") {
-                                onDetail("muscle:$muscle")
-                            }
+                OpenRows {
+                    selected.forEach { muscle ->
+                        val count = counts[muscle] ?: 0.0
+                        DashboardRow(muscle, "${count.bodyNumber()} weighted sets this week") {
+                            onDetail("muscle:$muscle")
                         }
                     }
                 }
@@ -160,22 +125,46 @@ internal fun DashboardTiles(
                 val catalog = remember(exercises) { exercises.associateBy { it.id } }
                 val counts = remember(data.history, today) { recordedExerciseSets(data.history, today) }
                 SectionTitle(section.label)
-                Surface(shape = OF.shape, color = OF.card) {
-                    Column {
-                        selected.forEach { id ->
-                            val exercise = catalog[id]
-                            val sets = counts[id] ?: 0
-                            DashboardRow(
-                                exercise?.title ?: "Unavailable exercise",
-                                "$sets recorded working sets",
-                            ) {
-                                onDetail("exercise:$id")
-                            }
+                OpenRows {
+                    selected.forEach { id ->
+                        val exercise = catalog[id]
+                        val sets = counts[id] ?: 0
+                        DashboardRow(
+                            exercise?.title ?: "Unavailable exercise",
+                            "$sets recorded working sets",
+                        ) {
+                            onDetail("exercise:$id")
                         }
                     }
                 }
             }
-            DashboardSection.GENERAL -> StepsCard(data.healthConnect, onHealthConnect)
+            DashboardSection.GENERAL -> StepsPanel(data.healthConnect, onHealthConnect)
+        }
+    }
+}
+
+/** Seven marks on the same columns as the training week: a solid block is a day it happened. */
+@Composable
+private fun HabitRow(title: String, summary: String, days: List<LocalDate>, done: Set<LocalDate>, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(horizontal = Gutter), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(summary, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+        }
+        val idle = OF.line
+        val filled = OF.complete
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            days.forEach { date ->
+                val on = date in done
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "$date: ${if (on) "logged" else "not logged"}" },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                        val tall = if (on) size.height else 3.dp.toPx()
+                        drawRoundRect(if (on) filled else idle, Offset(0f, size.height - tall), Size(size.width, tall), CornerRadius(3.dp.toPx()))
+                    }
+                    Text(date.dayOfWeek.name.take(1), Modifier.clearAndSetSemantics { }, color = OF.muted, style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }
@@ -187,7 +176,7 @@ private fun DashboardRow(title: String, subtitle: String, onClick: () -> Unit) {
         supportingContent = { Text(subtitle) },
         trailingContent = { Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted) },
         modifier = Modifier.clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(containerColor = OF.card),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }
 
@@ -212,7 +201,7 @@ internal fun DashboardDetail(
             ?: exercise?.title
             ?: when (key) {
                 "workouts" -> "Workouts"
-                "trend" -> "Weight Trend"
+                "trend" -> "Weight trend"
                 "steps" -> "Steps"
                 else -> "Exercise history"
             }

@@ -57,8 +57,8 @@ class NavigationMotionTest {
         compose.waitForIdle()
     }
 
-    // Unique to Home: the empty History screen has its own Start workout action.
-    private val HOME = "Browse splits"
+    // Unique to Home, and near its top so that small phones compose it.
+    private val HOME = "Pick exercises as you go"
     private fun exists(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     private fun left(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().first().boundsInRoot.left
     private fun top(description: String) = compose.onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot.top
@@ -82,12 +82,12 @@ class NavigationMotionTest {
         // Early in the push: travel is a fraction of the width, so narrow screens move fewer pixels.
         compose.mainClock.advanceTimeBy(48)
         frame("02-push-mid")
-        assertTrue("Both screens share the frame mid-push", exists(HOME) && exists("Workout History"))
-        val headingMid = left("Workout History")
+        assertTrue("Both screens share the frame mid-push", exists(HOME) && exists("Workout history"))
+        val headingMid = left("Workout history")
         compose.mainClock.advanceTimeBy(600)
         frame("03-history")
         assertFalse("Home leaves once the push settles", exists(HOME))
-        val headingRest = left("Workout History")
+        val headingRest = left("Workout history")
         val minTravel = compose.onRoot().fetchSemanticsNode().size.width / 200f
         assertTrue("A push arrives from the right ($headingMid > $headingRest)", headingMid > headingRest + minTravel)
         assertFalse("The floating navigation sinks away under a pushed screen", exists("Dashboard"))
@@ -95,12 +95,12 @@ class NavigationMotionTest {
         back { onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeBy(48)
         frame("04-pop-mid")
-        assertTrue("Both screens share the frame mid-pop", exists(HOME) && exists("Workout History"))
+        assertTrue("Both screens share the frame mid-pop", exists(HOME) && exists("Workout history"))
         val homeMid = left(HOME)
         assertTrue("A pop reveals from the left ($homeMid < $homeLeft)", homeMid < homeLeft - minTravel)
         compose.mainClock.advanceTimeBy(600)
         frame("05-home-again")
-        assertFalse(exists("Workout History"))
+        assertFalse(exists("Workout history"))
         assertEquals(homeLeft, left(HOME), .5f)
         assertTrue("The navigation returns with the root screen", exists("Dashboard"))
     }
@@ -109,30 +109,30 @@ class NavigationMotionTest {
         launch(AppData(onboarding = OnboardingState(completed = true)))
         compose.onNodeWithContentDescription("Workout history").performClick()
         compose.waitForIdle()
-        val restingLeft = left("Workout History")
+        val restingLeft = left("Workout history")
         compose.mainClock.autoAdvance = false
         back { onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 1000f, 0f, BackEventCompat.EDGE_LEFT)) }
         compose.mainClock.advanceTimeBy(32)
         back { onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(400f, 1000f, .2f, BackEventCompat.EDGE_LEFT)) }
         compose.mainClock.advanceTimeBy(32)
-        val atFifth = left("Workout History")
+        val atFifth = left("Workout history")
         back { onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(700f, 1000f, .5f, BackEventCompat.EDGE_LEFT)) }
         compose.mainClock.advanceTimeBy(32)
         frame("06-predictive-back-half")
-        val atHalf = left("Workout History")
-        assertTrue("The gesture reveals Home beneath History", exists(HOME) && exists("Workout History"))
+        val atHalf = left("Workout history")
+        assertTrue("The gesture reveals Home beneath History", exists(HOME) && exists("Workout history"))
         assertTrue("History follows the finger ($restingLeft < $atFifth < $atHalf)", restingLeft < atFifth && atFifth < atHalf)
         val travel = compose.onRoot().fetchSemanticsNode().size.width / 12f
         assertEquals("Half a swipe moves History half its travel", travel / 2, atHalf - restingLeft, travel * .1f)
         // Holding still: nothing commits on its own while the finger is down.
         compose.mainClock.advanceTimeBy(1_000)
-        assertEquals(atHalf, left("Workout History"), .5f)
+        assertEquals(atHalf, left("Workout history"), .5f)
 
         back { onBackPressedDispatcher.dispatchOnBackCancelled() }
         compose.mainClock.advanceTimeBy(800)
         frame("07-predictive-back-cancelled")
         assertFalse("Cancelling puts Home away again", exists(HOME))
-        assertEquals("History settles back where it was", restingLeft, left("Workout History"), .5f)
+        assertEquals("History settles back where it was", restingLeft, left("Workout history"), .5f)
 
         back {
             onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 1000f, 0f, BackEventCompat.EDGE_LEFT))
@@ -142,7 +142,7 @@ class NavigationMotionTest {
         back { onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeBy(800)
         frame("08-predictive-back-committed")
-        assertFalse("Releasing commits the pop", exists("Workout History"))
+        assertFalse("Releasing commits the pop", exists("Workout history"))
         assertTrue(exists(HOME))
     }
 
@@ -169,7 +169,7 @@ class NavigationMotionTest {
         compose.mainClock.advanceTimeBy(32)
         frame("10-reduced-motion-next-frame")
         assertFalse("No exit animation with Remove animations", exists(HOME))
-        assertTrue(exists("Workout History"))
+        assertTrue(exists("Workout history"))
     }
 
     @Test fun addedSetSettlesInWhileExistingSetsStayStill() {

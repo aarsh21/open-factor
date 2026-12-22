@@ -57,7 +57,7 @@ fun StorageRecoveryAlert(vm: WorkoutViewModel) {
                 state.restoredPreviousData ->
                     "An earlier saved snapshot was recovered. Recent changes may be missing. The unreadable original is preserved. Export it for safekeeping, or restore your latest backup in Settings."
                 state.historyUnavailable ->
-                    "Your workout history could not be read; your other data was loaded. The original is preserved. Export it for safekeeping, then restore a backup or the export in Settings."
+                    "Some past workouts or food logs could not be read; your other data was loaded. The original is preserved. Export it for safekeeping, then restore a backup or the export in Settings."
                 else -> "Your saved data could not be read. The original is preserved. Export it for safekeeping, then restore a backup in Settings. Recovery exports remain available there."
             })
         },
@@ -83,7 +83,7 @@ fun StorageRecoveryExportRow(vm: WorkoutViewModel, snackbar: SnackbarHostState) 
             snackbar.showSnackbar(if (exported) "Recovery originals exported" else "Could not export. Choose another location and try again.")
         }
     }
-    SettingsRow(Icons.Rounded.FileDownload, "Export recovery originals", "Restore Backup accepts this export") {
+    SettingsRow(Icons.Rounded.FileDownload, "Export recovery originals", "Restore backup accepts this export") {
         if (!busy) export.launch("open-factor-storage-recovery.zip")
     }
     SettingsRow(Icons.Rounded.DeleteOutline, "Discard recovery originals", "Storage cleanup is paused until they are exported or discarded") {

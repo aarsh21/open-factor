@@ -133,7 +133,7 @@ class SetRowSwipeJourneyTest {
         drag(1, 40f * pxPerMs, .03f)
         compose.waitForIdle()
         assertEquals(rest, left(1), .5f)
-        compose.onNodeWithText("Mark as Warm-Up").assertDoesNotExist()
+        compose.onNodeWithText("Mark as warm-up").assertDoesNotExist()
         assertEquals(seeded, sets())
         assertEquals(0L, store.load().active!!.restUntil)
 

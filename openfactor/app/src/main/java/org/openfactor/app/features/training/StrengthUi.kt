@@ -42,17 +42,16 @@ internal fun RecordValue.describe(type: StrengthRecordType, pounds: Boolean): St
 @Composable
 internal fun PersonalRecordsCard(records: List<PersonalRecord>, catalog: Map<String, Exercise>, prefs: Preferences) {
     if (records.isEmpty()) return
-    Surface(Modifier.fillMaxWidth().testTag("personal-records"), shape = OF.shape, color = OF.card) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    OpenRows(Modifier.testTag("personal-records")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Rounded.EmojiEvents, null, tint = OF.accent)
+                Icon(Icons.Rounded.EmojiEvents, null, Modifier.size(26.dp), tint = OF.accent)
                 Text(
                     if (records.size == 1) "1 personal record" else "${records.size} personal records",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = SectionStyle,
                 )
             }
             records.groupBy { it.exerciseId }.forEach { (exerciseId, exerciseRecords) ->
-                HorizontalDivider(color = OF.line)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(catalog[exerciseId]?.title ?: "Exercise", fontWeight = FontWeight.SemiBold)
                     exerciseRecords.forEach { record ->
@@ -92,9 +91,9 @@ internal fun ExerciseStrengthCard(history: List<Workout>, records: ExerciseRecor
             value?.let { point.date to it }
         }
     }
-    Surface(Modifier.fillMaxWidth().testTag("exercise-strength-${exercise.id}"), shape = OF.shape, color = OF.card) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Records", style = MaterialTheme.typography.titleMedium)
+    OpenRows(Modifier.testTag("exercise-strength-${exercise.id}")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Records", style = SectionStyle)
             StrengthRecordType.entries.forEach { type ->
                 records.value(type)?.let { record ->
                     val text = record.describe(type, prefs.pounds)
@@ -108,10 +107,9 @@ internal fun ExerciseStrengthCard(history: List<Workout>, records: ExerciseRecor
                 }
             }
             if (progress.size >= 2) {
-                HorizontalDivider(color = OF.line)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProgressSeries.entries.forEach { option ->
-                        FilterChip(
+                        ChoiceChip(
                             selected = series == option,
                             onClick = { series = option },
                             label = { Text(option.label) },

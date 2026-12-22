@@ -96,9 +96,9 @@ class LoggedSetCorrectionJourneyTest {
             }
             key("Hide keypad").performClick()
             compose.onNodeWithText("Finish").performClick()
-            awaitText("Finish Workout?")
+            awaitText("Finish workout?")
             compose.onAllNodesWithText("Finish").onLast().performClick()
-            awaitText("Workout Complete")
+            awaitText("Workout complete")
             compose.runOnIdle {
                 val saved = store.load().history.first { it.id == "fix-workout" }
                 assertEquals(10, saved.exercises.single().sets.first().reps)
@@ -137,14 +137,14 @@ class LoggedSetCorrectionJourneyTest {
 
             compose.onNodeWithContentDescription("Exercise options for Barbell Bench Press").performClick()
             compose.onNodeWithText("Targets & rest").performClick()
-            awaitText("Workout Targets")
-            compose.onNodeWithContentDescription("Set 1 Reps Min target").performTextInput("6")
-            compose.onNodeWithContentDescription("Set 1 Reps Max target").performTextInput("8")
-            compose.onNode(hasSetTextAction() and hasText("Set Rest Timers (seconds)")).performTextInput("90")
+            awaitText("Workout targets")
+            compose.onNodeWithContentDescription("Set 1 Reps min target").performTextInput("6")
+            compose.onNodeWithContentDescription("Set 1 Reps max target").performTextInput("8")
+            compose.onNode(hasSetTextAction() and hasText("Set rest timers (seconds)")).performTextInput("90")
             scenario.recreate()
-            awaitText("Workout Targets")
-            compose.onNodeWithContentDescription("Set 1 Reps Min target").assertTextContains("6")
-            compose.onNodeWithContentDescription("Set 1 Reps Max target").assertTextContains("8")
+            awaitText("Workout targets")
+            compose.onNodeWithContentDescription("Set 1 Reps min target").assertTextContains("6")
+            compose.onNodeWithContentDescription("Set 1 Reps max target").assertTextContains("8")
             compose.onNode(hasSetTextAction() and hasText("90")).assertExists()
             compose.onNodeWithText("Save").performClick()
             compose.waitUntil(10_000) { store.load().active?.exercises?.single()?.restSeconds == 90 }

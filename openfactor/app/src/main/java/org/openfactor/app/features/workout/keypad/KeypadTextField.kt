@@ -4,13 +4,18 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,16 +28,21 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.awaitCancellation
 
 /**
@@ -56,14 +66,17 @@ internal fun KeypadTextField(
     /** A faint hint while empty, such as last time's value; entered only when the lifter logs the row. */
     placeholder: String? = null,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val ink = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    val cursor = SolidColor(MaterialTheme.colorScheme.onSurface)
     val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
         { Text(text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal), maxLines = 1) }
     }
     if (field == null) {
-        OutlinedTextField(
-            value, onValueChange, modifier, isError = isError, supportingText = supportingText, singleLine = singleLine,
-            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = textStyle, shape = shape,
-            placeholder = hint,
+        BasicTextField(
+            value, onValueChange, modifier.defaultMinSize(minHeight = 56.dp), singleLine = singleLine, interactionSource = interactions,
+            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = ink, cursorBrush = cursor,
+            decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
         return
     }
@@ -88,18 +101,39 @@ internal fun KeypadTextField(
     // Select-all shows that the next key replaces the value; a step keeps it selected.
     val selectAll = keypad.target == node.target && keypad.replace
     InterceptPlatformTextInput({ _, _ -> awaitCancellation() }) {
-        OutlinedTextField(
+        BasicTextField(
             TextFieldValue(value, if (selectAll) TextRange(0, value.length) else TextRange(value.length)),
             { next -> if (next.text != value) onValueChange(next.text) },
-            modifier.focusRequester(node.focus)
+            modifier.defaultMinSize(minHeight = 56.dp).focusRequester(node.focus)
                 .bringIntoViewRequester(node.view)
                 .onFocusChanged { if (it.hasFocus) keypad.focused(node) else keypad.blurred(node) }
                 .onPlaced { node.coordinates = it },
-            isError = isError, supportingText = supportingText, singleLine = singleLine,
-            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = textStyle, shape = shape,
-            placeholder = hint,
+            singleLine = singleLine, interactionSource = interactions, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
+            textStyle = ink, cursorBrush = cursor,
+            decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
     }
+}
+
+/**
+ * A number in a table, not a box in a form: nothing is drawn until the cell is being typed in or is wrong.
+ * The small side padding leaves "102.5" whole beside a target on a narrow phone.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Cell(
+    value: String, inner: @Composable () -> Unit, singleLine: Boolean, isError: Boolean, interactions: InteractionSource, shape: Shape,
+    placeholder: (@Composable () -> Unit)?, supportingText: (@Composable () -> Unit)?,
+) {
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = OF.elevated, focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
+    )
+    OutlinedTextFieldDefaults.DecorationBox(
+        value, inner, enabled = true, singleLine = singleLine, visualTransformation = VisualTransformation.None, interactionSource = interactions,
+        isError = isError, placeholder = placeholder, supportingText = supportingText, colors = colors,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 14.dp),
+        container = { OutlinedTextFieldDefaults.Container(enabled = true, isError = isError, interactionSource = interactions, colors = colors, shape = shape) },
+    )
 }
 
 /** A tap that no child handled and that misses every set field hides the keypad; scrolling does not. */

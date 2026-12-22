@@ -42,8 +42,8 @@ class QuickWorkoutJourneyTest {
             }
             store.save(AppData())
             activity = ActivityScenario.launch(MainActivity::class.java)
-            awaitText("Continue offline")
-            compose.onNodeWithText("Continue offline").performScrollTo().performClick()
+            awaitText("Get started")
+            compose.onNodeWithText("Get started").performClick()
             awaitText("Make it yours")
             compose.onNodeWithContentDescription("Profile name").performTextInput("Synthetic Athlete")
             compose.onNodeWithText("Continue").performClick()
@@ -98,9 +98,9 @@ class QuickWorkoutJourneyTest {
                 .performScrollTo().assertExists()
 
             compose.onNodeWithText("Finish").performClick()
-            awaitText("Finish Workout?")
+            awaitText("Finish workout?")
             compose.onAllNodesWithText("Finish").onLast().performClick()
-            awaitText("Workout Complete")
+            awaitText("Workout complete")
             compose.onNodeWithText("Set 1").assertExists()
             compose.runOnIdle {
                 val data = store.load()
@@ -113,7 +113,7 @@ class QuickWorkoutJourneyTest {
                 assertNotNull(workout.finishedAt)
             }
             compose.onNodeWithContentDescription("Back").performClick()
-            awaitText("Workout History")
+            awaitText("Workout history")
             compose.onNodeWithText("Barbell bench press", substring = true, ignoreCase = true)
                 .assertExists()
         } finally {

@@ -38,16 +38,16 @@ class TrainingPeriodPanelTest {
                 }
             }
         }
-        compose.onNodeWithContentDescription("1 Sets in selected training period").assertIsDisplayed()
+        compose.onNodeWithContentDescription("1 sets in selected training period").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next training week").assertIsNotEnabled()
         compose.onNodeWithText("Month").performClick()
         compose.onNodeWithText("October 2026").assertIsDisplayed()
-        compose.onNodeWithContentDescription("2 Sets in selected training period").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2 sets in selected training period").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next training month").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Previous training month").performClick()
         compose.onNodeWithText("September 2026").assertIsDisplayed()
-        compose.onNodeWithContentDescription("0 Sets in selected training period").assertIsDisplayed()
+        compose.onNodeWithContentDescription("0 sets in selected training period").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next training month").assertIsEnabled().performClick()
-        compose.onNodeWithContentDescription("2 Sets in selected training period").assertIsDisplayed()
+        compose.onNodeWithContentDescription("2 sets in selected training period").assertIsDisplayed()
     }
 }

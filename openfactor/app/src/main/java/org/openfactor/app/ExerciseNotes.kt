@@ -294,7 +294,7 @@ internal fun NoteDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            InputField(
                 notes, { notes = it; error = null }, Modifier.fillMaxWidth().focusRequester(focus),
                 label = { Text(title) }, minLines = 3, isError = tooLong || error != null,
                 placeholder = if (placeholder != null) ({ Text(placeholder, maxLines = 3, overflow = TextOverflow.Ellipsis) }) else null,

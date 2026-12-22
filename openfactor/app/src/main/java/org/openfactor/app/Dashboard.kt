@@ -24,6 +24,7 @@ fun DashboardScreen(
     onBodyData: () -> Unit,
     onLogWeight: (() -> Unit)? = null,
     onHealthConnect: (() -> Unit)? = null,
+    onLogFood: (() -> Unit)? = null,
 ) {
     val today = rememberToday()
     var customize by rememberSaveable { mutableStateOf(false) }
@@ -75,8 +76,8 @@ fun DashboardScreen(
     val visibleSections = remember(data.preferences, data.scaleWeights, data.bodyMeasurements, today) {
         selection.sections.filter { data.hasVisibleDashboardSection(it, today) }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        item { PageHeading("Dashboard", actions = { RoundAction(Icons.Rounded.Tune, "Customize Dashboard", { customize = true }) }) }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+        item { PageHeading("Dashboard", actions = { RoundAction(Icons.Rounded.Tune, "Customize dashboard", { customize = true }) }) }
         data.active?.let { active -> item {
             Box(Modifier.padding(horizontal = 18.dp)) { PrimaryAction("Resume ${active.name}", onResume, icon = Icons.Rounded.PlayArrow) }
         } }
@@ -94,9 +95,12 @@ fun DashboardScreen(
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onWorkout, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Templates") }
-                OutlinedButton(onHistory, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("History") }
+                QuietButton(onWorkout, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Templates") }
+                QuietButton(onHistory, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("History") }
             }
+        }
+        if (onLogFood != null && !data.preferences.foodTracking && "food" !in data.preferences.dismissedTutorials) item {
+            FoodInvitation(onLogFood) { runPersistenceAction { vm.commands.settings { it.copy(dismissedTutorials = it.dismissedTutorials + "food") } } }
         }
     }
 }

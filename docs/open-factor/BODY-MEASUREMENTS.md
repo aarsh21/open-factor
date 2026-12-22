@@ -31,7 +31,7 @@ Source notification interruptions are excluded from behavioral evidence.
 
 Around 80.9 seconds, the tour dismisses Full Body to the same Levels page that
 remained behind the sheet. Local quick-log sheets preserve their caller on
-dismissal. A sheet opened from measurement history returns to Body Data.
+dismissal. A sheet opened from measurement history returns to Body data.
 
 ## Local record policy
 
@@ -51,10 +51,10 @@ An unchanged edit preserves the stored precision despite rounded display.
 Close, Back, or sheet dismissal discards unsaved changes. Delete requires
 confirmation. These local outcomes do not claim unobserved source equivalence.
 
-Data Visibility hides circumference inputs without removing their draft or saved
+Data visibility hides circumference inputs without removing their draft or saved
 values. Saving a different visible field preserves hidden values at their stored
-precision. Visual Body Fat and Scale Weight are source Default metrics and stay
-visible. Optional scale fat stays with Scale Weight as a local companion.
+precision. Visual Body Fat and Scale weight are source Default metrics and stay
+visible. Optional scale fat stays with Scale weight as a local companion.
 History, raw charts, and complete backups do
 not apply the visibility filter. Circumferences remain in cm; the separate height
 unit preference does not establish a circumference conversion rule.

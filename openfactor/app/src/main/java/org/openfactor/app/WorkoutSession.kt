@@ -4,8 +4,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,11 +55,11 @@ fun WorkoutSession(
         if (stayed) Column {
             PageHeading("Workout", onBack)
             EmptyContent(
-                Icons.Rounded.FitnessCenter,
                 "No active workout",
                 "Start a workout from the Workout tab.",
                 "Back",
                 onBack,
+                modifier = Modifier.padding(horizontal = 18.dp),
             )
         }
         return
@@ -144,11 +142,11 @@ fun WorkoutSession(
             if (workout.exercises.isEmpty())
                 item {
                     EmptyContent(
-                        Icons.Rounded.FitnessCenter,
-                        "Build your workout",
-                        "Add an exercise to start logging your sets.",
-                        "Add Exercise",
+                        "What’s first?",
+                        "Add an exercise and log its sets as you go.",
+                        "Add exercise",
                         onAdd,
+                        loud = true,
                     )
                 }
             items(listOfNotNull(selected), key = { it.id }) { se ->
@@ -252,7 +250,7 @@ fun WorkoutSession(
     }
     if (rename)
         NameDialog(
-            "Rename Workout",
+            "Rename workout",
             workout.name,
             { rename = false },
             {

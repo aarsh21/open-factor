@@ -1,6 +1,6 @@
 ---
 name: Open Factor
-description: Simple native workout logging in charcoal and white by default, five curated palettes, floating navigation and grouped settings.
+description: Simple native workout logging in charcoal and white by default, five curated palettes, open pages without cards and floating navigation.
 colors:
   primary: "#FFFFFF"
   on-primary: "#000000"
@@ -85,12 +85,13 @@ components:
     backgroundColor: "{colors.light-primary}"
     textColor: "{colors.light-on-primary}"
     rounded: "{rounded.capsule}"
-  button-outlined:
+  button-quiet:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.primary}"
+    rounded: "{rounded.capsule}"
   button-text:
     textColor: "{colors.primary}"
   round-action:
-    backgroundColor: "{colors.elevated}"
     textColor: "{colors.primary}"
     rounded: "{rounded.capsule}"
     size: "48dp"
@@ -104,11 +105,6 @@ components:
   chip-selected:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-  card:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.surface}"
-    padding: "16dp"
   navigation:
     backgroundColor: "{colors.navigation}"
     rounded: "{rounded.capsule}"
@@ -119,10 +115,6 @@ components:
     textColor: "{colors.primary}"
     rounded: "{rounded.capsule}"
     height: "58dp"
-  settings-group:
-    backgroundColor: "{colors.settings-group}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.settings-group}"
 ---
 
 # Design System: Open Factor
@@ -144,12 +136,38 @@ The 0.6.0 behavior update follows `QuickStart.kt`, `ProfileSetup.kt`, `ProfileEd
 
 The 0.6.1 extension follows `TemplateScreens.kt`, `TemplateData.kt`, `MainActivity.kt`, `HealthConnectPanel.kt`, `HealthConnectSyncCommitter.kt`, `Data.kt` and `ScopedDataExport.kt`. It preserves the recorded tokens, sidecar, palette, type and navigation motion. The [0.6.1 release evidence](docs/open-factor/releases/v0.6.1.md) and `inspection/release-evidence/v0.6.1/finish-review.md` record a ship disposition for candidate captures 01–19 on an API35 phone in dark theme at normal and 1.35 font scale. The finish review's sampled source and native captures establish this extension's checkpoint; they do not extend the earlier review's device or accessibility scope.
 
+## The page is the surface
+
+This section and *The everyday loop* come first. Where older text below disagrees, these win.
+
+There are no cards. Content sits on the page, and things are grouped by type size, space and, at most, one hairline (`Rule`). Nothing is boxed to look important.
+
+1. **A fill means one of three things:** press me (`PrimaryAction`, `QuietAction`, `ChoiceChip`), type here (`InputField`, search, the focused set value), or I float above the page (sheets, the keypad, the rest dock, the navigation). If a fill means none of these, remove it. Controls have no outlines.
+2. **One colour plane per screen, drawn from the person's own data.** It runs from edge to edge: the workout poster on Workout, the week's columns on Dashboard, the day's ribbon on Food, the finished workout on the summary. The accent is used there and in small marks, not as decoration. Training planes use `accent`. Food has its own warm plane, `food`, so the two halves of the app are told apart at a glance.
+3. **The number is the headline.** The answer to a screen's question is set very large (`BigNumber`) with tabular figures, and its unit sits small beside it. Supporting numbers are `Figure`s on the same baseline.
+4. **Rows run past the margin.** Text starts on the 18dp gutter. Touch feedback, the logged-set stripe and charts reach both screen edges (`OpenRows`, `Modifier.bleed`).
+5. **Sentence case everywhere.** No capital-letter labels.
+6. **Dates are spoken.** Today, Yesterday, Sun 20 Dec. A date is chosen, never typed as digits.
+7. **What cannot be done is not shown.** Move up is absent on the first row, not grey.
+
+| Part | Where | What it is |
+| --- | --- | --- |
+| Poster | `WorkoutPoster.kt`, `SummaryHero.kt` | Accent plane with the workout's name in 92sp serif, its exercises as plain lines and the one loud action |
+| Columns | `DayColumns.kt`, `TemplateWeekStrip.kt` | Seven bars that share the full width. An empty or rest day is a line on the floor |
+| Ribbon | `FoodDayHero.kt` | The day's energy from edge to edge, one stretch per meal, with the rest of the goal as open track |
+| Set table | `SetRow.kt` | Bare 22sp numbers under column labels. Only the value being typed has a fill, and a logged set is a full-width stripe |
+| Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
+| Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
+| Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |
+| One number | `BigNumberField` | A weight or quick calories, typed at the size it will be read |
+| Number line | `NumberLine` | Name on the left, figure on the right, for any form with many numbers |
+| Steps | `StepBar` | One stretch per step of a short form |
+| Fit | `FitText` | One line that gets smaller before it is cut, for narrow phones and large type |
+
 ## The everyday loop
 
-These rules come first; where older text below disagrees, this section wins.
-
-1. **One loud action per screen.** Exactly one `PrimaryAction` (filled, pill) is visible at a time, and it is the next thing a lifter would do: *Start Push day* → *Log set* → *Finish workout* → *Done*. Everything else is a `QuietAction` (outline) or text. Nothing is shown disabled only to say it exists: **Log all sets** appears when it can work.
-2. **Home answers "what do I do today?"** `UpNextCard` names the next template in the rotation (`AppData.upNext()`), what it holds and when it was last done. With a workout open, that spot becomes the workout. Templates are one line until tapped.
+1. **One loud action per screen.** Exactly one `PrimaryAction` (filled, pill) is visible at a time, and it is the next thing a lifter would do: *Start Push day* → *Log set* → *Finish workout* → *Done*. Everything else is a `QuietAction` (soft fill) or text. Nothing is shown disabled only to say it exists: **Log all sets** appears when it can work.
+2. **Home answers "what do I do today?"** `UpNextPoster` names the next template in the rotation (`AppData.upNext()`), what it holds and when it was last done. With a workout open, that spot becomes the workout. Templates are one line until tapped, and their start buttons leave while a workout is open.
 3. **Repeating last time costs one tap.** Hints accept on ✓, swipe or Log set, and ±2.5 steps from the hint. Typed values win; typos block. See [last-time values](docs/open-factor/STRENGTH-RECORDS.md#last-time-values-in-the-logger).
 4. **Time lives by the thumb.** `RestDock` holds a 36sp tabular countdown, +30s and Skip at the bottom edge. While the keypad is open it shrinks to the compact pill, so the two never compete for the space.
 5. **Finishing is the reward.** The rare moment gets the drawn tick; the numbers then compare with the last session of the same workout. Old workouts opened from history skip the ceremony.
@@ -167,12 +185,19 @@ These rules come first; where older text below disagrees, this section wins.
 
 Movement on the interface stays under 300ms; sheets and docks may take up to 500ms. Nothing grows from zero. With **Remove animations**, travel stops, while colour, countdowns and holds still work.
 
-Corners: 18dp for cards, 10dp for fields and photos, full pill for actions. Content fades under the floating navigation (`ScrollEdgeFade`) instead of colliding with it. Counts are pluralised and volumes are grouped for the phone's locale ("4,353 kg").
+Corners: 10dp for fields and photos, full pill for actions; planes, stripes and charts are square because they meet the screen edge. Content fades under the floating navigation (`ScrollEdgeFade`) instead of colliding with it. Counts are pluralised and volumes are grouped for the phone's locale ("4,353 kg").
 
-## Working-tree dashboard and import update
+## Food
 
-Dashboard customization now groups ordered tiles into compact section cards with one Edit action, a selected count, and contextual reorder/remove menus. Choice sheets use one checkbox action per row; exercise search runs off the UI thread. Draft changes still apply only on Save. The Workout home weekly card uses one prominent working-set count, an explicit date range, secondary session/muscle totals and a whole-card History action—no invented progress ring or percentage. The charcoal/light surfaces, 18dp page gutter, 16dp card shape and floating navigation are unchanged; typography follows the Geist pairing below.
+Food is a tab, off until someone turns it on, and it never changes how training works.
 
+- **Day.** The page title is the day. Below it, the energy so far in one large number, the ribbon, then protein, carbohydrate, fat and fibre. A total that is missing a value says so with a plus sign.
+- **One tap.** *Usual at breakfast* lists what this person eats at this time, with the amount they usually have. Tapping a row logs it, and Undo is offered.
+- **New food.** Search, amount, done. Home measures come first (katori, roti, glass) and grams are always there. `~` marks an estimate from a typical recipe.
+- **Tone.** Going over a goal is a fact, not a failure: no red, no streaks, no praise. Goals are optional and a very low one points to a doctor or dietitian.
+- **Barcode.** The scanner is one tap from the Food page and from the empty search field. The camera fills the screen with one window and one sentence. A known packet goes straight to its amount. An unknown one offers New food with the number already filled in.
+- **New food reads like a packet.** The form follows the printed label line by line, so eyes go down the pack and the screen together. Only the name and calories are needed.
+- **Trust.** Every food names its source and record. Missing values are shown as missing, never as zero. See [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md).
 
 ## Exercise preview framing
 
@@ -186,7 +211,6 @@ Frontmatter records the default Charcoal palette (dark, plus its `light-*` subst
 - **Neutrals:** base charcoal, surface charcoal and raised charcoal create page, header and control layers. Muted gray carries secondary values; separator gray carries outlines and lines. Light mode substitutes the `light-*` values for those theme roles.
 - **State and training:** `complete` marks completed controls (with `onComplete` checks) and an 8% completed-row wash; `error` is the validation color. Completion never relies on color alone (a check glyph), errors always carry text. Training `accent` draws charts and counters; it does not replace the neutral logging actions. In light mode completion is a deep green (`light-complete`) with white checks so it also reads as text on the page.
 - **Navigation:** the shell, selected capsule, inactive icon/label tones, rim and plus button are palette roles. Navigation remains a dark material in light mode in every palette.
-- **Settings:** the `settings-*` roles describe its grouped treatment. In light variants they resolve to the background, card, elevated and muted roles.
 
 ## Color palettes
 
@@ -196,15 +220,17 @@ Frontmatter records the default Charcoal palette (dark, plus its `light-*` subst
 | --- | --- | --- | --- | --- | --- | --- |
 | **Charcoal** (default) | Neutral graphite, white ink; the shipped look | `#131313` / `#202020` / `#353535` | `#FFFFFF` · `#91D8AD` · `#FF9696` · `#3982FF` | `#F5F5F5` / `#FFFFFF` | `#202020` · `#18785A` · `#B3261E` · `#2A6FE8` | `#1C1C1E` / `#FFFFFF` |
 | **Midnight** | Blue-black, cool periwinkle action | `#0A0D14` / `#141925` / `#232A3A` | `#9DB8FF` · `#72D7D0` · `#F59273` · `#6E97FF` | `#EEF1F7` / `#FFFFFF` | `#3451B2` · `#0B7366` · `#B93A12` · `#3366E6` | `#121725` / `#9DB8FF` |
-| **Ember** | Warm graphite; amber for actions and finished sets | `#14120F` / `#211E1A` / `#37322C` | `#F5A54A` · `#FFC46B` · `#FF96B4` · `#F29A3D` | `#F6F2EC` / `#FFFDFA` | `#B0500C` · `#9A6200` · `#A3165E` · `#C2600F` | `#1E1B17` / `#F5A54A` |
+| **Ember** | Warm graphite; amber for actions and finished sets | `#14120F` / `#211E1A` / `#37322C` | `#F5A54A` · `#FFC46B` · `#FF96B4` · `#F29A3D` | `#F6F2EC` / `#FFFDFA` | `#B0500C` · `#9A6200` · `#A3165E` · `#B5580C` | `#1E1B17` / `#F5A54A` |
 | **Moss** | Green-grey neutrals, quiet sage action | `#0E1210` / `#18201B` / `#29332D` | `#CFE6C4` · `#87DFC1` · `#F7866A` · `#6CC7A4` | `#F0F3EF` / `#FFFFFF` | `#2F5A3A` · `#1F7A5E` · `#992317` · `#1F7F65` | `#161D19` / `#CFE6C4` |
 | **Mono** | Pure black and white, highest contrast | `#000000` / `#121212` / `#262626` | `#FFFFFF` · `#FFFFFF` · `#FF8A80` · `#FFFFFF` | `#FAFAF8` / `#FFFFFF` | `#0A0A0A` · `#0A0A0A` · `#B00020` · `#0A0A0A` | `#121212` / `#FFFFFF` (white selected capsule) |
 
-Role mapping: `background`→page; `surface`→cards, headers, sheets, dialogs (`surfaceContainer*`); `elevated`→wells, chips, tracks, incomplete set buttons (`surfaceVariant`, `primaryContainer`); `content`/`muted`→`onSurface`/`onSurfaceVariant`; `line`→dividers and chart keylines; `outline`→control boundaries; `primary`/`onPrimary`→primary actions, selected chips (`secondaryContainer`) and text buttons; `inverseSurface`/`inverseContent`→snackbars; `warning`/`onWarning`→caution panels; `highlight`/`highlightMid`/`highlightSoft`→the anatomy heat ramp and its legend. The anatomy figures stay dark artwork in both modes, so the ramp is shared by a palette's two variants (Charcoal: `#3982FF`/`#79ACFF`/`#B9D3FF`).
+Role mapping: `background`→page; `surface`→quiet buttons, chips, search, sheets, dialogs (`surfaceContainer*`); `elevated`→wells, chips, tracks, incomplete set buttons (`surfaceVariant`, `primaryContainer`); `content`/`muted`→`onSurface`/`onSurfaceVariant`; `line`→dividers and chart keylines; `outline`→control boundaries; `primary`/`onPrimary`→primary actions, selected chips (`secondaryContainer`) and text buttons; `inverseSurface`/`inverseContent`→snackbars; `warning`/`onWarning`→caution panels; `highlight`/`highlightMid`/`highlightSoft`→the anatomy heat ramp and its legend. The anatomy figures stay dark artwork in both modes, so the ramp is shared by a palette's two variants (Charcoal: `#3982FF`/`#79ACFF`/`#B9D3FF`).
 
 `PaletteContrastTest` checks every palette × variant × foreground/background pair the app paints: text roles ≥ 4.5:1 (content, muted, primary, complete and error on page/surface/elevated, on-colors on their fills, snackbar, warning, Settings, navigation labels) and icons/marks ≥ 3:1 (accent, Settings icon wells, navigation icons and plus). Completion and error also stay ≥ 8 OKLab ΔE apart under simulated deuteranopia and protanopia (Machado 2009) and ≥ 15 for normal vision; Charcoal dark keeps its shipped values (ΔE ≈ 4 under deuteranopia) and relies on the check glyph and written errors. Charcoal dark is asserted value-for-value against the shipped tokens; Charcoal light fixes the old dark `#414141` divider and a completion green that was unreadable as text on white.
 
-Changing palette or mode cross-fades every role together in Oklab over `AppMotion.Palette` (250ms, `EaseOut`), starting from what is on screen if interrupted; settled frames are exact. With Remove animations it swaps on the next frame. The window background and system-bar icon appearance follow the palette's page tone. Each picker swatch is a live miniature (page, card, text, a finished-set check, the action bar and the nav capsule), uses the shared 0.975 press feedback and gains a 2dp ring in the content color with a 2dp gap around the miniature. `PaletteShotsTest` saves every palette in dark and light (session, home, dashboard, Settings, Appearance) to `files/design-shots` and measures the cross-fade.
+`food` is the one role with a hue of its own: turmeric in Charcoal, Midnight and Moss, cardamom green in Ember (where the accent is already amber), and the accent itself in Mono. `onFood` is the ink on it, and `foodMark` is the darker shade for small marks on a light page.
+
+Changing palette or mode cross-fades every role together in Oklab over `AppMotion.Palette` (250ms, `EaseOut`), starting from what is on screen if interrupted; settled frames are exact. With Remove animations it swaps on the next frame. The window background and system-bar icon appearance follow the palette's page tone. Each picker swatch is a live miniature (a heading, the training and food planes, a finished set and the action), uses the shared 0.975 press feedback and gains a 2dp ring in the content color with a 2dp gap around the miniature. `PaletteShotsTest` saves every palette in dark and light (session, home, dashboard, Settings, Appearance) to `files/design-shots` and measures the cross-fade.
 
 ## Typography
 
@@ -220,7 +246,7 @@ All 15 Material roles are assigned deliberately; small captions and dialogs no l
 
 ## Layout
 
-The application is Kotlin/Jetpack Compose. Geometry uses dp and text uses sp. Primary screens fill the viewport and scroll vertically; common gutters are 18dp. Cards commonly use 16dp padding, while `SectionTitle` adds 24dp above and 14dp below. The observed spacing is a mixed scale, not a rigid grid. No tablet rearrangement or web breakpoint system is implemented here.
+The application is Kotlin/Jetpack Compose. Geometry uses dp and text uses sp. Primary screens fill the viewport and scroll vertically; common gutters are 18dp. `SectionTitle` (24sp) adds 24dp above and 14dp below. The observed spacing is a mixed scale, not a rigid grid. No tablet rearrangement or web breakpoint system is implemented here.
 
 The shared Scaffold supplies system-bar insets. Root content takes the top inset and continues to the bottom edge behind floating navigation; non-root routes keep the Scaffold bottom inset and omit the pill. Navigation independently takes the bottom inset. Scrollable end clearance keeps final rows reachable: Workout uses 112dp. Root Exercises retains a bottom search overlay above the pill with a transparent surrounding row and list end clearance; its search treatment is distinct from the workout picker.
 
@@ -230,21 +256,35 @@ The session is a full-height IME-aware column: compact header, fixed-height time
 
 ## Elevation & Depth
 
-Ordinary surfaces use tonal fills and restrained outlines, with transparent theme surface tint. The navigation shell alone adds native `graphicsLayer.shadowElevation`: 6dp at rest plus up to 3dp from scroll energy. Its 1dp vertical-gradient rim gives the shell an edge. These native elevation values are not CSS shadow measurements. Menus, dialogs, sheets, ripple and focus behavior remain Material defaults.
+Pages are flat. Sheets, the keypad and the rest dock use a tonal fill without an outline. The navigation shell alone adds native `graphicsLayer.shadowElevation`: 6dp at rest plus up to 3dp from scroll energy. Its 1dp vertical-gradient rim gives the shell an edge. These native elevation values are not CSS shadow measurements. Menus, dialogs, sheets, ripple and focus behavior remain Material defaults.
 
 Navigation selection is one pill that slides between tabs and lights each label as its edge passes. Scroll energy affects shell translation by at most 2dp and width by at most 0.8%; the tab targets remain fixed. The root scroll-energy reset is 140ms. Android animation settings govern the native animation paths.
 
 Screen changes use one depth-aware transition (`AppNavigation.kt`). Deeper routes push in from 1/12 of the width with a 220ms fade while the departing screen drifts 1/24 left and fades in 120ms; a tapped back mirrors it. Tabs and same-depth swaps fade through in place (150ms in, 90ms out) without delay, scale or sliding. The floating navigation rides the same transition, sinking away under pushed screens. Android 14+ predictive back scrubs the pop transition with the gesture (linear only while scrubbing, so half a swipe is half the travel) and cancelling returns the screen; programs keep their discard confirmation. In a workout, rest controls (countdown pill, +30s, Skip) cross-fade inside the fixed-height timer row, so completing a set never moves the sets; newly added sets settle in from 8dp above while existing and restored sets stay still; switching exercises is instant (the session body never fades or slides) and only an exercise new to the workout (added or swapped in) fades in. In the navigator, the selection indicator glides to the new exercise over `AppMotion.Quick` (120ms) `EaseOut`, including automatic superset/exercise advances; a logged set sweeps its ring segment in and a finished ring closes its gaps over `AppMotion.State` (180ms) `EaseOut`, with the done badge settling from 0.8 scale and full opacity; the Next exercise action settles in with `arrival` only when the exercise is finished in front of the person. The strip reads scroll and indicator positions in draw, so per-second clock ticks and scrolling never recompose it. Snackbars use the palette's inverse surface. User-ordered lists animate reorder and removal; search results update instantly. With Remove animations, screens swap without overlapping and nothing moves. `NavigationMotionTest` measures these at fixed clock times. The workout keypad enters by sliding up its own height with a fade over `AppMotion.Step` (220ms) `EaseOut` and leaves over `AppMotion.Quick` (120ms); moving focus between fields never replays it, Log set moves straight to the next unfinished set without closing it, keys acknowledge with an instant tint instead of a ripple, key presses use only the shared 0.975 press feedback plus a keyboard haptic tick, values change instantly, and Remove animations makes it appear and disappear without motion. A set-row swipe springs home critically damped (`StiffnessMediumLow`) from its release velocity; a log springs back while the row turns completed; a delete leaves at release speed (`StiffnessMedium`) and its slot then closes over `AppMotion.State` `EaseOut` while neighbours glide up; the commit colour arrives over `AppMotion.Quick`. With Remove animations the row does not travel: a tinted wash and a slight fade show progress and commits are instant.
 
+## Touch
+
+`Feel.kt` gives each vibration one meaning, the same for a set and a roti. Settings → Appearance → Touch turns them all off, and the phone's own touch setting always wins.
+
+| Touch | When |
+| --- | --- |
+| Key | A keypad key or a step |
+| Logged | A set or a food is saved. A light touch, then a firm one |
+| Undone | It was taken back. The light half only |
+| Found | The camera read a barcode |
+| Finished | The workout is finished |
+
+It plays after the save succeeds, never on the press alone. Nothing vibrates for scrolling, opening a page or a mistake in a form.
+
 ## Shapes
 
-Shared cards use 18dp corners. `PrimaryAction` and `QuietAction` are pills; exercise images and numeric set fields use 10dp. `RoundAction`, search and navigation are capsules. Settings groups use 14dp corners and their 40dp icon wells use 12dp corners. Settings borders and inset separators measure 0.5dp. Native buttons and chips retain their Material shapes when no override is supplied; the logger Warmup/Add set controls are not the 8dp `PrimaryAction` variant.
+`PrimaryAction` and `QuietAction` are pills; exercise images and numeric set fields use 10dp. `RoundAction`, search and navigation are capsules. Native buttons and chips retain their Material shapes when no override is supplied.
 
 ## Components
 
 ### Quick setup and workout home
 
-First run uses three focused pages: “Make it yours” collects a required name and optional gender; “Your starting point” offers direct Health Connect plus optional weight/height and unit choices; “Ready, set, log.” collects weekly goal, effort rating and automatic rest/duration. Continue advances and Start training validates and saves the profile before opening Workout. Back preserves values; Skip for now opens Workout with the raw draft and current step retained. Setup progress survives restart. Existing completed installations are not forced through it again.
+First run opens on the welcome poster. Get started leads to three focused pages: “Make it yours” collects a required name and optional gender; “Your starting point” offers direct Health Connect plus optional weight/height and unit choices; “Ready, set, log.” collects weekly goal, effort rating and automatic rest/duration. Continue advances and Start training validates and saves the profile before opening Workout. Back preserves values; Skip for now opens Workout with the raw draft and current step retained. Setup progress survives restart. Existing completed installations are not forced through it again.
 
 The setup Health Connect action returns once to the starting-point form only after a successful import is saved. Denial, read/provider failure or save failure leaves feedback and retry in the panel; manual Settings sync stays there after success. Native consent alone and an existing Connected state do not navigate.
 
@@ -254,19 +294,19 @@ Workout exposes Start workout or Resume workout first, a history header action, 
 
 ### Templates and starter splits
 
-Templates uses native Your templates / Starter splits segments and seven ordered day cells. The four starter schedules are Upper / Lower / Push / Pull / Legs, Upper / Lower, Bro split and Full body; their exact workout/rest order is recorded in [PRODUCT.md](PRODUCT.md). A selected day shows its title, original target-muscle artwork in a horizontal row, exercise photos, counts and target summaries. Use split stays pinned below the scrolling preview and saves independent editable day copies. Saved workout days retain an Edit action and pinned Start named for the selected day; Rest is an explicit empty slot without Start. Compact selectable strips scroll horizontally when the available width cannot fit seven usable cells.
+Templates uses Your templates / Starter splits segments. Your templates are the same one-line rows as on Workout, and each split is a week of seven bars. The four starter schedules are Upper / Lower / Push / Pull / Legs, Upper / Lower, Bro split and Full body; their exact workout/rest order is recorded in [PRODUCT.md](PRODUCT.md). A selected day shows its title, original target-muscle artwork in a horizontal row, exercise photos, counts and target summaries. Use split stays pinned below the scrolling preview and saves independent editable day copies. Saved workout days retain an Edit action and pinned Start named for the selected day; Rest is an explicit empty slot without Start. Compact selectable strips scroll horizontally when the available width cannot fit seven usable cells.
 
-The full-width template composer reuses the shared heading, tonal exercise rows, outlined fields and anchored Save template action. Target muscles sit above the exercise count; each row has its original photo, title, target summary, target controls and reorder/remove menu. Expanded targets edit sets, supported rep ranges and rest seconds. Raw input survives recreation; invalid values block Save and changed input has discard protection. Add exercises opens the shared top-search picker with multi-selection, muscle shortcuts, Resistance, Favorites and expanded equipment/gym, type, laterality and muscle filters. Exercise titles open the existing guide, returning to the retained selection. A new workout keeps prescriptions visibly separate from blank performed values, and an active workout blocks another template start. This extension introduces no new visual tokens or motion rules.
+The full-width template composer reuses the shared heading, plain exercise rows, `InputField`s and anchored Save template action. Target muscles sit above the exercise count; each row has its original photo, title, target summary, target controls and reorder/remove menu. Expanded targets edit sets, supported rep ranges and rest seconds. Raw input survives recreation; invalid values block Save and changed input has discard protection. Add exercises opens the shared top-search picker with multi-selection, muscle shortcuts, Resistance, Favorites and expanded equipment/gym, type, laterality and muscle filters. Exercise titles open the existing guide, returning to the retained selection. A new workout keeps prescriptions visibly separate from blank performed values, and an active workout blocks another template start. This extension introduces no new visual tokens or motion rules.
 
 ### Buttons
 
 `PrimaryAction` fills its width with a minimum 52dp height, a full pill and `titleMedium` text. It uses theme `primary`/`onPrimary`, including light mode. An optional 20dp leading icon has an 8dp text gap. Internal padding, disabled state, ripple and keyboard focus come from Material; no custom hover token is inferred.
 
-`RoundAction` is a 48dp elevated capsule with a 24dp icon and a supplied accessible description. Outlined and text buttons are subordinate native variants. Warmup is outlined and Add set is filled-tonal, side by side at 48dp minimum height. The session's compact header Finish button is enabled after at least one completed set and opens confirmation before saving. It remains directly visible as well as available in the overflow menu.
+`RoundAction` is a bare 24dp icon in a 48dp target with a supplied accessible description. `QuietAction` and `QuietButton` are the second choice on a page: a soft fill, no outline. Warmup and Add set are quiet actions side by side at 48dp minimum height. The session's compact header Finish button is enabled after at least one completed set and opens confirmation before saving. It remains directly visible as well as available in the overflow menu.
 
 ### Search, filters and media
 
-The picker places the capsule outlined search at the top with contextual Clear search and Done actions. Filters reveal optional controls; active selections stay visible. Root Exercises retains its separate bottom search overlay. Do not copy that root placement into the workout picker. The catalog/equipment snapshot loads once per process on a worker thread; shared search indexes preserve default ordering across visits, with at most four catalog indexes retained and fresh indexing after catalog changes. This supports responsive navigation without changing search placement or ranking semantics.
+The picker places the filled search capsule at the top with contextual Clear search and Done actions. Filters reveal optional controls; active selections stay visible. Root Exercises retains its separate bottom search overlay. Do not copy that root placement into the workout picker. The catalog/equipment snapshot loads once per process on a worker thread; shared search indexes preserve default ordering across visits, with at most four catalog indexes retained and fresh indexing after catalog changes. This supports responsive navigation without changing search placement or ranking semantics.
 
 Exercise thumbnails use 8dp corners. Static/full media modes preserve original exercise photos and available instructions, anatomy and equipment art; source mode uses the limited licensed Everkinetic previews or a consistent fitness icon. Everkinetic previews have a white backing and Fit scaling. These fallback assets do not define the intended original-media experience. [ASSETS.md](docs/open-factor/ASSETS.md), [MEDIA-PACKAGING.md](docs/open-factor/MEDIA-PACKAGING.md) and [LICENSED-MEDIA.md](docs/open-factor/LICENSED-MEDIA.md) distinguish content ownership, modes and coverage.
 
@@ -276,7 +316,7 @@ Exercise thumbnails use 8dp corners. Static/full media modes preserve original e
 
 Each note is a 16dp icon, a one-line `labelMedium` label and `bodyMedium` text clamped to three lines (two for last time); tapping a clamped note reveals it, tapping a full note edits it. Last time is muted (78% `onSurfaceVariant`), never copied, and starts the editor empty with its text as placeholder. Notes present when the exercise appears render still; a newly written note opens its space over 180ms and settles in with `arrival`. Last time tracks the finger 1:1 toward the reading end, with rubber-band friction the other way and multi-touch ignored after the drag starts. A 0.11 dp/ms flick or a 40% drag commits: it leaves at release speed while fading, then its space collapses over 180ms; anything else springs home (critically damped, slight bounce only after a fast reversal). The close button takes the same 180ms ease-out exit. With Remove animations the swipe only fades, and dismissal is instant. Dismissal persists on that workout exercise.
 
-Weight/reps exercises use the simple weight-and-reps fields; other exercise metric families use their actual required fields. Setup, Profile and Workout logging settings control the effort prompt after exercise completion. Set rows contain the set-options label, aligned numeric fields and a 48dp completion button. They do not contain an inline RIR field. Log all sets validates all unfinished rows before completing them atomically, then one optional effort sheet records reps left for the last working log. Done/Skip is durable and Rate last set supports correction. The sheet appears over the next exercise when the lifter moves on (or before the Finish confirmation), waits out rest after an automatic advance, closes the keypad first, and never stacks on another session sheet. Focusing a set field opens the workout keypad (Workout settings → Workout keypad, on by default; off restores the system decimal/number keyboard). Invalid values receive visible and semantic errors and cannot complete the set. Completed controls turn green with black checks and the row receives an 8% green wash. Warmups display W, stay distinct from working-set numbers and remain addable alongside Add set.
+Weight/reps exercises use the simple weight-and-reps fields; other exercise metric families use their actual required fields. Setup, Profile and Workout logging settings control the effort prompt after exercise completion. Set rows contain the set-options label, aligned numeric fields and a 48dp completion button. They do not contain an inline RIR field. Log all sets validates all unfinished rows before completing them atomically, then one optional effort sheet records reps left for the last working log. Done/Skip is durable and Rate last set supports correction. The sheet appears over the next exercise when the lifter moves on (or before the Finish confirmation), waits out rest after an automatic advance, closes the keypad first, and never stacks on another session sheet. Focusing a set field opens the workout keypad (Workout settings → Workout keypad, on by default; off restores the system decimal/number keyboard). Invalid values receive visible and semantic errors and cannot complete the set. The check is a 44dp circle. Completed controls turn green with black checks and the row receives an 8% green wash from edge to edge. Warmups display W, stay distinct from working-set numbers and remain addable alongside Add set.
 
 The workout keypad is a 16dp-top-corner `surface` panel below the set list, so the list shrinks and scrolls the focused field above it rather than being covered. A 4×4 grid of 10dp keys (54dp tall, 48dp on short screens, max 560dp wide) holds elevated digits, background-tone functions and a `primary` Log set key: 1–3 / +step, 4–6 / −step, 7–9 / Next, decimal (load and distance only) / 0 / delete / Log set, under a muted unit label and a Hide keypad action. Steps are 2.5 kg or 5 lb, 1 rep, 5 seconds, 0.1 km/mi and 10 m/yd, clamped to each metric's valid minimum; holding a step repeats after 400ms, accelerating from 160ms to 60ms. A focused value is shown selected and the first key replaces it; a step keeps the result selected. Next walks the row, then the first field of the next unfinished row (warm-ups, sides and Myo components included) and becomes Done at the end. Log set runs the row's own completion path. Back, Hide keypad and taps outside fields close it; scrolling does not. Keys never take input focus, and fields keep their descriptions, errors and SetText action.
 
@@ -286,7 +326,7 @@ The timer row and optional rest strip remain above the scrolling fields. Rest ex
 
 ### Exercise swap
 
-Swap exercise… opens a 95%-height Material sheet over the session: title, “Replacing …” line, a note when completed sets will stay behind, up to eight suggestion rows (8dp photo, two-line title, muscle · equipment, at most three capsule reason chips, trailing Guide) and a pinned outlined Search all exercises button. Guide cross-fades the same sheet to the shared exercise guide with a pinned Swap for … action, rather than stacking a second sheet. Results fade in once (Quick, EaseOut) without stagger; an empty result uses `EmptyContent` pointing to Search all. Template/program workouts confirm scope in a compact two-button dialog. After a commit the sheet slides away and the replacement block fades in place (State, EaseOut); all motion follows `LocalAppMotionEnabled`. A Long snackbar offers Undo.
+Swap exercise… opens a 95%-height Material sheet over the session: title, “Replacing …” line, a note when completed sets will stay behind, up to eight suggestion rows (8dp photo, two-line title, muscle · equipment, at most three capsule reason chips, trailing Guide) and a pinned quiet Search all exercises button. Guide cross-fades the same sheet to the shared exercise guide with a pinned Swap for … action, rather than stacking a second sheet. Results fade in once (Quick, EaseOut) without stagger; an empty result uses `EmptyContent` pointing to Search all. Template/program workouts confirm scope in a compact two-button dialog. After a commit the sheet slides away and the replacement block fades in place (State, EaseOut); all motion follows `LocalAppMotionEnabled`. A Long snackbar offers Undo.
 
 ### Exercise guide, video and anatomy
 
@@ -300,9 +340,9 @@ The Muscles tab displays all targets in a noninteractive Primary/Secondary legen
 
 ### Navigation and grouped Settings
 
-The navigation capsule has Dashboard, Workout, central plus, Exercises and Settings in five fixed slots. Workout is the initial destination. The plus starts and opens the picker, or resumes an active session. The shell is 66dp high; its selected surface is 58dp with 4dp inset. Slot width is `(available width - 8dp) / 5`. The central button is 48dp. Shell width caps at 480dp with 12dp side padding and a 14dp bottom gap. Icons measure 26dp; destination controls use native tab selection semantics. Only the shell material responds to scroll; touch targets keep their anchor.
+The navigation capsule has Dashboard, Workout, central plus, Food (or Exercises when food is off) and Exercises (or Settings) in five fixed slots. Workout is the initial destination. The plus starts and opens the picker, or resumes an active session. The shell is 66dp high; its selected surface is 58dp with 4dp inset. Slot width is `(available width - 8dp) / 5`. The central button is 48dp. Shell width caps at 480dp with 12dp side padding and a 14dp bottom gap. Icons measure 26dp; destination controls use native tab selection semantics. Only the shell material responds to scroll; touch targets keep their anchor.
 
-Settings retains the large title, grouped rows, monochrome icon wells and inset separators. Rows use 16dp horizontal/15dp vertical padding with a 15dp gap, 40dp wells and 25dp icons. The divider begins at 71dp. Row titles stand alone; the retained subtitle parameter is not rendered. The five groups are You, Training, App, Data and About. Profile is the editable personal/training destination; Body data and Health Connect remain directly reachable. Workout logging retains effort rating, exercise advance, keep-screen-on and workout timer; Rest timer, equipment, library, history, units, shortcuts, appearance, backup and attribution remain useful destinations. Unavailable language/energy controls, the ineffective bodyweight-contribution toggle and the old setup ceremony are removed. Light mode substitutes theme surfaces. Existing Dashboard analytics, body-data editors, programs, history and other advanced routes retain their existing components; this refresh does not certify their visual parity or recast them as the default logging flow.
+Settings is one open list under section headings: You, Training, Food, App, Data and About. Rows have a bare 25dp icon, no wells and no separators. Profile is the editable personal/training destination; Body data and Health Connect remain directly reachable. Workout logging retains effort rating, exercise advance, keep-screen-on and workout timer; Rest timer, equipment, library, history, units, shortcuts, appearance, backup and attribution remain useful destinations. Unavailable language/energy controls, the ineffective bodyweight-contribution toggle and the old setup ceremony are removed. Light mode substitutes theme surfaces. Existing Dashboard analytics, body-data editors, programs, history and other advanced routes retain their existing components; this refresh does not certify their visual parity or recast them as the default logging flow.
 
 ### Continuity and notifications
 
@@ -316,6 +356,7 @@ Active sessions are saved durably after changes and can be resumed after process
 - **Do** retain system insets, scroll end clearance, labeled actions and durable session state.
 - **Do** keep original guidance prominent, keep active programs visible, and scope media coverage and build modes accurately.
 - **Don't** add explanatory captions beneath page or section titles.
+- **Don't** put content in a card, outline a control, or stack a fill on a fill.
 - **Don't** spread the navigation rim gradient or Settings-specific palette across logging content.
 - **Don't** restore exact MacroFactor parity as the current release criterion.
 - **Don't** replace the intended original guidance with generic icons or confuse source-only fallback with a full content pack.

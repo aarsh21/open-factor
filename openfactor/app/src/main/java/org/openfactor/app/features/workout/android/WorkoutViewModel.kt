@@ -36,6 +36,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val library = (application as? OpenFactorApplication)?.exerciseLibrary
         ?: ExerciseLibraryRepository().also { it.load(application) }
+    internal val foodLibrary = (application as? OpenFactorApplication)?.foodLibrary ?: FoodLibraryRepository()
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)
     internal val showSignIn = welcome.asStateFlow()
@@ -179,7 +180,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun restore(backup: PreparedPhotoBackup) {
         val decoded = backup.data
         val restored = if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
-            GymProfile(name = "Everything Gym", equipmentIds = equipmentCatalog.prefill("everything")),
+            GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
         )) else decoded
         commands.replaceData(restored) {
             historySync.beforeRestore()

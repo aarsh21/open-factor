@@ -45,7 +45,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 TextButton({
                     navigator.leaveProgramDraft()
                 }) {
-                    Text("Keep Draft")
+                    Text("Keep draft")
                 }
             },
             dismissButton = {
@@ -55,10 +55,13 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                         navigator.leaveProgramDraft()
                     }
                 }) {
-                    Text("Discard Draft")
+                    Text("Discard draft")
                 }
             },
         )
+    if (ui.foodGoals) FoodGoalsSheet(data.nutrition.goals, onClose = { ui.foodGoals = false }, onSave = { goals ->
+        if (runPersistenceAction { vm.commands.saveNutritionGoals(goals) }) ui.foodGoals = false
+    })
     if (ui.workoutSettings)
         WorkoutSettings(data.preferences, vm) { ui.workoutSettings = false }
     if (ui.configureShortcuts)
@@ -90,6 +93,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                     runPersistenceAction { navigator.prepareOrResumeWorkout(ctx.navigationWorkouts) }
                 }
                 WorkoutShortcut.NEW_PROGRAM -> navigator.editTemplate(null, newId())
+                WorkoutShortcut.FOOD -> navigator.logFood()
                 WorkoutShortcut.NEW_WORKOUT -> navigator.editTemplate(null, newId())
             }
         }

@@ -19,7 +19,7 @@ class NameDialogTest {
     @Test fun blankNamesCannotBeSaved() {
         var saved: String? = null
         compose.setContent {
-            OpenFactorTheme { NameDialog("Rename Day", "Day 1", {}, { saved = it }) }
+            OpenFactorTheme { NameDialog("Rename day", "Day 1", {}, { saved = it }) }
         }
         compose.onNode(hasSetTextAction()).performTextReplacement("   ")
         compose.onNodeWithText("Save").assertIsNotEnabled()
@@ -30,7 +30,7 @@ class NameDialogTest {
         var saved: String? = null
         var dismissed = false
         compose.setContent {
-            OpenFactorTheme { NameDialog("Rename Day", "Day 1", { dismissed = true }, { saved = it }) }
+            OpenFactorTheme { NameDialog("Rename day", "Day 1", { dismissed = true }, { saved = it }) }
         }
         compose.onNode(hasSetTextAction()).performTextReplacement("  Upper body  ")
         compose.onNodeWithText("Save").performClick()
@@ -44,7 +44,7 @@ class NameDialogTest {
         var saved: String? = null
         var dismissed = false
         compose.setContent {
-            OpenFactorTheme { NameDialog("Rename Day", "Day 1", { dismissed = true }, { saved = it }) }
+            OpenFactorTheme { NameDialog("Rename day", "Day 1", { dismissed = true }, { saved = it }) }
         }
         compose.onNode(hasSetTextAction()).performTextReplacement("Draft")
         compose.onNodeWithText("Cancel").performClick()

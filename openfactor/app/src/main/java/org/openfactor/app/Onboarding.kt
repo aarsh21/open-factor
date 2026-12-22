@@ -102,7 +102,7 @@ fun OnboardingScreen(
                                 4 -> 1
                                 else -> 2
                             }
-                        val labels = listOf("Basics", "Gym & Equipment", "Program")
+                        val labels = listOf("Basics", "Gym & equipment", "Program")
                         val descriptions =
                             listOf(
                                 "We’ll gather key details like your height and weight for your training profile.",
@@ -172,9 +172,9 @@ fun OnboardingScreen(
                             "Optionally sync your data",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedCard(
+                        Card(
                             onClick = onHealthConnect,
-                            colors = CardDefaults.outlinedCardColors(containerColor = OF.top),
+                            colors = CardDefaults.cardColors(containerColor = OF.elevated),
                         ) {
                             Row(
                                 Modifier.padding(18.dp),
@@ -206,7 +206,7 @@ fun OnboardingScreen(
                             "Your training profile",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedTextField(
+                        InputField(
                             s.name,
                             { v -> edit { it.copy(name = v) } },
                             Modifier.fillMaxWidth(),
@@ -232,7 +232,7 @@ fun OnboardingScreen(
                                 }
                             }
                         }
-                        OutlinedTextField(
+                        InputField(
                             s.heightCm,
                             { v -> edit { it.copy(heightCm = v) } },
                             Modifier.fillMaxWidth(),
@@ -244,7 +244,7 @@ fun OnboardingScreen(
                                     (s.heightCm.toDoubleOrNull() ?: 0.0) !in 30.0..300.0,
                             supportingText = { Text("Enter 30–300 cm, or leave empty") },
                         )
-                        OutlinedTextField(
+                        InputField(
                             s.weightKg,
                             { v -> edit { it.copy(weightKg = v) } },
                             Modifier.fillMaxWidth(),
@@ -262,7 +262,7 @@ fun OnboardingScreen(
                         )
                     }
                     5 -> {
-                        SetupTitle("Gym & Equipment")
+                        SetupTitle("Gym & equipment")
                         Text(
                             "Choose your equipment",
                             style = MaterialTheme.typography.headlineMedium,
@@ -271,9 +271,9 @@ fun OnboardingScreen(
                             val presets =
                                 linkedMapOf(
                                     "current" to
-                                        (data.gyms.firstOrNull()?.name ?: "Everything Gym"),
-                                    "everything" to "Everything Gym",
-                                    "blank" to "Blank Gym",
+                                        (data.gyms.firstOrNull()?.name ?: "Everything gym"),
+                                    "everything" to "Everything gym",
+                                    "blank" to "Blank gym",
                                 ) + EquipmentCatalog.presetLabels
                             presets.forEach { (key, label) ->
                                 Row(
@@ -295,7 +295,7 @@ fun OnboardingScreen(
                                 }
                             }
                         }
-                        OutlinedTextField(
+                        InputField(
                             s.gymName,
                             { v -> edit { it.copy(gymName = v) } },
                             Modifier.fillMaxWidth(),
@@ -303,7 +303,7 @@ fun OnboardingScreen(
                             singleLine = true,
                         )
                         Text(
-                            "You can customize equipment and weights in Settings → Gym Profiles.",
+                            "You can customize equipment and weights in Settings → Gym profiles.",
                             color = OF.muted,
                         )
                     }
@@ -313,14 +313,14 @@ fun OnboardingScreen(
                             "How would you like to create your program?",
                             style = MaterialTheme.typography.headlineMedium,
                         )
-                        OutlinedCard(
+                        Card(
                             onClick = {
                                 runPersistenceAction {
                                     vm.commands.finishOnboarding()
                                     onManualProgram()
                                 }
                             },
-                            colors = CardDefaults.outlinedCardColors(containerColor = OF.top),
+                            colors = CardDefaults.cardColors(containerColor = OF.elevated),
                         ) {
                             Row(
                                 Modifier.fillMaxWidth().padding(18.dp),
@@ -344,7 +344,7 @@ fun OnboardingScreen(
             }
             PrimaryAction(
                 when (s.step) {
-                    0 -> "Get Started"
+                    0 -> "Get started"
                     1 -> "Go to Basics"
                     4 -> "Go to Gym & Equipment"
                     6 -> "Go to Program"

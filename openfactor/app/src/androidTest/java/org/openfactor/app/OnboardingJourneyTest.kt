@@ -107,8 +107,8 @@ class OnboardingJourneyTest {
         try {
             store.save(AppData())
             activity = ActivityScenario.launch(MainActivity::class.java)
-            await("Continue offline")
-            compose.onNodeWithText("Continue offline").performScrollTo().performClick()
+            await("Get started")
+            compose.onNodeWithText("Get started").performClick()
             await("Make it yours")
             compose.onNodeWithContentDescription("Profile name").performTextInput("Alex")
             compose.onNodeWithText("Continue").performClick()

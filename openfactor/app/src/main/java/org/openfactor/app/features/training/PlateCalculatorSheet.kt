@@ -52,7 +52,7 @@ internal fun PlateCalculatorSheet(initialKg: Double?, pounds: Boolean, onDismiss
                 Text("Plate calculator", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton(onDismiss) { Icon(Icons.Rounded.Close, "Close plate calculator") }
             }
-            OutlinedTextField(
+            InputField(
                 text, { text = it }, Modifier.fillMaxWidth(),
                 label = { Text("Total weight ($unit)") },
                 singleLine = true,
@@ -63,7 +63,7 @@ internal fun PlateCalculatorSheet(initialKg: Double?, pounds: Boolean, onDismiss
             Text("Bar", color = OF.muted, style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bars.forEach { option ->
-                    FilterChip(bar == option, { bar = option }, label = { Text("${plateText(option)} $unit") })
+                    ChoiceChip(bar == option, { bar = option }, label = { Text("${plateText(option)} $unit") })
                 }
             }
             when {

@@ -138,7 +138,7 @@ fun ExerciseMedia(
         it.playWhenReady = playing && active && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
     } }
     if (cameras == 0) {
-        EmptyContent(Icons.Rounded.FitnessCenter, "${e.equipment} exercise", "No demonstration is available for this exercise.")
+        EmptyContent("${e.equipment} exercise", "No demonstration is available for this exercise.")
         return
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {

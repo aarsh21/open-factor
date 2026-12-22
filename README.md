@@ -1,12 +1,12 @@
 # Open Factor
 
-**A free, open-source workout tracker for Android.**
+**A free, open-source workout and food log for Android.**
 
 Open Factor helps you log your gym sessions without the clutter. Pick an exercise, watch how it's done, write down your weight and reps, and save your workout. That's it. No required account, no subscription, no ads.
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.12.0](docs/open-factor/releases/v0.12.0.md)
+[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.13.0](docs/open-factor/releases/v0.13.0.md)
 
 [![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
 
@@ -20,6 +20,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **Swap exercises on the fly.** Machine taken? Pick a similar exercise for the same muscles, using the equipment your gym actually has.
 - **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
 - **Know what's next.** The home screen picks the next workout in your rotation and starts it with one tap.
+- **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 900 everyday foods and dishes under their Hindi, Gujarati and regional names, measured in rotis and katoris, plus thousands of packets sold in India. Scan a barcode, and if the app doesn't know it, copy the label once and it will. Your usual breakfast is one tap. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
 - **Rest timer.** A big countdown starts by your thumb after each set, with optional notifications.
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. Open Factor only reads this data and never changes it.
@@ -38,7 +39,7 @@ docker compose up -d --build
 docker compose exec server openfactor user add athlete
 ```
 
-Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Continue offline** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. Sync is new in 0.12.0, so back up first.
+Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Get started** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. Sync is new in 0.12.0, so back up first.
 
 The server operator can read synced sessions, including notes. Active workouts, photos, body measurements, Health Connect data, templates and settings stay local. Edits and deletions sync too, so **keep independent backups**. See the [sync guide](docs/open-factor/SYNC.md).
 
@@ -55,7 +56,7 @@ You'll need **Android 8.0 or newer**.
 
 ### Updating
 
-Install the new version over the old one the same way, and your workouts are kept. To be safe, save a backup first under **Settings → Export Backup** and keep the file somewhere outside the app.
+Install the new version over the old one the same way, and your workouts are kept. To be safe, save a backup first under **Settings → Export backup** and keep the file somewhere outside the app.
 
 ## Need help or found a bug?
 
@@ -63,7 +64,7 @@ Install the new version over the old one the same way, and your workouts are kep
 
 ## What's next
 
-- **Calorie tracking**, so food and training live in one place.
+- **Better Indian food data**, if the National Institute of Nutrition lets us use its tables.
 - **A smoother app overall:** polishing the everyday experience based on your feedback.
 - **More platforms:** iOS, wearables and other integrations.
 

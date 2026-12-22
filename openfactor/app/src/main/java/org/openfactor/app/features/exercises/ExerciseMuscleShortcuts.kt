@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,8 +51,8 @@ internal fun ExerciseMuscleShortcuts(
             ) {
                 Box(
                     Modifier.border(
-                        if (muscle == m) 2.dp else 1.dp,
-                        if (muscle == m) MaterialTheme.colorScheme.onSurface else OF.line,
+                        2.dp,
+                        if (muscle == m) MaterialTheme.colorScheme.onSurface else Color.Transparent,
                         RoundedCornerShape(10.dp),
                     )
                 ) {

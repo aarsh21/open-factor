@@ -8,8 +8,8 @@ import org.json.JSONObject
 
 /** Names and order recovered from ExportTimeFrame in the retained source specimen. */
 enum class ExportTimeFrame(val label: String) {
-    SEVEN_DAYS("Last 7 Days"), FOURTEEN_DAYS("Last 14 Days"), THIRTY_DAYS("Last 30 Days"),
-    THIS_MONTH("This Month"), LAST_MONTH("Last Month"), ALL_TIME("All Time");
+    SEVEN_DAYS("Last 7 days"), FOURTEEN_DAYS("Last 14 days"), THIRTY_DAYS("Last 30 days"),
+    THIS_MONTH("This month"), LAST_MONTH("Last month"), ALL_TIME("All time");
 
     /** Local policy: inclusive calendar dates; this month ends today, not in the future. */
     fun dates(today: LocalDate): ClosedRange<LocalDate>? = when (this) {
@@ -23,22 +23,22 @@ enum class ExportTimeFrame(val label: String) {
 }
 
 enum class ExportCategory(val key: String, val label: String, val group: String, val unavailable: String? = null) {
-    SCALE_WEIGHT("scaleWeight", "Scale Weight", "Metrics & Analytics"),
-    BODY_METRICS("bodyMetrics", "Body Metrics", "Metrics & Analytics"),
-    WEIGHT_TREND("weightTrend", "Weight Trend", "Metrics & Analytics", "Weight-trend export is not supported"),
-    STEPS("steps", "Steps", "Metrics & Analytics", "Step export is not supported"),
-    MUSCLE_GROUPS("muscleGroups", "Muscle Groups", "Metrics & Analytics"),
-    EXERCISES("exercises", "Exercises", "Metrics & Analytics"),
-    TRAINING_PROGRAMS("trainingPrograms", "Training Programs", "Library"),
+    SCALE_WEIGHT("scaleWeight", "Scale weight", "Metrics & analytics"),
+    BODY_METRICS("bodyMetrics", "Body metrics", "Metrics & analytics"),
+    WEIGHT_TREND("weightTrend", "Weight trend", "Metrics & analytics", "Weight-trend export is not supported"),
+    STEPS("steps", "Steps", "Metrics & analytics", "Step export is not supported"),
+    MUSCLE_GROUPS("muscleGroups", "Muscle groups", "Metrics & analytics"),
+    EXERCISES("exercises", "Exercises", "Metrics & analytics"),
+    TRAINING_PROGRAMS("trainingPrograms", "Training programs", "Library"),
     WORKOUTS("workouts", "Workouts", "Library"),
-    USER_PROFILE("userProfile", "User Profile", "Other"),
+    USER_PROFILE("userProfile", "User profile", "Other"),
     PERIOD("period", "Period", "Other", "Period tracking is not available"),
-    EXERCISE_SETTINGS("exerciseSettings", "Exercise Settings", "Other"),
-    GYM_PROFILES("gymProfiles", "Gym Profiles", "Other"),
-    WORKOUT_SETTINGS("workoutSettings", "Workout Settings", "Other"),
-    CUSTOM_EXERCISES("customExercises", "Custom Exercises", "Other"),
-    WORKOUT_LOG_NOTES("workoutLogNotes", "Workout Log Notes", "Other"),
-    WORKOUT_LOG("workoutLog", "Workout Log", "Training log");
+    EXERCISE_SETTINGS("exerciseSettings", "Exercise settings", "Other"),
+    GYM_PROFILES("gymProfiles", "Gym profiles", "Other"),
+    WORKOUT_SETTINGS("workoutSettings", "Workout settings", "Other"),
+    CUSTOM_EXERCISES("customExercises", "Custom exercises", "Other"),
+    WORKOUT_LOG_NOTES("workoutLogNotes", "Workout log notes", "Other"),
+    WORKOUT_LOG("workoutLog", "Workout log", "Training log");
 }
 
 data class ScopedExportRequest(

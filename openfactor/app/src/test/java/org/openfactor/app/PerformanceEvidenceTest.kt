@@ -42,7 +42,7 @@ class PerformanceEvidenceTest {
         history = history(2_000),
         routines = List(6) { Routine(name = "Routine $it", exerciseIds = catalog.take(6).map { e -> e.id }) },
         scaleWeights = List(2_000) { ScaleWeightRecord(id = "w-$it", date = today.minusDays(it.toLong()), weightKg = 80.0 + it % 7) },
-        gyms = listOf(GymProfile(name = "Everything Gym", equipmentIds = (0 until 200).map { "equipment-$it" }.toSet())),
+        gyms = listOf(GymProfile(name = "Everything gym", equipmentIds = (0 until 200).map { "equipment-$it" }.toSet())),
         exerciseDefaults = catalog.take(40).associate { it.id to ExerciseDefaults("Pinned note", 90, it.id.hashCode() % 3 == 0) },
     )
 

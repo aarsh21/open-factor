@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 
@@ -27,7 +28,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(.9f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(dismiss) { Icon(Icons.Rounded.Close, "Close Resistance") }
+                IconButton(dismiss) { Icon(Icons.Rounded.Close, "Close resistance") }
                 Text("Resistance", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.width(48.dp))
             }
@@ -35,7 +36,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
                 LazyColumn(Modifier.weight(1f)) {
                     item {
                         ListItem(
-                            headlineContent = { Text("All Resistance") },
+                            headlineContent = { Text("All resistance") },
                             trailingContent = { RadioButton(selected.isEmpty(), null) },
                             modifier = Modifier.clickable { select("") },
                         )
@@ -61,7 +62,7 @@ internal fun ResistanceFilterSheet(equipment: List<EquipmentItem>, selected: Str
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(12.dp),
                 placeholder = { Text("Filter equipment by name") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "Clear equipment search") } },
-                singleLine = true, shape = RoundedCornerShape(50))
+                singleLine = true, shape = RoundedCornerShape(50), colors = searchFieldColors())
         }
     }
 }

@@ -64,4 +64,24 @@ class StorageRecoverySnapshotTest {
             DataCodec.decodeActive(JSONObject(raw).put("schemaVersion", 3).toString())
         }
     }
+
+    @Test fun foodArchivesAreVerifiedAndADamagedMonthCostsOnlyThatMonth() {
+        fun entry(id: String, date: LocalDate) = FoodEntry(id, date, Meal.LUNCH,
+            FoodServing.quick("Thali", Nutrients.of(700.0, 20.0, 100.0, 22.0)), loggedAt = 1_000)
+        val november = listOf(entry("a", LocalDate.of(2026, 11, 30)))
+        val december = listOf(entry("b", LocalDate.of(2026, 12, 1)), entry("c", LocalDate.of(2026, 12, 2)))
+        val data = AppData(history = listOf(workout("Bench day", 2_000_000_000_000)), nutrition = NutritionLog(november + december))
+        val archives = listOf(DataCodec.encodeHistory(data.history), NutritionCodec.encodeEntries(november).toString(),
+            NutritionCodec.encodeEntries(december).toString()).map { it.toByteArray() }.associateBy(StorageRecoverySnapshot::digest)
+        val (historyKey, novemberKey, decemberKey) = archives.keys.toList()
+        val raw = DataCodec.document(data.copy(history = emptyList(), nutrition = NutritionLog())).put("storageHistory", historyKey)
+            .put("storageFood", JSONObject().put("2026-12", decemberKey).put("2026-11", novemberKey)).toString()
+
+        assertEquals(data, StorageRecoverySnapshot.decode(raw) { archives[it] })
+        assertThrows(IllegalArgumentException::class.java) { DataCodec.decode(raw) }
+        val damaged: (String) -> ByteArray? = { if (it == novemberKey) "[]".toByteArray() else archives[it] }
+        assertThrows(IllegalArgumentException::class.java) { StorageRecoverySnapshot.decode(raw, damaged) }
+        assertEquals(data.copy(nutrition = NutritionLog(december)), StorageRecoverySnapshot.decodeAvailable(raw, damaged))
+        assertEquals(data.copy(history = emptyList()), StorageRecoverySnapshot.decodeAvailable(raw) { if (it == historyKey) null else archives[it] })
+    }
 }

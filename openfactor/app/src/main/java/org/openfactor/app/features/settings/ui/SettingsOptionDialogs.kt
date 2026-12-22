@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,10 +48,10 @@ internal fun RestTimerDialog(p: Preferences, vm: WorkoutViewModel, onDismiss: ()
     val validSeconds = seconds.toIntOrNull()?.let { it in 0..1800 } == true
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rest Timer") },
+        title = { Text("Rest timer") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                InputField(
                     seconds,
                     { seconds = it },
                     label = { Text("Seconds (0–1800)") },
@@ -148,7 +147,7 @@ internal fun AboutInfoDialog(onDismiss: () -> Unit) = InfoDialog(
 
 @Composable
 internal fun LicensesInfoDialog(onDismiss: () -> Unit) = InfoDialog(
-    "Licenses & Attribution",
+    "Licenses & attribution",
     "Application code: MIT License.\n\nExercise demonstration videos: thank you to Jeff Nippard. AndroidX, Kotlin and Material icons are used under their respective open source licenses.\n\nLocally imported reference content retains its original ownership and is not relicensed by this application. See the repository's asset provenance records.",
     onDismiss,
 )
