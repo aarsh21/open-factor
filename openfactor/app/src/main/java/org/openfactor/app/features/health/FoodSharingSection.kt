@@ -113,6 +113,7 @@ internal fun FoodSharingControls(
             }
             ledger.enabled && status.problem != null ->
                 Note("Some food isn’t shared yet. Open Factor tries again when you log food or come back. Your food log here is complete.")
+            ledger.enabled && shared == 0 -> Note("On. Food you log for today or later will be shared.")
             ledger.enabled -> Note(foodsShared(shared) + (ledger.since?.let { ", from ${it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))} on." } ?: "."))
             shared > 0 -> Note("Sharing is off. ${foodsShared(shared)} earlier and still in Health Connect.")
             else -> Note("Off. When you turn this on, sharing starts with today’s food.")
