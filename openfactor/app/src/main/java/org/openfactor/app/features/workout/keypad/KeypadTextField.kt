@@ -116,7 +116,8 @@ internal fun KeypadTextField(
 }
 
 /**
- * A number in a table, not a box in a form: nothing is drawn until the cell is being typed in or is wrong.
+ * A number in a table, not a box in a form. An empty cell has the soft fill of every other field, so it is plain where
+ * to type; once it holds a number the fill goes, and comes back only while the cell is being typed in or is wrong.
  * The small side padding leaves "102.5" whole beside a target on a narrow phone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,7 +127,9 @@ private fun Cell(
     placeholder: (@Composable () -> Unit)?, supportingText: (@Composable () -> Unit)?,
 ) {
     val colors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = OF.elevated, focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
+        focusedContainerColor = OF.elevated,
+        unfocusedContainerColor = if (value.isEmpty()) MaterialTheme.colorScheme.onSurface.copy(alpha = .09f) else Color.Transparent,
+        focusedBorderColor = Color.Transparent, unfocusedBorderColor = Color.Transparent,
     )
     OutlinedTextFieldDefaults.DecorationBox(
         value, inner, enabled = true, singleLine = singleLine, visualTransformation = VisualTransformation.None, interactionSource = interactions,
