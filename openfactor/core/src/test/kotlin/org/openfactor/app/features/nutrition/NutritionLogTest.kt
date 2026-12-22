@@ -60,20 +60,16 @@ class NutritionLogTest {
         assertEquals(dal.per100g.kcal - 9 * 8.78 / 6, saved.per100g.kcal, .1)
     }
 
-    @Test fun usualsFollowTheMealRecencyAndWhatIsAlreadyLogged() {
+    @Test fun recentFoodsComeNewestFirstOnceEachWithTheirLastAmount() {
         val commands = FoodTestData.commands()
-        for (day in 1L..10L) {
-            commands.logFood(chai.serving(), today.minusDays(day), Meal.BREAKFAST)
-            commands.logFood(roti.serving(count = 2.0), today.minusDays(day), Meal.LUNCH)
-        }
-        commands.logFood(dal.serving(), today.minusDays(3), Meal.LUNCH)
-        commands.logFood(FoodTestData.food("samosa").serving(), today.minusDays(200), Meal.LUNCH)
+        assertTrue(commands.data.value.nutrition.recent(8).isEmpty())
+        commands.logFood(roti.serving(count = 3.0), today.minusDays(2), Meal.LUNCH)
+        commands.logFood(dal.serving(), today.minusDays(2), Meal.LUNCH)
+        commands.logFood(chai.serving(), today.minusDays(1), Meal.BREAKFAST)
+        commands.logFood(roti.serving(count = 2.0), today, Meal.DINNER)
         val log = commands.data.value.nutrition
-        assertEquals(listOf("of:roti", "of:chai", "of:dal-tadka"), log.usuals(Meal.LUNCH, today).map { it.foodId })
-        assertEquals("the usual amount", 2.0, log.usuals(Meal.LUNCH, today).first().count, 1e-9)
-        commands.logFood(roti.serving(count = 2.0), today, Meal.LUNCH)
-        assertFalse(commands.data.value.nutrition.usuals(Meal.LUNCH, today).any { it.foodId == "of:roti" })
-        assertTrue(commands.data.value.nutrition.usuals(Meal.DINNER, today).any { it.foodId == "of:roti" })
+        assertEquals(listOf("of:roti" to 2.0, "of:chai" to 1.0, "of:dal-tadka" to dal.serving().count), log.recent(8).map { it.foodId to it.count })
+        assertEquals(listOf("of:roti", "of:chai"), log.recent(2).map { it.foodId })
     }
 
     @Test fun yesterdaysMealIsOfferedUntilSomethingIsLogged() {

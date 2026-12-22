@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -22,8 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -188,11 +192,15 @@ private fun SetupPage(
 @Composable
 private fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean, onChange: (ProfileSetupDraft) -> Unit, onConnect: () -> Unit, plane: Modifier) {
     val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val ink = if (draft.trains) MaterialTheme.colorScheme.onPrimary else OF.onFood
     val error = draft.bodyError()
-    Row(plane.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
-        BigNumberField(draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) }, "Profile weight", Modifier.weight(1f), ink = ink, cursor = ink)
-        Text(if (draft.pounds) "lb" else "kg", Modifier.padding(start = 8.dp, bottom = 16.dp), color = ink, style = MaterialTheme.typography.titleLarge)
+    val field = remember { FocusRequester() }
+    // The whole plane is the field: touching it anywhere starts typing.
+    Row(plane.pointerInput(Unit) { detectTapGestures { field.requestFocus(); keyboard?.show() } }.padding(horizontal = Gutter, vertical = 8.dp), verticalAlignment = Alignment.Bottom) {
+        BigNumberField(draft.weightText, { onChange(draft.copy(weightText = it, weightEdited = true)) }, "Profile weight",
+            Modifier.weight(1f, fill = false).width(IntrinsicSize.Max).widthIn(min = 48.dp).alignByBaseline().focusRequester(field), ink = ink, cursor = ink)
+        Text(if (draft.pounds) "lb" else "kg", Modifier.alignByBaseline().padding(start = 10.dp), color = ink, style = MaterialTheme.typography.headlineSmall)
     }
     Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)

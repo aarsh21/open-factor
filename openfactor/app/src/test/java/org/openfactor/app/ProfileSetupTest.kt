@@ -45,6 +45,10 @@ class ProfileSetupTest {
         assertEquals(listOf(imported), saved.scaleWeights)
         assertTrue(saved.scaleWeights.none { it.date == today })
     }
+    @Test fun aBlankNameKeepsTheOneAlreadyThere() {
+        assertEquals("Athlete", AppData().withProfileSetup(ProfileSetupDraft(), today).preferences.displayName)
+        assertEquals("Meera", AppData(preferences = Preferences(displayName = "Meera")).withProfileSetup(ProfileSetupDraft(name = " "), today).preferences.displayName)
+    }
     @Test fun unitChangesPreserveMeasurementsAndRejectReinterpretingInvalidInput() {
         val original = ProfileSetupDraft(name = "Sam", weightText = "75.25", heightText = "180")
         val imperial = original.withPounds(true).withHeightInFeet(true)
@@ -60,7 +64,7 @@ class ProfileSetupTest {
     }
     @Test fun invalidProfileCannotReplaceRealHistoryAndLatestWeightPrefersActualDates() {
         val data = AppData(history = listOf(Workout(name = "Keep")))
-        for (draft in listOf(ProfileSetupDraft(), ProfileSetupDraft(name = "Sam", weightText = "NaN"), ProfileSetupDraft(name = "Sam", weeklyGoal = 0))) {
+        for (draft in listOf(ProfileSetupDraft(name = "S".repeat(61)), ProfileSetupDraft(name = "Sam", weightText = "NaN"), ProfileSetupDraft(name = "Sam", weeklyGoal = 0))) {
             assertThrows(IllegalArgumentException::class.java) { data.withProfileSetup(draft, today) }
         }
         val todayManual = ScaleWeightRecord(date = today, weightKg = 81.0)

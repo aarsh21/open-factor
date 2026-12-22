@@ -158,6 +158,7 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Set table | `SetRow.kt` | Bare 22sp numbers under column labels. A value has a fill only while it is empty or being typed, so a number that is there stays bare; a logged set is a full-width stripe |
 | Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
 | Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
+| First run | `QuickStart.kt`, `SetupStage.kt` | The same two planes answer four questions: they fill, part into the days of a week, carry a number and take the first practice set |
 | Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |
 | One number | `BigNumberField` | A weight or quick calories, typed at the size it will be read |
 | Number line | `NumberLine` | Name on the left, figure on the right, for any form with many numbers |
@@ -192,7 +193,7 @@ Corners: 10dp for fields and photos, full pill for actions; planes, stripes and 
 Food is a tab, off until someone turns it on, and it never changes how training works.
 
 - **Day.** The page title is the day. Below it, the energy so far in one large number, the ribbon, then protein, carbohydrate, fat and fibre. A total that is missing a value says so with a plus sign.
-- **One tap.** *Usual at breakfast* lists what this person eats at this time, with the amount they usually have. Tapping a row logs it, and Undo is offered.
+- **No guesses.** The day shows what was eaten and nothing else. Recent foods, each with its last amount, wait in search before a letter is typed; tapping one logs it, and Undo is offered.
 - **New food.** Search, amount, done. Home measures come first (katori, roti, glass) and grams are always there. `~` marks an estimate from a typical recipe.
 - **Tone.** Going over a goal is a fact, not a failure: no red, no streaks, no praise. Goals are optional and a very low one points to a doctor or dietitian.
 - **Barcode.** The scanner is one tap from the Food page and from the empty search field. The camera fills the screen with one window and one sentence. A known packet goes straight to its amount. An unknown one offers New food with the number already filled in.
@@ -250,7 +251,7 @@ The application is Kotlin/Jetpack Compose. Geometry uses dp and text uses sp. Pr
 
 The shared Scaffold supplies system-bar insets. Root content takes the top inset and continues to the bottom edge behind floating navigation; non-root routes keep the Scaffold bottom inset and omit the pill. Navigation independently takes the bottom inset. Scrollable end clearance keeps final rows reachable: Workout uses 112dp. Root Exercises retains a bottom search overlay above the pill with a transparent surrounding row and list end clearance; its search treatment is distinct from the workout picker.
 
-Quick setup uses safe-drawing and IME padding, a persistent Back/Skip header, three horizontal progress segments, a vertically scrolling form with 24dp content padding, and an anchored primary action. Profile uses a persistent Back/Save heading above its scrolling fields. Picker search is directly below its heading, followed by a horizontal filter row and results. Advanced gym/type/laterality/muscle options expand with Filters; Resistance and Favorites remain directly available. Picker IME padding applies to the viewport once, keeping search and results within the usable area.
+The first run uses safe-drawing and IME padding, a persistent Back/Skip header, one progress segment per question, and an anchored primary action. Its planes run edge to edge and take the height the words leave; with large text on a small phone the page scrolls instead. Profile uses a persistent Back/Save heading above its scrolling fields. Picker search is directly below its heading, followed by a horizontal filter row and results. Advanced gym/type/laterality/muscle options expand with Filters; Resistance and Favorites remain directly available. Picker IME padding applies to the viewport once, keeping search and results within the usable area.
 
 The session is a full-height IME-aware column: compact header, fixed-height timer/rest row, the exercise navigator and a vertically scrolling selected-exercise body. The header's Finish remains outside the scrolling set list. The list has 18dp content padding. The navigator is a fixed 62dp strip of 48dp slots (44dp progress ring around a 34dp photo) with a 12dp leading inset, so seven exercises fit beside the 48dp Add exercise on a 411dp phone and an eighth peeks in; it contains no text, so its height is the same at every font scale. Set metrics use weighted columns rather than fixed field widths. `RoundAction` explicitly measures 48dp with a 24dp icon. These sizes do not certify every legacy target or every enlarged-type state.
 
@@ -284,11 +285,20 @@ It plays after the save succeeds, never on the press alone. Nothing vibrates for
 
 ### Quick setup and workout home
 
-First run opens on the welcome poster. Get started leads to three focused pages: “Make it yours” collects a required name and optional gender; “Your starting point” offers direct Health Connect plus optional weight/height and unit choices; “Ready, set, log.” collects weekly goal, effort rating and automatic rest/duration. Continue advances and Start training validates and saves the profile before opening Workout. Back preserves values; Skip for now opens Workout with the raw draft and current step retained. Setup progress survives restart. Existing completed installations are not forced through it again.
+The first run is one picture that keeps changing (`features/onboarding`). The welcome poster's two planes, training and food, stay on screen for all of it and answer each question by moving:
 
-The setup Health Connect action returns once to the starting-point form only after a successful import is saved. Denial, read/provider failure or save failure leaves feedback and retry in the panel; manual Settings sync stays there after success. Native consent alone and an existing Connected state do not navigate.
+1. **What will you log?** Two halves, Training and Food. Touching one floods it with its colour; an unchosen half keeps a stripe of it on the edge.
+2. **Pick your days.** The training plane parts into seven strips. Tap a day or draw across several. The ready-made week writes itself on the strips that stand: full body up to three days, upper/lower at four, push/pull/legs beyond. A switch leaves it out. The goal is the number of days, so it is never asked twice. Food-only people skip this one.
+3. **Your weight.** The strips close into one plane with one number typed on it. Optional, with units and Health Connect.
+4. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
 
-Profile reuses the same fields in one scrolling editor with explicit Save, validation and discard confirmation. Review setup reopens the staged flow. Imported weight can refresh an untouched baseline while preserving its original date; typed input wins, and an unchanged imported or historical value is not saved as a new manual reading. These are local profile controls, not account creation or a return to the historical gym/program setup rail.
+Finishing floods the window with the colour of the page that comes next. Everything is drawn by `SetupStage` with springs that keep their speed when retargeted, so a change of mind is one movement. Words cross-fade; letters change ink exactly where a plane's edge crosses them. With animations removed, every plane is simply in place.
+
+Name, height, gender, effort rating and rest live in Profile with working defaults and are not asked here. Continue advances, Back preserves answers, and Skip opens the app with the raw draft and current step retained. Progress survives restart. Existing completed installations are not sent through it, and someone's own templates are never joined by ready-made ones.
+
+The setup Health Connect action returns once to the weight question only after a successful import is saved. Denial, read/provider failure or save failure leaves feedback and retry in the panel; manual Settings sync stays there after success. Native consent alone and an existing Connected state do not navigate.
+
+Profile holds name, body and training fields in one scrolling editor with explicit Save, validation and discard confirmation. Review setup reopens the first run’s questions. Imported weight can refresh an untouched baseline while preserving its original date; typed input wins, and an unchanged imported or historical value is not saved as a new manual reading. These are local profile controls, not account creation or a return to the historical gym/program setup rail.
 
 Workout exposes Start workout or Resume workout first, a history header action, Programs and Templates. Starting opens exercise selection directly. A saved draft can be continued. The active program shows its name and up to four workout-day links when present. Template cards and recent history are conditional on actual saved data. Do not add explanatory captions beneath headings.
 

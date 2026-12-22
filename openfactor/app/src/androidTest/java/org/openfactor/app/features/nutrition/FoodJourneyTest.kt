@@ -69,7 +69,7 @@ class FoodJourneyTest {
         // The sheet opens half way on a small phone; its own scrolling brings the row into view.
         compose.onNodeWithText("Log food").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         // Something to tap before typing a letter.
-        await(hasText("Common at ${meal.label.lowercase()}"))
+        await(hasText("Common for ${meal.label.lowercase()}"))
         search("chapatti")
         tap("Log 1 roti Roti / chapati, no ghee")
         await(hasText("Added Roti / chapati, no ghee"))
@@ -109,26 +109,29 @@ class FoodJourneyTest {
         await(hasTestTag("Food day"))
     }
 
-    @Test fun theUsualIsOneTapAndYesterdayIsOneTap() = journey(tracking(
+    @Test fun theDayShowsOnlyWhatWasEatenAndSearchKeepsWhatWasRecent() = journey(tracking(
         entry("poha", today.minusDays(1), meal), entry("chai", today.minusDays(1), meal, 2.0),
         entry("chai", today.minusDays(2), meal, 2.0), entry("roti", today.minusDays(2), Meal.entries.first { it != meal }),
     )) { store ->
-        tapText("Food")
         val chai = food("chai")
-        tap("Log ${chai.name}, ${chai.serving(count = 2.0).amountLabel()}")
+        tapText("Food")
+        await(hasText("Log ${meal.label.lowercase()}"))
+        // Nothing on the page is a guess about what someone is going to eat.
+        assertFalse(exists(hasText("Usual", substring = true)))
+        assertFalse(exists(hasText(chai.name)))
+        assertFalse(exists(hasContentDescription("Log the same as yesterday")))
+
+        tapText("Log ${meal.label.lowercase()}")
+        await(hasText("Recent"))
+        reveal("Food results", hasContentDescription("Log ${chai.serving(count = 2.0).amountLabel()} ${chai.name}"))
+        tap("Log ${chai.serving(count = 2.0).amountLabel()} ${chai.name}")
         awaitSaved(store) { log -> log.entries.count { it.date == today } == 1 }
         assertEquals(chai.serving(count = 2.0), store.food().entries.last().serving)
         assertEquals(meal, store.food().entries.last().meal)
         await(hasText("Undo"))
         compose.onNodeWithText("Undo").performClick()
         awaitSaved(store) { log -> log.entries.none { it.date == today } }
-
-        await(hasContentDescription("Log the same as yesterday"))
-        compose.onNodeWithContentDescription("Log the same as yesterday").performSemanticsAction(SemanticsActions.OnClick)
-        awaitSaved(store) { log -> log.entries.count { it.date == today } == 2 }
-        assertEquals(setOf("of:poha", "of:chai"), store.food().entries.filter { it.date == today }.map { it.serving.foodId }.toSet())
         assertEquals("yesterday is untouched", 2, store.food().entries.count { it.date == today.minusDays(1) })
-        awaitGone(hasContentDescription("Log the same as yesterday"))
     }
 
     @Test fun anEntryCanBeCorrectedRemovedAndBroughtBack() = journey(tracking(entry("roti", today, meal))) { store ->
