@@ -32,6 +32,8 @@ enum class FoodKind(val label: String, val estimate: Boolean) {
     CUSTOM("Your food", false),
     MY_RECIPE("Your recipe", true),
     QUICK("Quick add", false),
+    /** Numbers a language model gave for a food the app does not have. Never part of the bundled foods. */
+    AI("AI estimate", true),
 }
 
 /** [label] names one of the measure ("katori"); [grams] is what one weighs. */
