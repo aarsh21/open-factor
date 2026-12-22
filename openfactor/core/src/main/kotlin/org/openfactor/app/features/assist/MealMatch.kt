@@ -12,6 +12,8 @@ data class MealItem(
     val options: List<String> = emptyList(),
     /** The model was not sure, or the food in the app is close rather than the same. A person's own choice clears it. */
     val doubtful: Boolean = false,
+    /** Put there by the person, not found in the photo. */
+    val added: Boolean = false,
 )
 
 /**

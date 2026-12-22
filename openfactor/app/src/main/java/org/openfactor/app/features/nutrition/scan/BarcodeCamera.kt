@@ -46,7 +46,7 @@ import java.util.concurrent.Executors
  */
 @Composable
 internal fun BarcodeCamera(
-    torch: Boolean, onReady: (hasTorch: Boolean) -> Unit, onUnavailable: () -> Unit, onCode: (String) -> Unit, modifier: Modifier = Modifier, shutter: Shutter? = null,
+    torch: Boolean, onReady: (hasTorch: Boolean) -> Unit, onUnavailable: () -> Unit, onCode: ((String) -> Unit)?, modifier: Modifier = Modifier, shutter: Shutter? = null,
 ) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
@@ -80,11 +80,11 @@ internal fun BarcodeCamera(
                 .setResolutionSelector(shape.setResolutionStrategy(
                     ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                .apply { setAnalyzer(worker, BarcodeAnalyzer({ view.width.toFloat() / view.height.coerceAtLeast(1) }) { found -> main.execute { code(found) } }) }
+                .apply { setAnalyzer(worker, BarcodeAnalyzer({ view.width.toFloat() / view.height.coerceAtLeast(1) }) { found -> main.execute { code?.invoke(found) } }) }
             val lens = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
             cameras.unbindAll()
             provider = cameras
-            val uses = listOfNotNull(preview, analysis, shutter?.use)
+            val uses = listOfNotNull(preview, analysis.takeIf { onCode != null }, shutter?.use)
             val seen = if (shutter == null) null else view.awaitViewPort()
             camera = cameras.bindToLifecycle(owner, lens, UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()).also { ready(it.cameraInfo.hasFlashUnit()); shutter?.open = true }
         } catch (cancelled: CancellationException) { throw cancelled }

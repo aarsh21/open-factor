@@ -17,6 +17,8 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
     /** The row being swapped, or an empty id for a food to add. */
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
+    val notes = ctx.foodNotes()
+    var noting by rememberSaveable { mutableStateOf(false) }
     var connecting by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     val now = draft
@@ -67,7 +69,7 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         picking = null
         if (swapped.isEmpty()) adding = food.id else meals.change { it.with(it.items.first { item -> item.id == swapped }.choose(food, it.photo)) }
     } else MealScreen(now, picture, MealActions(
-        back = { leave(screen.returnTo) }, stop = meals::stop, again = meals::again, connection = { connecting = true }, search = ::search,
+        back = { leave(screen.returnTo) }, stop = meals::stop, again = { meals.again() }, note = { noting = true }, connection = { connecting = true }, search = ::search,
         open = { if (it.serving == null) picking = it.id else open = it.id }, add = { picking = "" },
         meal = { meal -> meals.change { it.copy(meal = meal) } }, log = ::log,
     ))
@@ -88,10 +90,15 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
             meals.change { it.with(food.pickedItem(newId(), chosen)) }
         }, null) { adding = null }
     }
+    if (noting) FoodNoteSheet(now.words, notes.all, "Read again", { noting = false }) { words, kept ->
+        noting = false
+        notes.save(kept)
+        meals.again(words, kept)
+    }
     if (connecting) {
         val state by meals.state.collectAsState()
         val before = remember { state }
-        ConnectAiPage(meals) {
+        ConnectAiPage(meals, notes) {
             connecting = false
             // A new key or model answers the problem; asking again is still a press of its own.
             if (state != before && state is AiState.On) meals.change { it.copy(problem = AiProblem.STOPPED) }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,7 +40,7 @@ import androidx.compose.ui.unit.sp
 
 /** What can be done on the page of a meal that is not logged yet. */
 internal class MealActions(
-    val back: () -> Unit, val stop: () -> Unit, val again: () -> Unit, val connection: () -> Unit, val search: () -> Unit,
+    val back: () -> Unit, val stop: () -> Unit, val again: () -> Unit, val note: () -> Unit, val connection: () -> Unit, val search: () -> Unit,
     val open: (MealItem) -> Unit, val add: () -> Unit, val meal: (Meal) -> Unit, val log: () -> Unit,
 )
 
@@ -58,6 +59,7 @@ internal fun MealScreen(draft: MealDraft, picture: ImageBitmap?, on: MealActions
             item(key = "answer") { Answer(draft) }
             items(draft.items, key = { it.id }) { item -> MealRow(item, Modifier.itemMotion(this).arrival(reading)) { on.open(item) } }
             if (!reading && draft.items.isNotEmpty()) item(key = "add") { FoodActionRow(Icons.Rounded.Add, "Add a food", "Something it missed", on.add) }
+            if (draft.phase == MealPhase.DONE && draft.photo) item(key = "note") { FoodActionRow(Icons.Rounded.EditNote, if (draft.words.isEmpty()) "Add a note" else "Change the note", "${draft.by.ifEmpty { "Your provider" }} reads the photo again", on.note) }
         }
     }
     Foot(draft, on)
@@ -88,6 +90,8 @@ private fun Answer(draft: MealDraft) {
     val problem = draft.problem.takeIf { draft.phase == MealPhase.FAILED }
     val waiting = draft.phase == MealPhase.READING
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 16.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
+        val told = if (draft.photo) spokenNotes(draft.words, draft.always) else ""
+        if (told.isNotEmpty()) Text("“$told”", Modifier.padding(bottom = 10.dp), style = PosterTitle.copy(fontSize = 22.sp, lineHeight = 1.2.em, letterSpacing = 0.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
         when {
             problem != null -> Said(problem.title(who).replaceFirstChar(Char::uppercase), problem.detail(who))
             draft.items.isNotEmpty() -> {
@@ -98,6 +102,7 @@ private fun Answer(draft: MealDraft) {
                     "${draft.ready.sumOf { it.nutrients[nutrient] ?: 0.0 }.wholeNumber()} g $name"
                 }, color = OF.muted, style = MaterialTheme.typography.bodyLarge)
                 Text(if (draft.photo) "$who judged the amounts from your photo" else "$who read your words", Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                draft.problem?.let { Text("${it.title(who).replaceFirstChar(Char::uppercase)}. These are from before your note.", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium) }
                 val unsure = draft.items.count { it.doubtful }
                 if (!waiting && (unsure > 0 || draft.cut)) Text(listOfNotNull("${counted(unsure, "food")} to check".takeIf { unsure > 0 }, "The answer broke off, so a food may be missing".takeIf { draft.cut }).joinToString(". "),
                     Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium)

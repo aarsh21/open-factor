@@ -31,8 +31,11 @@ data class MealDraft(
     /** Read back after the app was closed: a request that was under way is over, and is never sent again by itself. */
     fun reopened() = if (phase == MealPhase.READING) copy(items = emptyList()).failed(AiProblem.STOPPED) else this
 
+    /** What was read, and whatever the person had added by hand before asking again. */
+    fun answered(cut: Boolean) = copy(phase = MealPhase.DONE, problem = null, items = items + before.filter { it.added }, before = emptyList(), cut = cut)
+
     /** Nothing new came. An earlier reading was paid for and is still there. */
-    fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why, items = before, before = emptyList(), cut = false)
+    fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why.takeIf { it != AiProblem.STOPPED }, items = before, before = emptyList(), cut = false)
 
     fun json(): JSONObject = JSONObject().put("id", id).put("day", day).put("meal", meal.name).put("words", words).put("photo", photo)
         .put("phase", phase.name).put("problem", problem?.name).put("cut", cut).put("by", by).put("startedAt", startedAt)
@@ -40,7 +43,7 @@ data class MealDraft(
 
     private fun List<MealItem>.json() = JSONArray(map { item ->
         JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
-            .put("options", JSONArray(item.options)).put("doubtful", item.doubtful)
+            .put("options", JSONArray(item.options)).put("doubtful", item.doubtful).put("added", item.added)
     })
 
     companion object {
@@ -54,7 +57,7 @@ data class MealDraft(
         private fun JSONArray.items() = (0 until length()).map { getJSONObject(it).item() }
 
         private fun JSONObject.item() = MealItem(getString("id"), getJSONObject("guess").guess(),
-            optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"))
+            optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"), optBoolean("added"))
 
         private fun MealGuess.json() = JSONObject().put("name", name).put("others", JSONArray(others)).put("amount", amount).put("unit", unit)
             .put("grams", grams).put("per100", per100g?.let(NutritionCodec::encodeNutrients)).put("sure", sure)
@@ -67,4 +70,4 @@ data class MealDraft(
 }
 
 /** What someone picked by hand to add beside the foods that were read. */
-fun Food.pickedItem(id: String, amount: FoodAmount) = MealItem(id, MealGuess(name.take(MAX_FOOD_NAME), emptyList(), 1.0, "g", amount.grams, per100g, true), amount.serving())
+fun Food.pickedItem(id: String, amount: FoodAmount) = MealItem(id, MealGuess(name.take(MAX_FOOD_NAME), emptyList(), 1.0, "g", amount.grams, per100g, true), amount.serving(), added = true)

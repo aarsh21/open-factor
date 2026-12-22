@@ -34,9 +34,9 @@ internal class AiClient(private val route: (String) -> String = { it }, private 
     }
 
     /** Hands over the words of the answer as they come. True when it broke off before its end. */
-    suspend fun ask(connection: AiConnection, key: String, question: MealQuestion, session: String, onWords: (String) -> Unit): Boolean {
+    suspend fun ask(connection: AiConnection, key: String, question: AiQuestion, session: String, onWords: (String) -> Unit): Boolean {
         val stream = AiStream(connection.provider.format)
-        exchange(aiMealCall(connection, key, question, session), question.photo != null) { reader ->
+        exchange(aiCall(connection, key, question, session), question.photos.isNotEmpty()) { reader ->
             while (!stream.finished) onWords(stream.line(reader.readLine() ?: break))
             onWords(stream.end())
         }
