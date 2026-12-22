@@ -27,8 +27,9 @@ class FoodSearchIndex(foods: List<Food>, private val words: FoodWords) {
 
     private val documents = foods.map { food ->
         val name = foodWords(food.name)
-        val others = (food.aliases.split(',') + food.hindi.split(',', '/', '(')).map(::foodWords)
-        val fullNames = (others + listOf(foodWords(food.name.substringBefore('(')))).mapTo(HashSet()) { it.asked().joinToString(" ") }
+        val others = (food.aliases.split(',') + food.hindi.split(',', '/', '(') + if ('(' in food.name) listOf(food.name.substringBefore('(')) else emptyList())
+            .filter { it.isNotBlank() }.map(::foodWords)
+        val fullNames = others.mapTo(HashSet(others.size)) { it.asked().joinToString(" ") }
         // Two words people run together: gulabjamun, vadapav.
         Document(food, name, name.toSet() + name.zipWithNext { a, b -> a + b } + others.flatten() + foodWords(food.brand), fullNames)
     }
