@@ -1,0 +1,59 @@
+package org.openfactor.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class MealPhase { READING, DONE, FAILED }
+
+/**
+ * A meal between being shown or described and being logged. It is kept on the phone, apart from the log, so a call, a
+ * failure or Android ending the app loses nothing. None of it counts as eaten.
+ */
+data class MealDraft(
+    /** Also names the one request, so the provider can tell a repeat from a new meal. It says nothing about the person. */
+    val id: String, val day: Long, val meal: Meal, val words: String, val photo: Boolean,
+    val phase: MealPhase = MealPhase.READING, val problem: AiProblem? = null, val items: List<MealItem> = emptyList(),
+    /** The answer broke off, so something may be missing from it. */
+    val cut: Boolean = false,
+    /** Which provider answered, for the line that says so. */
+    val by: String = "", val startedAt: Long = 0,
+) {
+    val ready: List<FoodServing> get() = items.mapNotNull { it.serving }
+    val kcal: Double get() = ready.sumOf { it.nutrients.kcal }
+
+    fun with(item: MealItem) = copy(items = if (items.any { it.id == item.id }) items.map { if (it.id == item.id) item else it } else items + item)
+    fun without(id: String) = copy(items = items.filter { it.id != id })
+
+    /** Read back after the app was closed: a request that was under way is over, and is never sent again by itself. */
+    fun reopened() = if (phase == MealPhase.READING) copy(phase = MealPhase.FAILED, problem = AiProblem.STOPPED, items = emptyList()) else this
+
+    fun json(): JSONObject = JSONObject().put("id", id).put("day", day).put("meal", meal.name).put("words", words).put("photo", photo)
+        .put("phase", phase.name).put("problem", problem?.name).put("cut", cut).put("by", by).put("startedAt", startedAt)
+        .put("items", JSONArray(items.map { item ->
+            JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
+                .put("options", JSONArray(item.options)).put("doubtful", item.doubtful)
+        }))
+
+    companion object {
+        fun fromJson(json: JSONObject) = MealDraft(
+            json.getString("id"), json.getLong("day"), Meal.valueOf(json.getString("meal")), json.getString("words"), json.getBoolean("photo"),
+            MealPhase.valueOf(json.getString("phase")), json.optString("problem").let { name -> AiProblem.entries.find { it.name == name } },
+            json.getJSONArray("items").let { list -> (0 until list.length()).map { list.getJSONObject(it).item() } },
+            json.getBoolean("cut"), json.getString("by"), json.getLong("startedAt"),
+        )
+
+        private fun JSONObject.item() = MealItem(getString("id"), getJSONObject("guess").guess(),
+            optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"))
+
+        private fun MealGuess.json() = JSONObject().put("name", name).put("others", JSONArray(others)).put("amount", amount).put("unit", unit)
+            .put("grams", grams).put("per100", per100g?.let(NutritionCodec::encodeNutrients)).put("sure", sure)
+
+        private fun JSONObject.guess() = MealGuess(getString("name"), getJSONArray("others").strings(), getDouble("amount"), getString("unit"),
+            getDouble("grams"), optJSONArray("per100")?.let(NutritionCodec::decodeNutrients), getBoolean("sure"))
+
+        private fun JSONArray.strings() = (0 until length()).map(::getString)
+    }
+}
+
+/** What someone picked by hand to add beside the foods that were read. */
+fun Food.pickedItem(id: String, amount: FoodAmount) = MealItem(id, MealGuess(name.take(MAX_FOOD_NAME), emptyList(), 1.0, "g", amount.grams, per100g, true), amount.serving())

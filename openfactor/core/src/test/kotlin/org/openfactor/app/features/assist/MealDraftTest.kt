@@ -1,0 +1,48 @@
+package org.openfactor.app
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class MealDraftTest {
+    private val per100 = Nutrients(listOf(190.0, 5.0, 18.0, 11.0) + List(Nutrient.entries.size - 4) { null })
+    private val toast = MealGuess("Avocado toast", listOf("Peanut butter toast"), 2.0, "piece", 280.0, per100, false)
+    private val estimate = FoodServing(null, "Avocado toast", FoodKind.AI, "Gemini", per100, 280.0, FoodMeasure("piece", 140.0))
+    private val draft = MealDraft("a", 20_000, Meal.LUNCH, "avocado toast and something", true, MealPhase.DONE, null,
+        listOf(MealItem("1", toast, estimate, listOf("of:bread"), true), MealItem("2", toast.copy(name = "Something", per100g = null), null, emptyList(), true)), true, "Gemini", 5)
+
+    private fun MealDraft.reread() = MealDraft.fromJson(JSONObject(json().toString()))
+
+    @Test fun everythingAboutAMealThatIsNotLoggedSurvives() {
+        assertEquals(draft, draft.reread())
+        assertEquals("unknown stays unknown", null, draft.reread().items[0].serving!!.nutrients[Nutrient.FIBRE])
+        AiProblem.entries.forEach { problem -> draft.copy(phase = MealPhase.FAILED, problem = problem).let { assertEquals(it, it.reread()) } }
+    }
+
+    @Test fun aRequestThatWasUnderWayIsOverWhenTheAppComesBack() {
+        val reading = draft.copy(phase = MealPhase.READING).reread().reopened()
+        assertEquals(MealPhase.FAILED to AiProblem.STOPPED, reading.phase to reading.problem)
+        assertEquals("half an answer is not shown as a whole one", 0, reading.items.size)
+        assertEquals("what was said is kept", draft.words, reading.words)
+        assertEquals(draft, draft.reopened())
+    }
+
+    @Test fun onlyFoodsWithNumbersCount() {
+        assertEquals(1, draft.ready.size)
+        assertEquals(532.0, draft.kcal, 1e-9)
+        assertEquals(0.0, draft.without("1").kcal, 1e-9)
+        val rice = Food("of:rice", "Rice", per100)
+        assertEquals(listOf("1", "2", "3"), draft.with(rice.pickedItem("3", FoodAmount(rice))).items.map { it.id })
+        assertEquals(listOf("1", "2"), draft.with(draft.items[0].copy(doubtful = false)).items.map { it.id })
+    }
+
+    @Test fun anEstimateInTheLogStillOpensInVersionsThatNeverHeardOfIt() {
+        val entry = FoodEntry("e", java.time.LocalDate.of(2026, 12, 22), Meal.LUNCH, estimate, 1)
+        val stored = NutritionCodec.encodeEntries(listOf(entry))
+        assertEquals("RECIPE", stored.getJSONObject(0).getString("kind"))
+        assertEquals(listOf(entry), NutritionCodec.decodeEntries(JSONArray(stored.toString())))
+        assertNull(NutritionCodec.decodeEntries(stored).single().serving.foodId)
+    }
+}

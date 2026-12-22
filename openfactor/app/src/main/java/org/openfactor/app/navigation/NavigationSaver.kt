@@ -41,6 +41,7 @@ private fun MutableList<String>.writeDestination(destination: AppDestination) {
         is AppScreen.FoodEditor -> {
             add("food-editor"); add(destination.foodId); add(destination.recipe.toString()); add(destination.name); add(destination.barcode); child(destination.returnTo)
         }
+        is AppScreen.FoodMeal -> { add("food-meal"); child(destination.returnTo) }
         AppScreen.Profile -> add("profile")
         AppScreen.BodyData -> add("body-data")
         AppScreen.BodyCharts -> add("body-charts")
@@ -91,6 +92,7 @@ private class NavigationReader(private val values: List<*>) {
             "root" -> rootNamed(next())
             "food-search" -> { val day = next().toLong(); val meal = Meal.valueOf(next()); val scan = next().toBooleanStrict(); AppScreen.FoodSearch(day, meal, screen() as AppScreen.Root, scan) }
             "food-editor" -> { val food = next(); val recipe = next().toBooleanStrict(); val name = next(); val barcode = next(); AppScreen.FoodEditor(food, recipe, screen(), name, barcode) }
+            "food-meal" -> AppScreen.FoodMeal(screen())
             "profile" -> AppScreen.Profile
             "body-data" -> AppScreen.BodyData
             "body-charts" -> AppScreen.BodyCharts

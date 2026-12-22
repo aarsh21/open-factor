@@ -10,7 +10,7 @@ enum class ProfileGender(val label: String) {
 }
 
 /** One question each, answered by touching the thing itself. */
-enum class SetupStep { CHOOSE, WEEK, HEALTH, WEIGHT, PRACTICE }
+enum class SetupStep { CHOOSE, WEEK, HEALTH, WEIGHT, ASSIST, PRACTICE }
 
 /** That many days with rest between them where the week allows it. */
 fun spreadDays(count: Int): Set<Int> = when (count) {
@@ -42,8 +42,10 @@ data class ProfileSetupDraft(
     val days: Set<Int> = spreadDays(weeklyGoal),
     val plan: Boolean = true,
 ) {
-    /** The questions that apply, in order. Health Connect is only asked about on a phone that can have it. */
-    fun steps(health: Boolean): List<SetupStep> = SetupStep.entries.filter { (it != SetupStep.WEEK || trains) && (it != SetupStep.HEALTH || health) }
+    /** The questions that apply, in order. Health Connect is only asked about on a phone that can have it, a photo of a meal only of someone who logs food. */
+    fun steps(health: Boolean): List<SetupStep> = SetupStep.entries.filter { step ->
+        when (step) { SetupStep.WEEK -> trains; SetupStep.HEALTH -> health; SetupStep.ASSIST -> eats; else -> true }
+    }
     /** On the same question, or on the next one where this phone or these answers leave it out. */
     fun on(health: Boolean): ProfileSetupDraft = if (step in steps(health)) this else copy(step = steps(health).first { it > step })
     /** One question on, or back. Null past either end. */
@@ -51,7 +53,7 @@ data class ProfileSetupDraft(
     fun canContinue(): Boolean = when (step) {
         SetupStep.CHOOSE -> trains || eats
         SetupStep.WEEK -> days.isNotEmpty()
-        SetupStep.HEALTH -> true
+        SetupStep.HEALTH, SetupStep.ASSIST -> true
         SetupStep.WEIGHT -> bodyError() == null
         SetupStep.PRACTICE -> validationError() == null
     }
@@ -133,9 +135,9 @@ data class ProfileSetupDraft(
                 ?: spreadDays(j.optInt("weeklyGoal", 3)),
         )
 
-        /** Until 0.15.1 a draft counted its way through the questions that applied, and Health Connect was not one of them. */
+        /** Until 0.15.1 a draft counted its way through the questions that applied, and neither Health Connect nor photos were among them. */
         private fun stepBefore016(j: JSONObject): SetupStep = SetupStep.entries
-            .filter { it != SetupStep.HEALTH && (it != SetupStep.WEEK || j.optBoolean("trains", true)) }
+            .filter { it != SetupStep.HEALTH && it != SetupStep.ASSIST && (it != SetupStep.WEEK || j.optBoolean("trains", true)) }
             .let { it[j.optInt("stage").coerceIn(it.indices)] }
     }
 }

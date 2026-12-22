@@ -70,7 +70,7 @@ internal fun WelcomePoster(planes: PosterPlanes, onStart: () -> Unit, onSignIn: 
                 }
             }
         }
-        Text("Your data stays on this phone, unless you turn on sync.", Modifier.fillMaxWidth().report { planes.food = it }.background(OF.food).padding(horizontal = 24.dp, vertical = 18.dp),
+        Text("Your data stays on this phone, unless you choose to send it.", Modifier.fillMaxWidth().report { planes.food = it }.background(OF.food).padding(horizontal = 24.dp, vertical = 18.dp),
             color = OF.onFood, style = MaterialTheme.typography.titleMedium)
         Column(Modifier.navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 18.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             PrimaryAction("Get started", onStart)

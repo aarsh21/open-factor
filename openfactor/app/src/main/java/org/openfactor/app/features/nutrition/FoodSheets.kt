@@ -27,7 +27,7 @@ internal fun QuickAddSheet(initial: FoodServing?, meal: Meal, onMeal: (Meal) -> 
         Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Quick add", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-                if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove from log", tint = OF.muted) }
+                if (onDelete != null) IconButton(onDelete) { Icon(Icons.Rounded.DeleteOutline, "Remove", tint = OF.muted) }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BigNumberField(kcal, { kcal = it.take(7) }, "Calories (kcal)", Modifier.weight(1f), focusNow = initial == null)
@@ -60,7 +60,7 @@ internal fun SavedMealSheet(meal: SavedMeal, onDelete: () -> Unit, onClose: () -
         }
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             meal.items.forEachIndexed { index, serving ->
-                NutrientSheetRow(serving.name, serving.kcalShort, serving.amountLabel())
+                NutrientSheetRow(serving.name, serving.kcalShort, serving.amountNote())
             }
         }
         PrimaryAction("Log ${counted(meal.items.size, "food")} · ${meal.items.sumOf { it.nutrients.kcal }.kcalText()}", onLog,

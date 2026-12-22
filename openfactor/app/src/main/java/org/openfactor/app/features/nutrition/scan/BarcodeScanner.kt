@@ -72,7 +72,7 @@ internal class ScanAnswer(val title: String, val detail: String, val action: Str
  * without a camera, or without the wish to allow it, is stuck here.
  */
 @Composable
-internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String) -> Unit, onAgain: () -> Unit, onClose: () -> Unit) {
+internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String) -> Unit, onAgain: () -> Unit, plate: PlateReader? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     val feel = LocalFeel.current
     var allowed by remember { mutableStateOf(context.cameraAllowed()) }
@@ -90,10 +90,12 @@ internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String)
         var torch by remember { mutableStateOf(false) }
         var hasTorch by remember { mutableStateOf(false) }
         val live = allowed && !broken
+        val shutter = if (plate == null) null else rememberShutter()
         Box(Modifier.fillMaxSize().background(Color.Black).testTag("Barcode scanner")) {
             if (live) {
-                BarcodeCamera(torch, { hasTorch = it }, { broken = true }, { if (!typing) found(it) }, Modifier.fillMaxSize())
-                ScanWindow(code != null, Modifier.fillMaxSize())
+                BarcodeCamera(torch, { hasTorch = it }, { broken = true }, { if (!typing && shutter?.pressed != true) found(it) }, Modifier.fillMaxSize(), shutter)
+                // A plate needs the whole picture. The window then only closes in on a code that was found.
+                if (plate == null || code != null) ScanWindow(code != null, Modifier.fillMaxSize())
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 IconButton(onClose) { Icon(Icons.Rounded.Close, "Close scanner", tint = Color.White) }
@@ -104,13 +106,14 @@ internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String)
             val panel = answer != null || typing
             if (!panel) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (live) ScanHint()
-                else CameraNeeded(broken, refused = asked && !allowed) {
+                if (live && plate == null) ScanHint()
+                else if (!live) CameraNeeded(broken, refused = asked && !allowed, plate) {
                     val again = (context.activity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) ?: true
                     if (!asked || again) ask.launch(Manifest.permission.CAMERA)
                     else context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 }
-                TextButton({ typing = true }) { Text("Type the number", color = Color.White) }
+                if (plate == null || shutter == null) TextButton({ typing = true }) { Text("Type the number", color = Color.White) }
+                else PlateControls(plate, shutter.takeIf { live && code == null }) { typing = true }
             }
             val motion = LocalAppMotionEnabled.current
             AnimatedVisibility(panel, Modifier.align(Alignment.BottomCenter),
@@ -154,9 +157,10 @@ private fun ScanHint() {
 }
 
 @Composable
-private fun ColumnScope.CameraNeeded(broken: Boolean, refused: Boolean, onAllow: () -> Unit) {
-    Text(if (broken) "The camera isn’t available" else "Scan with the camera", Modifier.semantics { heading() }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
-    Text(if (broken) "Another app may be using it. You can still type the number under the bars." else "The picture is read on this phone. It is never saved or sent.",
+private fun ColumnScope.CameraNeeded(broken: Boolean, refused: Boolean, plate: PlateReader?, onAllow: () -> Unit) {
+    Text(if (broken) "The camera isn’t available" else if (plate == null) "Scan with the camera" else "Photograph a meal", Modifier.semantics { heading() }, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge)
+    Text(if (broken) (if (plate == null) "Another app may be using it. You can still type the number under the bars." else "Another app may be using it.")
+        else if (plate == null) "The picture is read on this phone. It is never saved or sent." else "The photo goes to ${plate.reader}. Barcodes are read on this phone.",
         Modifier.padding(bottom = 10.dp), color = Color.White.copy(alpha = .72f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
     if (!broken) Button(onAllow, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = OF.action,
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)) { Text(if (refused) "Allow the camera" else "Continue") }

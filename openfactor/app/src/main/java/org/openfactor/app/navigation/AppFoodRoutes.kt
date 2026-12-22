@@ -11,12 +11,12 @@ import java.time.LocalDate
 private const val FOUND_PAUSE = 260L
 
 /** The shared pieces of every food page. Asking for them is what loads the food list. */
-private class FoodPage(val log: NutritionLog, val load: FoodLibraryLoad, val finder: FoodFinder, val actions: FoodActions) {
+internal class FoodPage(val log: NutritionLog, val load: FoodLibraryLoad, val finder: FoodFinder, val actions: FoodActions) {
     val library: FoodLibrary? get() = (load as? FoodLibraryLoad.Ready)?.value
 }
 
 @Composable
-private fun rememberFoodPage(ctx: AppShellContext): FoodPage {
+internal fun rememberFoodPage(ctx: AppShellContext): FoodPage {
     val context = LocalContext.current
     LaunchedEffect(Unit) { ctx.vm.foodLibrary.load(context) }
     val load by ctx.vm.foodLibrary.state.collectAsState()
@@ -40,7 +40,7 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
     fun search(meal: Meal, scan: Boolean = false) = actions.go(AppScreen.FoodSearch(date.toEpochDay(), meal, screen, scan))
     FoodDayScreen(page.log, page.finder, today, date, page.actions,
         onDate = { chosen = it.toEpochDay().takeIf { _ -> it != today } },
-        onSearch = { search(it) }, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true })
+        onSearch = { search(it) }, photos = ctx.vm.meals.state.collectAsState().value is AiState.On, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true })
     editing?.let { id ->
         val entry = remember(page.log.entries, id) { page.log.entries.find { it.id == id } }
         if (entry == null) editing = null
@@ -60,7 +60,7 @@ private fun EntrySheet(entry: FoodEntry, page: FoodPage, own: (Food) -> Unit, on
     fun save(serving: FoodServing) { onClose(); page.actions.update(entry, entry.copy(serving = serving, meal = meal)) }
     if (amount == null) QuickAddSheet(entry.serving, meal, { meal = it }, delete, onClose, ::save)
     else FoodAmountSheet(amount, FoodAmountAction("Save", meal, { meal = it }, delete) { save(it.serving()) },
-        current?.let { FoodOwnActions({ _ -> own(it) }) { food -> onClose(); page.actions.deleteFood(food) } }, onClose)
+        current?.let { FoodOwnActions({ _ -> own(it) }) { food -> onClose(); page.actions.deleteFood(food) } }, onClose = onClose)
 }
 
 @Composable
@@ -68,6 +68,7 @@ internal fun AppFoodRoutes(actions: AppScreenActions, screen: AppScreen) {
     when (screen) {
         is AppScreen.FoodSearch -> FoodSearchRoute(actions, screen)
         is AppScreen.FoodEditor -> FoodEditorRoute(actions, screen)
+        is AppScreen.FoodMeal -> MealRoute(actions, screen)
         else -> error("Not a food page")
     }
 }
@@ -91,6 +92,15 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     var scanned by rememberSaveable { mutableStateOf<String?>(null) }
     // Straight from the day: closing the camera returns there, not to a search nobody asked for.
     var straightToScan by rememberSaveable { mutableStateOf(screen.scan) }
+    val meals = ctx.vm.meals
+    val reader = (meals.state.collectAsState().value as? AiState.On)?.connection
+    val unlogged by meals.draft.collectAsState()
+    var connecting by rememberSaveable { mutableStateOf(false) }
+    /** Straight from the day, Back goes back to the day; otherwise to this search with its words still in it. */
+    fun read(words: String, photo: ByteArray?) {
+        meals.read(date.toEpochDay(), meal, words, photo)
+        actions.go(AppScreen.FoodMeal(if (straightToScan) screen.returnTo else screen.copy(meal = meal, scan = false)))
+    }
     fun endScan() { scanning = false; scanned = null; straightToScan = false }
     val added = remember(visit, page.log.entries) { visit.lastOrNull()?.split(' ')?.toSet()?.let { ids -> page.log.entries.filter { it.id in ids } }.orEmpty() }
 
@@ -105,6 +115,8 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     fun editor(id: String, recipe: Boolean, name: String = "", barcode: String = "") = actions.go(AppScreen.FoodEditor(id, recipe, screen.copy(meal = meal, scan = false), name, barcode))
 
     LaunchedEffect(Unit) {
+        // Back from a meal that was not logged: its words are where they were typed.
+        if (ctx.ui.mealWords.isNotEmpty()) { query = ctx.ui.mealWords; ctx.ui.mealWords = "" }
         // Coming back from the editor: the new food's amount is the next thing to choose.
         val made = ctx.ui.foodToLog
         if (made.isNotEmpty()) { ctx.ui.foodToLog = ""; endScan(); open = made }
@@ -122,6 +134,8 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
             if (runPersistenceAction { page.actions.remove(last) }) { visit = visit.dropLast(1); names = names.dropLast(1) }
         },
         retry = { ctx.vm.foodLibrary.load(ctx.context) },
+        reader = reader?.label, readMeal = { if (reader != null) read(it, null) else connecting = true },
+        unlogged = unlogged, openUnlogged = { actions.go(AppScreen.FoodMeal(screen.copy(meal = meal, scan = false))) },
     )
     FoodSearchScreen(query, { query = it }, focus, page.log, page.load, page.finder, date, today, meal, { meal = it }, added, names.lastOrNull().orEmpty(), callbacks)
     if (scanning) {
@@ -133,7 +147,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         BarcodeScanner(code, if (!unknown) null else when {
             Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { endScan(); focus.requestFocus() }
             else -> ScanAnswer("Not in the app yet", "Add it once from the label. From then on, scanning finds it, and it stays in your backup.", "Add from the label") { editor("", false, barcode = code) }
-        }, { scanned = it }, { scanned = null }) { if (straightToScan) actions.back() else endScan() }
+        }, { scanned = it }, { scanned = null }, reader?.let { PlateReader(it.label) { photo -> read("", photo) } }) { if (straightToScan) actions.back() else endScan() }
     }
     open?.let { id ->
         val food = page.finder.find(id)
@@ -141,6 +155,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         else FoodAmountSheet(page.finder.usual(food), FoodAmountAction("Log", meal, { meal = it }, null) { open = null; added(it) },
             FoodOwnActions({ open = null; editor(it.id, it.recipe != null) }) { open = null; page.actions.deleteFood(it) }) { open = null }
     }
+    if (connecting) ConnectAiPage(meals) { connecting = false }
     if (quick) QuickAddSheet(null, meal, { meal = it }, null, { quick = false }) { quick = false; log(listOf(it), "Added ${it.name}") }
     openMeal?.let { id ->
         val saved = page.log.meals.find { it.id == id }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditNote
@@ -81,6 +82,8 @@ internal fun StartAtTop(list: LazyListState, answer: Any?) = DisposableEffect(li
     onDispose { }
 }
 
+private val SearchShape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+
 /** What one visit to the search page can do; the page itself owns no data. */
 internal class FoodSearchCallbacks(
     val back: () -> Unit,
@@ -95,6 +98,12 @@ internal class FoodSearchCallbacks(
     val newRecipe: (String) -> Unit,
     val undo: () -> Unit,
     val retry: () -> Unit,
+    /** Who reads a whole meal, or null while nobody does. */
+    val reader: String?,
+    val readMeal: (String) -> Unit,
+    /** A meal that was read but neither logged nor thrown away, because the app was closed on it. */
+    val unlogged: MealDraft?,
+    val openUnlogged: () -> Unit,
 )
 
 @Composable
@@ -114,18 +123,24 @@ internal fun FoodSearchScreen(
     // Reading the list means the keyboard has done its job.
     LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     Column(Modifier.fillMaxSize().imePadding()) {
-        FoodSearchField(query, onQuery, focus, on.back, on.scan)
+        val meant = on.reader != null && readsAsMeal(query)
+        FoodSearchField(query, onQuery, focus, on.back, on.scan, if (on.reader != null) "Search, or write the whole meal" else "Search foods", on.reader != null, on.readMeal.takeIf { meant })
         Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (date == today) "Add to" else "Add to ${date.dayTitle(today).inSentence()},", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             MealMenu(meal, onMeal)
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("Food results"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
+            // It needs no food list to be offered, and what the list finds goes under it.
+            if (meant) item(key = "meal") { ReadMeal(query, on) }
             when {
                 load == FoodLibraryLoad.Failed -> item {
                     EmptyContent("The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry, modifier = Modifier.padding(horizontal = 18.dp))
                 }
-                query.isBlank() -> startingPoints(log, finder, date, meal, on)
-                results != null && results.isEmpty -> item { NoFoodFound(results.query, on) }
+                query.isBlank() -> {
+                    on.unlogged?.let { item(key = "unlogged") { UnloggedRow(it, on.openUnlogged) } }
+                    startingPoints(log, finder, date, meal, on)
+                }
+                results != null && results.isEmpty -> if (!meant) item { NoFoodFound(results.query, on) }
                 results != null -> {
                     foodSection("Your foods", results.mine, finder, on)
                     foodSection(if (results.mine.isEmpty()) "" else "Foods", results.everyday, finder, on)
@@ -139,19 +154,22 @@ internal fun FoodSearchScreen(
 }
 
 @Composable
-internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, onBack: () -> Unit, onScan: (() -> Unit)? = null, placeholder: String = "Search foods") {
+internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, onBack: () -> Unit, onScan: (() -> Unit)? = null, placeholder: String = "Search foods",
+    /** Room for a sentence, and what the keyboard's own button does with one. */
+    long: Boolean = false, onRead: ((String) -> Unit)? = null) {
     val keyboard = LocalSoftwareKeyboardController.current
     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
         OutlinedTextField(
-            query, onQuery, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = placeholder },
+            query, { onQuery(it.replace('\n', ' ')) }, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = placeholder },
             placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") }
                 else if (onScan != null) IconButton(onScan) { Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark) }
             },
-            singleLine = true, shape = OF.action, colors = searchFieldColors(),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
+            singleLine = !long, maxLines = if (long) 4 else 1, shape = SearchShape, colors = searchFieldColors(),
+            keyboardOptions = KeyboardOptions(imeAction = if (onRead != null) ImeAction.Go else ImeAction.Search),
+            keyboardActions = KeyboardActions { keyboard?.hide(); onRead?.invoke(query) },
         )
     }
 }
@@ -217,6 +235,20 @@ private fun LazyListScope.foodSection(title: String, foods: List<Food>, finder: 
     }
 }
 
+/** A sentence is read as one meal, and says who reads it before it is sent. */
+@Composable
+private fun ReadMeal(query: String, on: FoodSearchCallbacks) =
+    PrimaryAction("Read this meal with ${on.reader}", { on.readMeal(query) }, Modifier.padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 10.dp))
+
+/** For one food that nothing was found for, or for someone who has not connected anyone yet. */
+@Composable
+private fun ReadMealRow(query: String, on: FoodSearchCallbacks) =
+    FoodActionRow(Icons.AutoMirrored.Rounded.Notes, "Read it with AI", if (on.reader == null) "With your own key" else "Sent to ${on.reader}") { on.readMeal(query) }
+
+@Composable
+private fun UnloggedRow(draft: MealDraft, onOpen: () -> Unit) =
+    FoodActionRow(Icons.Rounded.Replay, "Not logged yet", draft.words.ifEmpty { if (draft.items.isEmpty()) "Your photo" else draft.items.joinToString { it.serving?.name ?: it.guess.name } }, onOpen)
+
 @Composable
 private fun CreateRows(query: String, on: FoodSearchCallbacks) {
     Column {
@@ -232,6 +264,7 @@ private fun NoFoodFound(query: String, on: FoodSearchCallbacks) {
         val barcode = Barcode.digits(query)
         Text(if (barcode == null) "Nothing called “$query”" else "This barcode isn’t in the app yet", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(if (barcode == null) "Try another name for it, or add it yourself." else "Add the food from its label and the barcode is saved with it.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
+        if (barcode == null && (on.reader != null || readsAsMeal(query))) ReadMealRow(query, on)
         CreateRows(query, on)
     }
 }

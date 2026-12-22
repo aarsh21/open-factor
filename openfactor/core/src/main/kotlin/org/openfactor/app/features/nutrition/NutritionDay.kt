@@ -48,6 +48,9 @@ fun FoodServing.amountLabel(): String {
     return "$base, ${spoons.portionNumber()} tsp ${if (extraFat > 0) "more" else "less"} ${fat.label}"
 }
 
+/** The line under a food that is or could be in the log. Numbers nobody has checked say so wherever they are. */
+fun FoodServing.amountNote(): String = amountLabel() + if (kind == FoodKind.AI) " · AI estimate" else ""
+
 /** Typed grams: the measure is the unit itself. */
 val FoodMeasure.isPlainWeight: Boolean get() = label == "g" || label == "ml"
 

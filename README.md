@@ -6,7 +6,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.16.0](docs/open-factor/releases/v0.16.0.md)
+[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.17.0](docs/open-factor/releases/v0.17.0.md)
 
 [![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
 
@@ -22,13 +22,14 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
 - **Know what's next.** The home screen picks the next workout in your rotation and starts it with one tap.
 - **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 1,860 everyday foods and dishes from every state and union territory, under their Hindi, regional and local-script names, measured in rotis and katoris, plus thousands of packets sold in India. Scan a barcode, and if the app doesn't know it, copy the label once and it will. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
+- **Log a whole meal with AI, with your own key.** Photograph your plate or write “2 rotis, dal and a katori of rice”, check the list and log it. Works with OpenAI, Claude, Gemini, OpenRouter, OpenCode Go, Grok, Mistral and others, or your own server. It is off until you add a key. Your photo goes straight to the provider you picked, and [this page says exactly what is sent and kept](docs/open-factor/AI-LOGGING.md).
 - **Rest timer.** A big countdown starts by your thumb after each set, with optional notifications.
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. If you turn it on, Open Factor also shares your finished workouts, and the food you log with its calories, protein, carbs, fat and the other nutrients it knows. Each has its own switch, and Open Factor only ever changes or removes records it wrote itself.
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
 - **Local by default.** Log offline without signing up. Export a full backup and restore it on another phone, or opt into syncing completed workouts with a server you control.
 
-> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Everything else (logging, photos, instructions and muscle maps) works without a connection.
+> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Reading a meal with AI needs a connection, too. Everything else (logging, photos, instructions and muscle maps) works without one.
 
 ## Optional self-hosting
 
