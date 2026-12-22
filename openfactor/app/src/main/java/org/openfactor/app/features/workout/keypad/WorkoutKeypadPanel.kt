@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -25,6 +24,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -81,8 +80,8 @@ internal fun WorkoutKeypadPanel(keypad: WorkoutKeypad, onHide: () -> Unit) {
 
 @Composable
 private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () -> Unit) {
-    val view = LocalView.current
-    val tick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
+    val feel = LocalFeel.current
+    val tick = { feel.play(Touch.KEY) }
     val metric = node.target.metric
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     // At most ~42% of the window (header and gaps included), so landscape and large text keep the list visible.

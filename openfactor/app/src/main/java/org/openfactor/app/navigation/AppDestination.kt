@@ -1,5 +1,7 @@
 package org.openfactor.app
 
+
+
 /** Navigation arguments live with their destination, including the exact screen to reveal on Back. */
 internal sealed interface AppDestination
 
@@ -17,10 +19,10 @@ internal sealed interface AppScreen : AppDestination {
         init { require(from == null || tab == AppTab.SETTINGS && from != AppTab.SETTINGS) }
         val showsBar: Boolean get() = from == null
     }
-    /** Searching and logging; [day] is an epoch day, so saved state stays primitive. */
-    data class FoodSearch(val day: Long, val meal: Meal, val returnTo: Root) : AppScreen
+    /** Searching and logging; [day] is an epoch day, so saved state stays primitive. [scan] opens on the camera. */
+    data class FoodSearch(val day: Long, val meal: Meal, val returnTo: Root, val scan: Boolean = false) : AppScreen
     /** An empty [foodId] is a new food; a bundled one is the starting point of the person's own version. */
-    data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "") : AppScreen
+    data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "", val barcode: String = "") : AppScreen
     data object Profile : AppScreen
     data object BodyData : AppScreen
     data object BodyCharts : AppScreen

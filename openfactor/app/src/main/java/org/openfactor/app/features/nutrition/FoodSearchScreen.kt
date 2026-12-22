@@ -50,14 +50,18 @@ internal class FoodResults(val query: String, val mine: List<Food>, val everyday
 
 /** Earlier results stay until the new ones are ready: typing never flashes an empty list. */
 @Composable
-internal fun rememberFoodResults(query: String, log: NutritionLog, library: FoodLibrary?): FoodResults? {
+internal fun rememberFoodResults(query: String, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder): FoodResults? {
     val familiar = remember(log.entries) { log.familiarity() }
     val mine = remember(log.foods, library?.words) { library?.let { FoodSearchIndex(log.foods, it.words) } }
     val results = remember { mutableStateOf<FoodResults?>(null) }
     LaunchedEffect(query, mine, library, familiar) {
         val text = query.trim()
+        val barcode = Barcode.digits(text)
         results.value = if (text.isEmpty() || library == null || mine == null) null else withContext(Dispatchers.Default) {
-            FoodResults(text, mine.search(text, familiar, 8), library.everyday(text, familiar, 40), library.packaged(text, familiar, 25))
+            if (barcode != null) {
+                val pack = listOfNotNull(finder.withBarcode(barcode))
+                FoodResults(text, pack.filter { it.mine }, emptyList(), pack.filterNot { it.mine })
+            } else FoodResults(text, mine.search(text, familiar, 8), library.everyday(text, familiar, 40), library.packaged(text, familiar, 25))
         }
     }
     return results.value.takeIf { query.isNotBlank() }
@@ -73,6 +77,7 @@ internal class FoodSearchCallbacks(
     val openMeal: (SavedMeal) -> Unit,
     val quickAdd: () -> Unit,
     val newFood: (String) -> Unit,
+    val scan: () -> Unit,
     val newRecipe: (String) -> Unit,
     val undo: () -> Unit,
     val retry: () -> Unit,
@@ -87,7 +92,7 @@ internal fun FoodSearchScreen(
     added: List<FoodEntry>, addedName: String, on: FoodSearchCallbacks,
 ) {
     val library = (load as? FoodLibraryLoad.Ready)?.value
-    val results = rememberFoodResults(query, log, library)
+    val results = rememberFoodResults(query, log, library, finder)
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
     // The suggestions arrive above whatever was first; without this the list would hold its old place and hide them.
@@ -95,7 +100,7 @@ internal fun FoodSearchScreen(
     // Reading the list means the keyboard has done its job.
     LaunchedEffect(list) { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
     Column(Modifier.fillMaxSize().imePadding()) {
-        FoodSearchField(query, onQuery, focus, on.back)
+        FoodSearchField(query, onQuery, focus, on.back, on.scan)
         Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (date == today) "Add to" else "Add to ${date.dayTitle(today).inSentence()},", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             MealMenu(meal, onMeal)
@@ -120,14 +125,17 @@ internal fun FoodSearchScreen(
 }
 
 @Composable
-internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, onBack: () -> Unit, placeholder: String = "Search foods") {
+internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: FocusRequester, onBack: () -> Unit, onScan: (() -> Unit)? = null, placeholder: String = "Search foods") {
     val keyboard = LocalSoftwareKeyboardController.current
     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 18.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
         OutlinedTextField(
             query, onQuery, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = placeholder },
             placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") } },
+            trailingIcon = {
+                if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") }
+                else if (onScan != null) IconButton(onScan) { Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark) }
+            },
             singleLine = true, shape = OF.action, colors = searchFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { keyboard?.hide() },
         )
@@ -199,7 +207,7 @@ private fun LazyListScope.foodSection(title: String, foods: List<Food>, finder: 
 private fun CreateRows(query: String, on: FoodSearchCallbacks) {
     Column {
         FoodActionRow(Icons.Rounded.Bolt, "Quick add", "Just the calories, when that’s all you know", on.quickAdd)
-        FoodActionRow(Icons.Rounded.EditNote, if (query.isEmpty()) "New food" else "New food “${query.take(30)}”", "From a label, per 100 g or per serving") { on.newFood(query) }
+        FoodActionRow(Icons.Rounded.EditNote, if (query.isEmpty()) "New food" else if (Barcode.digits(query) != null) "New food with this barcode" else "New food “${query.take(30)}”", "From a label, per 100 g or per serving") { on.newFood(query) }
         FoodActionRow(Icons.Rounded.SoupKitchen, "New recipe", "Your ingredients, your oil, your servings") { on.newRecipe(query) }
     }
 }
@@ -207,8 +215,9 @@ private fun CreateRows(query: String, on: FoodSearchCallbacks) {
 @Composable
 private fun NoFoodFound(query: String, on: FoodSearchCallbacks) {
     Column {
-        Text("Nothing called “$query”", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Text("Try another name for it, or add it yourself.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
+        val barcode = Barcode.digits(query)
+        Text(if (barcode == null) "Nothing called “$query”" else "This barcode isn’t in the app yet", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text(if (barcode == null) "Try another name for it, or add it yourself." else "Add the food from its label and the barcode is saved with it.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
         CreateRows(query, on)
     }
 }

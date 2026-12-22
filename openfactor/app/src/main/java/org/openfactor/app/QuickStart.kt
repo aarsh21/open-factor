@@ -22,10 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -59,7 +57,7 @@ fun QuickStartScreen(
     }
     val motion = LocalAppMotionEnabled.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused && LocalAppWindowRevealed.current
-    val haptic = LocalHapticFeedback.current
+    val feel = LocalFeel.current
     // Only the rare first page earns an entrance. Restored drafts and provider returns stay put.
     var introduced by rememberSaveable { mutableStateOf(stage != 0 || data.onboarding.profileDraft != null) }
     val entrance = remember { Animatable(if (introduced || !motion) 1f else 0f) }
@@ -158,7 +156,7 @@ fun QuickStartScreen(
                             else {
                                 saveError = commands.completeProfileSetup()
                                 if (saveError == null) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    feel.play(Touch.FINISHED)
                                     onReady()
                                 }
                             }

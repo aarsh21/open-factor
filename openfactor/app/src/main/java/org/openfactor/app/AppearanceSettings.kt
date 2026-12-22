@@ -17,11 +17,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +63,10 @@ internal fun AppearanceSettings(p: Preferences, vm: WorkoutViewModel, onClose: (
                     Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp),
                     color = OF.muted,
                 )
+            }
+            SettingsSection("Touch") {
+                PreferenceSwitch("Vibration", "A short buzz when you log a set or a food, and a tick on the keypad. It also follows your phone’s own touch vibration setting.",
+                    p.vibration) { on -> runPersistenceAction { vm.commands.settings { it.copy(vibration = on) } } }
             }
         }
     }

@@ -1,32 +1,35 @@
 package org.openfactor.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** Every food edit, each with its own way back. A rejected save changes nothing and offers nothing. */
 @Stable
 internal class FoodActions(
     private val commands: WorkoutCommands,
+    private val feel: Feel,
     private val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
 ) {
     fun log(servings: List<FoodServing>, date: LocalDate, meal: Meal): List<FoodEntry> {
         var added = emptyList<FoodEntry>()
         runPersistenceAction { added = commands.logFood(servings, date, meal) }
+        // Only a saved log is felt: a failed one must not feel like success.
+        if (added.isNotEmpty()) feel.play(Touch.LOGGED)
         return added
     }
 
@@ -36,7 +39,10 @@ internal class FoodActions(
         offerUndo("Added $what to ${meal.label.lowercase()}", present(added)) { runPersistenceAction { remove(added) } }
     }
 
-    fun remove(entries: List<FoodEntry>) { commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id }) }
+    fun remove(entries: List<FoodEntry>) {
+        commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id })
+        feel.play(Touch.UNDONE)
+    }
 
     fun deleteWithUndo(entries: List<FoodEntry>) {
         var removed = emptyList<FoodEntry>()
@@ -87,6 +93,10 @@ internal class FoodFinder(private val log: NutritionLog, private val library: Fo
     private val last by lazy { HashMap<String, FoodServing>().apply { for (entry in log.entries) entry.serving.foodId?.let { put(it, entry.serving) } } }
 
     fun find(id: String): Food? = mine[id] ?: library?.find(id)
+
+    /** The person's own label comes first: they had the pack in their hands. */
+    fun withBarcode(digits: String): Food? = log.foods.filter { it.barcode.isNotEmpty() && Barcode.key(it.barcode) == Barcode.key(digits) }.maxByOrNull { it.updatedAt }
+        ?: library?.withBarcode(digits)
 
     fun usual(food: Food): FoodAmount = food.usualAmount(last[food.id])
 

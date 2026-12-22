@@ -143,7 +143,7 @@ This section and *The everyday loop* come first. Where older text below disagree
 There are no cards. Content sits on the page, and things are grouped by type size, space and, at most, one hairline (`Rule`). Nothing is boxed to look important.
 
 1. **A fill means one of three things:** press me (`PrimaryAction`, `QuietAction`, `ChoiceChip`), type here (`InputField`, search, the focused set value), or I float above the page (sheets, the keypad, the rest dock, the navigation). If a fill means none of these, remove it. Controls have no outlines.
-2. **One colour plane per screen, drawn from the person's own data.** It runs from edge to edge: the workout poster on Workout, the week's columns on Dashboard, the day's ribbon on Food, the finished workout on the summary. The accent is used there and in small marks, not as decoration.
+2. **One colour plane per screen, drawn from the person's own data.** It runs from edge to edge: the workout poster on Workout, the week's columns on Dashboard, the day's ribbon on Food, the finished workout on the summary. The accent is used there and in small marks, not as decoration. Training planes use `accent`. Food has its own warm plane, `food`, so the two halves of the app are told apart at a glance.
 3. **The number is the headline.** The answer to a screen's question is set very large (`BigNumber`) with tabular figures, and its unit sits small beside it. Supporting numbers are `Figure`s on the same baseline.
 4. **Rows run past the margin.** Text starts on the 18dp gutter. Touch feedback, the logged-set stripe and charts reach both screen edges (`OpenRows`, `Modifier.bleed`).
 5. **Sentence case everywhere.** No capital-letter labels.
@@ -188,6 +188,8 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 - **One tap.** *Usual at breakfast* lists what this person eats at this time, with the amount they usually have. Tapping a row logs it, and Undo is offered.
 - **New food.** Search, amount, done. Home measures come first (katori, roti, glass) and grams are always there. `~` marks an estimate from a typical recipe.
 - **Tone.** Going over a goal is a fact, not a failure: no red, no streaks, no praise. Goals are optional and a very low one points to a doctor or dietitian.
+- **Barcode.** The scanner is one tap from the Food page and from the empty search field. The camera fills the screen with one window and one sentence. A known packet goes straight to its amount. An unknown one offers New food with the number already filled in.
+- **New food reads like a packet.** The form follows the printed label line by line, so eyes go down the pack and the screen together. Only the name and calories are needed.
 - **Trust.** Every food names its source and record. Missing values are shown as missing, never as zero. See [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md).
 
 ## Exercise preview framing
@@ -218,6 +220,8 @@ Frontmatter records the default Charcoal palette (dark, plus its `light-*` subst
 Role mapping: `background`→page; `surface`→quiet buttons, chips, search, sheets, dialogs (`surfaceContainer*`); `elevated`→wells, chips, tracks, incomplete set buttons (`surfaceVariant`, `primaryContainer`); `content`/`muted`→`onSurface`/`onSurfaceVariant`; `line`→dividers and chart keylines; `outline`→control boundaries; `primary`/`onPrimary`→primary actions, selected chips (`secondaryContainer`) and text buttons; `inverseSurface`/`inverseContent`→snackbars; `warning`/`onWarning`→caution panels; `highlight`/`highlightMid`/`highlightSoft`→the anatomy heat ramp and its legend. The anatomy figures stay dark artwork in both modes, so the ramp is shared by a palette's two variants (Charcoal: `#3982FF`/`#79ACFF`/`#B9D3FF`).
 
 `PaletteContrastTest` checks every palette × variant × foreground/background pair the app paints: text roles ≥ 4.5:1 (content, muted, primary, complete and error on page/surface/elevated, on-colors on their fills, snackbar, warning, Settings, navigation labels) and icons/marks ≥ 3:1 (accent, Settings icon wells, navigation icons and plus). Completion and error also stay ≥ 8 OKLab ΔE apart under simulated deuteranopia and protanopia (Machado 2009) and ≥ 15 for normal vision; Charcoal dark keeps its shipped values (ΔE ≈ 4 under deuteranopia) and relies on the check glyph and written errors. Charcoal dark is asserted value-for-value against the shipped tokens; Charcoal light fixes the old dark `#414141` divider and a completion green that was unreadable as text on white.
+
+`food` is the one role with a hue of its own: turmeric in Charcoal, Midnight and Moss, cardamom green in Ember (where the accent is already amber), and the accent itself in Mono. `onFood` is the ink on it, and `foodMark` is the darker shade for small marks on a light page.
 
 Changing palette or mode cross-fades every role together in Oklab over `AppMotion.Palette` (250ms, `EaseOut`), starting from what is on screen if interrupted; settled frames are exact. With Remove animations it swaps on the next frame. The window background and system-bar icon appearance follow the palette's page tone. Each picker swatch is a live miniature (page, card, text, a finished-set check, the action bar and the nav capsule), uses the shared 0.975 press feedback and gains a 2dp ring in the content color with a 2dp gap around the miniature. `PaletteShotsTest` saves every palette in dark and light (session, home, dashboard, Settings, Appearance) to `files/design-shots` and measures the cross-fade.
 
@@ -250,6 +254,20 @@ Pages are flat. Sheets, the keypad and the rest dock use a tonal fill without an
 Navigation selection is one pill that slides between tabs and lights each label as its edge passes. Scroll energy affects shell translation by at most 2dp and width by at most 0.8%; the tab targets remain fixed. The root scroll-energy reset is 140ms. Android animation settings govern the native animation paths.
 
 Screen changes use one depth-aware transition (`AppNavigation.kt`). Deeper routes push in from 1/12 of the width with a 220ms fade while the departing screen drifts 1/24 left and fades in 120ms; a tapped back mirrors it. Tabs and same-depth swaps fade through in place (150ms in, 90ms out) without delay, scale or sliding. The floating navigation rides the same transition, sinking away under pushed screens. Android 14+ predictive back scrubs the pop transition with the gesture (linear only while scrubbing, so half a swipe is half the travel) and cancelling returns the screen; programs keep their discard confirmation. In a workout, rest controls (countdown pill, +30s, Skip) cross-fade inside the fixed-height timer row, so completing a set never moves the sets; newly added sets settle in from 8dp above while existing and restored sets stay still; switching exercises is instant (the session body never fades or slides) and only an exercise new to the workout (added or swapped in) fades in. In the navigator, the selection indicator glides to the new exercise over `AppMotion.Quick` (120ms) `EaseOut`, including automatic superset/exercise advances; a logged set sweeps its ring segment in and a finished ring closes its gaps over `AppMotion.State` (180ms) `EaseOut`, with the done badge settling from 0.8 scale and full opacity; the Next exercise action settles in with `arrival` only when the exercise is finished in front of the person. The strip reads scroll and indicator positions in draw, so per-second clock ticks and scrolling never recompose it. Snackbars use the palette's inverse surface. User-ordered lists animate reorder and removal; search results update instantly. With Remove animations, screens swap without overlapping and nothing moves. `NavigationMotionTest` measures these at fixed clock times. The workout keypad enters by sliding up its own height with a fade over `AppMotion.Step` (220ms) `EaseOut` and leaves over `AppMotion.Quick` (120ms); moving focus between fields never replays it, Log set moves straight to the next unfinished set without closing it, keys acknowledge with an instant tint instead of a ripple, key presses use only the shared 0.975 press feedback plus a keyboard haptic tick, values change instantly, and Remove animations makes it appear and disappear without motion. A set-row swipe springs home critically damped (`StiffnessMediumLow`) from its release velocity; a log springs back while the row turns completed; a delete leaves at release speed (`StiffnessMedium`) and its slot then closes over `AppMotion.State` `EaseOut` while neighbours glide up; the commit colour arrives over `AppMotion.Quick`. With Remove animations the row does not travel: a tinted wash and a slight fade show progress and commits are instant.
+
+## Touch
+
+`Feel.kt` gives each vibration one meaning, the same for a set and a roti. Settings → Appearance → Touch turns them all off, and the phone's own touch setting always wins.
+
+| Touch | When |
+| --- | --- |
+| Key | A keypad key or a step |
+| Logged | A set or a food is saved. A light touch, then a firm one |
+| Undone | It was taken back. The light half only |
+| Found | The camera read a barcode |
+| Finished | The workout is finished |
+
+It plays after the save succeeds, never on the press alone. Nothing vibrates for scrolling, opening a page or a mistake in a form.
 
 ## Shapes
 

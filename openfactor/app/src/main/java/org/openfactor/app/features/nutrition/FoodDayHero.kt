@@ -12,6 +12,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -47,7 +49,7 @@ import java.util.Locale
 
 /** The day in one number and one ribbon, everything else one tap away, and the page's one loud button. */
 @Composable
-internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, onNutrients: () -> Unit, onLog: () -> Unit) {
+internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, onNutrients: () -> Unit, onScan: () -> Unit, onLog: () -> Unit) {
     val totals = day.totals
     Column {
         Column(Modifier.fillMaxWidth().actionRow(onClick = onNutrients).padding(top = 6.dp, bottom = 14.dp)) {
@@ -60,7 +62,13 @@ internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, o
                 Macro("Fibre", totals, Nutrient.FIBRE, Modifier.weight(1f))
             }
         }
-        PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.padding(horizontal = Gutter), icon = Icons.Rounded.Add)
+        Row(Modifier.padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.weight(1f), icon = Icons.Rounded.Add)
+            val press = remember { MutableInteractionSource() }
+            IconButton(onScan, Modifier.size(52.dp).pressFeedback(press).clip(CircleShape).background(OF.elevated), interactionSource = press) {
+                Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark)
+            }
+        }
     }
 }
 
@@ -112,11 +120,11 @@ private fun DayRibbon(day: NutritionDay, goal: Int?, modifier: Modifier) {
         Triple(meal.label, kcal, animateFloatAsState(kcal.toFloat(), if (motion) tween(AppMotion.Enter, easing = AppMotion.EaseOut) else snap(), label = "meal"))
     }
     val measurer = rememberTextMeasurer()
-    val ink = MaterialTheme.colorScheme.onPrimary
+    val ink = OF.onFood
     val name = MaterialTheme.typography.labelMedium.copy(color = ink)
     val figure = MaterialTheme.typography.titleMedium.copy(color = ink, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
     val track = OF.elevated
-    val fill = OF.accent
+    val fill = OF.food
     val page = OF.background
     val height = with(LocalDensity.current) { (16.dp + name.lineHeight.toDp() + figure.lineHeight.toDp()) }
     // Drawn, not laid out: the ribbon grows without measuring anything again.
@@ -158,7 +166,7 @@ internal fun GoalBar(progress: Double, modifier: Modifier = Modifier) {
     val motion = LocalAppMotionEnabled.current
     val filled = animateFloatAsState(progress.toFloat().coerceIn(0f, 1f), if (motion) tween(AppMotion.Enter, easing = AppMotion.EaseOut) else snap(), label = "goal")
     val track = OF.elevated
-    val fill = OF.accent
+    val fill = OF.foodMark
     // Drawn, not laid out: the bar grows without measuring anything again.
     Spacer(modifier.fillMaxWidth().height(6.dp).drawBehind {
         val radius = CornerRadius(size.height / 2)
@@ -180,7 +188,7 @@ internal fun FoodWeekStrip(log: NutritionLog, date: LocalDate, today: LocalDate,
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         week.forEach { (day, totals) ->
             val selected = day == date
-            val accent = if (selected) OF.accent else OF.muted.copy(alpha = .55f)
+            val accent = if (selected) OF.foodMark else OF.muted.copy(alpha = .55f)
             Column(
                 Modifier.weight(1f).clip(OF.field)
                     .selectable(selected, remember { MutableInteractionSource() }, androidx.compose.foundation.LocalIndication.current, role = Role.Tab) { onDate(day) }

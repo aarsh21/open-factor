@@ -36,6 +36,7 @@ internal fun FoodDayScreen(
     actions: FoodActions,
     onDate: (LocalDate) -> Unit,
     onSearch: (Meal) -> Unit,
+    onScan: (Meal) -> Unit,
     onEntry: (FoodEntry) -> Unit,
     onGoals: () -> Unit,
 ) {
@@ -53,7 +54,7 @@ internal fun FoodDayScreen(
         item { FoodWeekStrip(log, date, today, onDate) }
         item {
             Column(Modifier.padding(top = 8.dp)) {
-                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }) { onSearch(focus) }
+                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, onScan = { onScan(focus) }) { onSearch(focus) }
                 if (usuals.isNotEmpty() || earlier != null) Column(Modifier.padding(top = 22.dp)) {
                     Text("Usual at ${focus.label.lowercase()}", Modifier.padding(horizontal = Gutter).padding(bottom = 4.dp).semantics { heading() },
                         color = OF.muted, style = MaterialTheme.typography.titleSmall)
@@ -121,7 +122,7 @@ private fun UsualRow(title: String, detail: String, kcal: String, label: String,
             Text(detail, color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(kcal, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-        Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), tint = OF.accent)
+        Icon(Icons.Rounded.Add, null, Modifier.size(24.dp), tint = OF.foodMark)
     }
 }
 

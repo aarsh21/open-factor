@@ -1,6 +1,8 @@
 package org.openfactor.app
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -100,7 +102,7 @@ private fun AddButton(label: String, onAdd: () -> Unit) {
                 else (fadeIn(tween(AppMotion.State)) + scaleIn(tween(AppMotion.State, easing = AppMotion.EaseOut), .8f)) togetherWith fadeOut(tween(AppMotion.Quick))
             }, label = "added") { added ->
                 if (added) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = OF.complete)
-                else Icon(Icons.Rounded.Add, null, Modifier.size(20.dp))
+                else Icon(Icons.Rounded.Add, null, Modifier.size(20.dp), tint = OF.foodMark)
             }
         }
     }
@@ -110,7 +112,7 @@ private fun AddButton(label: String, onAdd: () -> Unit) {
 internal fun FoodActionRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().actionRow(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(OF.elevated), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp)) }
+        Box(Modifier.size(36.dp).clip(CircleShape).background(OF.elevated), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = OF.foodMark) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

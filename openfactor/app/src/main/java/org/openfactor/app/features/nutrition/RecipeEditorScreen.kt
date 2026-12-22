@@ -112,12 +112,12 @@ private fun IngredientPicker(log: NutritionLog, library: FoodLibrary?, finder: F
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     BackHandler(onBack = onBack)
-    val results = rememberFoodResults(query, log, library)
+    val results = rememberFoodResults(query, log, library, finder)
     // A pot starts from raw ingredients, the opposite of a plate.
     val foods = remember(results) { results?.let { found -> (found.everyday.sortedBy { it.recipe != null } + found.mine + found.packaged).distinctBy { it.id } }.orEmpty() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Column(Modifier.fillMaxSize().imePadding()) {
-        FoodSearchField(query, { query = it }, focus, onBack, "Search ingredients")
+        FoodSearchField(query, { query = it }, focus, onBack, placeholder = "Search ingredients")
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (results != null && foods.isEmpty()) item { Text("Nothing called “${results.query}”. Add it as a new food first, then use it here.", Modifier.padding(18.dp), color = OF.muted) }
             items(foods, key = { it.id }) { food ->

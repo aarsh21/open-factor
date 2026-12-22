@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -15,17 +16,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,6 +88,7 @@ fun ProgressPhotoEditor(
                 }
             }
         }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
         val name = pendingCapture
         if (name != null) {
@@ -117,9 +121,8 @@ fun ProgressPhotoEditor(
             error = failure.message ?: "Could not save camera photo. Try again or choose from your library."
         } finally { busy = false }
     }
-    fun takePhoto(index: Int) {
+    fun openCamera() {
         if (busy || pendingCapture != null) return
-        selected = index
         runCatching {
             val name = vm.photoStore.createCapture()
             captureReady = false
@@ -131,6 +134,15 @@ fun ProgressPhotoEditor(
             captureReady = false
             error = "No camera is available. Choose a photo from your library."
         }
+    }
+    // The scanner declares the camera permission, and Android then asks for it here too.
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) openCamera() else error = "The camera isn’t allowed. Choose a photo from your library, or allow it in your phone’s settings."
+    }
+    fun takePhoto(index: Int) {
+        if (busy || pendingCapture != null) return
+        selected = index
+        if (context.cameraAllowed()) openCamera() else permission.launch(android.Manifest.permission.CAMERA)
     }
     ModalBottomSheet(
         onDismissRequest = { if (!busy && pendingCapture == null) leave() },

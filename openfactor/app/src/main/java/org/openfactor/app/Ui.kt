@@ -6,8 +6,8 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,9 +50,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +74,11 @@ object OF {
     val complete: Color @Composable get() = LocalPalette.current.complete
     val onComplete: Color @Composable get() = LocalPalette.current.onComplete
     val accent: Color @Composable get() = LocalPalette.current.accent
+    /** Training is [accent]; food has its own warmth. A filled plane, and the ink that sits on it. */
+    val food: Color @Composable get() = LocalPalette.current.food
+    val onFood: Color @Composable get() = LocalPalette.current.onFood
+    /** The same warmth thin enough for icons and marks drawn straight on the page. */
+    val foodMark: Color @Composable get() = LocalPalette.current.foodMark
     // Original names, kept so existing callers follow the palette as well.
     val blue: Color @Composable get() = accent
     val green: Color @Composable get() = complete
@@ -85,6 +92,7 @@ object OF {
 fun OpenFactorTheme(
     theme: AppTheme = AppTheme.DARK,
     palette: AppPalette = AppPalette.CHARCOAL,
+    vibration: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val motionEnabled = rememberAppMotionEnabled()
@@ -108,7 +116,8 @@ fun OpenFactorTheme(
         typography = AppTypography,
         content = {
             CompositionLocalProvider(LocalConfiguration provides appConfiguration,
-                LocalAppMotionEnabled provides motionEnabled, LocalPalette provides colors, content = content)
+                LocalAppMotionEnabled provides motionEnabled, LocalPalette provides colors, LocalFeel provides rememberFeel(vibration),
+                LocalHapticFeedback provides if (vibration) LocalHapticFeedback.current else NoHaptics, content = content)
         },
     )
 }

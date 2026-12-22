@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Remove
@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -47,7 +46,7 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
     var amount by rememberSaveable(food.id, stateSaver = saver) { mutableStateOf(initial) }
     var typing by rememberSaveable(food.id) { mutableStateOf<String?>(null) }
     var about by rememberSaveable(food.id) { mutableStateOf(false) }
-    val tick = LocalView.current.let { view -> { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); Unit } }
+    val tick = LocalFeel.current.let { feel -> { feel.play(Touch.KEY) } }
     fun change(next: FoodAmount) { typing = null; amount = next }
     fun type(key: Char) {
         val before = typing.orEmpty().ifEmpty { if (key == '<') amount.count.foodNumber(2) else "" }

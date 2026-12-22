@@ -1,10 +1,16 @@
 package org.openfactor.app
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import java.time.LocalDate
+
+/** Long enough to see the window close on the pack and feel the answer, short enough to never be waited for. */
+private const val FOUND_PAUSE = 260L
 
 /** The shared pieces of every food page. Asking for them is what loads the food list. */
 private class FoodPage(val log: NutritionLog, val load: FoodLibraryLoad, val finder: FoodFinder, val actions: FoodActions) {
@@ -19,7 +25,8 @@ private fun rememberFoodPage(ctx: AppShellContext): FoodPage {
     val log = ctx.data.nutrition
     val finder = remember(log, load) { FoodFinder(log, (load as? FoodLibraryLoad.Ready)?.value) }
     val offerUndo by rememberUpdatedState(ctx.offerUndo)
-    val actions = remember(ctx.vm) { FoodActions(ctx.vm.commands) { message, can, undo -> offerUndo(message, can, undo) } }
+    val feel = LocalFeel.current
+    val actions = remember(ctx.vm, feel) { FoodActions(ctx.vm.commands, feel) { message, can, undo -> offerUndo(message, can, undo) } }
     return remember(log, load, finder, actions) { FoodPage(log, load, finder, actions) }
 }
 
@@ -32,10 +39,10 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val date = chosen?.let(LocalDate::ofEpochDay) ?: today
-    fun search(meal: Meal) = actions.go(AppScreen.FoodSearch(date.toEpochDay(), meal, screen))
+    fun search(meal: Meal, scan: Boolean = false) = actions.go(AppScreen.FoodSearch(date.toEpochDay(), meal, screen, scan))
     FoodDayScreen(page.log, page.finder, today, date, page.actions,
         onDate = { chosen = it.toEpochDay().takeIf { _ -> it != today } },
-        onSearch = ::search, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true })
+        onSearch = { search(it) }, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true })
     editing?.let { id ->
         val entry = remember(page.log.entries, id) { page.log.entries.find { it.id == id } }
         if (entry == null) editing = null
@@ -82,6 +89,8 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var openMeal by rememberSaveable { mutableStateOf<String?>(null) }
     var quick by rememberSaveable { mutableStateOf(false) }
+    var scanning by rememberSaveable { mutableStateOf(screen.scan) }
+    var scanned by rememberSaveable { mutableStateOf<String?>(null) }
     val added = remember(visit, page.log.entries) { visit.lastOrNull()?.split(' ')?.toSet()?.let { ids -> page.log.entries.filter { it.id in ids } }.orEmpty() }
 
     fun log(servings: List<FoodServing>, name: String) {
@@ -92,20 +101,21 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         query = ""
     }
     fun added(amount: FoodAmount) = log(listOf(amount.serving()), "Added ${amount.food.name}")
-    fun editor(id: String, recipe: Boolean, name: String = "") = actions.go(AppScreen.FoodEditor(id, recipe, screen.copy(meal = meal), name))
+    fun editor(id: String, recipe: Boolean, name: String = "", barcode: String = "") = actions.go(AppScreen.FoodEditor(id, recipe, screen.copy(meal = meal, scan = false), name, barcode))
 
     LaunchedEffect(Unit) {
         // Coming back from the editor: the new food's amount is the next thing to choose.
         val made = ctx.ui.foodToLog
-        if (made.isNotEmpty()) { ctx.ui.foodToLog = ""; open = made }
-        else if (open == null && openMeal == null && !quick) focus.requestFocus()
+        if (made.isNotEmpty()) { ctx.ui.foodToLog = ""; scanning = false; scanned = null; open = made }
+        else if (open == null && openMeal == null && !quick && !scanning) focus.requestFocus()
     }
     val callbacks = FoodSearchCallbacks(
         back = actions::back,
         // The day just added to is the answer to "Done", even when this began from another tab.
         done = { actions.go(if (screen.returnTo.tab == AppTab.FOOD) screen.returnTo else AppScreen.Root(AppTab.FOOD)) },
         open = { open = it.id }, add = ::added, addAll = ::log, openMeal = { openMeal = it.id }, quickAdd = { quick = true },
-        newFood = { editor("", false, it) }, newRecipe = { editor("", true, it) },
+        newFood = { typed -> Barcode.digits(typed).let { if (it == null) editor("", false, typed) else editor("", false, barcode = it) } },
+        scan = { scanned = null; scanning = true }, newRecipe = { editor("", true, it) },
         undo = {
             val last = added
             if (runPersistenceAction { page.actions.remove(last) }) { visit = visit.dropLast(1); names = names.dropLast(1) }
@@ -113,6 +123,17 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         retry = { ctx.vm.foodLibrary.load(ctx.context) },
     )
     FoodSearchScreen(query, { query = it }, focus, page.log, page.load, page.finder, date, today, meal, { meal = it }, added, names.lastOrNull().orEmpty(), callbacks)
+    if (scanning) {
+        val code = scanned
+        val known = remember(code, page.finder) { code?.let(page.finder::withBarcode) }
+        // The number is asked of every pack, so a list still loading is waited for rather than called unknown.
+        val unknown = code != null && known == null && page.library?.packaged != null
+        LaunchedEffect(known) { if (known != null) { delay(FOUND_PAUSE); scanning = false; scanned = null; open = known.id } }
+        BarcodeScanner(code, if (!unknown) null else when {
+            Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { scanning = false; scanned = null; focus.requestFocus() }
+            else -> ScanAnswer("Not in the app yet", "Add it once from the label. From then on, scanning finds it, and it stays in your backup.", "Add from the label") { editor("", false, barcode = code) }
+        }, { scanned = it }, { scanned = null }) { scanning = false; scanned = null }
+    }
     open?.let { id ->
         val food = page.finder.find(id)
         if (food == null) { if (page.library?.packaged != null) open = null }
@@ -147,5 +168,5 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
         actions.back()
     }
     if (screen.recipe) RecipeEditor(base, id, screen.name, page.log, page.library, page.finder, actions::back, ::save)
-    else FoodLabelEditor(base, id, screen.name, actions::back, ::save)
+    else FoodLabelEditor(base, id, screen.name, screen.barcode, page.finder, actions::back, ::save)
 }

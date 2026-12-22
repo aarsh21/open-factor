@@ -61,6 +61,7 @@ private fun AboutSource(food: Food) {
             FoodKind.PUBLISHED_RECIPE -> "Calculated from a published recipe, not measured on your plate."
             FoodKind.MY_RECIPE -> "Worked out from the ingredients you entered."
             FoodKind.PACKAGED -> "Typed from the pack by Open Food Facts volunteers. Check it against the pack in your hand: recipes change."
+            FoodKind.MAKER -> "Copied from the maker’s own label. Recipes change, so check the pack in your hand."
             FoodKind.CUSTOM -> "The numbers you entered."
             else -> ""
         }
@@ -70,7 +71,7 @@ private fun AboutSource(food: Food) {
             Text(food.source + if (food.cite.isEmpty() || food.cite.startsWith("of:")) "" else " (${if (food.kind == FoodKind.PACKAGED) "barcode " else ""}${food.cite})",
                 color = OF.muted, style = MaterialTheme.typography.bodySmall)
         }
-        if (food.state.isNotEmpty() && food.kind != FoodKind.PACKAGED) Text("Weighed ${food.state}.", color = OF.muted, style = MaterialTheme.typography.bodySmall)
+        if (food.state.isNotEmpty() && food.category != "Packaged") Text("Weighed ${food.state}.", color = OF.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 

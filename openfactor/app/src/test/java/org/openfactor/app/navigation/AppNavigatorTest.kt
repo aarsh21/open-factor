@@ -42,7 +42,9 @@ class AppNavigatorTest {
             MeasurementEntry("", AppScreen.Session()), MeasurementEntry("measurement", root),
             PhotoEntry("", root), PhotoEntry("photo", AppScreen.BodyData),
             AppScreen.FoodSearch(20_000, Meal.DINNER, AppScreen.Root(AppTab.FOOD)),
+            AppScreen.FoodSearch(20_000, Meal.LUNCH, AppScreen.Root(AppTab.FOOD), scan = true),
             AppScreen.FoodEditor("", false, root, "Mum's dal"),
+            AppScreen.FoodEditor("", false, root, "", "8901058000290"),
             AppScreen.FoodEditor("of:roti", true, AppScreen.FoodSearch(-1, Meal.LUNCH, root)),
         )
         for (destination in destinations) {

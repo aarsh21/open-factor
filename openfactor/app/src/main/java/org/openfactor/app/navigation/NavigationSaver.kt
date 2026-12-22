@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import android.os.Bundle
 import androidx.compose.runtime.saveable.Saver
 
 /** Versioned, primitive-only Compose state. No Bundle/JSON/platform dependency in the model. */
@@ -37,9 +38,9 @@ private fun MutableList<String>.writeDestination(destination: AppDestination) {
     fun optional(value: String?) { add(if (value == null) "-" else "+"); if (value != null) add(value) }
     when (destination) {
         is AppScreen.Root -> { add("root"); add(destination.savedName()) }
-        is AppScreen.FoodSearch -> { add("food-search"); add(destination.day.toString()); add(destination.meal.name); child(destination.returnTo) }
+        is AppScreen.FoodSearch -> { add("food-search"); add(destination.day.toString()); add(destination.meal.name); add(destination.scan.toString()); child(destination.returnTo) }
         is AppScreen.FoodEditor -> {
-            add("food-editor"); add(destination.foodId); add(destination.recipe.toString()); add(destination.name); child(destination.returnTo)
+            add("food-editor"); add(destination.foodId); add(destination.recipe.toString()); add(destination.name); add(destination.barcode); child(destination.returnTo)
         }
         AppScreen.Profile -> add("profile")
         AppScreen.BodyData -> add("body-data")
@@ -89,8 +90,8 @@ private class NavigationReader(private val values: List<*>) {
         fun screen(): AppScreen = destination(depth + 1) as AppScreen
         return when (next()) {
             "root" -> rootNamed(next())
-            "food-search" -> { val day = next().toLong(); AppScreen.FoodSearch(day, Meal.valueOf(next()), screen() as AppScreen.Root) }
-            "food-editor" -> { val food = next(); val recipe = next().toBooleanStrict(); val name = next(); AppScreen.FoodEditor(food, recipe, screen(), name) }
+            "food-search" -> { val day = next().toLong(); val meal = Meal.valueOf(next()); val scan = next().toBooleanStrict(); AppScreen.FoodSearch(day, meal, screen() as AppScreen.Root, scan) }
+            "food-editor" -> { val food = next(); val recipe = next().toBooleanStrict(); val name = next(); val barcode = next(); AppScreen.FoodEditor(food, recipe, screen(), name, barcode) }
             "profile" -> AppScreen.Profile
             "body-data" -> AppScreen.BodyData
             "body-charts" -> AppScreen.BodyCharts

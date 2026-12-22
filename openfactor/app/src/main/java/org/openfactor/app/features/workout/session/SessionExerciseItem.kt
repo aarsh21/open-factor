@@ -9,9 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +32,7 @@ internal fun SessionExerciseItem(
     onSetRemoved: (SetRemovalUndo, String) -> Unit,
 ) {
     val focus = LocalFocusManager.current
-    val haptics = LocalHapticFeedback.current
+    val feel = LocalFeel.current
     val knownSets = remember(se.id) { se.sets.map { it.id }.toSet() }
     val e = remember(exercises, se.exerciseId) {
         exercises.find { it.id == se.exerciseId } ?: Exercise(se.exerciseId, "Exercise", "Other", "Other")
@@ -168,7 +166,7 @@ internal fun SessionExerciseItem(
                                     ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
                                 // Acknowledge a committed log, never undo, validation or restoration.
                                 if (before?.completed == false && after?.completed == true)
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    feel.play(Touch.LOGGED)
                             } },
                             onRemove = { runPersistenceAction { vm.commands.removeSet(seId, setId) } },
                             onDelete = { runPersistenceAction { vm.commands.removeSetWithUndo(seId, setId)?.let { onSetRemoved(it, removedLabel) } } },
@@ -232,7 +230,7 @@ internal fun SessionExerciseItem(
                         val after = vm.data.value.active?.takeIf { it.id == workout.id }
                             ?.exercises?.find { it.id == se.id }
                         if (pending.isNotEmpty() && after != null && pending.all { id -> after.sets.any { it.id == id && it.completed } })
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            feel.play(Touch.LOGGED)
                     } },
                     Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 48.dp),
                 ) {
