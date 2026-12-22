@@ -1,5 +1,7 @@
 # Health Connect
 
+Open Factor does two separate things with Health Connect: it **reads** weight, scale body fat and steps, and, only if you turn it on, it **shares** the food you log. Each has its own switch and its own Android permissions. Allowing one never turns on the other.
+
 Open Factor reads weight, scale body fat and daily steps from the device's Health Connect store. Settings → Health Connect has one primary action: **Connect Health Connect** before access is allowed, and **Sync now** afterward. Android's own consent screen opens directly. Allowing access continues immediately into a real provider read and a durable local save; a second transfer tap or an extra confirmation dialog is not required.
 
 The access icon opens Android's Health Connect settings. Denial, partial grants, provider unavailability and save failures have explicit states. Health Connect is built into Android 14 and newer. Android 9–13 need the provider app; Android 8 can run Open Factor but cannot use Health Connect. The setup action opens the provider's Google Play listing when installation or an update is required.
@@ -12,7 +14,7 @@ The access icon opens Android's Health Connect settings. Denial, partial grants,
 | Scale body fat | Paged `BodyFatRecord` reads, when weight access is also allowed | Body-fat percentage on the matching dated scale reading |
 | Steps | `aggregateGroupByPeriod` and paged `StepsRecord` reads | Dated step snapshot and dashboard steps |
 
-Only `READ_WEIGHT`, `READ_BODY_FAT` and `READ_STEPS` are requested. Partial access still syncs the allowed useful categories: weight can sync without body-fat permission, and steps can sync without weight permission. Body fat alone cannot create a fictitious weight reading. The app does not prompt again merely because another category was declined; the access icon lets the user change that choice.
+Reading requests only `READ_WEIGHT`, `READ_BODY_FAT` and `READ_STEPS`. Partial access still syncs the allowed useful categories: weight can sync without body-fat permission, and steps can sync without weight permission. Body fat alone cannot create a fictitious weight reading. The app does not prompt again merely because another category was declined; the access icon lets the user change that choice.
 
 Each sync checks live grants before reading. The normal window is the last 30 calendar days including today, within Health Connect's default historical access. No extra history or background-read permission is requested.
 
@@ -32,15 +34,35 @@ The dashboard shows actual daily steps in an interactive 7/30-day bar chart with
 
 ## Foreground refresh
 
-After an explicit successful connection, `HealthConnectForegroundSync` refreshes once on every foreground visit, even if the last successful sync was seconds ago. Pause cancels an in-flight read and resets the visit gate; resume can retry. Recomposition cannot launch another read in the same visit. It never opens a permission prompt, schedules a background worker or writes records to the health provider.
+After an explicit successful connection, `HealthConnectForegroundSync` refreshes once on every foreground visit, even if the last successful sync was seconds ago. Pause cancels an in-flight read and resets the visit gate; resume can retry. Recomposition cannot launch another read in the same visit. It never opens a permission prompt, schedules a background worker or writes readings to the health provider.
 
 Opening the explicit Health Connect panel suppresses the foreground controller, so it cannot compete with the panel's sync. Leaving the app cancels an in-flight read; returning can retry that interrupted attempt. Revocation or a provider error keeps the last successful data and timestamp unchanged. The panel's explicit Sync action provides visible recovery.
 
+## Sharing food
+
+Settings → Health Connect → **Share food with Health Connect** is off by default. Turning it on asks Android for one permission, `WRITE_NUTRITION`. Open Factor does not ask to read nutrition from other apps.
+
+Each logged food becomes one `NutritionRecord` with its name, meal type, energy, protein, carbohydrate and fat, and fibre, sugar, saturated fat, sodium, calcium and iron when the food gives them. **A nutrient the food does not know is left unset, never written as zero.** A quick entry with only calories shares only calories. A food logged on its own day carries the time it was logged; one filled in later carries the usual hour of its meal.
+
+| Situation | What happens |
+| --- | --- |
+| Food logged before sharing was on | Not shared. Sharing starts with today's food. **Share N earlier foods too** sends the rest, only when tapped |
+| Food edited, copied, removed or brought back with Undo | The record is replaced, added, deleted or added again |
+| Backup restored, or synced twice | Records follow the log. The same food is never written twice |
+| Sharing turned off | Nothing more is written. Food already shared stays, and **Remove them from Health Connect** deletes it |
+| Permission taken away | Sharing pauses and the panel says so. The food log is not affected |
+| Provider missing, busy or failing | The food is saved here first. Sharing tries again when you log food or come back to the app |
+| App uninstalled or its storage cleared, then sharing turned on again | Records this app wrote before are cleared first, then today's food is written |
+
+Records use the ID `open-factor:food:<entry>` in `clientRecordId` with a rising `clientRecordVersion`, so Health Connect itself replaces an earlier copy. Health Connect lets an app change or delete only records it wrote, and Open Factor asks for nothing else.
+
+`FoodShareLedger` remembers what was shared, as a mark for each entry. It lives in the device's no-backup storage because it describes this device's Health Connect, not the person's data. A mark is written as pending before the record is sent, so a crash in between leads to a repeat of the same record and not to a lost one. `FoodSharer` does the work one change at a time, in batches of 500, while the app is open. There is no background worker, so a food logged seconds before the app is closed is shared on the next visit.
+
 ## Privacy
 
-Health readings stay in Open Factor's device-local store and backups. They are not sent to the exercise video service. The application has Internet access for exercise demonstrations; the older statement that Open Factor has no Internet permission is obsolete. Revoking Health Connect access does not delete records already imported into Open Factor, and Open Factor never deletes the provider's records.
+Health readings stay in Open Factor's device-local store and backups. Shared food goes only to Health Connect on the same phone, where the person decides which apps may read it. They are not sent to the exercise video service. The application has Internet access for exercise demonstrations; the older statement that Open Factor has no Internet permission is obsolete. Revoking Health Connect access does not delete records already imported into Open Factor, and Open Factor never changes or deletes records that other apps wrote.
 
-The earlier export helpers remain pure compatibility code, with unit coverage, but the current Health Connect surface provides the requested read-only connection instead of four separate transfer buttons.
+The earlier export helpers for workouts and body readings remain pure compatibility code, with unit coverage. The app does not call them.
 
 ## Verification
 
@@ -63,5 +85,17 @@ adb shell am instrument -w \
 ```
 
 Use the device's fixture date in place of `YYYY-MM-DD`, and complete native consent plus the one-button import first. Normal source CI skips this opt-in test when no provider fixture is supplied. Unit tests or an unavailable-provider state alone are not evidence that a real provider transfer succeeded. Final release evidence must state which provider and device configuration were actually exercised.
+
+`FoodSharingTest` and `FoodSharerTest` cover the plan and the writer: edits, removals, undo, restore, unknown nutrients, partial and revoked access, crashes between steps and repeated syncs. `FoodSharingProviderTest` runs the same writer against the **real** provider: it writes 620 foods, edits, deletes, restores and repeats them, tries to touch a record that is not ours, and checks that the day's total is not doubled. It is opt-in, needs Android 14 or newer, and removes what it wrote:
+
+```sh
+adb shell pm grant org.openfactor.app android.permission.health.WRITE_NUTRITION
+adb shell am instrument -w \
+  -e class org.openfactor.app.FoodSharingProviderTest \
+  -e healthFoodSharing true \
+  org.openfactor.app.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The `healthFixture` app also has **Read today's food**, which shows what another app sees once it may read nutrition.
 
 Implementation follows the official [Health Connect setup and permissions guide](https://developer.android.com/health-and-fitness/health-connect/get-started), [aggregate-data guide](https://developer.android.com/health-and-fitness/health-connect/aggregate-data), and [Health Connect Toolbox testing guide](https://developer.android.com/health-and-fitness/health-connect/test/health-connect-toolbox).

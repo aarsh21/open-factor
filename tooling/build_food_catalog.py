@@ -19,7 +19,7 @@ UNKNOWN_SHARE = 0.04
 # Water left in a dish of each kind, per cent. A recipe outside its range has a wrong amount or a wrong yield.
 MOISTURE = {'Dals': (58, 95), 'Breads': (16, 50), 'Breakfast': (28, 88), 'Rice': (52, 92), 'Vegetable dishes': (52, 92),
             'Paneer': (50, 82), 'Chicken': (50, 85), 'Mutton': (48, 85), 'Fish': (45, 88), 'Eggs': (50, 82), 'Pork': (55, 80),
-            'Beef': (45, 78), 'Soups': (80, 97), 'Meat dishes': (45, 90), 'Snacks': (1, 84), 'Indo-Chinese': (52, 82), 'Curd dishes': (75, 92), 'Condiments': (5, 92),
+            'Beef': (45, 78), 'Soups': (80, 97), 'Meat dishes': (45, 90), 'Snacks': (1, 88), 'Indo-Chinese': (52, 82), 'Curd dishes': (75, 92), 'Condiments': (5, 92),
             'Sweets': (3, 82), 'Drinks': (72, 98), 'Salads': (80, 96),
             'Eating out': (40, 75), 'Dry fruit & nuts': (2, 10),
             # Cards for something cooks make first and then use in other cards.

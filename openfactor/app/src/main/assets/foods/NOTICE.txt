@@ -11,6 +11,9 @@ They contain information from:
   Contains public sector information licensed under the Open Government Licence v3.0:
   https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 - USDA FoodData Central (https://fdc.nal.usda.gov): SR Legacy 2018, Foundation Foods, FNDDS. Public domain (CC0 1.0).
+- Standard Tables of Food Composition in Japan 2020 (Eighth Revised Edition), Ministry of Education, Culture, Sports,
+  Science and Technology, Japan (https://www.mext.go.jp/a_menu/syokuhinseibun/mext_01110.html), used under the MEXT
+  website terms: https://www.mext.go.jp/b_menu/1351168.htm. 28 foods, with English names written by Open Factor.
 
 products.tsv holds nutrition facts copied by hand from makers' own labels. Each row names the page it was read from.
 Brand names belong to their owners. No maker endorses this app.

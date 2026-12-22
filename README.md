@@ -20,10 +20,10 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **Swap exercises on the fly.** Machine taken? Pick a similar exercise for the same muscles, using the equipment your gym actually has.
 - **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
 - **Know what's next.** The home screen picks the next workout in your rotation and starts it with one tap.
-- **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 900 everyday foods and dishes under their Hindi, Gujarati and regional names, measured in rotis and katoris, plus thousands of packets sold in India. Scan a barcode, and if the app doesn't know it, copy the label once and it will. Your usual breakfast is one tap. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
+- **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 1,860 everyday foods and dishes from every state and union territory, under their Hindi, regional and local-script names, measured in rotis and katoris, plus thousands of packets sold in India. Scan a barcode, and if the app doesn't know it, copy the label once and it will. Your usual breakfast is one tap. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
 - **Rest timer.** A big countdown starts by your thumb after each set, with optional notifications.
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
-- **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. Open Factor only reads this data and never changes it.
+- **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. If you turn it on, Open Factor also shares the food you log: calories, protein, carbs, fat and the other nutrients it knows. It only ever changes or removes the food records it wrote itself.
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
 - **Local by default.** Log offline without signing up. Export a full backup and restore it on another phone, or opt into syncing completed workouts with a server you control.
 
