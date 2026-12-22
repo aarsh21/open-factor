@@ -118,7 +118,7 @@ class BarcodeJourneyTest {
                 tap(hasText("Type it in"))
                 await(hasText("Save food"))
                 screen!!.onActivity { ViewModelProvider(it)[WorkoutViewModel::class.java].labels.read(page, page) }
-                await(hasText("Check it with the pack"))
+                await(hasText("Check the numbers"))
                 compose.onNode(hasSetTextAction() and hasText("Morning Bowl")).assertExists()
                 assertTrue("reading is not saving", store.load().nutrition.foods.isEmpty())
                 // Fat was not legible. It is asked for, not made up.

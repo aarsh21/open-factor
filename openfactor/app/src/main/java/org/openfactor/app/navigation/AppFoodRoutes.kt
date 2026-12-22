@@ -144,7 +144,8 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         unlogged = unlogged, openUnlogged = { actions.go(AppScreen.FoodMeal(screen.copy(meal = meal, scan = false))) },
     )
     FoodSearchScreen(query, { query = it }, focus, page.log, page.load, page.finder, date, today, meal, { meal = it }, added, names.lastOrNull().orEmpty(), callbacks)
-    if (scanning) {
+    // One camera at a time: a page that opens a second one would leave the first without a picture.
+    if (scanning && !(pack && reader != null)) {
         val code = scanned
         val known = remember(code, page.finder) { code?.let(page.finder::withBarcode) }
         // The number is asked of every pack, so a list still loading is waited for rather than called unknown.

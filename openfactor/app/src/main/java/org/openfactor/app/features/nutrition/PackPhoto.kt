@@ -78,7 +78,7 @@ internal fun PackAnswer(scan: LabelScan, modifier: Modifier = Modifier) = Column
         problem != null -> problem.title(who).replaceFirstChar(Char::uppercase)
         scan.phase == MealPhase.READING -> "Reading"
         scan.noTable -> "No nutrition table found"
-        else -> "Check it with the pack"
+        else -> "Check the numbers"
     }, Modifier.semantics { heading() }, style = PosterTitle.copy(fontSize = 36.sp))
     val detail = when {
         problem != null -> problem.detail(who)

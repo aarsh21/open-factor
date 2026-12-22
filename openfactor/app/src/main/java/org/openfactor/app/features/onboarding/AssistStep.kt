@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 /** One dish of the example, with the energy the app's own food list gives for it. */
 internal class Served(val food: String, val name: String, val measure: String, val count: Double, val amount: String, val kcal: Int)
 internal val ExampleMeal = listOf(
-    Served("of:roti", "Roti", "roti", 2.0, "2", 203),
+    Served("of:roti", "Roti", "roti", 2.0, "× 2", 203),
     Served("of:dal-tadka", "Dal tadka", "katori", 1.0, "1 katori", 125),
     Served("of:rice_cooked", "Rice", "katori", 1.0, "1 katori", 130),
 )
@@ -117,7 +117,7 @@ private fun DrawScope.thali(ink: Color, plane: Color, read: (Int) -> Float) {
     drawCircle(ink.copy(alpha = .16f), r * .93f, middle, style = Stroke(r * .02f))
     // The one below shows as an edge.
     val roti = r * .43f * lift(0)
-    drawCircle(solid(0), roti, at(-.26f, .3f))
+    drawCircle(solid(0), roti, at(-.3f, .3f))
     drawCircle(plane, roti * 1.06f, at(-.38f, .1f))
     drawCircle(ink.copy(alpha = .13f), roti * 1.06f, at(-.38f, .1f))
     drawCircle(solid(0), roti, at(-.38f, .1f))
@@ -133,12 +133,12 @@ private fun DrawScope.thali(ink: Color, plane: Color, read: (Int) -> Float) {
         listOf(Triple(.34f, -.5f, .03f), Triple(.5f, -.44f, .022f), Triple(.4f, -.32f, .026f), Triple(.53f, -.55f, .018f), Triple(.29f, -.37f, .018f)).forEach { (x, y, seed) -> drawCircle(plane, r * seed, at(x, y)) }
         drawArc(plane, 200f, 95f, false, at(.42f - .19f, -.42f - .19f), androidx.compose.ui.geometry.Size(r * .38f, r * .38f), style = Stroke(r * .022f, cap = StrokeCap.Round))
     }
-    bowl(.42f, .4f, 2) {
+    bowl(.44f, .4f, 2) {
         // Sunflower order: grains that never line up and never crowd.
         repeat(34) { grain ->
             val turn = grain * 2.39996f
             val out = .235f * kotlin.math.sqrt(grain / 34f)
-            val from = at(.42f + out * cos(turn), .4f + out * sin(turn))
+            val from = at(.44f + out * cos(turn), .4f + out * sin(turn))
             val lean = turn * 1.7f
             val half = Offset(cos(lean), sin(lean)) * (r * .02f)
             drawLine(plane, from - half, from + half, r * .014f, StrokeCap.Round)

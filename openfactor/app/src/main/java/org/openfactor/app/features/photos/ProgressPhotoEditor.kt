@@ -250,12 +250,12 @@ fun ProgressPhotoEditor(
                         Text("Copying photo…")
                     }
                 Text(
-                    "Private originals · backups include image metadata",
+                    "Backups keep each photo as it was taken, with its time and place.",
                     color = OF.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            BodySaveFooter(error, enabled = !busy && pendingCapture == null) {
+            if (references.any(String::isNotEmpty) || error.isNotEmpty()) BodySaveFooter(error, enabled = !busy && pendingCapture == null) {
                 runCatching {
                         val photos =
                             PhotoPosition.entries

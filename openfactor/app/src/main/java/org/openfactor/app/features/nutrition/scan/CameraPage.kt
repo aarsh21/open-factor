@@ -91,7 +91,7 @@ internal fun CameraPage(
 }
 
 /** White words stay readable over a white plate. */
-internal fun Modifier.cameraFoot() = fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .4f to Color.Black.copy(alpha = .45f), 1f to Color.Black.copy(alpha = .7f)))
+internal fun Modifier.cameraFoot() = fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .3f to Color.Black.copy(alpha = .5f), 1f to Color.Black.copy(alpha = .78f)))
     .navigationBarsPadding().padding(horizontal = 18.dp).padding(top = 40.dp, bottom = 14.dp)
 
 @Composable

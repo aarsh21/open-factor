@@ -73,9 +73,9 @@ internal fun LabelCamera(reader: String, onClose: () -> Unit, onRead: (front: By
                     shutter.pressed = false
                 }
             }) {
-                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                     val taken = front
-                    if (!table) TextButton({ table = true }) { Text("Skip", color = Color.White, maxLines = 1, softWrap = false) }
+                    if (!table) TextButton({ table = true }, contentPadding = PaddingValues(0.dp)) { Text("Skip", color = Color.White, maxLines = 1, softWrap = false) }
                     else if (taken?.picture != null) Image(taken.picture, null, Modifier.size(56.dp).onPlaced { thumb = it.boundsInRoot() }.graphicsLayer { alpha = if (landed) 1f else 0f }.clip(ThumbShape)
                         .semantics { contentDescription = "Take the front again" }.clickable(role = Role.Button, onClick = ::back), contentScale = ContentScale.Crop)
                 }
