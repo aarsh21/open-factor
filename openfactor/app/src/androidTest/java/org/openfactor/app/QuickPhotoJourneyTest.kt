@@ -3,6 +3,7 @@ package org.openfactor.app
 import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
+import android.os.ParcelFileDescriptor
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -34,7 +35,9 @@ class QuickPhotoJourneyTest {
 
     @Before fun ready() {
         before = store.load()
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.CAMERA)
+        // UiAutomation can grant this itself only from Android 9 on.
+        val grant = instrumentation.uiAutomation.executeShellCommand("pm grant ${instrumentation.targetContext.packageName} ${Manifest.permission.CAMERA}")
+        ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
         instrumentation.addMonitor(camera)
     }
 

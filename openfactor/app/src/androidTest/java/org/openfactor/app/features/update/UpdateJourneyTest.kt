@@ -135,7 +135,8 @@ class UpdateJourneyTest {
             await("Start workout")
             // It stays readable for whoever closed it too soon.
             tap("Settings")
-            compose.onNodeWithText("What’s new").performScrollTo().performClick()
+            // Low on a small phone, where the floating navigation would take a tap at its centre.
+            compose.onNodeWithText("What’s new").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             await("You have the newest version")
             await(newest.changes.first().title)
         }
