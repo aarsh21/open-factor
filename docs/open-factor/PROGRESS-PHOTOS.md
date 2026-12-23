@@ -22,7 +22,7 @@ opens local Body data history; the source Save destination is unobserved.
 The Dashboard has three stretches, Front, Side and Back, each with the day it was
 last taken. Touching one opens the camera for that pose, and the photo then waits
 in the dated record for Save. A stretch takes the training colour once it has
-today's photo. The photos are not shown on the Dashboard. Edit dashboard turns the
+today's photo. The photos are not shown on the Dashboard. Customize dashboard turns the
 stretches off, and a pose hidden in Data visibility has no stretch.
 
 ## Record and storage policy
