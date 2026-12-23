@@ -32,38 +32,47 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
     private class Match(val food: Food, val score: Double)
 
     /** The notes of one meal, ready to be asked about each of its foods. */
-    fun remarks(words: String, always: List<String>) = MealRemarks(words, always, this.words, ::aloneFood)
+    fun remarks(words: String, always: List<String>) = MealRemarks(words, always, this.words, ::aloneFood) { all -> sources.any { find -> find(all.joinToString(" "), familiar, 10).any { goesBy(it, all) } } }
 
     /**
      * [remarks] is what the person wrote. A kind they named is only ever matched by a food that goes by all of their
      * words; when there is none, the everyday one does not stand in for it.
      */
     fun item(id: String, answer: MealGuess, photo: Boolean, estimatedBy: String, remarks: MealRemarks? = null): MealItem {
-        val told = remarks?.about(answer) ?: Remark()
+        val heard = remarks?.about(answer) ?: Remark()
+        // "Zorbo chilla": is it a kind, or only a word? The answer kept it, or they set it against another; otherwise the food stays, to be looked at.
+        val vague = !heard.firm && strangers(heard.wanted).any { word -> (listOf(answer.name, answer.said) + answer.others).none { word in foodWords(it) } }
+        val told = if (vague) heard.unnamed() else heard
         val guess = answer.weighedAs(told)
-        val (denied, matches) = matches(guess, told).partition { denies(told, it.food) }
+        val (denied, matches) = matches(guess, told).partition { denies(told, it.food, guess.name) }
         val strange = told.wanted.filterNot { word -> foodWords(guess.name).any { same(it, word) } }
         // The answer went another way than the person's words. Those still hold, but someone should look.
         val strayed = strange.isNotEmpty()
         // It named the very food they said it was not, and nobody said what it was.
         val wrong = told.wanted.isEmpty() && told.not.any { guess.name.isThis(it) }
-        val best = if (wrong) null else matches.firstOrNull { (told.wanted.isEmpty() || isKind(it.food, told.wanted)) && disagreement(it.food, guess) < NAMESAKE }?.takeIf { it.score >= CLOSE && (!strayed || foodWords(guess.name).any { word -> goesBy(it.food, listOf(word)) }) }
+        // A pack is no stand-in for the everyday food they ruled out.
+        val fit = matches.filter { (told.wanted.isEmpty() || isKind(it.food, told.wanted)) && disagreement(it.food, guess) < NAMESAKE && (denied.isEmpty() || !it.food.unnamedPack(told.wanted + foodWords(guess.name))) }
+        fun near(match: Match) = match.score >= CLOSE && (!strayed || foodWords(guess.name).any { word -> goesBy(match.food, listOf(word)) })
+        // A food with exactly their words comes before one that only means the same.
+        val best = if (wrong) null else fit.firstOrNull { strayed && near(it) && names(it.food).any { name -> name.containsAll(told.wanted - flour) } } ?: fit.firstOrNull()?.takeIf(::near)
         // What the model itself hesitated over comes before foods that only sound alike.
-        val second = guess.others.mapNotNull { other -> matches(guess.copy(name = other, others = emptyList(), per100g = null, said = "")).firstOrNull { !denies(told, it.food) }?.takeIf { it.score >= CLOSE } }
+        val second = guess.others.mapNotNull { other -> matches(guess.copy(name = other, others = emptyList(), per100g = null, said = "")).firstOrNull { !denies(told, it.food, guess.name) }?.takeIf { it.score >= CLOSE } }
         val said = matches.filter { strayed && it.food.state != "raw" && it.food.category != "Packaged" && goesBy(it.food, strange) }.take(1)
         val open = best == null && (wrong || strayed || puzzling(told.wanted) && (photo || !guess.sure))
         val made = if (best == null) madeWith(told.wanted, guess, photo) else null
         // Nothing goes by their words, so other kinds of the same thing are offered.
-        val kin = if (!open && made == null) emptyList() else told.wanted.lastOrNull(::aloneFood)?.let { plain -> matches(guess.copy(name = plain, others = emptyList(), per100g = null)) }.orEmpty().filterNot { denies(told, it.food) || it.food.category == "Packaged" }
+        val kin = if (!open && made == null) emptyList() else told.wanted.lastOrNull(::aloneFood)?.let { plain -> matches(guess.copy(name = plain, others = emptyList(), per100g = null)) }.orEmpty().filterNot { denies(told, it.food, guess.name) || it.food.category == "Packaged" }
         // While the food is still to be chosen, one that only sounds like it ("chilli" for "chilla") is no help.
         val alike = (kin + matches).let { all -> all.filter { match -> !open || told.wanted.isEmpty() || told.wanted.any { word -> names(match.food).any { name -> word in name || name.any { it in words.sameAs(word) } } } } }
         val options = (second + said + alike).map { it.food.id }.distinct().filter { it != best?.food?.id }.take(4)
         if (best == null) {
             if (made != null) return MealItem(id, guess, made, options, doubtful = true)
-            return MealItem(id, guess, if (open) null else estimate(guess, estimatedBy), options, doubtful = open || puzzling(told.wanted) || denied.any { it.score >= CLOSE } || told.without.isNotEmpty() || guess.halfWeighed || told.unclear || !guess.sure || guess.per100g == null)
+            return MealItem(id, guess, if (open) null else estimate(guess, estimatedBy), options, doubtful = open || puzzling(told.wanted) || denied.any { it.score >= CLOSE } || told.without.isNotEmpty() || guess.halfWeighed || told.unclear || vague || !guess.sure || guess.per100g == null)
         }
         val serving = best.food.portionOrNull(guess, photo)
-        return MealItem(id, guess, serving, options, doubtful = serving == null || !guess.sure || best.score < SAME || strayed || guess.halfWeighed || told.unclear || best.food.keeps(told.without))
+        // "Wheat roti" is what a roti is anyway.
+        val news = strayed && matches(guess.copy(said = "")).firstOrNull()?.food?.id != best.food.id
+        return MealItem(id, guess, serving, options, doubtful = serving == null || !guess.sure || best.score < SAME || news || guess.halfWeighed || told.unclear || vague || best.food.keeps(told.without))
     }
 
     private fun MealGuess.weighedAs(told: Remark): MealGuess {
@@ -101,12 +110,13 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
         return base.copy(name = guess.called, per100g = numbers, cite = "${bag.brand} ${bag.name.substringBefore(" (").substringBefore(", raw")}").portionOrNull(guess, photo)?.copy(foodId = null)
     }
 
-    private fun denies(told: Remark, food: Food): Boolean = told.not.any { no ->
+    private fun denies(told: Remark, food: Food, called: String): Boolean = told.not.any { no ->
         when {
             no.words.all { word -> told.wanted.any { same(it, word) } } && told.wanted.isNotEmpty() && !no.ordinary -> false
             // "Not normal roti" leaves bajra roti alone.
             no.ordinary || no.leftOut -> food.name.isThis(no)
-            else -> no.words.isNotEmpty() && goesBy(food, no.words)
+            // "Chicken, not mutton": a chicken curry stays one, even where another language's name for it says meat.
+            else -> no.words.isNotEmpty() && goesBy(food, no.words) && (food.name.isThis(no) || !no.words.all(::aloneFood) || !has(food.name).containsAll(has(called)))
         }
     }
     private fun String.isThis(no: Denied) = if (!no.ordinary) no.words.isNotEmpty() && has(this).let { name -> no.words.all { word -> name.any { same(it, word) } } }
@@ -114,10 +124,13 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
 
     /** A known food with a word beside it that no food here has: nobody can say what that changes. */
     private fun puzzling(wanted: List<String>): Boolean {
-        val (known, strange) = wanted.partition { word -> words.sameAs(word).isNotEmpty() || sources.any { find -> find(word, familiar, 10).any { food -> names(food).any { name -> word in name } } } }
-        return strange.isNotEmpty() && known.isNotEmpty() && known.any(::aloneFood)
+        val strange = strangers(wanted)
+        return strange.isNotEmpty() && wanted.any { it !in strange && aloneFood(it) }
     }
+    private fun strangers(wanted: List<String>) = wanted.filterNot { word -> words.sameAs(word).isNotEmpty() || sources.any { find -> find(word, familiar, 10).any { food -> names(food).any { name -> word in name } } } }
     private fun aloneFood(name: String) = sources.any { find -> find(name, familiar, 10).any { it.state != "raw" && it.category != "Packaged" && likeness(name, it) >= SAME } }
+    /** A maker called "Yellows and Whites" is not named by "egg whites". */
+    private fun Food.unnamedPack(said: List<String>) = category == "Packaged" && foodWords(brand).filterNot { it in foodWords(name) }.none { it in said }
     /** It is usually made with what they left out. */
     private fun Food.keeps(without: Set<String>) = without.any { goesBy(this, listOf(it)) || addedFat != null && addedFatPer100g > 0 && same(it, addedFat.label) }
 
@@ -128,17 +141,17 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
             val score = trust * likeness(name, food) - disagreement(food, guess) + food.prominence.coerceAtMost(100) / 2_000.0 + if (food.id in familiar) .03 else .0
             if (score > (found[food.id]?.score ?: .3)) found[food.id] = Match(food, score)
         }
-        fun look(name: String, trust: Double) {
+        fun look(name: String, trust: Double, further: Boolean = false) {
             weigh(name, trust, sources.flatMap { it(name, familiar, 25) })
-            if (found.values.any { it.score >= SAME }) return
+            if (!further && found.values.any { it.score >= SAME }) return
             // "Spiced toor dal fry": the search wants every word, so words are let go one at a time.
             val parts = foodWords(name)
             if (parts.size > 1) weigh(name, trust, parts.indices.map { gone -> parts.filterIndexed { index, _ -> index != gone }.joinToString(" ") }
                 .flatMap { rest -> sources.flatMap { it(rest, familiar, 15) } }.distinctBy { it.id })
         }
-        if (told.wanted.isNotEmpty()) look(told.wanted.joinToString(" "), 1.0)
+        if (told.wanted.any { word -> foodWords(guess.name).none { same(it, word) } }) look(told.wanted.joinToString(" "), 1.0)
         look(guess.name, 1.0)
-        told.without.forEach { look("${guess.name} without $it", 1.0) }
+        told.without.forEach { look("${guess.name} without $it", 1.0, further = true) }
         told.wanted.filterNot { word -> foodWords(guess.name).any { same(it, word) } }.takeIf { it.isNotEmpty() }?.let { look(it.joinToString(" "), .62) }
         // Another name counts for less: it was the model's second thought.
         guess.others.forEach { look(it, .62) }
@@ -155,7 +168,7 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
             (food.aliases.split(',') + food.hindi.split(',', '/')).maxOf { compare(said, foodWords(it)) } - .03) -
             (if (food.state == "raw" && food.category !in asTheyAre && "raw" !in said) .15 else 0.0) -
             // A pack is only meant when its maker was named.
-            when { food.category != "Packaged" -> 0.0; food.brand.isEmpty() -> .15; foodWords(food.brand).none { it in said } -> .25; else -> 0.0 }
+            when { food.category != "Packaged" -> 0.0; food.brand.isEmpty() -> .15; food.unnamedPack(said) -> .25; else -> 0.0 }
     }
 
     private fun compare(said: List<String>, name: List<String>): Double {

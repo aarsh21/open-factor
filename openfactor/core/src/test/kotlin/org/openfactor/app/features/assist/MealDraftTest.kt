@@ -49,6 +49,15 @@ class MealDraftTest {
         assertEquals("a meal from the version before", kept.copy(items = listOf(draft.items[0])), MealDraft.fromJson(JSONObject(old.toString())))
     }
 
+    @Test fun aFoodPutRightStaysWhenTheNextReadingCallsItSomethingElse() {
+        val roti = estimate.copy(foodId = "of:roti", name = "Roti", kind = FoodKind.RECIPE)
+        val right = MealItem("1", toast.copy(name = "Roti"), roti.copy(foodId = "of:phulka"), listOf("of:roti"), settled = true)
+        val again = MealItem("9", toast.copy(name = "Chapati"), roti)
+        fun read(vararg before: MealItem) = draft.copy(phase = MealPhase.READING, items = listOf(again), before = before.toList()).answered(false).items.single()
+        assertEquals(right, read(right))
+        assertEquals("another roti was there all along", again, read(right, MealItem("2", toast.copy(name = "Chapati"), roti)))
+    }
+
     @Test fun readingAgainKeepsAFoodThatWasPutRightUnlessTheNoteChangedIt() {
         val right = draft.items[0].copy(serving = estimate.copy(name = "Chosen toast"), doubtful = false, settled = true)
         fun again(new: MealItem) = draft.copy(phase = MealPhase.READING, items = listOf(new), before = listOf(right)).answered(false).items.single()

@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -44,7 +45,7 @@ class MealRemarksTest {
     }
 
     @Test fun `a word nobody here knows asks instead of guessing`() {
-        for ((note, answer) in listOf("zorbo chilla" to guess("Chilla", kcal = 180.0), "jackfruit biryani, not chicken" to guess("Chicken biryani", 1.0, "plate", 300.0, 160.0))) {
+        for ((note, answer) in listOf("zorbo chilla" to guess("Chilla", kcal = 180.0, said = "zorbo chilla"), "not normal chilla, zorbo chilla" to guess("Chilla", kcal = 180.0), "jackfruit biryani, not chicken" to guess("Chicken biryani", 1.0, "plate", 300.0, 160.0))) {
             val item = read(note, answer)
             assertNull(note, item.serving)
             assertTrue(note, item.doubtful && item.options.isNotEmpty())
@@ -54,15 +55,15 @@ class MealRemarksTest {
     }
 
     @Test fun `only what goes by one of their words is offered for a word nobody knows`() {
-        val offered = read("zorbo chilla", guess("Chilla", kcal = 180.0)).options.map { FoodTestData.food(it.removePrefix("of:")).let { food -> "${food.name} ${food.aliases} ${food.hindi}" } }
+        val offered = read("zorbo chilla", guess("Chilla", kcal = 180.0, said = "zorbo chilla")).options.map { FoodTestData.food(it.removePrefix("of:")).let { food -> "${food.name} ${food.aliases} ${food.hindi}" } }
         assertTrue("$offered", offered.isNotEmpty() && offered.all { food -> foodWords(food).any { it in setOf("chilla", "cheela", "chila", "pudla") } })
     }
 
     @Test fun `their words can be kept with an estimate, and it says so`() {
-        val item = read("zorbo chilla of 90 g", guess("Chilla", kcal = 180.0)).estimated("Test model")!!
+        val item = read("zorbo chilla of 90 g", guess("Chilla", kcal = 180.0, said = "zorbo chilla")).estimated("Test model")!!
         assertEquals("Zorbo chilla" to FoodKind.AI, item.serving!!.let { it.name to it.kind })
         assertEquals(90.0, item.serving!!.grams, .01)
-        assertNull("there is nothing to estimate from", read("zorbo chilla", guess("Chilla")).estimated("Test model"))
+        assertNull("there is nothing to estimate from", read("zorbo chilla", guess("Chilla", said = "zorbo chilla")).estimated("Test model"))
     }
 
     @Test fun `what it is not is never what is logged`() {
@@ -104,5 +105,121 @@ class MealRemarksTest {
     @Test fun `without a note nothing is different`() {
         for (answer in listOf(rotis(), guess("Dal tadka", 1.0, "katori", 150.0, 95.0), guess("Bibimbap", 1.0, "bowl", 400.0, 130.0)))
             assertEquals(matcher.item("1", answer, true, "Test model"), read("", answer))
+    }
+
+    private fun roti(amount: Double = 2.0) = guess("Roti", amount, "piece", 40.0 * amount, 260.0)
+    private val dal = guess("Dal tadka", 2.0, "katori", 300.0, 95.0)
+    private fun same(note: String, answer: MealGuess, always: List<String> = emptyList(), flagged: Boolean = false) {
+        val before = matcher.item("1", answer, true, "Test model")
+        val item = read(note, answer, always)
+        if (before.serving != item.serving || (before.doubtful || flagged) != item.doubtful)
+            changed += "\n$note $always: ${before.serving?.name} ${before.serving?.grams} g ${before.doubtful || flagged} became ${item.name} ${item.serving?.grams} g ${item.doubtful}"
+    }
+    /** Every note that changed an answer it should have left alone. */
+    private val changed = ArrayList<String>()
+    @After fun `nothing changed that should not have`() = assertEquals("", changed.joinToString(""))
+
+    @Test fun `what went into a dish is not what the dish weighs`() {
+        same("roti with 5 g ghee", roti())
+        same("chai with 5 g sugar", guess("Masala chai", 1.0, "cup", 150.0))
+        same("", guess("Masala chai", 1.0, "cup", 150.0), listOf("my chai has 5 g sugar"))
+        same("5 g sugar wali chai", guess("Masala chai", 1.0, "cup", 150.0))
+        same("chicken curry with 30 g protein", guess("Chicken curry", 1.0, "katori", 150.0))
+        same("chicken curry with 100 g chicken", guess("Chicken curry", 1.0, "katori", 150.0))
+        same("bread with 10 g butter", guess("White bread", 2.0, "slice", 50.0))
+        same("oats with 200 ml milk", guess("Oats", 40.0, "g", 40.0))
+        same("100 g paneer", guess("Paneer butter masala", 1.0, "katori", 150.0), flagged = true)
+    }
+
+    @Test fun `each weight goes to the food beside it`() {
+        val rice = guess("Steamed rice", 1.0, "katori", 150.0, 130.0)
+        for (note in listOf("20 g each roti 180 g rice", "roti 20 g each, rice 180 g", "2 rotis 20 g each with 180 g rice", "180 g rice and each roti is 20 g")) {
+            assertEquals(note, 40.0, read(note, roti()).serving!!.grams, .01)
+            assertEquals(note, 180.0, read(note, rice).serving!!.grams, .01)
+        }
+        assertEquals("200g chicken curry", 200.0, read("200g chicken curry", guess("Chicken curry", 1.0, "katori", 150.0)).serving!!.grams, .01)
+        assertEquals("the weight first, all the way", 200.0, read("150g rice 200g dal 50g curd", guess("Dal tadka", 1.0, "katori", 150.0, 95.0)).serving!!.grams, .01)
+        assertEquals("the food first, all the way", 180.0, read("dal 100 g rice 180 g", rice).serving!!.grams, .01)
+        assertEquals(100.0, read("dal 100 g rice 180 g", guess("Dal tadka", 1.0, "katori", 150.0, 95.0)).serving!!.grams, .01)
+        assertTrue("it could be either's", read("dal 100 g rice", rice).doubtful)
+        assertEquals(1_200.0, read("1,200 ml milk", guess("Milk", 1_000.0, "ml", 1_000.0)).serving!!.grams, .01)
+    }
+
+    @Test fun `a weight that does not say each or all is not taken for all`() {
+        for (note in listOf("my rotis are 20 g", "rotis at home weigh 20 g", "20 gm ki roti")) {
+            val item = read(note, roti())
+            assertEquals(note, 40.0, item.serving!!.grams, .01)
+            assertTrue(note, item.doubtful)
+        }
+        assertEquals(75.0, read("", roti(3.0), listOf("rotis at home weigh 25 g")).serving!!.grams, .01)
+        assertEquals(400.0, read("dal katori is 200 ml", dal).serving!!.grams, .01)
+        assertEquals("all of it", 300.0, read("300 g dal in 2 katori", dal).serving!!.grams, .01)
+        assertEquals("thirty almonds do not weigh 30 g each", 30.0, read("almonds were 30 g", guess("Almonds", 25.0, "piece", 30.0)).serving!!.grams, .01)
+    }
+
+    @Test fun `what was cooked or left is not what was eaten`() {
+        val rice = guess("Steamed rice", 125.0, "g", 125.0, 130.0)
+        for (note in listOf("250 g rice cooked, i ate half", "i left 50 g rice", "50 g uncooked rice", "50 g raw rice")) same(note, rice, flagged = true)
+    }
+
+    @Test fun `the food named after nahi is the one that was eaten`() {
+        for (note in listOf("gehu ki nahi bajre ki roti", "गेहूं की नहीं बाजरे की रोटी", "gehu ki nahi, bajre ki roti")) {
+            assertEquals(note, "of:bajra-roti", read(note, guess("Bajra roti", 2.0, "piece", 80.0)).serving?.foodId)
+            assertEquals(note, "of:bajra-roti", read(note, roti()).serving?.foodId)
+        }
+        assertEquals("of:gobi-paratha", read("aloo ka nahi gobi ka paratha", guess("Gobi paratha", 1.0, "piece", 100.0)).serving?.foodId)
+        assertFalse("paneer" in read("paneer ki nahi tofu ki sabzi", guess("Paneer sabzi", 1.0, "katori", 150.0)).serving?.name.orEmpty().lowercase())
+        same("dal nahi khayi roti khayi", roti())
+        same("bajra no rotla", guess("Bajra rotla", 1.0, "piece", 100.0))
+    }
+
+    @Test fun `foods written without commas stay the foods they are`() {
+        val rice = guess("Steamed rice", 1.0, "katori", 150.0, 130.0)
+        for (note in listOf("dal chawal", "rajma chawal", "kadhi chawal", "sambar rice", "curd rice", "chicken rice")) same(note, rice)
+        for (note in listOf("idli sambar chutney", "dosa sambar chutney", "idli dosa sambar chutney")) {
+            same(note, guess("Sambar", 1.0, "katori", 150.0)); same(note, guess("Coconut chutney", 2.0, "tbsp", 30.0))
+            same(note, guess("Idli", 2.0, "piece", 80.0)); same(note, guess("Plain dosa", 1.0, "piece", 90.0))
+        }
+        assertEquals("of:paneer-paratha", read("paneer paratha", guess("Paratha", 1.0, "piece", 80.0)).serving?.foodId)
+        assertEquals("of:jeera-rice", read("jeera rice", rice).serving?.foodId)
+    }
+
+    @Test fun `everyday words are not a kind of food`() {
+        for (note in listOf("the dal is very spicy", "dal is yummy", "did not finish the dal", "not spicy dal", "dal was my favourite", "dinner dal", "garam dal", "mummy ke haath ki dal", "swiggy dal", "both dal", "oil free dal", "less oil dal")) same(note, dal)
+        for (note in listOf("roti was burnt", "breakfast roti", "kal ki roti", "2 packets roti", "roti no extra ghee")) same(note, roti())
+        same("1 scoop whey", guess("Whey protein", 1.0, "piece", 30.0)); same("2 handfuls peanuts", guess("Peanuts", 60.0, "g", 60.0))
+        same("the roti was flumptious", roti(), flagged = true)
+    }
+
+    @Test fun `a stated kind counts even among everyday foods`() {
+        assertEquals("Low fat paneer", read("low fat paneer", guess("Paneer", 100.0, "g", 100.0)).serving?.name)
+        assertEquals("of:dahi_low", read("low fat curd", guess("Curd", 1.0, "katori", 150.0)).serving?.foodId)
+        assertEquals("of:egg_white", read("only egg whites", guess("Boiled egg", 2.0, "piece", 66.0)).serving?.foodId)
+        assertTrue(read("soya milk 200 ml", guess("Milk", 1.0, "glass", 250.0)).doubtful)
+        assertTrue(read("almond milk coffee", guess("Coffee", 1.0, "cup", 150.0)).doubtful)
+        val moong = read("moong dal not toor dal", dal)
+        assertTrue("${moong.serving?.name}", moong.doubtful && "moong" in moong.serving?.name.orEmpty().lowercase())
+    }
+
+    @Test fun `what was left out or ruled out does not bring in a stranger`() {
+        for (note in listOf("tea with no sugar", "chai bina cheeni")) assertEquals(note, "of:chai-no-sugar", read(note, guess("Masala chai", 1.0, "cup", 150.0)).serving?.foodId)
+        val curry = guess("Chicken curry", 1.0, "katori", 150.0)
+        same("chicken not mutton", curry); same("wheat roti", roti())
+        assertEquals("of:mutton-curry", read("mutton curry not chicken", curry).serving?.foodId)
+        assertEquals("moong" , read("moong dal", dal).name.lowercase().substringBefore(' '))
+    }
+
+    @Test fun `two kinds of one food are not mixed up`() {
+        same("1 jowar roti and 2 wheat rotis", roti(), flagged = true)
+        same("2 jowar rotis 30 g each, 1 wheat roti 40 g", roti(1.0), flagged = true)
+        assertEquals("of:jowar-roti", read("1 jowar roti and 2 wheat rotis", guess("Jowar roti", 1.0, "piece", 40.0)).serving?.foodId)
+    }
+
+    @Test fun `an answer that followed the note is left alone`() =
+        same("not paneer, it is tofu", guess("Tofu butter masala", 1.0, "katori", 150.0, 170.0))
+
+    @Test fun `weights are read in Hindi and Gujarati script`() {
+        for (note in listOf("हर रोटी 20 ग्राम की है", "દરેક રોટલી 20 ગ્રામ ની છે", "हर रोटी २० ग्राम"))
+            assertEquals(note, 40.0, read(note, roti()).serving!!.grams, .01)
     }
 }

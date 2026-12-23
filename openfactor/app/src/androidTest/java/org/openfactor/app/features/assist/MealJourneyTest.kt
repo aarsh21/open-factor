@@ -167,7 +167,7 @@ class MealJourneyTest {
     /** The answer gives the everyday roti at an everyday weight, as if the note had not been there. */
     @Test fun theKindAndTheWeightInANoteAreWhatIsLogged() {
         AiVault(context).save(mine, key)
-        fake.answer = { FakeProvider.chat(FakeProvider.ROTI, FakeProvider.food("Chilla", 1.0, "piece", 90, 180)) }
+        fake.answer = { FakeProvider.chat(FakeProvider.ROTI, FakeProvider.food("Chilla", 1.0, "piece", 90, 180, said = "zorbo chilla")) }
         journey { store, activity ->
             await(hasText("Food") and isSelectable())
             lateinit var meals: MealAssistant

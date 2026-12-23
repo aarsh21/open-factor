@@ -42,10 +42,12 @@ data class MealDraft(
     /** A food they chose themselves stays, unless what they wrote about it has changed since. Each is used once. */
     private fun kept(): List<MealItem> {
         val left = before.filter { it.settled }.toMutableList()
-        return items.map { item ->
-            val same = left.firstOrNull { it.guess.name.equals(item.guess.name, true) && it.guess.said == item.guess.said && it.guess.each == item.guess.each && it.guess.total == item.guess.total } ?: return@map item
-            left -= same
-            same
+        fun MealItem.saidAlike(item: MealItem) = guess.said == item.guess.said && guess.each == item.guess.each && guess.total == item.guess.total
+        fun take(item: MealItem, same: (MealItem) -> Boolean) = left.firstOrNull { it.saidAlike(item) && same(it) }?.also { left -= it }
+        val byName = items.map { item -> take(item) { it.guess.name.equals(item.guess.name, true) } }
+        // "Roti" may be called "Chapati" the next time. It is still the food they changed, unless that one was there as well.
+        return items.mapIndexed { at, item ->
+            byName[at] ?: item.serving?.foodId?.takeIf { food -> before.none { !it.settled && it.serving?.foodId == food } }?.let { food -> take(item) { it.serving?.foodId == food || it.options.firstOrNull() == food } } ?: item
         }
     }
 
