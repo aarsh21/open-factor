@@ -28,6 +28,7 @@ object DataCodec {
             .put("id", id)
             .put("exerciseId", exerciseId)
             .put("exerciseName", exerciseName)
+            .put("fallbackMetrics", fallbackMetrics.takeIf { it.isNotEmpty() }?.let { metrics -> JSONArray(metrics.map { it.name }) })
             .put("sets", JSONArray(sets.map { it.json() }))
             .put("notes", notes)
             .put("restSeconds", restSeconds)
@@ -91,7 +92,10 @@ object DataCodec {
     fun encode(d: AppData, pretty: Boolean = true): String =
         document(d).let { if (pretty) it.toString(2) else it.toString() }
 
-    fun workoutDocument(workout: Workout): JSONObject = workout.json()
+    fun workoutDocument(workout: Workout): JSONObject = workout.json().also { document ->
+        val entries = document.getJSONArray("exercises")
+        repeat(entries.length()) { entries.getJSONObject(it).remove("fallbackMetrics") }
+    }
 
     fun document(d: AppData): JSONObject =
         JSONObject()
@@ -214,6 +218,9 @@ object DataCodec {
             reviewedEffortSetIds = array("reviewedEffortSetIds").strings().toSet(),
             lastNoteDismissed = optBoolean("lastNoteDismissed"),
             exerciseName = if (isNull("exerciseName")) null else getString("exerciseName"),
+            fallbackMetrics = optJSONArray("fallbackMetrics")?.let { list ->
+                (0 until list.length()).map { SetMetric.valueOf(list.getString(it)) }.distinct()
+            }.orEmpty(),
         ).validateSetLinks()
 
     private fun JSONObject.workout(): Workout =

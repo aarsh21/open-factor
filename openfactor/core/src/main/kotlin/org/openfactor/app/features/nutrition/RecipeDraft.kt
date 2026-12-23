@@ -21,18 +21,21 @@ data class RecipeDraft(
 
     val problem: String? get() = when {
         name.isBlank() -> "Name the recipe"
+        name.length > MAX_FOOD_NAME -> "Shorten the recipe name"
         items.isEmpty() -> "Add at least one ingredient"
         servings == null && base == null -> "Say how many servings it makes"
         servings != null && servings !in .25..200.0 -> "Servings can be from ¼ to 200"
-        finishedGrams > 100_000 -> "Check the ingredient amounts"
+        finishedGrams <= 0 || finishedGrams > 100_000 -> "Check the ingredient amounts"
         finishedGrams / (servings ?: 1.0) > MAX_FOOD_GRAMS && servings != null -> "Check the number of servings"
+        total() == null || FoodRecipe(items, finishedGrams).per100gOrNull() == null ||
+            servings != null && total()?.scaledOrNull(1 / servings) == null -> "Check the ingredient amounts and cooked weight"
         else -> null
     }
 
     fun portion(): FoodMeasure? = servings?.takeIf { it > 0 && finishedGrams > 0 && finishedGrams / it <= MAX_FOOD_GRAMS }
         ?.let { FoodMeasure("serving", finishedGrams / it) }
 
-    fun total(): Nutrients? = if (items.isEmpty()) null else FoodRecipe(items, 100.0).per100g()
+    fun total(): Nutrients? = if (items.isEmpty()) null else FoodRecipe(items, 100.0).per100gOrNull()
 
     fun build(id: String): Food {
         problem?.let { throw IllegalArgumentException(it) }

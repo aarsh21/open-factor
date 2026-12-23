@@ -17,11 +17,16 @@ data class MealDraft(
     val cut: Boolean = false,
     /** Which provider answered, for the line that says so. */
     val by: String = "", val startedAt: Long = 0,
-    /** What the person wants remembered about their food, as it was when this was sent. */
-    val always: List<String> = emptyList(),
     /** What an earlier reading found, while the same photo is being read again with more to go on. */
     val before: List<MealItem> = emptyList(),
+    val beforeBy: String? = null,
 ) {
+    fun expiresIn(now: Long): Long {
+        val age = now - startedAt
+        val day = 24 * 60 * 60 * 1000L
+        return if (age in 0 until day) day - age else 0
+    }
+
     val ready: List<FoodServing> get() = items.mapNotNull { it.serving }
     val kcal: Double get() = ready.sumOf { it.nutrients.kcal }
 
@@ -32,14 +37,14 @@ data class MealDraft(
     fun reopened() = if (phase == MealPhase.READING) copy(items = emptyList()).failed(AiProblem.STOPPED) else this
 
     /** What was read, and whatever the person had added by hand before asking again. */
-    fun answered(cut: Boolean) = copy(phase = MealPhase.DONE, problem = null, items = items + before.filter { it.added }, before = emptyList(), cut = cut)
+    fun answered(cut: Boolean) = copy(phase = MealPhase.DONE, problem = null, items = items + before.filter { it.added }, before = emptyList(), beforeBy = null, cut = cut)
 
     /** Nothing new came. An earlier reading was paid for and is still there. */
-    fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why.takeIf { it != AiProblem.STOPPED }, items = before, before = emptyList(), cut = false)
+    fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why.takeIf { it != AiProblem.STOPPED }, items = before, by = beforeBy ?: by, before = emptyList(), beforeBy = null, cut = false)
 
     fun json(): JSONObject = JSONObject().put("id", id).put("day", day).put("meal", meal.name).put("words", words).put("photo", photo)
         .put("phase", phase.name).put("problem", problem?.name).put("cut", cut).put("by", by).put("startedAt", startedAt)
-        .put("always", JSONArray(always)).put("items", items.json()).put("before", before.json())
+        .put("beforeBy", beforeBy).put("items", items.json()).put("before", before.json())
 
     private fun List<MealItem>.json() = JSONArray(map { item ->
         JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
@@ -51,7 +56,7 @@ data class MealDraft(
             json.getString("id"), json.getLong("day"), Meal.valueOf(json.getString("meal")), json.getString("words"), json.getBoolean("photo"),
             MealPhase.valueOf(json.getString("phase")), json.optString("problem").let { name -> AiProblem.entries.find { it.name == name } },
             json.getJSONArray("items").items(), json.getBoolean("cut"), json.getString("by"), json.getLong("startedAt"),
-            json.optJSONArray("always")?.strings().orEmpty(), json.optJSONArray("before")?.items().orEmpty(),
+            json.optJSONArray("before")?.items().orEmpty(), if (json.isNull("beforeBy")) null else json.getString("beforeBy"),
         )
 
         private fun JSONArray.items() = (0 until length()).map { getJSONObject(it).item() }

@@ -83,6 +83,8 @@ Both follow the same rules:
 
 If you use the same Open Factor server on two phones and share workouts from both, each phone writes to its own Health Connect. An app that collects from both phones may then show a workout twice, so share from one.
 
+If the app had to open an earlier or incomplete copy of the log, missing entries are not deletions. They stay protected across restarts, even after the recovery notice is dismissed or the originals are exported. A record seen again follows ordinary edits and removals. A successful replacement restore reconciles the whole log. Hiding the Food tab does not change sharing permissions or hide the controls for an existing share.
+
 Records use the ID `open-factor:workout:<id>` or `open-factor:food:<entry>` in `clientRecordId` with a rising `clientRecordVersion`, so Health Connect itself replaces an earlier copy. Health Connect lets an app change or delete only records it wrote, and Open Factor asks for nothing else.
 
 `ShareLedger` remembers what was shared, as a mark for each item, with one ledger for workouts and one for food. It lives in the device's no-backup storage because it describes this device's Health Connect, not the person's data. A mark is written as pending before the record is sent, so a crash in between leads to a repeat of the same record and not to a lost one. `HealthSharer` does the work one change at a time, in batches of 500, while the app is open. There is no background worker, so something saved seconds before the app is closed is shared on the next visit.

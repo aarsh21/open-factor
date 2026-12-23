@@ -11,7 +11,9 @@ import kotlin.math.floor
  */
 data class FoodAmount(val food: Food, val measure: FoodMeasure = food.defaultMeasure, val count: Double = 1.0, val fatChange: Double = 0.0) {
     val grams: Double get() = measure.grams * count
-    val valid: Boolean get() = count.isFinite() && count > 0 && grams <= MAX_FOOD_GRAMS
+    val valid: Boolean get() = grams > 0 && grams <= MAX_FOOD_GRAMS &&
+        food.per100g.scaledOrNull(grams / 100) != null &&
+        (food.addedFat?.let { fatChange * it.teaspoonGrams in -500.0..500.0 } != false)
 
     /** Teaspoons of visible fat the recipe puts in this amount; zero when it is not known. */
     val recipeFat: Double get() = food.addedFat?.let { food.addedFatPer100g * grams / 100 / it.teaspoonGrams } ?: 0.0
@@ -66,7 +68,7 @@ fun Food.usualAmount(last: FoodServing?): FoodAmount {
     if (last.byVolume != byVolume) return FoodAmount(this)
     val change = addedFat?.let { last.extraFat / it.teaspoonGrams } ?: 0.0
     // Never carry over the gram weight of a measure whose own weight has since been corrected.
-    val current = measures.find { it.label == measure.label } ?: measure
+    val current = if (measure.isPlainWeight) measure else measures.find { it.label == measure.label } ?: measure
     return FoodAmount(this, current, last.count, change).to(last.count).takeIf { it.valid } ?: FoodAmount(this)
 }
 
@@ -98,6 +100,7 @@ private val countNouns = setOf("piece", "slice", "egg", "bowl", "plate", "cup", 
 
 /** "katori" stays as it is said; "2 rotis", "3 slices", "2 glasses (200 ml)". */
 fun FoodMeasure.spoken(count: Double): String {
+    if (label.lowercase() in setOf("g", "ml") && !isPlainWeight) return if (count > 1) "servings" else "serving"
     if (count <= 1.0) return label
     val words = label.split(' ').toMutableList()
     val end = words.indexOfFirst { it.startsWith("(") }.let { if (it < 0) words.size else it }

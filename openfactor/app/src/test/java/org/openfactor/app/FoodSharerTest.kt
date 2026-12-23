@@ -27,14 +27,34 @@ class FoodSharerTest {
     private val provider = Provider()
     private var version = 0L
     private val file by lazy { File(folder.root, "food-sharing.json") }
+    private var recovery: String? = null
     private fun sharer() = HealthSharers.food(HealthConnectTransfers({ HealthConnectAvailability.AVAILABLE }, { provider.client }),
-        ShareStore(file), { ++version }, { now }, { zone })
+        ShareStore(file) { recovery }, { ++version }, { now }, { zone })
 
     private val roti = FoodServing("of:roti", "Roti", FoodKind.RECIPE, "",
         Nutrients(List(Nutrient.entries.size) { if (it == Nutrient.IRON.ordinal) null else 10.0 }), 80.0, null)
     private fun entry(id: String, date: LocalDate = today, serving: FoodServing = roti) =
         FoodEntry(id, date, Meal.LUNCH, serving, date.atTime(13, 0).atZone(zone).toInstant().toEpochMilli())
     private fun log(vararg entries: FoodEntry) = NutritionLog(entries = entries.toList())
+
+    @Test fun incompleteSnapshotsDoNotReconcileMissingRecordsUntilReplacement() = runBlocking {
+        sharer().turnOn(log(entry("lost"), entry("kept")))
+        recovery = "fallback"
+        sharer().sync(log(entry("kept")))
+        sharer().sync(log())
+        assertEquals(setOf("open-factor:food:lost"), provider.records.keys)
+        recovery = null
+        sharer().sync(log())
+        assertTrue(provider.records.isEmpty())
+    }
+
+    @Test fun onlyCompleteDaysContributeToTheProteinAverage() {
+        val known = FoodServing.quick("Soup", Nutrients(listOf(300.0, 20.0) + List(8) { null }))
+        val unknown = FoodServing.quick("Rice", Nutrients(listOf(100.0) + List(9) { null }))
+        val week = listOf(NutrientTotals(listOf(known)), NutrientTotals(listOf(unknown)), NutrientTotals(listOf(known, unknown)))
+        assertTrue("Protein: 20 g over 1 day" in week.averages())
+        assertTrue("Protein" !in week.drop(1).averages())
+    }
 
     @Test fun readingAccessAloneNeverShares() = runBlocking {
         provider.grants = healthConnectReadPermissions

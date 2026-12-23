@@ -79,8 +79,8 @@ fun WorkoutSession(
     val requestFinish = { runPersistenceAction {
         val current = vm.data.value.active?.takeIf { it.id == workout.id }
         val corrections = current?.setCorrections(
-            { entry -> loggingMetricsOf(exercises.find { it.id == entry.exerciseId }) },
-            { entry -> exercises.find { it.id == entry.exerciseId }?.title ?: "Exercise" },
+            { entry -> entry.metrics(exercises.find { it.id == entry.exerciseId }) },
+            { entry -> exercises.find { it.id == entry.exerciseId }?.title ?: entry.exerciseName ?: "Exercise" },
         ).orEmpty()
         when {
             corrections.isNotEmpty() -> {
@@ -181,7 +181,7 @@ fun WorkoutSession(
     // First match wins, as with the linear find it replaces.
     val catalogById = remember(exercises) { HashMap<String, Exercise>().apply { exercises.forEach { putIfAbsent(it.id, it) } } }
     fun owesEffort(entry: SessionExercise) = entry.pendingEffortSet(
-        loggingMetricsOf(catalogById[entry.exerciseId]),
+        entry.metrics(catalogById[entry.exerciseId]),
     ) != null
     val promptedExercise = when {
         !data.preferences.rateEffortAfterExercise -> null
@@ -204,7 +204,7 @@ fun WorkoutSession(
     if (keypadOpen) LaunchedEffect(ratedExercise?.id) { focus.clearFocus() }
     ratedExercise?.takeIf { !keypadOpen }?.let { entry ->
         val exercise = catalogById[entry.exerciseId]
-        val set = entry.lastEffortSet(loggingMetricsOf(exercise))
+        val set = entry.lastEffortSet(entry.metrics(exercise))
         if (exercise != null && set != null) ExerciseEffortSheet(
             exercise, set,
             onDismiss = { runPersistenceAction { vm.commands.reviewExerciseEffort(entry.id, set.id, set.rir); rateExerciseId = null } },

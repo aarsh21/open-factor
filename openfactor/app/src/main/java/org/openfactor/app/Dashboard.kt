@@ -88,7 +88,7 @@ fun DashboardScreen(
                 TrainingPeriodPanel(training, trainingPeriod, periodOffset,
                     onPeriod = { trainingPeriod = it; periodOffset = 0 },
                     onOffset = { periodOffset = it.coerceIn(-520, 0) })
-                if (training.workingSets == 0 && periodOffset == 0) PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
+                if (data.active == null && training.workingSets == 0 && periodOffset == 0) PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
             }
         }
         if (onPose != null && selection.showPhotos && data.preferences.photoPositions().isNotEmpty()) item { PhotoStretches(data, today, onAllPhotos, onPose) }

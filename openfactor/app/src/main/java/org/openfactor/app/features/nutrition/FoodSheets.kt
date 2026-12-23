@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun QuickAddSheet(initial: FoodServing?, meal: Meal, onMeal: (Meal) -> Unit, onDelete: (() -> Unit)?, onClose: () -> Unit, onSave: (FoodServing) -> Unit) {
     var kcal by rememberSavedText { initial?.per100g?.kcal?.foodNumber(1).orEmpty() }
-    var protein by rememberSavedText { initial?.per100g?.get(Nutrient.PROTEIN)?.foodNumber(1).orEmpty() }
+    var protein by rememberSavedText { initial?.nutrients?.get(Nutrient.PROTEIN)?.foodNumber(1).orEmpty() }
     var name by rememberSavedText { initial?.name?.takeIf { it != "Quick add" }.orEmpty() }
     var tried by rememberSaveable { mutableStateOf(false) }
     val energy = kcal.typedNumber()?.takeIf { it in 1.0..10_000.0 }

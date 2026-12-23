@@ -50,6 +50,8 @@ object FoodCatalog {
             byBarcode[key] = maker ?: pack
             maker == null
         }
+        // In-store labels can mean different foods in different shops. Keep name search only.
+        byBarcode.keys.removeAll { Barcode.isShopOwn(it) }
         return Packs(products + kept, byBarcode)
     }
 
@@ -76,7 +78,9 @@ object FoodCatalog {
 
     private class Row(private val columns: Map<String, Int>, private val cells: List<String>) {
         operator fun get(column: String): String = cells[columns.getValue(column)]
-        fun nutrients() = Nutrients(COLUMNS.map { get(it).toDoubleOrNull() })
+        fun nutrients() = Nutrients(COLUMNS.map { get(it).toDoubleOrNull() }).also {
+            require(it.values.take(4).none { value -> value == null }) { "Incomplete bundled food" }
+        }
     }
 
     private fun String.records(): Sequence<Row> {

@@ -50,20 +50,20 @@ internal class MealActions(
  * they are recognised. Nothing on it counts as eaten until the button is pressed.
  */
 @Composable
-internal fun MealScreen(draft: MealDraft, picture: ImageBitmap?, on: MealActions) = Column(Modifier.fillMaxSize()) {
+internal fun MealScreen(draft: MealDraft, picture: ImageBitmap?, destination: String?, notes: List<String>, on: MealActions) = Column(Modifier.fillMaxSize()) {
     val reading = draft.phase == MealPhase.READING
     BoxWithConstraints(Modifier.weight(1f)) {
         val tall = maxHeight
         LazyColumn(Modifier.fillMaxSize().testTag("Meal"), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "asked") { if (draft.photo) Plate(picture, reading && draft.items.isEmpty(), tall, on.back) else Sentence(draft.words, draft.phase != MealPhase.READING && draft.items.isEmpty(), on.back) }
             if (draft.phase != MealPhase.FAILED && (reading || draft.items.isNotEmpty())) item(key = "ribbon") { MealRibbon(draft.items, reading, Modifier.padding(top = if (draft.photo) 0.dp else 18.dp)) }
-            item(key = "answer") { Answer(draft, on.note) }
+            item(key = "answer") { Answer(draft, notes, on.note) }
             items(draft.items, key = { it.id }) { item -> MealRow(item, Modifier.itemMotion(this).arrival(reading)) { on.open(item) } }
             if (!reading && draft.items.isNotEmpty()) item(key = "add") { FoodActionRow(Icons.Rounded.Add, "Add a food", "Something it missed", on.add) }
-            if (draft.phase == MealPhase.DONE && draft.photo) item(key = "note") { FoodActionRow(Icons.Rounded.EditNote, if (draft.words.isEmpty()) "Add a note" else "Change the note", "${draft.by.ifEmpty { "Your provider" }} reads the photo again", on.note) }
+            if (draft.phase == MealPhase.DONE && draft.photo) item(key = "note") { FoodActionRow(Icons.Rounded.EditNote, if (draft.words.isEmpty()) "Add a note" else "Change the note", destination?.let { "$it reads the photo again" } ?: "Connect a provider", on.note) }
         }
     }
-    Foot(draft, on)
+    Foot(draft, destination, on)
 }
 
 /** The photo fills the page while it is being read and makes room for the first food. */
@@ -86,21 +86,24 @@ private fun Sentence(words: String, aside: Boolean, onBack: () -> Unit) = Column
 }
 
 @Composable
-private fun Answer(draft: MealDraft, onNote: () -> Unit) {
+private fun Answer(draft: MealDraft, notes: List<String>, onNote: () -> Unit) {
     val who = draft.by.ifEmpty { "the provider" }
     val problem = draft.problem.takeIf { draft.phase == MealPhase.FAILED }
     val waiting = draft.phase == MealPhase.READING
     Column(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 16.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-        val told = if (draft.photo) spokenNotes(draft.words, draft.always) else ""
-        if (told.isNotEmpty()) Text("“$told”", (if (draft.phase == MealPhase.DONE) Modifier.clickable(onClickLabel = "Change the note", onClick = onNote) else Modifier).padding(bottom = 10.dp), style = PosterTitle.copy(fontSize = 22.sp, lineHeight = 1.2.em, letterSpacing = 0.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val told = spokenNotes(if (draft.photo) draft.words else "", notes)
+        if (told.isNotEmpty()) Text("“$told”", (if (draft.photo && draft.phase == MealPhase.DONE) Modifier.clickable(onClickLabel = "Change the note", onClick = onNote) else Modifier).padding(bottom = 10.dp), style = PosterTitle.copy(fontSize = 22.sp, lineHeight = 1.2.em, letterSpacing = 0.em), maxLines = 2, overflow = TextOverflow.Ellipsis)
         when {
             problem != null -> Said(problem.title(who).replaceFirstChar(Char::uppercase), problem.detail(who))
-            draft.items.isNotEmpty() -> {
+            draft.items.isNotEmpty() && draft.ready.isEmpty() -> Said("Choose the food", "")
+            draft.ready.isNotEmpty() -> {
+                val totals = NutrientTotals(draft.ready)
                 val motion = LocalAppMotionEnabled.current
                 val shown by animateFloatAsState(draft.kcal.toFloat(), if (motion) tween(AppMotion.Surface, easing = AppMotion.EaseOut) else snap(), label = "meal total")
                 BigNumber(shown.toDouble().wholeNumber(), "kcal", Modifier.clearAndSetSemantics { contentDescription = draft.kcal.kcalText() })
                 Text(listOf(Nutrient.PROTEIN to "protein", Nutrient.CARBS to "carbs", Nutrient.FAT to "fat").joinToString(", ") { (nutrient, name) ->
-                    "${draft.ready.sumOf { it.nutrients[nutrient] ?: 0.0 }.wholeNumber()} g $name"
+                    if (totals.missing(nutrient)) "$name not stated"
+                    else "${totals[nutrient].wholeNumber()} g${if (totals.unknownIn(nutrient) > 0) "+" else ""} $name"
                 }, color = OF.muted, style = MaterialTheme.typography.bodyLarge)
                 Text(if (draft.photo) "$who judged the amounts from your photo" else "$who read your words", Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                 draft.problem?.let { Text("${it.title(who).replaceFirstChar(Char::uppercase)}. These are from before your note.", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium) }
@@ -140,14 +143,17 @@ private fun MealRow(item: MealItem, modifier: Modifier, onOpen: () -> Unit) {
 
 /** One loud button, or a quiet way to stop while there is nothing to accept yet. */
 @Composable
-private fun Foot(draft: MealDraft, on: MealActions) = Column(Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Foot(draft: MealDraft, destination: String?, on: MealActions) = Column(Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val ready = draft.ready.size
     when {
         draft.phase == MealPhase.READING -> QuietAction("Stop", null, on.stop, Modifier.fillMaxWidth().heightIn(min = 52.dp))
         draft.phase == MealPhase.FAILED -> {
             val fix = draft.problem?.takeIf { it.inSettings }
             when (fix) {
-                null -> PrimaryAction("Try again", on.again)
+                null -> if (destination == null) PrimaryAction("Connect a provider", on.connection) else {
+                    Text("Send to $destination", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                    PrimaryAction("Try again", on.again)
+                }
                 AiProblem.KEY, AiProblem.LOST_KEY -> PrimaryAction("Change the key", on.connection)
                 else -> PrimaryAction("Choose a model", on.connection)
             }

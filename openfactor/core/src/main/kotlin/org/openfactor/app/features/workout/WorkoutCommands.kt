@@ -108,7 +108,7 @@ class WorkoutCommands(
     }
 
     private fun metricsFor(entry: SessionExercise, d: AppData): List<SetMetric> =
-        loggingMetricsOf(catalog().find { it.id == entry.exerciseId } ?: d.customExercises.find { it.id == entry.exerciseId })
+        entry.metrics(catalog().find { it.id == entry.exerciseId } ?: d.customExercises.find { it.id == entry.exerciseId })
 
     /** True when an owed effort question must be answered or skipped before the finish confirmation. */
     @Synchronized fun askEffortBeforeFinish(): Boolean {
@@ -174,6 +174,16 @@ class WorkoutCommands(
             startedAt = nowMillis(),
             exercises = ids.map { id -> newSessionExercise(id, data.exerciseDefaults[id]) },
         ))
+    }
+
+    fun repeatWorkout(id: String) = update { data ->
+        val workout = data.history.find { it.id == id } ?: return@update data
+        if (data.active != null) return@update data
+        val known = exercises(data).mapTo(hashSetOf()) { it.id }
+        data.copy(active = Workout(name = workout.name, startedAt = nowMillis(), exercises = workout.exercises.map { old ->
+            val fresh = newSessionExercise(old.exerciseId, data.exerciseDefaults[old.exerciseId])
+            if (old.exerciseId in known) fresh else fresh.copy(exerciseName = old.exerciseName, fallbackMetrics = old.metrics(null))
+        }))
     }
 
     fun startRest(seconds: Int) = editActive {
@@ -297,7 +307,7 @@ class WorkoutCommands(
                     lastTime,
                     d.preferences,
                     nowMillis(),
-                    loggingMetricsOf(exercises(d).find { it.id == d.active?.exercises?.find { entry -> entry.id == exerciseId }?.exerciseId }),
+                    d.active.exercises.find { it.id == exerciseId }?.let { metricsFor(it, d) } ?: loggingMetricsOf(null),
                 )
         )
     }
@@ -325,7 +335,8 @@ class WorkoutCommands(
             val now = nowMillis()
             data.copy(
                 active = null,
-                history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList())) + data.history,
+                history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
+                    exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty()) it else it.copy(fallbackMetrics = emptyList()) })) + data.history,
                 routines = if (saveTemplate) data.routines + Routine(name = workout.name.trim().ifBlank { "Routine" },
                     exerciseIds = workout.exercises.map { it.exerciseId }) else data.routines,
             ).also { finishedId = workout.id }
@@ -354,8 +365,7 @@ class WorkoutCommands(
 
     fun logAllSets(exerciseId: String) = update { d ->
         val entry = d.active?.exercises?.find { it.id == exerciseId }
-        val metrics = exercises(d).find { it.id == entry?.exerciseId }?.loggingMetrics()
-            ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val metrics = entry?.let { metricsFor(it, d) } ?: loggingMetricsOf(null)
         d.copy(active = d.active?.withAllSetsCompleted(exerciseId, d.preferences, nowMillis(), metrics))
     }
     fun reviewExerciseEffort(exerciseId: String, setId: String, rir: Int?) =

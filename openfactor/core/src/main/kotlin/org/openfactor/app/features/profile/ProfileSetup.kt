@@ -179,8 +179,10 @@ fun AppData.withProfileSetup(draft: ProfileSetupDraft, today: LocalDate = LocalD
     )
     // An imported or unchanged historical baseline never becomes a fabricated weigh-in today.
     if (draft.weightEdited && draft.weightKg() != null) {
-        val previous = scaleWeights.find { it.id == draft.localWeightId && it.healthConnectOrigin == null }
-        updated = updated.withScaleWeight(ScaleWeightRecord(id = draft.localWeightId, date = today,
+        // The draft can outlive the day it was opened. Only today's manual reading is editable here.
+        val previous = scaleWeights.find { it.date == today && it.healthConnectOrigin == null }
+        val id = previous?.id ?: draft.localWeightId.takeUnless { id -> scaleWeights.any { it.id == id } } ?: newId()
+        updated = updated.withScaleWeight(ScaleWeightRecord(id = id, date = today,
             weightKg = draft.weightKg()!!, bodyFatPercent = previous?.bodyFatPercent))
     }
     return updated

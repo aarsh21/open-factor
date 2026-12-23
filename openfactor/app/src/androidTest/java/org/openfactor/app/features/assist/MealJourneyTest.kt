@@ -188,7 +188,11 @@ class MealJourneyTest {
         val kept = File(context.noBackupFilesDir, "meal-draft")
         journey { store, activity ->
             await(hasText("Food") and isSelectable())
-            activity.onActivity { ViewModelProvider(it)[WorkoutViewModel::class.java].meals.read(LocalDate.now().toEpochDay(), Meal.DINNER, "", mealPhoto(plate)) }
+            // The shutter is offered only once the destination has loaded.
+            lateinit var meals: MealAssistant
+            activity.onActivity { meals = ViewModelProvider(it)[WorkoutViewModel::class.java].meals }
+            compose.waitUntil(10_000) { meals.state.value is AiState.On }
+            activity.onActivity { meals.read(LocalDate.now().toEpochDay(), Meal.DINNER, "", mealPhoto(plate)) }
             tap(hasText("Food") and isSelectable())
             tap("Log ${Meal.at(LocalTime.now()).label.lowercase()}")
             tap("Not logged yet")

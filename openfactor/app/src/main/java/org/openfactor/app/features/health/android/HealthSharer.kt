@@ -67,7 +67,14 @@ class HealthSharer<L, T>(
         if (!current.value.ledger.enabled) return@withLock
         report(withContext(Dispatchers.IO) {
             transfers.withAccess(action) { connection ->
-                if (!current.value.ledger.cleared) clear(connection)
+                val recovery = store.recovery()
+                val ledger = current.value.ledger
+                if (recovery != null || ledger.recovery != null) {
+                    val present = kind.ready(log, now(), zone()).mapTo(mutableSetOf(), kind::id)
+                    val guarded = ledger.recovered(recovery, present)
+                    if (guarded != ledger) keep(guarded)
+                }
+                if (!ledger.cleared && recovery == null) clear(connection)
                 val plan = kind.plan(log, current.value.ledger, now(), zone())
                 for (gone in plan.remove.chunked(BATCH)) {
                     connection.deleteRecords(type, emptyList(), gone.map(kind::recordId))
@@ -93,7 +100,7 @@ class HealthSharer<L, T>(
 
     private suspend fun clear(connection: HealthConnectClient) {
         connection.deleteRecords(type, TimeRangeFilter.after(Instant.EPOCH))
-        keep(current.value.ledger.copy(shared = emptyMap(), cleared = true))
+        keep(current.value.ledger.copy(shared = emptyMap(), cleared = true, protected = emptySet()))
     }
 
     private suspend fun mark(batch: List<ShareItem<T>>, with: (ShareItem<T>) -> String) =
@@ -131,7 +138,8 @@ class HealthSharers private constructor(app: Context) {
             shared ?: HealthSharers(context.applicationContext).also { shared = it }
         }
 
-        private fun store(app: Context, name: String) = ShareStore(File(app.noBackupFilesDir, "$name-sharing.json"))
+        private fun store(app: Context, name: String) =
+            ShareStore(File(app.noBackupFilesDir, "$name-sharing.json")) { WorkoutStore.sharingRecovery(app) }
 
         fun food(transfers: HealthConnectTransfers, store: ShareStore, nextVersion: () -> Long, now: () -> Instant = Instant::now, zone: () -> ZoneId = ZoneId::systemDefault) =
             HealthSharer(SharedFood, NutritionRecord::class, HealthConnectAction.SHARE_FOOD, FoodEntry::record, transfers, store, nextVersion, now, zone)
@@ -143,7 +151,7 @@ class HealthSharers private constructor(app: Context) {
 }
 
 /** An unreadable file starts again from off: the next time sharing is turned on, this app's old records are cleared first. */
-class ShareStore(file: File) {
+class ShareStore(file: File, val recovery: () -> String? = { null }) {
     private val file = AtomicFile(file)
 
     fun load(): ShareLedger = try {

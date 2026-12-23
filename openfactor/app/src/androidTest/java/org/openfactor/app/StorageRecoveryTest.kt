@@ -51,6 +51,10 @@ class StorageRecoveryTest {
         assertTrue(restarted.dismissRecovery())
         assertNull(WorkoutStore(context, name).recovery())
         assertTrue(restarted.hasRecoveryPayloads())
+        val guard = requireNotNull(recovered.sharingRecovery())
+        assertEquals(guard, WorkoutStore(context, name).sharingRecovery())
+        restarted.restoredForSharing()
+        assertNull(WorkoutStore(context, name).sharingRecovery())
         assertEquals(listOf(damaged), originals(WorkoutStore(context, name)))
     }
 

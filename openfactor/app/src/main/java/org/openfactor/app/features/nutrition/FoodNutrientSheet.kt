@@ -42,30 +42,34 @@ internal fun NutrientSheetRow(label: String, value: String, note: String = "", s
     }
 }
 
+internal fun List<NutrientTotals>.averages(): String {
+    val protein = filter { it.unknownIn(Nutrient.PROTEIN) == 0 }
+    val energy = "Average over ${counted(size, "logged day")}: ${map { it.kcal }.average().kcalText()}."
+    return energy + if (protein.isEmpty()) "" else " Protein: ${protein.map { it.protein }.average().wholeNumber()} g over ${counted(protein.size, "day")} with complete values."
+}
+
 /** Everything known about the day, including what the foods did not say. */
 @Composable
 internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: NutritionLog, date: LocalDate, onGoals: () -> Unit, onClose: () -> Unit) {
     val week = remember(log.entries, date) { log.week(date).mapNotNull { it.second } }
-    val estimates = remember(log.entries, date) { log.entries.count { it.date == date && it.serving.kind.estimate } }
+    val estimates = remember(log.entries, date) { log.entries.filter { it.date == date && it.serving.kind.estimate }.groupingBy { it.serving.kind }.eachCount() }
     FoodSheet(onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(8.dp))
             Nutrient.entries.forEachIndexed { index, nutrient ->
                 val unknown = totals.unknownIn(nutrient)
-                val value = if (unknown == totals.count && unknown > 0) "Not stated" else nutrient.amount(totals[nutrient])
+                val value = if (totals.missing(nutrient)) "Not stated" else nutrient.amount(totals[nutrient])
                 NutrientSheetRow(nutrient.label, value, strong = index < 2,
-                    note = if (unknown > 0) "${counted(unknown, "food")} ${if (unknown == 1) "doesn’t" else "don’t"} say, so the real total is higher" else "")
+                    note = if (unknown > 0) "Not stated for ${counted(unknown, "food")}" else "")
             }
             if (week.size > 1) {
                 Spacer(Modifier.height(16.dp))
-                Text("Average of ${week.size} logged days this week: ${(week.sumOf { it.kcal } / week.size).kcalText()} and ${(week.sumOf { it.protein } / week.size).wholeNumber()} g protein.",
-                    color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                Text(week.averages(), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             }
-            if (estimates > 0) {
+            estimates.forEach { (kind, count) ->
                 Spacer(Modifier.height(12.dp))
-                Text("$estimates of ${counted(totals.count, "food")} ${if (estimates == 1) "is an estimate" else "are estimates"} from typical recipes. Home cooking varies, so read the day as a guide, not a measurement.",
-                    color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                Text("${kind.label} · ${counted(count, "food")}", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(16.dp))
             QuietAction(if (log.goals == NutritionGoals()) "Set a goal" else "Change goals", Icons.Rounded.Flag, onGoals, Modifier.fillMaxWidth())

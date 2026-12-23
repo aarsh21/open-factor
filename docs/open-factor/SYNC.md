@@ -17,6 +17,7 @@ The operator can read the workouts, exercise names, timestamps, metrics and note
 ## If something goes wrong
 
 - **Offline:** keep logging. Completed changes wait on the device. Android schedules background uploads when a network is available. Open the app or tap **Sync now** to fetch changes from other devices; Android may delay background work.
+- **Workout too large:** the workout stays on the phone, pending. Shorten its notes to retry it. Other uploads and downloads can continue.
 - **Conflicting changes:** in **Server & sync**, open the workout under **Needs review**. Choose the copy to keep. If a copy is a deletion, choosing it removes the workout across connected devices. A workout being edited must be saved or closed before a conflicting download can be installed.
 - **Disconnect:** local history stays on the phone. Queued server operations are discarded; remote data isn't erased. If offline, revoke the old session from another device. Connecting to another account will offer to upload the local history to that account, so review the destination carefully.
 - **Lost device:** revoke its session from another connected phone. This stops future access but cannot wipe copies already on that device.
