@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,16 +21,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-/** One switch for everything about food, the goals, and where the numbers come from. */
+/** One switch for everything about food, and where the numbers come from. */
 @Composable
-internal fun FoodSettingsScreen(preferences: Preferences, onTracking: (Boolean) -> Unit, onGoals: () -> Unit, onBack: () -> Unit) {
+internal fun FoodSettingsScreen(preferences: Preferences, onTracking: (Boolean) -> Unit, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         PageHeading("Food log", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             PreferenceSwitch("Show Food", "Turning this off hides the tab and calories on +. Your log and Health Connect settings stay as they are.", preferences.foodTracking, onTracking)
-            QuietAction("Food goals", Icons.Rounded.Flag, onGoals, Modifier.fillMaxWidth())
             Text("Where the numbers come from", Modifier.semantics { heading() }.padding(top = 8.dp), style = SectionStyle)
             Text("Every food shows its source: tap the info button beside its name. Dishes marked ~ are worked out from a typical recipe, because no laboratory has measured your kitchen. Blank details are unknown, not zero.",
                 color = OF.muted, style = MaterialTheme.typography.bodyMedium)

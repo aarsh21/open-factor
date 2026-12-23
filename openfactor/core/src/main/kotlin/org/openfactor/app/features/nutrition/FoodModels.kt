@@ -181,17 +181,25 @@ data class SavedMeal(val id: String = newId(), val name: String, val items: List
     }
 }
 
-/** All optional. [plan] is there when the numbers were worked out from someone's answers rather than typed. */
-data class NutritionGoals(val kcal: Int? = null, val protein: Int? = null, val plan: BodyPlan? = null) {
+/** For a day, and each on its own: null is no goal, never zero. [plan] is there when the calories were worked out from someone's answers rather than typed. */
+data class NutritionGoals(val kcal: Int? = null, val protein: Int? = null, val plan: BodyPlan? = null, val carbs: Int? = null, val fat: Int? = null) {
     init {
         require(kcal == null || kcal in MIN_GOAL_KCAL..MAX_GOAL_KCAL) { "Choose between 1,200 and 8,000 kcal" }
-        require(protein == null || protein in 10..500) { "Choose between 10 and 500 g of protein" }
+        require(protein == null || protein in PROTEIN) { "Choose between 10 and 500 g of protein" }
+        require(carbs == null || carbs in CARBS) { "Choose between 5 and 1,000 g of carbs" }
+        require(fat == null || fat in FAT) { "Choose between 5 and 500 g of fat" }
     }
+
+    /** What is aimed for of [nutrient], when anything is. */
+    operator fun get(nutrient: Nutrient): Int? = when (nutrient) { Nutrient.KCAL -> kcal; Nutrient.PROTEIN -> protein; Nutrient.CARBS -> carbs; Nutrient.FAT -> fat; else -> null }
 
     companion object {
         /** Lower targets belong with a doctor or dietitian, not an app. */
         const val MIN_GOAL_KCAL = 1200
         const val MAX_GOAL_KCAL = 8000
+        val PROTEIN = 10..500
+        val CARBS = 5..1000
+        val FAT = 5..500
     }
 }
 

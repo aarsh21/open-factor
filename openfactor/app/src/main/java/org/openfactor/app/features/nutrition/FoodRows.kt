@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -59,8 +60,8 @@ internal fun weightNote(amount: FoodAmount): String =
     else " · ${amount.grams.foodNumber()} ${amount.food.unit}"
 
 @Composable
-internal fun ServingRow(serving: FoodServing, onAdd: () -> Unit) = FoodListRow(serving.name, "", serving.amountNote(), serving.kcalShort,
-    serving.nutrients.kcal.kcalText(), "Log ${serving.name}", onAdd, onAdd)
+internal fun ServingRow(serving: FoodServing, addLabel: String = "Log", onAdd: () -> Unit) = FoodListRow(serving.name, "", serving.amountNote(), serving.kcalShort,
+    serving.nutrients.kcal.kcalText(), "$addLabel ${serving.name}", onAdd, onAdd)
 
 @Composable
 internal fun SavedMealRow(meal: SavedMeal, onOpen: () -> Unit, onAdd: () -> Unit) {
@@ -77,7 +78,7 @@ private fun FoodListRow(
         Column(Modifier.weight(1f).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             Text(if (tag.isEmpty()) detail else "$tag · $detail", color = OF.muted, style = MaterialTheme.typography.bodySmall,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = if (LocalDensity.current.fontScale > 1.4f) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
         Column(Modifier.padding(horizontal = 6.dp).clearAndSetSemantics { contentDescription = spoken }, horizontalAlignment = Alignment.End) {
             Text(kcal, style = MaterialTheme.typography.bodyLarge)

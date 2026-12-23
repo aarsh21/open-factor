@@ -230,7 +230,7 @@ private fun backupRoundTripNutrition(entryCount: Int): NutritionLog {
     val servings = listOf(lassi.serving(), dal.serving(count = 1.5, extraFatGrams = -1.25), FoodServing.quick("Wedding", Nutrients(listOf(900.5) + List(9) { null })))
     return NutritionLog(
         entries = List(entryCount) { FoodEntry("meal-$it", java.time.LocalDate.of(2023, 1, 20).plusDays(it / 10L), Meal.entries[it % 4], servings[it % 3], 1_000L + it, 2_000L + it) },
-        foods = listOf(dal, lassi), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, 110, BodyPlan(BodyAim.LOSE, 81.4, 171.5, 1990, DayKind.STANDING, 9500, 4, 74.0, .5)),
+        foods = listOf(dal, lassi), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, 110, BodyPlan(BodyAim.LOSE, 81.4, 171.5, 1990, DayKind.STANDING, 9500, 4, 74.0, .5), 245, 65),
     )
 }
 

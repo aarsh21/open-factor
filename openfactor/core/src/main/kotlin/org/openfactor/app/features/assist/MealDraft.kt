@@ -36,8 +36,20 @@ data class MealDraft(
     /** Read back after the app was closed: a request that was under way is over, and is never sent again by itself. */
     fun reopened() = if (phase == MealPhase.READING) copy(items = emptyList()).failed(AiProblem.STOPPED) else this
 
-    /** What was read, and whatever the person had added by hand before asking again. */
-    fun answered(cut: Boolean) = copy(phase = MealPhase.DONE, problem = null, items = items + before.filter { it.added }, before = emptyList(), beforeBy = null, cut = cut)
+    /** What was read, and whatever the person had put right or added by hand before asking again. */
+    fun answered(cut: Boolean) = copy(phase = MealPhase.DONE, problem = null, items = kept() + before.filter { it.added }, before = emptyList(), beforeBy = null, cut = cut)
+
+    /** A food they chose themselves stays, unless what they wrote about it has changed since. Each is used once. */
+    private fun kept(): List<MealItem> {
+        val left = before.filter { it.settled }.toMutableList()
+        fun MealItem.saidAlike(item: MealItem) = guess.said == item.guess.said && guess.each == item.guess.each && guess.total == item.guess.total
+        fun take(item: MealItem, same: (MealItem) -> Boolean) = left.firstOrNull { it.saidAlike(item) && same(it) }?.also { left -= it }
+        val byName = items.map { item -> take(item) { it.guess.name.equals(item.guess.name, true) } }
+        // "Roti" may be called "Chapati" the next time. It is still the food they changed, unless that one was there as well.
+        return items.mapIndexed { at, item ->
+            byName[at] ?: item.serving?.foodId?.takeIf { food -> before.none { !it.settled && it.serving?.foodId == food } }?.let { food -> take(item) { it.serving?.foodId == food || it.options.firstOrNull() == food } } ?: item
+        }
+    }
 
     /** Nothing new came. An earlier reading was paid for and is still there. */
     fun failed(why: AiProblem) = if (before.isEmpty()) copy(phase = MealPhase.FAILED, problem = why) else copy(phase = MealPhase.DONE, problem = why.takeIf { it != AiProblem.STOPPED }, items = before, by = beforeBy ?: by, before = emptyList(), beforeBy = null, cut = false)
@@ -48,7 +60,7 @@ data class MealDraft(
 
     private fun List<MealItem>.json() = JSONArray(map { item ->
         JSONObject().put("id", item.id).put("guess", item.guess.json()).put("serving", item.serving?.let(NutritionCodec::encodeServing))
-            .put("options", JSONArray(item.options)).put("doubtful", item.doubtful).put("added", item.added)
+            .put("options", JSONArray(item.options)).put("doubtful", item.doubtful).put("added", item.added).put("settled", item.settled)
     })
 
     companion object {
@@ -62,13 +74,15 @@ data class MealDraft(
         private fun JSONArray.items() = (0 until length()).map { getJSONObject(it).item() }
 
         private fun JSONObject.item() = MealItem(getString("id"), getJSONObject("guess").guess(),
-            optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"), optBoolean("added"))
+            optJSONObject("serving")?.let(NutritionCodec::decodeServing), getJSONArray("options").strings(), getBoolean("doubtful"), optBoolean("added"), optBoolean("settled"))
 
         private fun MealGuess.json() = JSONObject().put("name", name).put("others", JSONArray(others)).put("amount", amount).put("unit", unit)
             .put("grams", grams).put("per100", per100g?.let(NutritionCodec::encodeNutrients)).put("sure", sure)
+            .put("said", said.ifEmpty { null }).put("each", each).put("total", total)
 
         private fun JSONObject.guess() = MealGuess(getString("name"), getJSONArray("others").strings(), getDouble("amount"), getString("unit"),
-            getDouble("grams"), optJSONArray("per100")?.let(NutritionCodec::decodeNutrients), getBoolean("sure"))
+            getDouble("grams"), optJSONArray("per100")?.let(NutritionCodec::decodeNutrients), getBoolean("sure"),
+            optString("said"), if (isNull("each")) null else getDouble("each"), if (isNull("total")) null else getDouble("total"))
 
         private fun JSONArray.strings() = (0 until length()).map(::getString)
     }

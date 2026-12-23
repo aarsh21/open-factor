@@ -56,7 +56,7 @@ internal fun FoodDayScreen(
             item {
                 Column(Modifier.padding(top = 8.dp)) {
                     FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
-                    if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
+                    if (log.entries.isNotEmpty() && log.goals == NutritionGoals())
                         TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
                     newGoal?.let { (what, set) -> TextButton(set, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text(what) } }
                 }

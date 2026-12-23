@@ -162,10 +162,11 @@ class ScopedDataExportTest {
         val quick = FoodServing.quick("Lunch out", Nutrients(listOf(600.0) + List(Nutrient.entries.size - 1) { null }))
         val data = AppData(
             nutrition = NutritionLog(listOf(FoodEntry("old", today.minusDays(9), Meal.DINNER, quick, 1), FoodEntry("a", today, Meal.BREAKFAST, roti.serving(count = 2.0), 2), FoodEntry("b", today, Meal.LUNCH, quick, 3)),
-                listOf(roti), listOf(SavedMeal("m", "Usual breakfast", listOf(roti.serving()), 4)), NutritionGoals(2000, 90)),
+                listOf(roti), listOf(SavedMeal("m", "Usual breakfast", listOf(roti.serving()), 4)), NutritionGoals(2000, 90, fat = 60)),
             healthConnect = HealthConnectSyncState(dailySteps = listOf(HealthConnectStepDay(today, 0), HealthConnectStepDay(today.minusDays(1), 8123), HealthConnectStepDay(today.minusDays(20), 9000))),
         )
         val out = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, setOf(ExportCategory.FOOD_LOG, ExportCategory.OWN_FOODS, ExportCategory.FOOD_GOALS, ExportCategory.STEPS)), today, zone).getJSONObject("data")
+        out.getJSONObject("foodGoals").let { assertEquals(listOf(2000, 90, 60), listOf("kcal", "protein", "fat").map(it::getInt)); assertTrue("not set is not zero", it.isNull("carbs")) }
         val log = out.getJSONArray("foodLog")
         assertEquals(2, log.length())
         log.getJSONObject(0).let {
