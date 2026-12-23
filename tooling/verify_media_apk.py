@@ -178,7 +178,9 @@ def verify(apk_path: Path, index_path: Path | None = None, reference: Path | Non
         allowed = {"assets/catalog.json", "assets/catalog-provenance.json", "assets/equipment.json",
                    "assets/exercise-previews.json", "assets/fonts/DM-Sans.ttf", "assets/fonts/OFL.txt",
                    "assets/licenses/CC-BY-SA-3.0.txt", "assets/media-pack.json",
-                   "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm"}
+                   "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm",
+                   # What each version brought, in the project's own words.
+                   "assets/whats-new.json"}
         if any(name in names for name in _FONT_PROFILE["FONT_ASSETS"] | set(_FONT_PROFILE["FONT_HASHES"])):
             _FONT_PROFILE["verify_fonts"](apk)
             allowed.update(_FONT_PROFILE["FONT_ASSETS"])
