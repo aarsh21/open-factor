@@ -61,6 +61,8 @@ data class SessionExercise(
     val lastNoteDismissed: Boolean = false,
     /** Human-readable fallback when a synced exercise is missing from the local catalog. */
     val exerciseName: String? = null,
+    /** Columns for an empty repeat of a synced exercise. Local only; v1 carries actuals. */
+    val fallbackMetrics: List<SetMetric> = emptyList(),
 )
 
 data class Workout(

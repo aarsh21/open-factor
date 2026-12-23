@@ -164,7 +164,7 @@ Twenty-nine foods are stand-ins, named on the food itself: mosambi is counted as
 
 The camera reads EAN-13, EAN-8 and UPC codes on the phone, without a network. Several lines of the picture must agree, and more than one frame, because a wrong number is worse than a second try. In 160 blurred test pictures it read 67 and got none wrong. No picture is kept.
 
-A barcode the app does not know opens a new food with the number filled in. Copy the label once, and the next scan finds your food. It is saved on the phone and in backups, and is not sent anywhere. Codes a shop prints for loose goods (starting with 2) mean something different in every shop, so the app says so instead of guessing.
+A barcode the app does not know opens a new food with the number filled in. Copy the label once, and the next scan finds your food. It is saved on the phone and in backups, and is not sent anywhere. Codes a shop prints for loose goods (starting with 2) mean something different in every shop, so the app says so instead of guessing. Typing the number in search can still find a food you entered yourself; it never picks a bundled pack for a shop code.
 
 ## Better Indian data needs permission
 

@@ -15,12 +15,14 @@ internal class MealKeep(context: Context) {
     private val record = AtomicFile(File(folder, "meal.json"))
     private val picture = AtomicFile(File(folder, "photo.jpg"))
 
+    val exists: Boolean get() = folder.isDirectory
+
     class Kept(val draft: MealDraft, val photo: ByteArray?)
 
     @Synchronized fun load(now: Long): Kept? = try {
         if (!folder.isDirectory) null else {
             val draft = MealDraft.fromJson(JSONObject(String(record.readFully()))).reopened()
-            require(now - draft.startedAt in 0..DAY)
+            require(draft.expiresIn(now) > 0)
             Kept(draft, if (draft.photo) picture.readFully() else null)
         }
     } catch (_: Exception) { clear(); null }
@@ -36,5 +38,4 @@ internal class MealKeep(context: Context) {
         try { output.write(bytes); finishWrite(output); true } catch (_: IOException) { failWrite(output); false }
     } catch (_: IOException) { false }
 
-    private companion object { const val DAY = 24 * 60 * 60 * 1000L }
 }

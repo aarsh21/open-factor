@@ -38,8 +38,7 @@ internal fun SetRow(
     exerciseName: String,
     onChange: (LoggedSet) -> Unit,
     onComplete: () -> Unit,
-    onRemove: () -> Unit,
-    onDelete: () -> Unit = {},
+    onDelete: () -> Unit,
     onKind: (SetKind, Boolean) -> Unit,
     hasExtras: Boolean,
     showTargets: Boolean,
@@ -223,7 +222,7 @@ internal fun SetRow(
     }
     if (remove) ConfirmDialog(
         "Remove set?", "This removes the set and its logged values.", "Remove",
-        { remove = false }, { onRemove(); remove = false },
+        { remove = false }, { remove = false; focus.clearFocus(); onDelete() },
     )
     pendingKind?.let { (kind, warmup) -> ConfirmDialog(
         "Remove Myo components?", "Changing this set type removes its additional component values on both sides. The main set is kept.",

@@ -41,6 +41,47 @@ class SyncStorageTest {
         JSONObject().put("opId", batch.getJSONObject(0).getString("opId")).put("status", status).put("version", version),
     )
 
+    @Test fun aSetKindDifferenceIsVisibleBeforeChoosingAVersion() {
+        val entry = workout.exercises.single()
+        val failure = entry.sets.single().copy(kind = SetKind.FAILURE)
+        val changed = workout.copy(exercises = listOf(entry.copy(sets = listOf(failure))))
+        assertNotEquals(workout.conflictFacts(true), changed.conflictFacts(true))
+        assertTrue(changed.conflictFacts(true).last().second.contains("Failure"))
+    }
+
+    @Test fun aTooLargeWorkoutDoesNotBlockTheNextOneOrItsOwnCorrection() = fixture { store, _ ->
+        val large = workout.copy(notes = "x".repeat(300 * 1024))
+        val other = workout.copy(id = newId())
+        store.save(data.copy(history = listOf(large, other)))
+        val ledger = store.ledger
+        val first = ledger.batch(session)
+        assertEquals(1, first.length())
+        assertEquals(other.id, first.getJSONObject(0).getString("id"))
+        ledger.acknowledge(session, first, result(first, 1))
+        assertEquals(1, ledger.pending())
+        assertEquals(0, ledger.batch(session).length())
+        store.save(data.copy(history = listOf(workout, other)))
+        val fixed = ledger.batch(session)
+        assertEquals(workout.id, fixed.getJSONObject(0).getString("id"))
+        assertEquals("", fixed.getJSONObject(0).getJSONObject("workout").optString("notes"))
+    }
+
+    @Test fun onlyARejectedFlightCanYieldToANewerEdit() = fixture { store, _ ->
+        val ledger = store.ledger
+        val first = ledger.batch(session).getJSONObject(0)
+        store.save(data.copy(history = emptyList()))
+        assertEquals(first.toString(), ledger.batch(session).getJSONObject(0).toString())
+        ledger.rejectedSize(session, first)
+        val next = ledger.batch(session).getJSONObject(0)
+        assertTrue(next.isNull("workout"))
+        ledger.rejectedSize(session, next)
+        assertTrue(ledger.oversized())
+        assertEquals(1, ledger.pending())
+        assertEquals(0, ledger.batch(session).length())
+        store.save(data)
+        assertEquals(1, ledger.batch(session).length())
+    }
+
     @Test fun inFlightSurvivesProcessRestartAndLaterEdit() = fixture { store, name ->
         val batch = store.ledger.batch(session)
         assertFalse(batch.toString().contains("local-only"))

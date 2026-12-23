@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,14 +47,30 @@ internal class MealAssistant(
     @OptIn(ExperimentalCoroutinesApi::class) private val disk = Dispatchers.IO.limitedParallelism(1)
     @Volatile private var photo: ByteArray? = null
     private var asking: Job? = null
+    private var expiry: Job? = null
 
-    val opened: Job = scope.launch(disk) {
-        connected.value = when (val kept = vault.load()) {
+    val opened: Job = scope.launch {
+        connected.value = when (val kept = withContext(disk) { vault.load() }) {
             is AiKept.Whole -> AiState.On(kept.connection)
             is AiKept.Lost -> AiState.Lost(kept.connection)
             AiKept.Nothing -> AiState.Off
         }
-        keep.load(now())?.let { kept -> if (current.compareAndSet(null, kept.draft)) hold(kept.photo) }
+        val kept = withContext(disk) { keep.load(now()) }
+        if (kept != null && current.compareAndSet(null, kept.draft)) {
+            hold(kept.photo)
+            checkExpiry()
+        }
+    }
+
+    /** Recheck wall time on resume too: delay alone does not account for time asleep. */
+    fun checkExpiry() {
+        expiry?.cancel()
+        val remaining = current.value?.expiresIn(now()) ?: return
+        if (remaining == 0L) finish()
+        else expiry = scope.launch {
+            delay(remaining)
+            checkExpiry()
+        }
     }
 
     /** Tries the key, picks a model and keeps both. Null when it worked; otherwise nothing was changed. */
@@ -96,8 +113,10 @@ internal class MealAssistant(
     private fun lost() = connected.update { if (it is AiState.On) AiState.Lost(it.connection) else it }
 
     /** One request with the key that is kept. [onWho] says whose answer it will be, before anything is sent. True when it broke off. */
-    suspend fun request(question: AiQuestion, id: String, onWho: (String) -> Unit, onWords: (String) -> Unit): Boolean {
+    suspend fun request(question: AiQuestion, id: String, onWho: (String) -> Unit,
+        expected: AiConnection? = (state.value as? AiState.On)?.connection, onWords: (String) -> Unit): Boolean {
         val kept = withContext(disk) { vault.load() } as? AiKept.Whole ?: throw AiException(AiProblem.LOST_KEY).also { lost() }
+        if (expected != kept.connection || (state.value as? AiState.On)?.connection != expected) throw AiException(AiProblem.STOPPED)
         onWho(kept.connection.label)
         return client.ask(kept.connection, kept.key, question, id, onWords)
     }
@@ -105,17 +124,21 @@ internal class MealAssistant(
     fun read(day: Long, meal: Meal, words: String, photo: ByteArray?, always: List<String> = emptyList()) {
         asking?.cancel()
         hold(photo)
-        current.value = MealDraft(newId(), day, meal, words.trim().take(MAX_MEAL_WORDS), photo != null, startedAt = now(), always = always)
+        current.value = MealDraft(newId(), day, meal, words.trim().take(MAX_MEAL_WORDS), photo != null, startedAt = now())
+        checkExpiry()
         scope.launch(disk) { keep.clear(); photo?.let(keep::savePhoto) }
-        ask()
+        ask(always)
     }
 
     /** Only ever because someone pressed it. It is a new request, and it costs what the first one did. */
-    fun again(words: String? = null, always: List<String>? = null) {
+    fun again(words: String? = null, always: List<String> = emptyList()) {
+        checkExpiry()
+        val last = current.value ?: return
         asking?.cancel()
-        current.update { it?.copy(id = newId(), words = words?.trim()?.take(MAX_MEAL_WORDS) ?: it.words, always = always ?: it.always, phase = MealPhase.READING, problem = null,
-            before = it.before.ifEmpty { it.items }, items = emptyList(), cut = false) }
-        ask()
+        current.value = last.copy(id = newId(), words = words?.trim()?.take(MAX_MEAL_WORDS) ?: last.words,
+            phase = MealPhase.READING, problem = null, before = last.before.ifEmpty { last.items },
+            beforeBy = last.beforeBy ?: last.by.takeIf { last.items.isNotEmpty() }, items = emptyList(), cut = false)
+        ask(always)
     }
 
     fun stop() {
@@ -131,7 +154,8 @@ internal class MealAssistant(
     /** Logged or thrown away. The photo goes with it; what is handed back can still undo that. */
     fun finish(): MealKeep.Kept? {
         asking?.cancel()
-        val last = current.value?.let { MealKeep.Kept(it.reopened(), photo) }
+        expiry?.cancel()
+        val last = current.value?.takeIf { it.expiresIn(now()) > 0 }?.let { MealKeep.Kept(it.reopened(), photo) }
         current.value = null
         hold(null)
         scope.launch(disk) { if (current.value == null) keep.clear() }
@@ -139,8 +163,9 @@ internal class MealAssistant(
     }
 
     fun restore(kept: MealKeep.Kept) {
-        if (!current.compareAndSet(null, kept.draft)) return
+        if (kept.draft.expiresIn(now()) == 0L || !current.compareAndSet(null, kept.draft)) return
         hold(kept.photo)
+        checkExpiry()
         scope.launch(disk) { kept.photo?.let(keep::savePhoto) }
         save()
     }
@@ -153,8 +178,10 @@ internal class MealAssistant(
     /** Whatever is newest when the disk is free, so quick changes never queue up. */
     private fun save() = scope.launch(disk) { current.value?.let(keep::save) }
 
-    private fun ask() {
-        val id = current.value?.id ?: return
+    private fun ask(always: List<String>) {
+        val expected = (state.value as? AiState.On)?.connection
+        val asked = current.value ?: return
+        val id = asked.id
         val picture = photo
         save()
         // An answer that comes after its meal was replaced or closed belongs to nobody.
@@ -162,10 +189,10 @@ internal class MealAssistant(
         asking = scope.launch(Dispatchers.IO) {
             val answer = MealAnswer()
             val problem = try {
-                val asked = current.value ?: return@launch
                 val match = matcher()
+                if (asked.expiresIn(now()) == 0L || current.value?.id != id) return@launch
                 var who = ""
-                request(MealQuestion(asked.words, picture?.let { Base64.encodeToString(it, Base64.NO_WRAP) }, asked.always).asked(), id, { label -> who = label; mine { it.copy(by = label) } }) { said ->
+                request(MealQuestion(asked.words, picture?.let { Base64.encodeToString(it, Base64.NO_WRAP) }, always).asked(), id, { label -> who = label; mine { it.copy(by = label) } }, expected) { said ->
                     answer.add(said).forEach { guess ->
                         val item = match.item(newId(), guess, picture != null, who)
                         mine { it.with(item) }

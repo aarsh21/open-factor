@@ -50,6 +50,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
     private fun readSaved(): AppData {
         val raw = primary()
         val checkpoint = recoveryPrefs.getString("data_last_good", null)
+        // Upgrades can already have a newly saved partial log and dismissed recovery originals.
+        if (!recoveryPrefs.contains(SHARING_RECOVERY) && hasRecoveryPayloads())
+            recoveryPrefs.edit().putString(SHARING_RECOVERY, newId()).commit()
         if (raw == null && checkpoint == null) return AppData()
         val decoded = decode(raw)
         if (decoded != null) {
@@ -59,6 +62,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
                 recoveryPrefs.edit().putString("data_last_good", raw).commit()
             return decoded
         }
+        // Independent of the alert and the lifetime of the exported originals. Only a successful
+        // replacement restore makes missing records authoritative for Health Connect again.
+        val recoveryId = newId()
         // Never interpret a recovered (possibly partial) archive as a list of deletions.
         if (migrated) ledger.detach()
         val previous = decode(checkpoint)
@@ -71,7 +77,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         // original, and an unreadable checkpoint that differs, before initialization can replace them.
         unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { previous == null && raw != null && it != raw })
         // If this commit fails, save() includes preservation in the same atomic commit as new data.
-        if (preserveUnreadable(recoveryPrefs.edit()).commit()) unreadable = emptyList()
+        if (preserveUnreadable(recoveryPrefs.edit().putString(SHARING_RECOVERY, recoveryId)).commit()) unreadable = emptyList()
         return previous ?: partial ?: AppData()
     }
 
@@ -203,6 +209,12 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         return cleared
     }
 
+    internal fun sharingRecovery(): String? = sharingRecovery(context, preferencesName)
+
+    internal fun restoredForSharing() {
+        if (recoveryPrefs.contains(SHARING_RECOVERY)) recoveryPrefs.edit().putString(SHARING_RECOVERY, "").commit()
+    }
+
     fun hasRecoveryPayloads(): Boolean = locked { recoveryPayloads().isNotEmpty() }
 
     /** Null means cleanup is unsafe: unreadable recovery data may reference any original. */
@@ -221,8 +233,12 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         }
     }
 
-    private companion object {
+    internal companion object {
+        private const val SHARING_RECOVERY = "sharing_recovery"
+        internal fun sharingRecovery(context: Context, name: String = "open_factor"): String? =
+            context.getSharedPreferences("${name}_recovery", Context.MODE_PRIVATE).getString(SHARING_RECOVERY, null)?.ifEmpty { null }
+
         // A reader must finish before another store can prune the archive it just referenced.
-        val storageLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+        private val storageLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
     }
 }

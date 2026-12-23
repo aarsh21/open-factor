@@ -15,6 +15,8 @@ A note can be added before the shutter is pressed or after the answer: **Add a n
 
 **Remember for every meal** keeps the note for all later meals. Those notes are listed under **Settings → Log with AI → Notes about your food**, where they can be changed or removed. There can be 12, each up to 160 characters. They are kept with the app's other settings, so a backup has them.
 
+A retry uses the notes currently in Settings and shows the current recipient. It does not send a copy of old remembered notes from the draft. If a new reading fails, the earlier answer still names the provider that gave it.
+
 A note tells the model which food it is looking at. It cannot add a food that is not in the photo, and it never changes the app's own numbers.
 
 ## A packet the app does not know

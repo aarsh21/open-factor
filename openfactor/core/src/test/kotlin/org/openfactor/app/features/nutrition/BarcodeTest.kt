@@ -29,9 +29,9 @@ class BarcodeTest {
         assertTrue(Barcode.isShopOwn("2100001005009")); assertFalse(Barcode.isShopOwn("8901491100519")); assertFalse(Barcode.isShopOwn("29638507"))
     }
 
-    @Test fun everyBundledPackIsFoundHoweverItsNumberIsWritten() {
+    @Test fun everyGlobalPackIsFoundHoweverItsNumberIsWritten() {
         val packs = FoodTestData.packs
-        for (food in packs.foods) if (food.barcode.isNotEmpty()) {
+        for (food in packs.foods) if (food.barcode.isNotEmpty() && !Barcode.isShopOwn(food.barcode)) {
             assertSame(food.barcode, food, packs.byBarcode[Barcode.key(food.barcode)])
             assertSame(food, packs.byBarcode[Barcode.key("0" + food.barcode)])
         }

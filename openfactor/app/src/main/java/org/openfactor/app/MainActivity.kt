@@ -35,6 +35,11 @@ class MainActivity : ComponentActivity() {
         androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].syncForeground()
     }
 
+    override fun onResume() {
+        super.onResume()
+        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].resumeMeals()
+    }
+
     override fun onPause() {
         // Typed set values are saved off the main thread; make them durable before the app can be killed.
         androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].flushPendingSaves()

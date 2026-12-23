@@ -30,7 +30,8 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
         val second = guess.others.mapNotNull { other -> matches(guess.copy(name = other, others = emptyList(), per100g = null)).firstOrNull()?.takeIf { it.score >= CLOSE } }
         val options = (second + matches).map { it.food.id }.distinct().filter { it != best?.food?.id }.take(4)
         if (best == null) return MealItem(id, guess, estimate(guess, estimatedBy), options, doubtful = !guess.sure || guess.per100g == null)
-        return MealItem(id, guess, best.food.portion(guess, photo), options, doubtful = !guess.sure || best.score < SAME)
+        val serving = best.food.portionOrNull(guess, photo)
+        return MealItem(id, guess, serving, options, doubtful = serving == null || !guess.sure || best.score < SAME)
     }
 
     private fun matches(guess: MealGuess): List<Match> {
@@ -105,18 +106,22 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
 }
 
 /** The food's own home measure where the model counted in one; otherwise the weight it gave. */
-fun Food.portion(guess: MealGuess, photo: Boolean): FoodServing {
+fun Food.portion(guess: MealGuess, photo: Boolean): FoodServing =
+    requireNotNull(portionOrNull(guess, photo)) { "Check the portion size" }
+
+fun Food.portionOrNull(guess: MealGuess, photo: Boolean): FoodServing? {
+    fun portion(measure: FoodMeasure, count: Double) = FoodAmount(this, measure, count).takeIf { it.valid }?.serving()
     // A roti that was seen is small or large; a roti that was said is the usual one.
     val unit = if (guess.unit == "g" || guess.unit == "ml") null else measures.filter { it.isA(guess.unit) }.minByOrNull { if (photo) abs(it.grams * guess.amount - guess.grams) else 0.0 }
     val filled = guess.unit in fills
     return when {
-        unit == null || unit.grams * guess.amount > MAX_FOOD_GRAMS -> serving(gramMeasure(byVolume), if (guess.grams < 20) guess.grams else Math.round(guess.grams / 5) * 5.0)
+        unit == null || unit.grams * guess.amount > MAX_FOOD_GRAMS -> portion(gramMeasure(byVolume), if (guess.grams < 20) guess.grams else Math.round(guess.grams / 5) * 5.0)
         // In words the count is what was said, whatever the model thinks it weighs.
-        !photo -> serving(unit, guess.amount)
+        !photo -> portion(unit, guess.amount)
         // In a photo the size was seen: a fuller glass is a glass and a quarter, a much bigger piece is weighed.
-        filled -> serving(unit, (Math.round(guess.grams / unit.grams * 4) / 4.0).coerceAtLeast(.25))
-        unit.grams * guess.amount / guess.grams in .6..1.7 -> serving(unit, guess.amount)
-        else -> serving(gramMeasure(byVolume), Math.round(guess.grams / 5).coerceAtLeast(1) * 5.0)
+        filled -> portion(unit, (Math.round(guess.grams / unit.grams * 4) / 4.0).coerceAtLeast(.25))
+        unit.grams * guess.amount / guess.grams in .6..1.7 -> portion(unit, guess.amount)
+        else -> portion(gramMeasure(byVolume), Math.round(guess.grams / 5).coerceAtLeast(1) * 5.0)
     }
 }
 
@@ -138,12 +143,13 @@ private fun FoodMeasure.isA(unit: String): Boolean {
 private fun estimate(guess: MealGuess, by: String): FoodServing? = guess.per100g?.let { numbers ->
     val counted = guess.unit != "g" && guess.unit != "ml"
     val volume = guess.unit == "ml"
+    if (counted && guess.grams / guess.amount > MAX_FOOD_GRAMS) return null
     val measure = if (counted) FoodMeasure(guess.unit, guess.grams / guess.amount) else gramMeasure(volume)
     FoodServing(null, guess.name.replaceFirstChar(Char::uppercase), FoodKind.AI, by, numbers, guess.grams, measure, volume)
 }
 
 /** Weighs the same when it turns out to be another food: a katori of dal is still a katori when it was sambar. */
-fun MealItem.choose(food: Food, photo: Boolean): MealItem = copy(serving = food.portion(guess, photo), doubtful = false,
+fun MealItem.choose(food: Food, photo: Boolean): MealItem = copy(serving = food.portionOrNull(guess, photo), doubtful = false,
     options = (listOfNotNull(serving?.foodId) + options).filter { it != food.id }.distinct().take(4))
 
 /** Whether typed text reads as a meal rather than the name of one food. */

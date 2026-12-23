@@ -52,7 +52,7 @@ fun FoodServing.amountLabel(): String {
 fun FoodServing.amountNote(): String = amountLabel() + if (kind == FoodKind.AI) " · AI estimate" else ""
 
 /** Typed grams: the measure is the unit itself. */
-val FoodMeasure.isPlainWeight: Boolean get() = label == "g" || label == "ml"
+val FoodMeasure.isPlainWeight: Boolean get() = grams == 1.0 && (label == "g" || label == "ml")
 
 fun gramMeasure(byVolume: Boolean) = FoodMeasure(if (byVolume) "ml" else "g", 1.0)
 

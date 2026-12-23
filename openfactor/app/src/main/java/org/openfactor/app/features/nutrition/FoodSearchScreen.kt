@@ -142,6 +142,8 @@ internal fun FoodSearchScreen(
                 }
                 results != null && results.isEmpty -> if (!meant) item { NoFoodFound(results.query, on) }
                 results != null -> {
+                    if (Barcode.digits(results.query)?.let(Barcode::isShopOwn) == true)
+                        item { FoodListTitle("This is the shop’s own label") }
                     foodSection("Your foods", results.mine, finder, on)
                     foodSection(if (results.mine.isEmpty()) "" else "Foods", results.everyday, finder, on)
                     foodSection("Packaged", results.packaged, finder, on)
@@ -192,10 +194,10 @@ internal fun MealMenu(meal: Meal, onMeal: (Meal) -> Unit, modifier: Modifier = M
 }
 
 private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, date: LocalDate, meal: Meal, on: FoodSearchCallbacks) {
-    val earlier = log.earlierMeal(meal, date)
+    val earlier = log.earlierMeal(meal, date)?.let { it.copy(servings = it.servings.map(finder::again)) }
     if (earlier != null) item(key = "earlier") {
         FoodActionRow(Icons.Rounded.Replay, "Same as ${earlier.date.dayTitle(date).inSentence()}",
-            earlier.servings.joinToString { it.name } + " · " + earlier.kcal.kcalText()) { on.addAll(earlier.servings.map(finder::again), "${meal.label} copied") }
+            earlier.servings.joinToString { it.name } + " · " + earlier.kcal.kcalText()) { on.addAll(earlier.servings, "${meal.label} copied") }
     }
     val recent = log.recent(8)
     if (recent.isNotEmpty()) {
@@ -208,7 +210,10 @@ private fun LazyListScope.startingPoints(log: NutritionLog, finder: FoodFinder, 
     }
     if (log.meals.isNotEmpty()) {
         item(key = "meals title") { FoodListTitle("Saved meals") }
-        items(log.meals.sortedByDescending { it.updatedAt }, key = { "meal " + it.id }) { saved -> SavedMealRow(saved, { on.openMeal(saved) }) { on.addAll(saved.items.map(finder::again), "Added ${saved.name}") } }
+        items(log.meals.sortedByDescending { it.updatedAt }, key = { "meal " + it.id }) { saved ->
+            val current = finder.current(saved)
+            SavedMealRow(current, { on.openMeal(current) }) { on.addAll(current.items, "Added ${current.name}") }
+        }
     }
     val shown = recent.mapNotNullTo(HashSet()) { it.foodId }
     // Someone new sees dinner on the page before typing a letter; what they log soon replaces it.
@@ -262,6 +267,11 @@ private fun CreateRows(query: String, on: FoodSearchCallbacks) {
 private fun NoFoodFound(query: String, on: FoodSearchCallbacks) {
     Column {
         val barcode = Barcode.digits(query)
+        if (barcode != null && Barcode.isShopOwn(barcode)) {
+            Text("This is the shop’s own label", Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium)
+            Text("Search by name instead", Modifier.padding(horizontal = 18.dp), color = OF.muted)
+            return@Column
+        }
         Text(if (barcode == null) "Nothing called “$query”" else "This barcode isn’t in the app yet", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(if (barcode == null) "Try another name for it, or add it yourself." else "Add the food from its label and the barcode is saved with it.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
         if (barcode == null && (on.reader != null || readsAsMeal(query))) ReadMealRow(query, on)

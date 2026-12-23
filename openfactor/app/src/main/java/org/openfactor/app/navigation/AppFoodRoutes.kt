@@ -147,9 +147,9 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     // One camera at a time: a page that opens a second one would leave the first without a picture.
     if (scanning && !(pack && reader != null)) {
         val code = scanned
-        val known = remember(code, page.finder) { code?.let(page.finder::withBarcode) }
+        val known = remember(code, page.finder) { code?.takeUnless(Barcode::isShopOwn)?.let(page.finder::withBarcode) }
         // The number is asked of every pack, so a list still loading is waited for rather than called unknown.
-        val unknown = code != null && known == null && page.library?.packaged != null
+        val unknown = code != null && known == null && (Barcode.isShopOwn(code) || page.library?.packaged != null)
         LaunchedEffect(known) { if (known != null) { delay(FOUND_PAUSE); endScan(); open = known.id } }
         BarcodeScanner(code, if (!unknown) null else when {
             Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { endScan(); focus.requestFocus() }
@@ -176,11 +176,11 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     if (connecting) ConnectAiPage(meals, notes) { connecting = false; if (meals.state.value !is AiState.On) pack = false }
     if (quick) QuickAddSheet(null, meal, { meal = it }, null, { quick = false }) { quick = false; log(listOf(it), "Added ${it.name}") }
     openMeal?.let { id ->
-        val saved = page.log.meals.find { it.id == id }
+        val saved = page.log.meals.find { it.id == id }?.let(page.finder::current)
         if (saved == null) openMeal = null
         else SavedMealSheet(saved, { openMeal = null; page.actions.deleteMeal(saved) }, { openMeal = null }) {
             openMeal = null
-            log(saved.items.map(page.finder::again), "Added ${saved.name}")
+            log(saved.items, "Added ${saved.name}")
         }
     }
 }

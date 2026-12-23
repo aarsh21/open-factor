@@ -123,7 +123,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onRepeat = if (ctx.data.active == null) ({ id ->
                     ctx.data.history.find { it.id == id }?.let { workout ->
                         runPersistenceAction {
-                            ctx.vm.commands.start(workout.name, workout.exercises.map { it.exerciseId })
+                            ctx.vm.commands.repeatWorkout(workout.id)
                             actions.go(AppScreen.Session())
                         }
                     }
@@ -143,7 +143,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                         actions::back,
                         {
                             runPersistenceAction {
-                                ctx.vm.commands.start(w.name, w.exercises.map { it.exerciseId })
+                                ctx.vm.commands.repeatWorkout(w.id)
                                 actions.go(AppScreen.Session())
                             }
                         },

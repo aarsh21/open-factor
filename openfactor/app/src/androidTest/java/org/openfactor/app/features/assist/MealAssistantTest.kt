@@ -45,6 +45,51 @@ class MealAssistantTest {
     @Before fun empty() { AiVault(context).clear(); MealKeep(context).clear() }
     @After fun close() { scopes.forEach { it.cancel() }; fake.close(); empty() }
 
+    @Test fun retryOfAReopenedMealDoesNotResendRemovedNotes() {
+        val assistant = connected()
+        fake.answer = { FakeProvider.Reply(503) }
+        assistant.read(20_000, Meal.LUNCH, "toast", null, listOf("removed marker"))
+        assistant.settled()
+        saved { it.phase == MealPhase.FAILED }
+        val reopened = assistant()
+        assertEquals(1, fake.meals.size)
+        reopened.again()
+        reopened.settled()
+        assertEquals(2, fake.meals.size)
+        assertFalse("removed marker" in fake.meals.last().body)
+    }
+
+    @Test fun aPhotoExpiresWhileOpenWithoutARequest() {
+        val original = connected()
+        original.read(20_000, Meal.LUNCH, "", photo)
+        val draft = original.settled()
+        saved { it.phase == MealPhase.DONE }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default).also(scopes::add)
+        val start = android.os.SystemClock.elapsedRealtime()
+        val owner = MealAssistant(context, scope, AiClient(fake::route),
+            now = { draft.startedAt + 86_398_000L + android.os.SystemClock.elapsedRealtime() - start }) { error("No request") }
+        runBlocking {
+            owner.opened.join()
+            assertTrue(owner.picture.value != null)
+            withTimeout(5_000) { while (folder.exists()) kotlinx.coroutines.delay(20) }
+        }
+        assertNull(owner.picture.value)
+        assertNull(owner.draft.value)
+        owner.again()
+        assertEquals(1, fake.meals.size)
+    }
+
+    @Test fun anOldUndoCannotReviveAPhoto() {
+        val assistant = connected()
+        assistant.read(20_000, Meal.LUNCH, "", photo)
+        assistant.settled()
+        val kept = assistant.finish()!!
+        val later = assistant(System.currentTimeMillis() + 25 * 3_600_000L)
+        later.restore(kept)
+        assertNull(later.draft.value)
+        assertNull(later.picture.value)
+    }
+
     @Test fun aRefusedKeyIsNotKept() = runBlocking {
         fake.models = { FakeProvider.Reply(401) }
         val assistant = assistant()
@@ -133,7 +178,7 @@ class MealAssistantTest {
         assistant.again("the roti is bajra", listOf("I cook with ghee"))
         assistant.settled().let { assertEquals(listOf(MealPhase.DONE, AiProblem.BUSY, first + added), listOf(it.phase, it.problem, it.items)) }
         fake.answer = { FakeProvider.chat(FakeProvider.food("Bajra roti", 2.0, "piece", 80, 240)) }
-        assistant.again()
+        assistant.again(always = listOf("I cook with ghee"))
         val second = assistant.settled()
         assertEquals("what was added by hand is still there", listOf(2, "of:chai"), listOf(second.items.size, second.items.last().serving?.foodId))
         assertTrue(second.items.first().serving!!.name, "ajra" in second.items.first().serving!!.name)

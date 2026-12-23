@@ -97,17 +97,23 @@ private fun Energy(totals: NutrientTotals, goal: Int?, modifier: Modifier) {
 
 @Composable
 private fun Protein(totals: NutrientTotals, goal: Int?, modifier: Modifier) = Figure(
-    counting(totals.protein).wholeNumber(), "Protein",
-    modifier.clearAndSetSemantics { contentDescription = spoken(totals.protein, "grams of protein", goal) },
+    if (totals.missing(Nutrient.PROTEIN)) "–" else counting(totals.protein).wholeNumber(), "Protein",
+    modifier.clearAndSetSemantics { contentDescription = totals.describe(Nutrient.PROTEIN, goal) },
     (if (goal == null) "" else "/$goal ") + more(totals, Nutrient.PROTEIN),
-) { if (goal != null) GoalBar(totals.protein / goal, Modifier.padding(top = 8.dp, end = 8.dp)) }
+) { if (goal != null && !totals.missing(Nutrient.PROTEIN)) GoalBar(totals.protein / goal, Modifier.padding(top = 8.dp, end = 8.dp)) }
 
 @Composable
 private fun Macro(label: String, totals: NutrientTotals, nutrient: Nutrient, modifier: Modifier) =
-    Figure(totals[nutrient].wholeNumber(), label, modifier.semantics(mergeDescendants = true) { }, more(totals, nutrient))
+    Figure(if (totals.missing(nutrient)) "–" else totals[nutrient].wholeNumber(), label,
+        modifier.clearAndSetSemantics { contentDescription = totals.describe(nutrient, null) }, more(totals, nutrient))
 
-/** A plus after the unit: something logged does not say how much of this it holds. */
-private fun more(totals: NutrientTotals, nutrient: Nutrient) = if (totals.unknownIn(nutrient) > 0) "g+" else "g"
+private fun NutrientTotals.describe(nutrient: Nutrient, goal: Int?) = when {
+    missing(nutrient) -> "${nutrient.label} not stated"
+    else -> spoken(this[nutrient], "grams of ${nutrient.label.lowercase()}", goal) + if (unknownIn(nutrient) > 0) ", partial total" else ""
+}
+
+private fun more(totals: NutrientTotals, nutrient: Nutrient) =
+    if (totals.unknownIn(nutrient) > 0 && !totals.missing(nutrient)) "g+" else "g"
 
 /**
  * The day from edge to edge: one stretch per meal, as long as its energy, and what is left of the goal as open

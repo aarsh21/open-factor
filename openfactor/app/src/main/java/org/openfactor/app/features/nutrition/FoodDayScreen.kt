@@ -41,6 +41,7 @@ internal fun FoodDayScreen(
     // On an earlier day the gap is what someone came back to fill.
     val focus = if (date == today) now else Meal.entries.firstOrNull { day.meal(it).isEmpty() } ?: now
     var nutrients by rememberSaveable { mutableStateOf(false) }
+    var copying by rememberSaveable { mutableStateOf<Meal?>(null) }
     var naming by rememberSaveable { mutableStateOf<Meal?>(null) }
     val opened = remember { System.currentTimeMillis() }
     LazyColumn(Modifier.fillMaxSize().testTag("Food day"), contentPadding = PaddingValues(bottom = 112.dp)) {
@@ -56,15 +57,26 @@ internal fun FoodDayScreen(
         Meal.entries.forEach { meal ->
             item(key = meal.name) {
                 MealSection(meal, day.meal(meal), opened, onAdd = { onSearch(meal) }, onEntry = onEntry,
-                    onCopyToToday = if (date == today) null else ({ actions.logWithUndo(day.meal(meal).map { finder.again(it.serving) }, today, meal) }),
+                    onCopyToToday = if (date == today) null else ({
+                        val original = day.meal(meal).map { it.serving }
+                        val current = original.map(finder::again)
+                        if (current == original) actions.logWithUndo(current, today, meal) else copying = meal
+                    }),
                     onSave = { naming = meal }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
             }
         }
     }
     if (nutrients) FoodNutrientSheet(date.dayTitle(today), day.totals, log, date, onGoals = { nutrients = false; onGoals() }) { nutrients = false }
+    copying?.let { meal ->
+        val current = day.meal(meal).map { finder.again(it.serving) }
+        ConfirmDialog("Copy to today?", "With current labels: " + current.joinToString { "${it.name} · ${it.amountNote()}" },
+            "Copy · ${current.sumOf { it.nutrients.kcal }.kcalText()}", { copying = null }, {
+                if (actions.logWithUndo(current, today, meal)) copying = null
+            })
+    }
     naming?.let { meal ->
         val items = day.meal(meal).map { it.serving }
-        if (items.isEmpty()) naming = null
+        if (items.size !in 1..MAX_SAVED_MEAL_ITEMS) naming = null
         else NameDialog("Save as a meal", items.take(2).joinToString(" and ") { it.name }.take(60), { naming = null }) { name ->
             naming = null
             actions.saveMeal(name.take(MAX_FOOD_NAME), items)
@@ -102,7 +114,7 @@ private fun MealSection(
                 IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "${meal.label} options", tint = OF.muted) }
                 DropdownMenu(menu, { menu = false }) {
                     if (onCopyToToday != null) DropdownMenuItem({ Text("Copy to today") }, { menu = false; onCopyToToday() })
-                    DropdownMenuItem({ Text("Save as a meal") }, { menu = false; onSave() })
+                    if (entries.size <= MAX_SAVED_MEAL_ITEMS) DropdownMenuItem({ Text("Save as a meal") }, { menu = false; onSave() })
                     DropdownMenuItem({ Text("Remove all") }, { menu = false; onDelete() })
                 }
             }

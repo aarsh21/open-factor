@@ -46,21 +46,31 @@ data class LabelReading(
     val name: String = "", val brand: String = "", val perServing: Boolean = false, val byVolume: Boolean = false,
     val servingName: String = "", val servingGrams: Double? = null, val rows: Map<Nutrient, Double> = emptyMap(),
 ) {
-    /** Fills what is still blank. Whatever the person typed meanwhile is theirs and stays. */
-    fun into(draft: LabelDraft): LabelDraft {
-        val untouched = draft.values.all(String::isBlank) && draft.servingGrams.isBlank()
+    /** Always merge into the hand-entered fields, never a previous photo or an earlier stream update. */
+    fun into(draft: LabelDraft, edited: Set<String> = emptySet()): LabelDraft {
+        val fixed = "basis" in edited || draft.perServing || draft.byVolume || draft.values.any(String::isNotBlank)
+        val sameColumn = !fixed || draft.perServing == perServing && (perServing || draft.byVolume == byVolume)
+        val sameSize = draft.servingGrams.isBlank() || servingGrams == null || draft.grams == servingGrams
+        val usable = sameColumn && (!perServing || sameSize)
+        fun fill(key: String, old: String, value: String) = if (key in edited || old.isNotBlank()) old else value
         return draft.copy(
-            name = draft.name.ifBlank { name }, brand = draft.brand.ifBlank { brand },
-            perServing = if (untouched) perServing else draft.perServing, byVolume = if (untouched) byVolume else draft.byVolume,
-            servingName = draft.servingName.ifBlank { servingName }, servingGrams = draft.servingGrams.ifBlank { servingGrams?.foodNumber(1).orEmpty() },
-            values = draft.values.mapIndexed { index, typed -> typed.ifBlank { rows[Nutrient.entries[index]]?.foodNumber(2).orEmpty() } },
+            name = fill("name", draft.name, name), brand = fill("brand", draft.brand, brand),
+            perServing = if (usable) perServing else draft.perServing,
+            byVolume = if (usable && !perServing) byVolume else draft.byVolume,
+            servingName = fill("measure", draft.servingName, servingName),
+            servingGrams = if (sameColumn) fill("grams", draft.servingGrams, servingGrams?.foodNumber(4).orEmpty()) else draft.servingGrams,
+            values = if (!usable) draft.values else draft.values.mapIndexed { index, typed ->
+                val nutrient = Nutrient.entries[index]
+                fill(nutrient.name, typed, rows[nutrient]?.foodNumber(4).orEmpty())
+            },
         )
     }
 }
 
 /** Reads the form line by line as it arrives, in the order the pack prints it. */
 class LabelAnswer {
-    private val list = AiList("rows")
+    private val list = AiList("rows", readHeader = true)
+    private val amounts = mutableMapOf<Nutrient, Double>()
     val complete: Boolean get() = list.complete
     var reading = LabelReading()
         private set
@@ -69,14 +79,19 @@ class LabelAnswer {
     fun add(words: String): Boolean {
         val was = reading
         val rows = list.add(words)
-        if (was == LabelReading()) list.before?.let { reading = it.head() }
-        rows.forEach { it.row()?.let { (nutrient, amount, exact) -> if (exact || nutrient !in reading.rows) reading = reading.copy(rows = reading.rows + (nutrient to amount)) } }
+        rows.forEach { it.row()?.let { (nutrient, amount, exact) ->
+            if (exact || nutrient !in amounts) amounts[nutrient] = amount
+        } }
+        list.header?.let { json ->
+            val valid = json.opt("per") in setOf("100g", "100ml", "serving")
+            reading = json.head().copy(rows = if (valid) amounts.toMap() else emptyMap())
+        }
         return reading != was
     }
 
     private fun JSONObject.head(): LabelReading {
         val per = opt("per") as? String
-        return LabelReading(foodName(opt("name")).orEmpty(), foodName(opt("brand")).orEmpty(), per == "serving", per == "100ml", foodName(opt("serving_name")).orEmpty().take(40).lowercase(),
+        return LabelReading(foodName(opt("name")).orEmpty(), foodName(opt("brand")).orEmpty(), per == "serving", per == "100ml", foodName(opt("serving_name")).orEmpty().take(40).lowercase().takeUnless { it == "g" || it == "ml" }.orEmpty(),
             (opt("serving_grams") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 && it <= MAX_FOOD_GRAMS })
     }
 

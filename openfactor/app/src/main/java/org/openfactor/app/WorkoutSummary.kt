@@ -101,7 +101,7 @@ private fun SummaryExercise(entry: SessionExercise, exercise: Exercise?, prefs: 
 internal fun RecordedSetTable(entry: SessionExercise, exercise: Exercise?, prefs: Preferences) {
     val groups = remember(entry) { entry.logicalSets() }
     val recorded = groups.count { it.logs.any { log -> log.completed } }
-    val metrics = exercise?.loggingMetrics() ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)
+    val metrics = entry.metrics(exercise)
     val showRir = groups.any { group -> group.logs.any { it.completed && it.rir != null } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (recorded == 0) Text("No completed sets", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
@@ -123,7 +123,7 @@ internal fun RecordedSetTable(entry: SessionExercise, exercise: Exercise?, prefs
                     group.components.forEachIndexed { component, logs ->
                         logs.forEach { log ->
                             val detail = listOfNotNull(if (component > 0) "Myo $component" else null, log.side?.label).joinToString(" · ")
-                            SummarySetRow(exercise?.title ?: "Exercise", label, detail, log, metrics, showRir, prefs)
+                            SummarySetRow(exercise?.title ?: entry.exerciseName ?: "Exercise", label, detail, log, metrics, showRir, prefs)
                         }
                     }
                 }

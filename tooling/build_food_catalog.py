@@ -8,14 +8,12 @@ import re
 import sys
 import unicodedata
 
-from food_tables import (ASSETS, COLUMNS, FOODS, MAIN, NUTRIENTS, SOURCES, nutrients, problems, read_table, rows, text)
+from food_tables import (ASSETS, COLUMNS, FOODS, NUTRIENTS, SOURCES, nutrients, problems, read_table, rows, text)
 
 HEAD = ('id', 'name', 'hindi', 'aliases', 'category', 'region', 'state', 'kind', 'cite', 'source') + NUTRIENTS + (
     'added_fat', 'added_fat_kind', 'measures', 'prominence', 'recipe', 'note')
 FATS = {'oil': 'oil', 'mustard_oil': 'oil', 'groundnut_oil': 'oil', 'coconut_oil': 'oil', 'sesame_oil': 'oil',
         'olive_oil': 'oil', 'ghee': 'ghee', 'butter': 'butter'}
-# An unknown vitamin or mineral is reported as unknown unless the ingredients lacking it are a trace of the dish.
-UNKNOWN_SHARE = 0.04
 # Water left in a dish of each kind, per cent. A recipe outside its range has a wrong amount or a wrong yield.
 MOISTURE = {'Dals': (58, 95), 'Breads': (16, 50), 'Breakfast': (28, 88), 'Rice': (52, 92), 'Vegetable dishes': (52, 92),
             'Paneer': (50, 82), 'Chicken': (50, 85), 'Mutton': (48, 85), 'Fish': (45, 88), 'Eggs': (50, 82), 'Pork': (55, 80),
@@ -128,11 +126,12 @@ class Catalog:
                 self.recipe(*card)
 
     def recipe(self, key, cells, parts, cooked):
-        raw, n = sum(g for _, g in parts), {}
+        n = {}
         for nutrient in COLUMNS:
-            missing = sum(g for k, g in parts if self.singles[k][1][nutrient] is None)
-            total = sum((self.singles[k][1][nutrient] or 0) * g for k, g in parts)
-            n[nutrient] = None if nutrient not in MAIN and missing > UNKNOWN_SHARE * raw else total / cooked
+            if any(self.singles[k][1][nutrient] is None for k, _ in parts):
+                n[nutrient] = None
+            else:
+                n[nutrient] = sum(self.singles[k][1][nutrient] * g for k, g in parts) / cooked
         # The app only has the rounded numbers, so a card that uses this one starts from them too.
         self.singles[key] = (cells[0], {k: None if n[k] is None else float(text(n[k], k)) for k in COLUMNS})
         water = 100 - n['protein'] - n['carbs'] - n['fat'] - 100 * sum(g for k, g in parts if k == 'salt') / cooked

@@ -62,14 +62,12 @@ data class FoodRecipe(val items: List<RecipeItem>, val cookedGrams: Double) {
         require(cookedGrams.isFinite() && cookedGrams > 0 && cookedGrams <= 100_000) { "Enter the cooked weight" }
     }
 
-    /** A detail unknown for more than a trace of the dish is unknown for the dish. */
-    fun per100g(): Nutrients {
-        val weight = items.sumOf { it.grams }
-        return Nutrients(Nutrient.entries.map { nutrient ->
-            val missing = items.sumOf { if (it.per100g[nutrient] == null) it.grams else 0.0 }
-            if (missing > .04 * weight) null else items.sumOf { (it.per100g[nutrient] ?: 0.0) * it.grams } / cookedGrams
-        })
-    }
+    fun per100g(): Nutrients = requireNotNull(per100gOrNull()) { "Check the recipe yield" }
+
+    fun per100gOrNull(): Nutrients? = Nutrients.checked(Nutrient.entries.map { nutrient ->
+        if (items.any { it.per100g[nutrient] == null }) null
+        else items.sumOf { it.per100g[nutrient]!! * it.grams } / cookedGrams
+    })
 }
 
 data class Food(
@@ -103,12 +101,11 @@ data class Food(
         require(name.isNotBlank()) { "Name the food" }
         require(name.length <= MAX_FOOD_NAME) { "Keep the name under $MAX_FOOD_NAME characters" }
         require(barcode.isEmpty() || Barcode.digits(barcode) == barcode) { "Check the barcode" }
-        require(per100g.values.take(4).none { it == null }) { "Calories, protein, carbs and fat are required" }
     }
 
     val unit: String get() = if (byVolume) "ml" else "g"
     val mine: Boolean get() = kind == FoodKind.CUSTOM || kind == FoodKind.MY_RECIPE
-    val defaultMeasure: FoodMeasure get() = measures.firstOrNull() ?: FoodMeasure("100 $unit", 100.0)
+    val defaultMeasure: FoodMeasure get() = measures.firstOrNull { per100g.scaledOrNull(it.grams / 100) != null } ?: FoodMeasure("100 $unit", 100.0)
 
     fun serving(measure: FoodMeasure = defaultMeasure, count: Double = 1.0, extraFatGrams: Double = 0.0) = FoodServing(
         foodId = id, name = name, kind = kind, cite = cite, per100g = per100g, grams = measure.grams * count, measure = measure,
@@ -141,7 +138,11 @@ data class FoodServing(
     }
 
     val nutrients: Nutrients = (per100g * (grams / 100)).let { base ->
-        if (fat == null) base else {
+        // Old quick entries filled unasked macros with zero. New entries use null for
+        // carbs and fat, so a measured zero for protein survives display and sharing.
+        if (kind == FoodKind.QUICK && base[Nutrient.CARBS] == 0.0 && base[Nutrient.FAT] == 0.0) {
+            Nutrients(base.values.mapIndexed { index, value -> value.takeUnless { index in 1..3 && it == 0.0 } })
+        } else if (fat == null) base else {
             val change = fat.nutrients(extraFat)
             Nutrients(base.values.mapIndexed { index, value -> value?.plus(change[index])?.coerceAtLeast(0.0) })
         }
@@ -175,7 +176,7 @@ data class SavedMeal(val id: String = newId(), val name: String, val items: List
     init {
         require(id.isNotBlank()) { "Missing meal ID" }
         require(name.isNotBlank() && name.length <= MAX_FOOD_NAME) { "Name the meal" }
-        require(items.isNotEmpty() && items.size <= 60) { "A saved meal needs at least one food" }
+        require(items.isNotEmpty() && items.size <= MAX_SAVED_MEAL_ITEMS) { "A saved meal needs at least one food" }
     }
 }
 
@@ -202,3 +203,4 @@ data class NutritionLog(
 
 const val MAX_FOOD_GRAMS = 10_000.0
 const val MAX_FOOD_NAME = 120
+const val MAX_SAVED_MEAL_ITEMS = 60

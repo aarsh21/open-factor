@@ -29,7 +29,7 @@ private val itemsSaver = Saver<List<RecipeItem>, String>({ NutritionCodec.encode
 /** What went into the pot and how many it feeds. Starting from a bundled dish, only the differences need typing. */
 @Composable
 internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder, onBack: () -> Unit, onSave: (Food) -> Unit) {
-    val start = remember(id) { base?.takeIf { it.recipe != null }?.let(RecipeDraft::from) ?: RecipeDraft(suggestedName) }
+    val start = remember(id) { base?.takeIf { it.recipe != null }?.let(RecipeDraft::from) ?: RecipeDraft(suggestedName.take(MAX_FOOD_NAME)) }
     var name by rememberSavedText(id) { start.name }
     var servings by rememberSavedText(id) { start.servings?.foodNumber(1).orEmpty() }
     var cooked by rememberSavedText(id) { "" }
@@ -96,11 +96,13 @@ private fun IngredientRow(item: RecipeItem, onEdit: () -> Unit, onRemove: () -> 
 private fun RecipeResult(draft: RecipeDraft) {
     val total = draft.total() ?: return
     val share = draft.servings
-    val shown = if (share != null) total * (1 / share) else total
+    val shown = if (share != null) total.scaledOrNull(1 / share) ?: return else total
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(if (share != null) "One serving" else "The whole recipe", color = OF.muted, style = MaterialTheme.typography.labelLarge)
         BigNumber(shown.kcal.wholeNumber(), "kcal", size = 48.sp)
-        Text("${shown.protein.foodNumber()} g protein · ${shown.carbs.foodNumber()} g carbs · ${shown.fat.foodNumber()} g fat", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+        Text(listOf(Nutrient.PROTEIN, Nutrient.CARBS, Nutrient.FAT).joinToString(" · ") {
+            "${it.label} ${it.amount(shown[it])}"
+        }, color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
