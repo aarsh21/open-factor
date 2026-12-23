@@ -62,11 +62,22 @@ private fun Exception.retryable() = when (this) {
 private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     val api = SyncApi(session.server, session.token)
     if (api.info() != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
+    var singles = false
     while (true) {
         currentCoroutineContext().ensureActive()
-        val batch = ledger.batch(session.sessionId)
+        val waiting = ledger.batch(session.sessionId)
+        val batch = if (singles && waiting.length() > 1) org.json.JSONArray().put(waiting.getJSONObject(0)) else waiting
         if (batch.length() == 0) break
-        val results = api.push(session.generation, batch)
+        val results = try {
+            api.push(session.generation, batch)
+        } catch (failure: SyncHttpException) {
+            if (failure.status != 413) throw failure
+            // A batch refusal says nothing about which workout was too large. Retry unchanged,
+            // individually; only a single rejected operation goes back to pending.
+            if (batch.length() == 1) ledger.rejectedSize(session.sessionId, batch.getJSONObject(0))
+            singles = true
+            continue
+        }
         ledger.acknowledge(session.sessionId, batch, results)
     }
     return api
@@ -164,7 +175,8 @@ internal class HistorySync(
         val pending = ledger.pending()
         val last = ledger.lastSync()
         val conflicts = ledger.conflicts()
-        state.update { it.copy(pending = pending, lastSync = last, conflicts = conflicts) }
+        val sizeWarning = if (ledger.oversized()) "A workout is too large to sync. Shorten its notes and try again." else null
+        state.update { it.copy(pending = pending, lastSync = last, conflicts = conflicts, error = it.error ?: sizeWarning) }
     }
 
     override fun signIn(server: String, username: String, password: String) = runAction {

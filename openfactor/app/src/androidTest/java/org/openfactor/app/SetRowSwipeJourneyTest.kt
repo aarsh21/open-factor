@@ -124,6 +124,19 @@ class SetRowSwipeJourneyTest {
     private fun actions(description: String) = compose.onNodeWithContentDescription(description).fetchSemanticsNode()
         .config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.map { it.label }
 
+    @Test fun confirmedMenuRemovalOffersTheSameUndoAsSwipe() {
+        val seeded = launch().exercises.single().sets
+        options(2).performClick()
+        awaitText("Remove set")
+        compose.onNodeWithText("Remove set").performClick()
+        awaitText("Remove")
+        compose.onNodeWithText("Remove").performClick()
+        awaitText("Undo")
+        assertEquals(2, sets().size)
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(5_000) { sets() == seeded }
+    }
+
     @Test fun swipeLogsRefusesDeletesAndUndoesThroughTheShippedRows() {
         val workout = launch()
         val seeded = workout.exercises.single().sets

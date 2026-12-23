@@ -67,7 +67,8 @@ fun SharingSection(data: AppData, openAccess: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Share with Health Connect", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         SharingChoice(sharers.workouts, data.history, WorkoutWords, openAccess)
-        if (data.preferences.foodTracking) SharingChoice(sharers.food, data.nutrition, FoodWords, openAccess)
+        val food by sharers.food.status.collectAsState()
+        if (data.preferences.foodTracking || food.ledger.enabled || food.ledger.shared.isNotEmpty()) SharingChoice(sharers.food, data.nutrition, FoodWords, openAccess)
     }
 }
 

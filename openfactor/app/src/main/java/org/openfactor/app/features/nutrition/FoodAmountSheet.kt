@@ -46,16 +46,22 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
     var typing by rememberSaveable(food.id) { mutableStateOf<String?>(null) }
     var about by rememberSaveable(food.id) { mutableStateOf(false) }
     val tick = LocalFeel.current.let { feel -> { feel.play(Touch.KEY) } }
-    fun change(next: FoodAmount) { typing = null; amount = next }
+    var invalid by rememberSaveable(food.id) { mutableStateOf(false) }
+    fun change(next: FoodAmount) {
+        typing = null
+        invalid = !next.valid
+        if (!invalid) amount = next
+    }
     fun type(key: Char) {
         val before = typing.orEmpty().ifEmpty { if (key == '<') amount.count.foodNumber(2) else "" }
         val text = typeAmount(before, key)
         typing = text
+        invalid = false
         // An unfinished number keeps the last good amount for the totals but cannot be logged.
         text.toDoubleOrNull()?.let { value -> amount.to(value).takeIf { it.valid }?.let { amount = it } }
     }
     val pending = typing
-    val ready = pending == null || pending.toDoubleOrNull()?.let { it > 0 && it * amount.measure.grams <= MAX_FOOD_GRAMS } == true || pending.isEmpty()
+    val ready = !invalid && (pending.isNullOrEmpty() || pending.toDoubleOrNull()?.let { amount.to(it).valid } == true)
     FoodSheet(onClose) {
         if (about) {
             FoodAbout(food, amount, own) { about = false }
@@ -76,13 +82,14 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
                 // Grams are read off a scale, so the keys are wanted at once.
                 if (measure.isPlainWeight) typing = ""
             }
-            AmountTotals(amount.serving().nutrients)
+            if (ready) AmountTotals(amount.serving().nutrients)
+            else Text("Check the amount", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error)
             if (pending == null) FatStepper(amount) { tick(); change(amount.changeFat(it)) }
-            else AmountKeys(amount.measure.isPlainWeight, { tick(); type(it) }, { tick(); typing = null; amount = amount.to(it) }) { tick(); typing = null }
+            else AmountKeys(amount.measure.isPlainWeight, { tick(); type(it) }, { tick(); change(amount.to(it)) }) { tick(); typing = null }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             action.meal?.let { MealMenu(it, action.onMeal, Modifier.padding(end = 6.dp)) }
-            PrimaryAction("${action.label} · ${amount.serving().nutrients.kcal.kcalText()}", { action.onConfirm(amount) }, Modifier.weight(1f), enabled = ready)
+            if (ready) PrimaryAction("${action.label} · ${amount.serving().nutrients.kcal.kcalText()}", { action.onConfirm(amount) }, Modifier.weight(1f))
         }
     }
 }
@@ -120,11 +127,11 @@ private fun AmountNumber(text: String, amount: FoodAmount, typing: Boolean, modi
 @Composable
 private fun MeasureChips(food: Food, amount: FoodAmount, onMeasure: (FoodMeasure) -> Unit) {
     val measures = remember(food, amount.measure) {
-        (food.measures + listOf(amount.measure).filterNot { it.isPlainWeight } + gramMeasure(food.byVolume)).distinctBy { it.label }
+        (food.measures + listOf(amount.measure).filterNot { it.isPlainWeight } + gramMeasure(food.byVolume)).distinctBy { it.label to it.isPlainWeight }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         measures.forEach { measure ->
-            ChoiceChip(measure.label == amount.measure.label, { onMeasure(measure) }, label = { Text(measure.label) })
+            ChoiceChip(measure == amount.measure, { onMeasure(measure) }, label = { Text(measure.spoken(1.0)) })
         }
     }
 }

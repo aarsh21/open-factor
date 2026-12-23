@@ -45,9 +45,9 @@ internal fun PhotoStretches(data: AppData, today: LocalDate, onAll: () -> Unit, 
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         data.preferences.photoPositions().forEach { position ->
-            val last = remember(data.progressPhotos, today) { data.progressPhotos.lastTaken(position, today) }
+            val last = remember(data.progressPhotos, today, position) { data.progressPhotos.lastTaken(position, today) }
             val done = last?.date == today
-            val current = data.progressPhotos.lastOrNull { it.date == today }?.id.orEmpty()
+            val current = (if (done) last else data.progressPhotos.firstOrNull { it.date == today })?.id.orEmpty()
             val ink = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
             Column(Modifier.weight(1f).fillMaxHeight().background(if (done) OF.accent else OF.card).clickable { onPose(current, position, !done) }
                 .clearAndSetSemantics {

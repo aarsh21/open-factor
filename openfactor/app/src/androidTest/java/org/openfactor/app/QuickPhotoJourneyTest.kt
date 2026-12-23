@@ -50,6 +50,7 @@ class QuickPhotoJourneyTest {
         fun await(matcher: SemanticsMatcher) = compose.waitUntil(15_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
         try {
             store.save(AppData(onboarding = OnboardingState(completed = true), progressPhotos = listOf(
+                ProgressPhotoRecord("back", today, mapOf(PhotoPosition.BACK to "c".repeat(64)), "Back only"),
                 ProgressPhotoRecord("now", today, mapOf(PhotoPosition.FRONT to "a".repeat(64)), "After legs"), ProgressPhotoRecord("then", today.minusDays(1), mapOf(PhotoPosition.SIDE to "b".repeat(64))))))
             ActivityScenario.launch(MainActivity::class.java).use {
                 await(hasText("Dashboard"))
@@ -57,7 +58,11 @@ class QuickPhotoJourneyTest {
                 await(hasScrollToNodeAction())
                 compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Take Side photo"))
                 compose.onNodeWithContentDescription("Take Side photo").assert(hasStateDescription("Yesterday"))
-                compose.onNodeWithContentDescription("Take Back photo").assert(hasStateDescription("None yet"))
+                compose.onNodeWithContentDescription("Back photo").assert(hasStateDescription("Today")).performSemanticsAction(SemanticsActions.OnClick)
+                await(hasContentDescription("View Back photo"))
+                compose.onNodeWithText("Back only").assertExists()
+                compose.onNodeWithContentDescription("Close photos").performClick()
+                await(hasContentDescription("Front photo"))
                 compose.onNodeWithContentDescription("Front photo").assert(hasStateDescription("Today")).performSemanticsAction(SemanticsActions.OnClick)
                 await(hasContentDescription("View Front photo"))
                 compose.onNodeWithText("After legs").assertExists()

@@ -11,6 +11,40 @@ class LabelReadingTest {
     private fun row(nutrient: String, amount: Any, unit: String) = """{"nutrient":"$nutrient","amount":$amount,"unit":"$unit"}"""
     private fun label(vararg rows: String, per: String = "100g", serving: Any = 38) =
         """{"name":"Masala oats","brand":"Example","per":"$per","serving_name":"Sachet","serving_grams":$serving,"rows":[${rows.joinToString(",")}]}"""
+    @Test fun rowsMayArriveBeforeTheColumn() {
+        val answer = LabelAnswer()
+        answer.add("""{"rows":[${row("energy", 120, "kcal")}],""")
+        assertNull(answer.reading.into(LabelDraft("Bar")).number(Nutrient.KCAL))
+        answer.add(""""per":"serving","serving_grams":30}""")
+        val filled = answer.reading.into(LabelDraft("Bar"))
+        assertEquals(400.0, filled.per100g!!.kcal, 0.0)
+    }
+
+    @Test fun noGuessingOrMixingColumns() {
+        val bar = read(label(row("energy", 120, "kcal"), per = "serving", serving = 30))
+        assertEquals(400.0, bar.into(LabelDraft("Bar", servingGrams = "30")).per100g!!.kcal, 0.0)
+        assertNull(bar.into(LabelDraft("Bar", servingGrams = "60")).number(Nutrient.KCAL))
+        assertNull(bar.into(LabelDraft("Bar").with(Nutrient.PROTEIN, "8")).number(Nutrient.KCAL))
+        assertNull(read(label(row("energy", 120, "kcal"), per = "?")).into(LabelDraft("Bar")).number(Nutrient.KCAL))
+    }
+
+    @Test fun streamingAndRetakesReplaceOnlyWhatTheScanProvided() {
+        val answer = LabelAnswer()
+        val manual = LabelDraft("My pack").with(Nutrient.PROTEIN, "7")
+        answer.add("""{"per":"100g","rows":[${row("salt", 1, "g")},${row("energy", 600, "kJ")},""")
+        assertEquals("400", answer.reading.into(manual).values[Nutrient.SODIUM.ordinal])
+        answer.add("""${row("sodium", 325, "mg")},${row("energy", 140, "kcal")}]}""")
+        val exact = answer.reading.into(manual)
+        assertEquals(325.0, exact.number(Nutrient.SODIUM))
+        assertEquals(140.0, exact.number(Nutrient.KCAL))
+        val retake = read(label(row("energy", 240, "kcal"), row("protein", 8, "g")))
+        val updated = retake.into(manual)
+        assertNull(updated.number(Nutrient.SODIUM))
+        assertEquals(240.0, updated.number(Nutrient.KCAL))
+        assertEquals(7.0, updated.number(Nutrient.PROTEIN))
+        assertNull(retake.into(manual, setOf("KCAL")).number(Nutrient.KCAL))
+    }
+
     private val oats = label(row("energy", 389, "kcal"), row("protein", 10.5, "g"), row("carbohydrate", 66, "g"), row("fat", 7.2, "g"), row("sodium", 820, "mg"))
     private fun read(text: String) = LabelAnswer().also { it.add(text) }.reading
 

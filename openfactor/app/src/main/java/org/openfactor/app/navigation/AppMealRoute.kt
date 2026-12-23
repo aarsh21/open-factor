@@ -18,6 +18,8 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     val notes = ctx.foodNotes()
+    val state by meals.state.collectAsState()
+    val destination = (state as? AiState.On)?.connection?.label
     var noting by rememberSaveable { mutableStateOf(false) }
     var connecting by rememberSaveable { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
@@ -43,7 +45,10 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         actions.go(to)
         // The words are back in the search field. Anything more than that is not to be lost by one touch.
         if (kept != null && (!typed || kept.draft.photo || kept.draft.items.isNotEmpty()))
-            ctx.offerUndo("Meal not logged", { meals.draft.value == null }) { meals.restore(kept); ctx.navigator.navigate(screen); true }
+            ctx.offerUndo("Meal not logged", { meals.draft.value == null }) {
+                meals.restore(kept)
+                if (meals.draft.value == null) false else { ctx.navigator.navigate(screen); true }
+            }
     }
     BackHandler(picking == null) { leave(screen.returnTo) }
     fun search() = leave(AppScreen.FoodSearch(now.day, now.meal, food()))
@@ -68,8 +73,8 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
     if (swapped != null) MealFoodPicker(now.items.find { it.id == swapped }, now.photo, page.log, page.library, page.finder, { picking = null }) { food ->
         picking = null
         if (swapped.isEmpty()) adding = food.id else meals.change { it.with(it.items.first { item -> item.id == swapped }.choose(food, it.photo)) }
-    } else MealScreen(now, picture, MealActions(
-        back = { leave(screen.returnTo) }, stop = meals::stop, again = { meals.again() }, note = { noting = true }, connection = { connecting = true }, search = ::search,
+    } else MealScreen(now, picture, destination, notes.all, MealActions(
+        back = { leave(screen.returnTo) }, stop = meals::stop, again = { meals.again(always = notes.all) }, note = { if (destination == null) connecting = true else noting = true }, connection = { connecting = true }, search = ::search,
         open = { if (it.serving == null) picking = it.id else open = it.id }, add = { picking = "" },
         meal = { meal -> meals.change { it.copy(meal = meal) } }, log = ::log,
     ))
@@ -90,13 +95,12 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
             meals.change { it.with(food.pickedItem(newId(), chosen)) }
         }, null) { adding = null }
     }
-    if (noting) FoodNoteSheet(now.words, notes.all, "Read again", { noting = false }) { words, kept ->
+    if (noting && destination != null) FoodNoteSheet(now.words, notes.all, "Read again", { noting = false }, destination) { words, kept ->
         noting = false
         notes.save(kept)
         meals.again(words, kept)
     }
     if (connecting) {
-        val state by meals.state.collectAsState()
         val before = remember { state }
         ConnectAiPage(meals, notes) {
             connecting = false

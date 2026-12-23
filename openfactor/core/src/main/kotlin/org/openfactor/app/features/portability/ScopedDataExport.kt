@@ -131,7 +131,7 @@ object ScopedDataExport {
                         val exercise = exercises[entry.exerciseId]
                         val row = JSONObject().put("workoutId", workout.id).put("entryId", entry.id)
                             .put("date", Instant.ofEpochMilli(workout.startedAt).atZone(zone).toLocalDate().toString())
-                            .put("exerciseId", entry.exerciseId).put("exerciseName", exercise?.name ?: entry.exerciseId)
+                            .put("exerciseId", entry.exerciseId).put("exerciseName", exercise?.name ?: entry.exerciseName ?: entry.exerciseId)
                         if (category == ExportCategory.MUSCLE_GROUPS) row
                             .put("primaryMuscles", JSONArray(exercise?.muscles ?: emptyList<String>()))
                             .put("secondaryMuscles", JSONArray(exercise?.secondary ?: emptyList<String>()))

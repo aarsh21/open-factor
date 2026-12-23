@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModelProvider
 import java.io.ByteArrayOutputStream
 import android.Manifest
 import android.os.ParcelFileDescriptor
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -123,17 +121,19 @@ class BarcodeJourneyTest {
                 await(hasText("Check the numbers"))
                 compose.onNode(hasSetTextAction() and hasText("Morning Bowl")).assertExists()
                 assertTrue("reading is not saving", store.load().nutrition.foods.isEmpty())
-                // Fat was not legible. It is asked for, not made up.
-                tap(hasText("Save food"))
-                await(SemanticsMatcher("asks for fat") { "Enter fat" in it.config.getOrNull(SemanticsProperties.Error).orEmpty() })
-                field("Fat", "8.4")
+                // A second table corrects the scan, not a hand-entered value. Missing lines stay blank.
+                field("Protein", "11")
+                fake.answer = { FakeProvider.answer(AiFormat.CHAT, """{"rows":[${row("energy", 120.0, "kcal")},${row("protein", 5.0, "g")}],"per":"100g","name":"Rolled oats","brand":"Morning Bowl"}""") }
+                screen!!.onActivity { ViewModelProvider(it)[WorkoutViewModel::class.java].labels.read(page, page) }
+                await(hasSetTextAction() and hasText("Rolled oats"))
+                await(hasText("Save food"))
                 tap(hasText("Save food"))
                 await(hasTestTag("Food amount"))
                 val saved = store.load().nutrition.foods.single()
-                assertEquals(listOf("Masala oats", "Morning Bowl", unknown), listOf(saved.name, saved.brand, saved.barcode))
-                assertEquals(listOf(389.0, 10.5, 66.0, 8.4, 8.1, null), saved.per100g.values.take(6))
+                assertEquals(listOf("Rolled oats", "Morning Bowl", unknown), listOf(saved.name, saved.brand, saved.barcode))
+                assertEquals(listOf(120.0, 11.0, null, null, null, null), saved.per100g.values.take(6))
                 assertTrue("photo of the pack" in saved.source)
-                assertEquals(1, fake.meals.size)
+                assertEquals(2, fake.meals.size)
             }
         } finally { fake.close(); AiVault(context).clear() }
     }
@@ -155,7 +155,7 @@ class BarcodeJourneyTest {
         tap(hasText("Food"))
         scan("8907003120465")
         await(hasText("One digit looks wrong", substring = true))
-        compose.onNode(hasSetTextAction() and hasText("Barcode")).performTextReplacement("2100001005009")
+        compose.onNode(hasSetTextAction() and hasText("Barcode")).performTextReplacement("2000000000404")
         tap(hasText("Find food"))
         await(hasText("This is the shop’s own label"))
         assertTrue(exists(hasText("Search by name")))
@@ -164,6 +164,8 @@ class BarcodeJourneyTest {
     @Test fun aNumberTypedIntoSearchLeadsToTheSamePlace() = journey { store ->
         tap(hasText("Food")); tap(hasText("Log ", substring = true))
         await(hasContentDescription("Search foods"))
+        compose.onNode(hasSetTextAction()).performTextReplacement("2000000000404")
+        await(hasText("This is the shop’s own label"))
         compose.onNode(hasSetTextAction()).performTextReplacement(unknown)
         await(hasText("This barcode isn’t in the app yet"))
         tap(hasText("New food with this barcode"))

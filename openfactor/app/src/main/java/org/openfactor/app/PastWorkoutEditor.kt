@@ -37,7 +37,7 @@ fun PastWorkoutEditor(
     var date by rememberSaveable(workout.id) { mutableStateOf(workout.localDate().toString()) }
     val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
     val setIds = workout.exercises.flatMap { it.sets }.mapTo(HashSet()) { it.id }
-    val error = workout.pastEditError(catalog) ?: when {
+    val error = workout.pastEditError(catalog, original = edit.original) ?: when {
         parsedDate == null -> "Enter a valid date."
         invalidInputs.any { it.key.substringBefore(':') in setIds && it.value } -> "Check the highlighted set values."
         else -> null
@@ -74,8 +74,8 @@ fun PastWorkoutEditor(
             }
             items(workout.exercises, key = { it.id }) { session ->
                 val exercise = catalog.find { it.id == session.exerciseId }
-                val title = exercise?.title ?: "Exercise"
-                val metrics = exercise?.loggingMetrics() ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)
+                val title = exercise?.title ?: session.exerciseName ?: "Exercise"
+                val metrics = (edit.original.exercises.find { it.id == session.id } ?: session).metrics(exercise)
                 var options by remember { mutableStateOf(false) }
                 var remove by remember { mutableStateOf(false) }
                 OpenRows(inset = 14.dp) {

@@ -33,5 +33,4 @@ private val Meal.usualHour: LocalTime get() = when (this) {
 }
 
 /** Null when nobody said: a quick add of 300 kcal knows nothing about its protein. */
-fun FoodServing.known(nutrient: Nutrient): Double? =
-    nutrients[nutrient]?.takeUnless { isQuickAdd && nutrient != Nutrient.KCAL && it == 0.0 }
+fun FoodServing.known(nutrient: Nutrient): Double? = nutrients[nutrient]

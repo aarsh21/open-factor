@@ -18,13 +18,23 @@ data class ShareLedger(
     val shared: Map<String, String> = emptyMap(),
     /** False until this installation has cleared what an earlier one left behind. */
     val cleared: Boolean = false,
+    val recovery: String? = null,
+    val protected: Set<String> = emptySet(),
 ) {
     /** Turning sharing on never reaches back by itself; [shareEarlier] does that when asked. */
     fun turnedOn(today: LocalDate) = copy(enabled = true, since = today)
     fun turnedOff() = copy(enabled = false)
     fun shareEarlier() = copy(since = null)
 
+    /** Only IDs missing at recovery are protected. Once seen again, ordinary edits and deletions apply. */
+    fun recovered(token: String?, present: Set<String>): ShareLedger = when {
+        token == null -> if (recovery == null) this else copy(recovery = null, protected = emptySet())
+        token != recovery -> copy(recovery = token, protected = shared.keys - present)
+        else -> copy(protected = protected - present)
+    }
+
     fun encode(): String = JSONObject().put("enabled", enabled).put("since", since?.toString()).put("cleared", cleared)
+        .put("recovery", recovery).put("protected", org.json.JSONArray(protected))
         .put("shared", JSONObject(shared)).toString()
 
     companion object {
@@ -33,7 +43,9 @@ data class ShareLedger(
         fun decode(text: String): ShareLedger = JSONObject(text).let { json ->
             val marks = json.getJSONObject("shared")
             ShareLedger(json.getBoolean("enabled"), if (json.isNull("since")) null else LocalDate.parse(json.getString("since")),
-                marks.keys().asSequence().associateWith(marks::getString), json.getBoolean("cleared"))
+                marks.keys().asSequence().associateWith(marks::getString), json.getBoolean("cleared"),
+                if (json.isNull("recovery")) null else json.getString("recovery"),
+                json.optJSONArray("protected")?.let { ids -> (0 until ids.length()).mapTo(mutableSetOf(), ids::getString) }.orEmpty())
         }
     }
 }
@@ -71,7 +83,7 @@ fun <L, T> Shareable<L, T>.plan(log: L, ledger: ShareLedger, now: Instant, zone:
     val kept = wanted.mapTo(HashSet(wanted.size), ::id)
     return SharePlan(
         wanted.mapNotNull { item -> mark(item).let { if (ledger.shared[id(item)] == it) null else ShareItem(id(item), item, it) } },
-        ledger.shared.keys.filterNot { it in kept },
+        ledger.shared.keys.filterNot { it in kept || it in ledger.protected },
     )
 }
 

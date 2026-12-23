@@ -100,6 +100,8 @@ internal class FoodFinder(private val log: NutritionLog, private val library: Fo
     fun withBarcode(digits: String): Food? = log.foods.filter { it.barcode.isNotEmpty() && Barcode.key(it.barcode) == Barcode.key(digits) }.maxByOrNull { it.updatedAt }
         ?: library?.withBarcode(digits)
 
+    fun current(meal: SavedMeal) = meal.copy(items = meal.items.map(::again))
+
     fun usual(food: Food): FoodAmount = food.usualAmount(last[food.id])
 
     /** An earlier serving logged again: same amount, with the food's present numbers when it still exists. */

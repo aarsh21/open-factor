@@ -32,12 +32,18 @@ private enum class LabelBasis(val label: String) { GRAMS("100 g"), MILLILITRES("
 
 /**
  * A food copied from its label, laid out like one: the page and the pack read in the same order.
- * Four numbers are needed; whatever the pack leaves out stays "not stated". With a [scan] the photo of the table stays above
+ * Only calories are required; whatever the pack leaves out stays "not stated". With a [scan] the photo of the table stays above
  * it and the blanks fill in while it is read. Nothing typed is replaced, and nothing is a food until it is saved.
  */
 @Composable
 internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, barcode: String, finder: FoodFinder, scan: LabelScan? = null, pack: PackActions? = null, onBack: () -> Unit, onSave: (Food) -> Unit) {
-    var draft by rememberSaveable(id, stateSaver = labelSaver) { mutableStateOf(base?.let(LabelDraft::from) ?: LabelDraft(suggestedName, barcode = barcode)) }
+    var typed by rememberSaveable(id, stateSaver = labelSaver) { mutableStateOf(base?.let(LabelDraft::from) ?: LabelDraft(suggestedName.take(MAX_FOOD_NAME), barcode = barcode)) }
+    var edited by rememberSaveable(id) { mutableStateOf(listOf<String>()) }
+    fun edit(key: String, value: LabelDraft) {
+        typed = value
+        if (key !in edited) edited = edited + key
+    }
+    val draft = scan?.reading?.into(typed, edited.toSet()) ?: typed
     var tried by rememberSaveable { mutableStateOf(false) }
     var details by rememberSaveable { mutableStateOf(base != null) }
     var scanning by rememberSaveable { mutableStateOf(false) }
@@ -45,16 +51,9 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
     // Arriving from a scan, the name is the only thing the pack has not said yet.
     LaunchedEffect(Unit) { if (base == null && scan == null && suggestedName.isEmpty() && draft.name.isEmpty()) name.requestFocus() }
     var branded by rememberSaveable { mutableStateOf(draft.brand.isNotEmpty()) }
-    // Every line that arrives is offered once, so one that was cleared by hand stays clear.
-    var taken by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(scan?.id, scan?.reading) {
-        val read = scan?.reading ?: return@LaunchedEffect
-        val mark = "${scan.id} ${read.rows.size}"
-        if (read == LabelReading() || taken == mark) return@LaunchedEffect
-        taken = mark
-        draft = read.into(draft)
+    LaunchedEffect(scan?.reading) {
         if (draft.brand.isNotEmpty()) branded = true
-        if (read.rows.keys.any { !it.required }) details = true
+        if (scan?.reading?.rows?.keys?.any { !it.primary } == true) details = true
     }
     val reading = scan?.phase == MealPhase.READING
     val stuck = scan != null && (scan.phase == MealPhase.FAILED || scan.noTable)
@@ -70,13 +69,13 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             if (scan != null) PackAnswer(scan, Modifier.padding(top = 16.dp))
             else if (base == null && pack != null) QuietAction("Photograph the pack", Icons.Rounded.PhotoCamera, pack.photograph, Modifier.fillMaxWidth())
             if (!stuck) {
-            InputField(draft.name, { draft = draft.copy(name = it.take(MAX_FOOD_NAME)) }, Modifier.fillMaxWidth().focusRequester(name), label = { Text("Name") },
+            InputField(draft.name, { edit("name", typed.copy(name = it.take(MAX_FOOD_NAME))) }, Modifier.fillMaxWidth().focusRequester(name), label = { Text("Name") },
                 singleLine = true, isError = tried && draft.name.isBlank(),
                 supportingText = if (tried && draft.name.isBlank()) ({ Text("Name the food") }) else null,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next))
-            if (branded) InputField(draft.brand, { draft = draft.copy(brand = it.take(MAX_FOOD_NAME)) }, Modifier.fillMaxWidth(), label = { Text("Brand (optional)") }, singleLine = true,
+            if (branded) InputField(draft.brand, { edit("brand", typed.copy(brand = it.take(MAX_FOOD_NAME))) }, Modifier.fillMaxWidth(), label = { Text("Brand (optional)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next))
-            BarcodeField(draft, tried, id, finder, { draft = draft.copy(barcode = it) }) { scanning = true }
+            BarcodeField(draft, tried, id, finder, { typed = typed.copy(barcode = it) }) { scanning = true }
             Text("What the label says", Modifier.padding(top = 10.dp).semantics { heading() }, style = SectionStyle)
             val basis = if (draft.perServing) LabelBasis.SERVING else if (draft.byVolume) LabelBasis.MILLILITRES else LabelBasis.GRAMS
             val large = LocalDensity.current.fontScale > 1.4f
@@ -84,13 +83,14 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!large) Text("Per", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
                 SegmentedChoice(LabelBasis.entries.map { it to it.label }, basis, {
-                    draft = draft.copy(perServing = it == LabelBasis.SERVING, byVolume = if (it == LabelBasis.SERVING) draft.byVolume else it == LabelBasis.MILLILITRES)
+                    edit("basis", typed.copy(perServing = it == LabelBasis.SERVING, byVolume = if (it == LabelBasis.SERVING) draft.byVolume else it == LabelBasis.MILLILITRES))
                 }, Modifier.weight(1f))
             }
             Column {
                 val last = if (details) Nutrient.entries.last() else Nutrient.FAT
-                Nutrient.entries.filter { it.required || details }.forEach { nutrient ->
-                    NumberLine(nutrient.label, draft.values[nutrient.ordinal], nutrient.unit, { draft = draft.with(nutrient, it.take(8)) }, nutrient == last,
+                Nutrient.entries.filter { it.primary || details }.forEach { nutrient ->
+                    NumberLine(nutrient.label, draft.values[nutrient.ordinal], nutrient.unit, { edit(nutrient.name, typed.copy(perServing = draft.perServing, byVolume = draft.byVolume,
+                        servingGrams = if (draft.perServing) draft.servingGrams else typed.servingGrams).with(nutrient, it.take(8))) }, nutrient == last,
                         if (!tried || !draft.wrong(nutrient)) null else if (nutrient.required) "Enter ${nutrient.label.lowercase()}, 0 if there is none" else "Enter a number, or leave blank")
                 }
             }
@@ -100,10 +100,10 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             else TextButton({ details = true }, contentPadding = PaddingValues(0.dp)) { Text("Add fibre, sugar, sodium and more") }
             Text("One serving", Modifier.padding(top = 10.dp).semantics { heading() }, style = SectionStyle)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                InputField(draft.servingName, { draft = draft.copy(servingName = it.take(40)) }, Modifier.weight(1f), label = { Text("Called") },
+                InputField(draft.servingName, { edit("measure", typed.copy(servingName = it.take(40))) }, Modifier.weight(1f), label = { Text("Called") },
                     placeholder = { Text("piece, bar, scoop") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
                 Column(Modifier.weight(1f)) {
-                    BodyNumberField(draft.servingGrams, { draft = draft.copy(servingGrams = it.take(7)) }, if (draft.byVolume) "Holds" else "Weighs", if (draft.byVolume) "ml" else "g",
+                    BodyNumberField(draft.servingGrams, { edit("grams", typed.copy(servingGrams = it.take(7))) }, if (draft.byVolume) "Holds" else "Weighs", if (draft.byVolume) "ml" else "g",
                         tried && draft.gramsWrong, if (draft.perServing) "Needed for a per serving label" else "Enter a number, or leave blank")
                 }
             }
@@ -120,7 +120,7 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
         }
     }
     }
-    if (scanning) BarcodeScanner(null, null, { draft = draft.copy(barcode = it); scanning = false }, {}) { scanning = false }
+    if (scanning) BarcodeScanner(null, null, { typed = typed.copy(barcode = it); scanning = false }, {}) { scanning = false }
 }
 
 @Composable
@@ -130,6 +130,7 @@ private fun BarcodeField(draft: LabelDraft, tried: Boolean, id: String, finder: 
     val wrong = draft.barcodeWrong && (tried || digits?.length == 13)
     val note = when {
         wrong -> "One digit looks wrong. Check it against the pack, or leave it blank"
+        digits != null && Barcode.isShopOwn(digits) -> "Shop label. Find this food by name or type the number in search."
         taken != null -> "Also on ${taken.name}. Scanning will find yours first"
         else -> null
     }

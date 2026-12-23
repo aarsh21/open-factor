@@ -16,7 +16,7 @@ class LabelDraftTest {
         assertTrue(draft.ready)
         assertNull(draft.per100g!![Nutrient.FIBRE])
         assertEquals("a comma is a decimal point", 18.5, draft.per100g!!.fat, 1e-9)
-        assertFalse("the four main numbers are needed", label("450", "", "60", "18").ready)
+        assertTrue("macros may be absent", label("450", "", "60", "18").ready)
     }
 
     @Test fun aServingIsTurnedIntoHundredGrams() {

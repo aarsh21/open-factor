@@ -6,7 +6,7 @@ import org.json.JSONObject
  * One list inside an answer that is still arriving, handed over item by item. The text is data from outside: the list
  * called [name] is looked for, and everything else is dropped.
  */
-internal class AiList(name: String) {
+internal class AiList(name: String, private val readHeader: Boolean = false) {
     private val text = StringBuilder()
     private val opening = Regex("\"$name\"\\s*:\\s*\\[")
     private var at = 0
@@ -17,20 +17,20 @@ internal class AiList(name: String) {
     var complete = false
         private set
 
-    /** What stood before the list, once the list has begun. */
-    var before: JSONObject? = null
+    /** Fields before the list while streaming, then all fields once the enclosing object closes. */
+    var header: JSONObject? = null
         private set
 
     /** The items completed by these words. */
     fun add(words: String): List<JSONObject> {
-        if (complete || words.isEmpty()) return emptyList()
+        if (words.isEmpty() || complete && !readHeader) return emptyList()
         if (text.length + words.length > MAX_LENGTH) throw AiException(AiProblem.UNREADABLE)
         text.append(words)
         if (!inside) {
             at = start() ?: return emptyList()
             inside = true
             val open = text.indexOf("{", from)
-            before = if (open in 0 until at) runCatching { JSONObject(text.substring(open, at) + "]}") }.getOrNull() else null
+            header = if (readHeader && open in 0 until at) runCatching { JSONObject(text.substring(open, at) + "]}") }.getOrNull() else null
         }
         val found = ArrayList<JSONObject>()
         while (true) {
@@ -41,6 +41,12 @@ internal class AiList(name: String) {
             val end = objectEnd(at) ?: break
             found += runCatching { JSONObject(text.substring(at, end)) }.getOrNull() ?: throw AiException(AiProblem.UNREADABLE)
             at = end
+        }
+        if (readHeader && complete && '}' in words) {
+            val open = text.indexOf("{", from)
+            if (open >= 0) objectEnd(open)?.let { end ->
+                header = runCatching { JSONObject(text.substring(open, end)) }.getOrNull()
+            }
         }
         return found
     }

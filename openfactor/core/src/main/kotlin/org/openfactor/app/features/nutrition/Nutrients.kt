@@ -6,8 +6,8 @@ enum class Nutrient(val label: String, val unit: String) {
     FIBRE("Fibre", "g"), SUGARS("Sugars", "g"), SATURATED_FAT("Saturated fat", "g"),
     SODIUM("Sodium", "mg"), CALCIUM("Calcium", "mg"), IRON("Iron", "mg");
 
-    /** Every food must have these four; the rest may be unknown. Only a quick add may leave out all but calories. */
-    val required: Boolean get() = ordinal < 4
+    val required: Boolean get() = this == KCAL
+    val primary: Boolean get() = ordinal < 4
 }
 
 /** An unknown amount stays null: a label that leaves out fibre is not a food without fibre. */
@@ -25,7 +25,8 @@ data class Nutrients(val values: List<Double?>) {
     val carbs: Double get() = values[2] ?: 0.0
     val fat: Double get() = values[3] ?: 0.0
 
-    operator fun times(factor: Double) = Nutrients(values.map { it?.times(factor) })
+    fun scaledOrNull(factor: Double): Nutrients? = checked(values.map { it?.times(factor) })
+    operator fun times(factor: Double) = requireNotNull(scaledOrNull(factor))
 
     /** Unknown plus known is unknown. Totals that should still show the known part use [NutrientTotals]. */
     operator fun plus(other: Nutrients) = Nutrients(values.zip(other.values) { a, b -> if (a == null || b == null) null else a + b })
@@ -35,6 +36,9 @@ data class Nutrients(val values: List<Double?>) {
             Nutrients(listOf(kcal, protein, carbs, fat) + List(Nutrient.entries.size - 4) { details.getOrNull(it) })
 
         val Zero = Nutrients(List(Nutrient.entries.size) { 0.0 })
+        internal fun checked(values: List<Double?>): Nutrients? =
+            if (values.any { it != null && it !in 0.0..MAX_NUTRIENT }) null else Nutrients(values)
+
         private const val MAX_NUTRIENT = 1_000_000.0
     }
 }
@@ -53,6 +57,7 @@ class NutrientTotals(servings: List<FoodServing>) {
     }
 
     operator fun get(nutrient: Nutrient): Double = known[nutrient.ordinal]
+    fun missing(nutrient: Nutrient) = count > 0 && unknownIn(nutrient) == count
     fun unknownIn(nutrient: Nutrient): Int = missing[nutrient.ordinal]
     val kcal: Double get() = known[0]
     val protein: Double get() = known[1]
@@ -60,6 +65,7 @@ class NutrientTotals(servings: List<FoodServing>) {
 
 /** 4/4/9 with fibre between 0 and 4 kcal per gram: a typed label that lands far outside has a slip in it. */
 fun Nutrients.energyLooksWrong(): Boolean {
+    if (values.take(4).any { it == null }) return false
     val fibre = this[Nutrient.FIBRE] ?: 0.0
     val low = 4 * protein + 9 * fat + 4 * (carbs - fibre).coerceAtLeast(0.0)
     val high = 4 * protein + 9 * fat + 4 * carbs

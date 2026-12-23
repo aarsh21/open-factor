@@ -263,6 +263,9 @@ class FoodJourneyTest {
         compose.onNode(hasText("Settings") and isSelectable()).assertIsSelected()
         assertFalse(exists(hasText("Food") and isSelectable()))
         assertEquals(1, store.food().entries.size)
+        tap("Quick actions")
+        await(hasText("Log food"))
+        assertFalse(exists(hasText("kcal", substring = true)))
     }
 
     @Test fun theInvitationIsAskedOnce() = journey(AppData()) { store ->
@@ -275,6 +278,21 @@ class FoodJourneyTest {
         compose.waitUntil(10_000) { "food" in store.load().preferences.dismissedTutorials }
         awaitGone(hasText("Log food too"))
         assertFalse(store.load().preferences.foodTracking)
+    }
+
+    @Test fun aChangedLabelIsPreviewedBeforeLoggingASavedMeal() {
+        val old = Food("mine", "Bar", Nutrients.of(100.0, 2.0, 10.0, 4.0))
+        val current = old.copy(per100g = Nutrients.of(200.0, 4.0, 20.0, 8.0))
+        val saved = SavedMeal("saved", "Afternoon bar", listOf(old.serving()), 1L)
+        journey(tracking { it.copy(foods = listOf(current), meals = listOf(saved)) }) { store ->
+            tapText("Food")
+            tapText("Log ${meal.label.lowercase()}")
+            reveal("Food results", hasText(saved.name))
+            compose.onNodeWithText(saved.name).performClick()
+            tapText("Log 1 food · 200 kcal")
+            awaitSaved(store) { it.entries.size == 1 }
+            assertEquals(200.0, store.food().entries.single().serving.nutrients.kcal, 0.0)
+        }
     }
 
     @Test fun quickAddSavesWhatIsKnownAndASavedMealReturnsWhole() = journey(tracking(entry("roti", today, meal, 2.0), entry("dahi", today, meal))) { store ->

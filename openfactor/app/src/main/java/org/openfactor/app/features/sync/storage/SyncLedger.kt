@@ -12,13 +12,15 @@ import org.json.JSONObject
  * before commit can only orphan a new archive; the last committed pointer remains valid.
  * SQL NULL means no change. JSON "null" is an explicit deletion.
  */
-internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 1) {
+internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), snapshot TEXT NOT NULL, session TEXT, cursor INTEGER NOT NULL DEFAULT 0, synced INTEGER)")
-        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT)")
+        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unsupported sync database")
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion == 1) db.execSQL("ALTER TABLE records ADD COLUMN oversized INTEGER NOT NULL DEFAULT 0")
+    }
 
     private inline fun <T> transaction(action: SQLiteDatabase.() -> T): T {
         val db = writableDatabase
@@ -59,7 +61,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         require(old.size == before.size && after.map { it.id }.toSet().size == after.size)
         fun enqueue(id: String, body: String) {
             execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(id))
-            execSQL("UPDATE records SET dirty=? WHERE id=?", arrayOf(body, id))
+            execSQL("UPDATE records SET dirty=?,oversized=0 WHERE id=?", arrayOf(body, id))
         }
         after.forEach { workout ->
             val previous = old.remove(workout.id)
@@ -93,7 +95,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(change.id))
                 val args = arrayOf<Any>(change.version, change.id)
                 when (change.decision) {
-                    Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL WHERE id=?", args)
+                    Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL,oversized=0 WHERE id=?", args)
                     Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL WHERE id=?", args)
                     Decision.REVIEW -> execSQL("UPDATE records SET version=?,conflict=? WHERE id=?", arrayOf<Any>(change.version, change.body, change.id))
                 }
@@ -111,7 +113,11 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         check(matches(session))
         val result = JSONArray()
         var bytes = 0
-        rawQuery("SELECT id,version,flight,dirty FROM records WHERE conflict IS NULL AND (flight IS NOT NULL OR dirty IS NOT NULL) ORDER BY rowid LIMIT 16", null).use { rows ->
+        // Bound dirty bodies before loading them into a CursorWindow. Never discard an existing
+        // flight on size alone: the server may have accepted it before a lost response.
+        execSQL("UPDATE records SET oversized=1 WHERE flight IS NULL AND oversized=0 AND length(CAST(dirty AS BLOB)) > 262144")
+        rawQuery("SELECT id,version,flight,CASE WHEN flight IS NULL THEN dirty END FROM records " +
+            "WHERE conflict IS NULL AND oversized=0 AND (flight IS NOT NULL OR dirty IS NOT NULL) ORDER BY rowid LIMIT 16", null).use { rows ->
             while (rows.moveToNext()) {
                 val id = rows.getString(0)
                 val operation = if (!rows.isNull(2)) JSONObject(rows.getString(2)) else {
@@ -128,6 +134,15 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         }
         result
     }
+
+    /** Only a definitive refusal of this single operation permits retiring its flight. */
+    fun rejectedSize(session: String, operation: JSONObject) = transaction {
+        check(matches(session))
+        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,?),flight=NULL WHERE id=? AND flight=?",
+            arrayOf(operation.get("workout").toString(), operation.getString("id"), operation.toString()))
+    }
+
+    fun oversized(): Boolean = readableDatabase.rawQuery("SELECT 1 FROM records WHERE oversized=1 LIMIT 1", null).use { it.moveToFirst() }
 
     fun acknowledge(session: String, batch: JSONArray, results: JSONArray) = transaction {
         check(matches(session) && batch.length() == results.length())

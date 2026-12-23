@@ -31,7 +31,7 @@ internal fun FoodSettingsScreen(preferences: Preferences, onTracking: (Boolean) 
     Column(Modifier.fillMaxSize()) {
         PageHeading("Food log", onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PreferenceSwitch("Show Food", "Adds a Food tab. Turning it off hides food everywhere and keeps your log.", preferences.foodTracking, onTracking)
+            PreferenceSwitch("Show Food", "Turning this off hides the tab and calories on +. Your log and Health Connect settings stay as they are.", preferences.foodTracking, onTracking)
             QuietAction("Food goals", Icons.Rounded.Flag, onGoals, Modifier.fillMaxWidth())
             Text("Where the numbers come from", Modifier.semantics { heading() }.padding(top = 8.dp), style = SectionStyle)
             Text("Every food shows its source: tap the info button beside its name. Dishes marked ~ are worked out from a typical recipe, because no laboratory has measured your kitchen. Blank details are unknown, not zero.",

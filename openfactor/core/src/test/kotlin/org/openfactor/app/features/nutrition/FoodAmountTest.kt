@@ -2,7 +2,6 @@ package org.openfactor.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,7 +92,7 @@ class FoodAmountTest {
         assertEquals(1, totals.unknownIn(Nutrient.PROTEIN))
         assertEquals(3.6, totals.protein, 1e-9)
         assertEquals(quick, NutritionCodec.decode(NutritionCodec.encode(NutritionLog(meals = listOf(SavedMeal("m", "M", listOf(quick), 1))))).meals.single().items.single())
-        assertThrows(IllegalArgumentException::class.java) { roti.copy(per100g = quick.per100g) }
+        assertTrue(NutrientTotals(listOf(roti.copy(per100g = quick.per100g).serving())).missing(Nutrient.PROTEIN))
     }
 
     @Test fun theKeypadTypesAmounts() {

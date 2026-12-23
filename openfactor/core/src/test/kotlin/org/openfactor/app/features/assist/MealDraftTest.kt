@@ -30,10 +30,13 @@ class MealDraftTest {
     }
 
     @Test fun readingAgainNeverLosesWhatTheFirstReadingFound() {
-        val again = draft.copy(phase = MealPhase.READING, items = emptyList(), before = draft.items, always = listOf("My rotis are millet"))
+        val again = draft.copy(phase = MealPhase.READING, items = emptyList(), before = draft.items, beforeBy = draft.by, by = "Other")
         assertEquals(again, again.reread())
         val stopped = again.reread().reopened()
         assertEquals(MealPhase.DONE to draft.items, stopped.phase to stopped.items)
+        assertEquals(draft.by, stopped.by)
+        val legacy = draft.json().put("always", org.json.JSONArray(listOf("removed note")))
+        assertEquals(false, MealDraft.fromJson(legacy).json().has("always"))
         assertEquals(AiProblem.OFFLINE, again.failed(AiProblem.OFFLINE).problem)
         assertEquals("a meal kept by the version before this one still opens", draft, MealDraft.fromJson(JSONObject(draft.json().toString()).apply { remove("always"); remove("before") }))
     }

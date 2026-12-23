@@ -38,7 +38,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         ?: ExerciseLibraryRepository().also { it.load(application) }
     internal val foodLibrary = (application as? OpenFactorApplication)?.foodLibrary ?: FoodLibraryRepository()
     /** Reads a meal with the person's own AI provider. Built on first use, so it costs nothing to people who never log food. */
-    internal val meals by lazy { MealAssistant(application, viewModelScope) { foodLibrary.mealMatcher(application) { data.value.nutrition } } }
+    private val mealOwner = lazy { MealAssistant(application, viewModelScope) { foodLibrary.mealMatcher(application) { data.value.nutrition } } }
+    internal val meals by mealOwner
+    internal fun resumeMeals() {
+        if (mealOwner.isInitialized()) meals.checkExpiry()
+        else viewModelScope.launch(Dispatchers.IO) {
+            // Expired drafts also leave disk when the person opens only training.
+            if (MealKeep(getApplication()).exists) meals.opened.join()
+        }
+    }
+
     internal val labels by lazy { LabelReader(meals, viewModelScope) }
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)
@@ -189,6 +198,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             historySync.beforeRestore()
             backup.install()
         }
+        store.restoredForSharing()
         cleanPhotos()
     }
 

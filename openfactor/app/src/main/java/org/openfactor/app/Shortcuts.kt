@@ -131,7 +131,7 @@ private val WorkoutShortcut.short: String get() = when (this) {
 
 /** The person's own newest number or day for what a line logs. Nothing yet is left empty. */
 private fun AppData.newest(shortcut: WorkoutShortcut, today: LocalDate): String = when (shortcut) {
-    WorkoutShortcut.FOOD -> nutrition.entries.filter { it.date == today }.sumOf { it.serving.nutrients.kcal }.takeIf { it > 0 }?.kcalText()
+    WorkoutShortcut.FOOD -> if (!preferences.foodTracking) null else nutrition.entries.filter { it.date == today }.sumOf { it.serving.nutrients.kcal }.takeIf { it > 0 }?.kcalText()
     WorkoutShortcut.PHOTOS -> progressPhotos.map { it.date }.filter { it <= today }.maxOrNull()?.dayTitle(today)
     WorkoutShortcut.WEIGHT -> scaleWeights.filter { it.date <= today }.maxByOrNull { it.date }?.let { "${it.weightKg.bodyWeightNumber(preferences.pounds, 1)} ${if (preferences.pounds) "lb" else "kg"}" }
     WorkoutShortcut.MEASUREMENTS -> bodyMeasurements.map { it.date }.filter { it <= today }.maxOrNull()?.dayTitle(today)

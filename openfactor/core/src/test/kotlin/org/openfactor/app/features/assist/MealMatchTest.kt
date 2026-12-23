@@ -77,6 +77,11 @@ class MealMatchTest {
         assertEquals("180 g", dal.portion(guess("Dal", 180.0, "g", 180.0, 90.0), photo = true).amountLabel())
     }
 
+    @Test fun anOutOfRangePortionCannotBeOffered() {
+        val salt = Food("salt", "Salt", Nutrients.of(0.0, 0.0, 0.0, 0.0, null, null, null, 39000.0))
+        assertEquals(null, salt.portionOrNull(guess("Salt", 3000.0, "g", 3000.0, 0.0), photo = false))
+    }
+
     @Test fun `only a sentence is offered as a meal`() {
         listOf("2 rotis, dal and a katori of rice", "roti and dal", "ek katori dal", "poha + chai", "रोटी और दाल", "had some leftover rice with curd").forEach { assertTrue(it, readsAsMeal(it)) }
         listOf("roti", "dal tadka", "paneer butter masala", "chicken 65", "8901058000290", "", "7 up").forEach { assertFalse(it, readsAsMeal(it)) }

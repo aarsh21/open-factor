@@ -34,8 +34,9 @@ internal fun SessionExerciseItem(
     val focus = LocalFocusManager.current
     val feel = LocalFeel.current
     val knownSets = remember(se.id) { se.sets.map { it.id }.toSet() }
-    val e = remember(exercises, se.exerciseId) {
-        exercises.find { it.id == se.exerciseId } ?: Exercise(se.exerciseId, "Exercise", "Other", "Other")
+    val e = remember(exercises, se.exerciseId, se.exerciseName, se.fallbackMetrics) {
+        exercises.find { it.id == se.exerciseId } ?: Exercise(se.exerciseId, se.exerciseName ?: "Exercise", "Other", "Other",
+            properties = mapOf("Metrics" to se.metrics(null).joinToString { it.catalogName }))
     }
     val metrics = remember(e) { e.loggingMetrics() }
     var remove by rememberSaveable(se.id) { mutableStateOf(false) }
@@ -168,7 +169,6 @@ internal fun SessionExerciseItem(
                                 if (before?.completed == false && after?.completed == true)
                                     feel.play(Touch.LOGGED)
                             } },
-                            onRemove = { runPersistenceAction { vm.commands.removeSet(seId, setId) } },
                             onDelete = { runPersistenceAction { vm.commands.removeSetWithUndo(seId, setId)?.let { onSetRemoved(it, removedLabel) } } },
                             onKind = { kind, isWarmup -> runPersistenceAction { vm.commands.setKind(seId, setId, kind, isWarmup) } },
                             hasExtras = group.components.size > 1,

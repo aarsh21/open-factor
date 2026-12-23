@@ -44,6 +44,9 @@ class FoodCatalogTest(unittest.TestCase):
     def test_unknown_amounts_stay_blank(self):
         self.assertEqual('', self.foods['toor']['fibre'])
         self.assertEqual('', self.foods['paneer']['iron'])
+        # The 4 g of urad dal in a whole pot of upma still has unknown fibre.
+        self.assertEqual('', self.foods['urad_dal']['fibre'])
+        self.assertEqual('', self.foods['upma']['fibre'])
         self.assertEqual('0', self.foods['sugar']['protein'])
 
     def test_a_recipe_adds_up_to_its_ingredients(self):

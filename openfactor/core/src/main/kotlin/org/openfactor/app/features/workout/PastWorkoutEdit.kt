@@ -21,7 +21,7 @@ fun Workout.onDate(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Work
     return copy(startedAt = next, finishedAt = finishedAt?.plus(next - startedAt))
 }
 
-fun Workout.pastEditError(catalog: List<Exercise>, today: LocalDate = LocalDate.now()): String? {
+fun Workout.pastEditError(catalog: List<Exercise>, today: LocalDate = LocalDate.now(), original: Workout = this): String? {
     if (name.isBlank()) return "Enter a workout name."
     if (finishedAt == null || finishedAt < startedAt) return "The workout end must follow its start."
     if (localDate() > today) return "Choose today or an earlier date."
@@ -30,7 +30,7 @@ fun Workout.pastEditError(catalog: List<Exercise>, today: LocalDate = LocalDate.
     val known = catalog.associateBy { it.id }
     for (entry in exercises) {
         try { entry.validateSetLinks() } catch (_: IllegalArgumentException) { return "A linked set is incomplete. Restore or remove its group." }
-        val metrics = known[entry.exerciseId]?.loggingMetrics() ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val metrics = (original.exercises.find { it.id == entry.id } ?: entry).metrics(known[entry.exerciseId])
         if (entry.sets.any { it.completed && !it.canComplete(metrics) }) return "Check the highlighted values in completed sets."
     }
     return null
@@ -44,7 +44,7 @@ fun AppData.commitPastWorkoutEdit(catalog: List<Exercise>): AppData {
     require(draft.id == saved.id && draft.programId == saved.programId && draft.programDayId == saved.programDayId &&
         draft.programCycle == saved.programCycle && draft.gymId == saved.gymId &&
         draft.pausedAt == saved.pausedAt && draft.pausedDurationMs == saved.pausedDurationMs) { "Workout identity cannot change." }
-    require(draft.pastEditError(catalog) == null) { draft.pastEditError(catalog).orEmpty() }
+    draft.pastEditError(catalog, original = edit.original)?.let { throw IllegalArgumentException(it) }
     val corrected = draft.copy(name = draft.name.trim()).normalizeSupersets()
     return copy(history = history.map { if (it.id == saved.id) corrected else it }, pastWorkoutEdit = null)
 }

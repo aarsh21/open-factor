@@ -94,6 +94,17 @@ fun Exercise.loggingMetrics(): List<SetMetric> {
     }.distinct().sortedBy { it.ordinal }
 }
 
+/** v1 supplies actuals but not another phone's custom exercise definitions. Do not guess
+ * per-side or long-distance units, or require a load on a time-only or reps-only exercise. */
+fun SessionExercise.metrics(exercise: Exercise?): List<SetMetric> {
+    if (exercise != null) return exercise.loggingMetrics()
+    if (fallbackMetrics.isNotEmpty()) return fallbackMetrics
+    val recorded = sets.filter { it.completed }.ifEmpty { sets }
+    return listOf(SetMetric.WEIGHT, SetMetric.ASSISTANCE, SetMetric.REPS, SetMetric.DURATION, SetMetric.DISTANCE_SHORT)
+        .filter { metric -> recorded.any { metric.value(it) != null } }
+        .ifEmpty { loggingMetricsOf(null) }
+}
+
 fun LoggedSet.canComplete(metrics: List<SetMetric>): Boolean =
     metrics.all { metric -> metric.value(this)?.let(metric::valid) == true } &&
         (rir == null || rir in 0..10)
