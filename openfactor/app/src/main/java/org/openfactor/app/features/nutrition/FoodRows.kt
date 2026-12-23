@@ -115,7 +115,7 @@ internal fun FoodActionRow(icon: ImageVector, title: String, detail: String, onC
         Box(Modifier.size(36.dp).clip(CircleShape).background(OF.elevated), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = OF.foodMark) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) Text(detail, color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -48,6 +48,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    internal val updates by lazy { UpdateCenter.create(application, viewModelScope) }
     internal val labels by lazy { LabelReader(meals, viewModelScope) }
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)

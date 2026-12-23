@@ -22,7 +22,8 @@ internal fun AppBodyAndExerciseRoutes(actions: AppScreenActions, screen: AppScre
                 ctx.data, ctx.ui.bodyDataTab, { ctx.ui.bodyDataTab = it }, { actions.go(ctx.navigator.root) },
                 { actions.go(AppScreen.WeightEntry(it)) },
                 { actions.go(MeasurementEntry(it, screen)) },
-                { actions.go(PhotoEntry(it, screen)) }, ctx.vm.photoStore,
+                // A photo on its way in is saved into its day first; an editor opened meanwhile would put the day back without it.
+                { if (!ctx.poseCamera.busy) actions.go(PhotoEntry(it, screen)) }, ctx.poseCamera::take, ctx.vm.photoStore,
                 {
                     ctx.ui.bodyChartMetric = if (ctx.ui.bodyDataTab == 1) BodyMeasurement.NECK.key else "weight"
                     actions.go(AppScreen.BodyCharts)

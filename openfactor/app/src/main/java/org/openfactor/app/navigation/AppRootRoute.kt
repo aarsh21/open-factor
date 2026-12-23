@@ -33,8 +33,8 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 onLogWeight = { ctx.ui.quickWeight = true },
                 onHealthConnect = { ctx.ui.healthConnect = true },
                 onLogFood = { ctx.navigator.logFood(screen) },
-                onAllPhotos = { ctx.ui.bodyDataTab = 2; actions.go(AppScreen.BodyData) },
-                onPose = { record, position, take -> ctx.ui.pose = position.takeIf { take }; actions.go(PhotoEntry(record, screen)) },
+                onPhotos = { ctx.ui.bodyDataTab = 2; actions.go(AppScreen.BodyData) },
+                list = ctx.ui.dashboardList,
             )
         AppTab.FOOD -> ctx.routeState.SaveableStateProvider("food-day") { FoodDayRoute(actions, screen) }
         AppTab.WORKOUT -> ctx.routeState.SaveableStateProvider("workout-home") {
@@ -87,6 +87,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 ctx.snackbar,
                 onBack = if (screen.showsBar) null else actions::back,
                 onFoodGoals = { ctx.ui.foodGoals = true },
+                onUpdates = { ctx.ui.updates = true },
                 onProfile = { actions.go(AppScreen.Profile) },
                 onExercises = { actions.go(AppScreen.Root(AppTab.EXERCISES)) },
                 onHistory = { actions.go(AppScreen.History) },

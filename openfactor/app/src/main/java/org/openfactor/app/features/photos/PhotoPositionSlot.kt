@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -13,10 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** One pose: empty it is a stretch that opens the camera, taken it is the photo. Everything else is behind one button. */
 @Composable
@@ -25,14 +20,9 @@ internal fun PhotoPositionSlot(
     onTake: () -> Unit, onPick: () -> Unit, onView: () -> Unit, onOpenMenu: () -> Unit, onDismissMenu: () -> Unit, onRemove: () -> Unit,
 ) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     val empty = reference.isEmpty()
-    Box(Modifier.fillMaxWidth().aspectRatio(.75f).background(OF.elevated).clickable(enabled = enabled) { if (empty) onTake() else onView() }
-        .semantics { contentDescription = if (empty) "Add ${position.label} photo" else "View ${position.label} photo" }) {
-        if (!empty) PhotoImage(store, reference, null, Modifier.fillMaxSize(), ContentScale.Crop)
-        else Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(Icons.Rounded.PhotoCamera, null, Modifier.align(Alignment.End).size(24.dp))
-            FitText(position.label, PosterTitle.copy(fontSize = 30.sp))
-        }
-    }
+    val place = Modifier.fillMaxWidth().aspectRatio(.75f)
+    if (empty) PosePlace(position, "Add ${position.label} photo", place, enabled, onTake)
+    else PhotoImage(store, reference, "View ${position.label} photo", place.clickable(enabled, onClick = onView), ContentScale.Crop)
     if (empty) IconButton(onPick, enabled = enabled) { Icon(Icons.Rounded.PhotoLibrary, "Choose ${position.label} photo", tint = OF.muted) }
     else Box {
         IconButton(onOpenMenu, enabled = enabled) { Icon(Icons.Rounded.MoreHoriz, "${position.label} photo options") }

@@ -1,6 +1,6 @@
 # Body charts and weight trend
 
-Body data → Scale weight or Measurements → View charts opens saved body readings. The metric selector includes scale weight, scale body fat, separate manual Visual Body Fat and all 18 circumference fields. Weight follows the kg/lb setting; circumferences remain in cm. Changing the chart does not change saved data. Plus → Log Weight opens a bottom sheet above the current destination and keeps any active workout intact.
+Body data → Weight or Measurements, then the chart button beside the title, opens saved body readings. The metric selector includes scale weight, scale body fat, separate manual Visual Body Fat and all 18 circumference fields. Weight follows the kg/lb setting; circumferences remain in cm. Changing the chart does not change saved data. Plus → Log Weight opens a bottom sheet above the current destination and keeps any active workout intact.
 
 ## Daily weight and seven-day mean
 

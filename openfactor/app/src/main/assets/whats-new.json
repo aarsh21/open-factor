@@ -1,0 +1,33 @@
+[
+  {"version": "0.19.0", "date": "2026-12-23", "changes": [
+    {"title": "Updates, right here", "text": "You can now get new versions from inside the app."},
+    {"title": "Edits reach your day", "text": "Correct a food, and today and the day you opened it from follow."},
+    {"title": "Clearer amounts", "text": "“1 tray” and “2 × 100 g”, never two numbers in a row."},
+    {"title": "A calmer dashboard", "text": "Progress photos are one quiet line. Tap a pose and it’s saved."},
+    {"title": "Swipe through body data", "text": "Weight, measurements and photos sit side by side."},
+    {"title": "Plainer words for AI", "text": "Reading a meal now says what it’s doing in everyday words."}
+  ]},
+  {"version": "0.18.1", "date": "2026-12-23", "changes": [
+    {"title": "Totals you can trust", "text": "A missing nutrient no longer counts as zero."},
+    {"title": "Safer history", "text": "Late weigh-ins and very long workouts are now shared properly."}
+  ]},
+  {"version": "0.18.0", "date": "2026-12-23", "changes": [
+    {"title": "Notes about your food", "text": "Say once that your roti is millet, and it remembers."},
+    {"title": "Photograph a pack", "text": "The label is copied for you to check. After that, the barcode finds it."}
+  ]},
+  {"version": "0.17.0", "date": "2026-12-23", "changes": [
+    {"title": "Log a meal from a photo", "text": "Or write “2 rotis, dal and rice”. It needs an AI key of your own."}
+  ]},
+  {"version": "0.16.0", "date": "2026-12-22", "changes": [
+    {"title": "Health Connect from the start", "text": "Bring in weight and steps during setup. Sharing stays off until you turn it on."}
+  ]},
+  {"version": "0.15.0", "date": "2026-12-22", "changes": [
+    {"title": "A new first run", "text": "Pick what you’ll log and the days you train."}
+  ]},
+  {"version": "0.14.0", "date": "2026-12-22", "changes": [
+    {"title": "Food from every state", "text": "1,861 everyday foods and dishes, found by their regional names."}
+  ]},
+  {"version": "0.13.0", "date": "2026-12-22", "changes": [
+    {"title": "Log what you eat", "text": "Rotis, katoris and glasses, with a barcode scanner that works offline."}
+  ]}
+]

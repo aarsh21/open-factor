@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Restaurant
@@ -67,6 +68,7 @@ fun SettingsScreen(
     onProfile: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     onFoodGoals: () -> Unit = {},
+    onUpdates: () -> Unit = {},
     integrationSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -187,6 +189,8 @@ fun SettingsScreen(
             style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
             fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
         )
+        val update = vm.updates.state.collectAsState().value.update
+        if (update != null) OpenRows { SettingsRow(Icons.Rounded.NewReleases, "Update to ${update.version}", "", onClick = onUpdates) }
         SettingsSection("You") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {
                 if (onProfile != null) onProfile() else dialog = "profile"
@@ -243,7 +247,8 @@ fun SettingsScreen(
             SettingsRow(Icons.Rounded.PhotoLibrary, "Exercise media credits", "") {
                 dialog = "media-credits"
             }
-            SettingsRow(Icons.Rounded.Info, "About", "Version ${BuildConfig.VERSION_NAME}") {
+            SettingsRow(Icons.Rounded.NewReleases, "What’s new", "Version ${BuildConfig.VERSION_NAME}", onClick = onUpdates)
+            SettingsRow(Icons.Rounded.Info, "About", "") {
                 dialog = "about"
             }
             SettingsRow(Icons.Rounded.Code, "Source code", "aarsh21/open-factor") {
@@ -270,7 +275,7 @@ fun SettingsScreen(
     when (dialog) {
         "export" -> ConfirmDialog(
             "Export complete backup?",
-            "This file includes your training, body data, preferences and original progress photos with image metadata. It is not encrypted. Choose a private location and keep the file private.",
+            "This file includes your training, body data, preferences and original progress photos, with the time and place stored in them. It is not encrypted. Choose a private location and keep the file private.",
             "Choose file",
             { dialog = "" },
             { dialog = ""; export.launch("open-factor-${LocalDate.now()}.json") },

@@ -48,6 +48,8 @@ def verify(path: Path) -> dict:
             "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm",
             "assets/media-pack.json",
             "assets/foods/catalog.tsv", "assets/foods/packaged.tsv", "assets/foods/products.tsv", "assets/foods/words.txt", "assets/foods/NOTICE.txt",
+            # What each version brought, in the project's own words.
+            "assets/whats-new.json",
         }
         for entry in manifest["entries"]:
             asset = "assets/" + entry["asset"]

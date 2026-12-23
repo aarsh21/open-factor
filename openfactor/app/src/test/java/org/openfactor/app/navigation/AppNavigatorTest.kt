@@ -47,6 +47,7 @@ class AppNavigatorTest {
             AppScreen.FoodMeal(AppScreen.FoodSearch(20_000, Meal.LUNCH, AppScreen.Root(AppTab.FOOD))),
             AppScreen.FoodEditor("", false, root, "Mum's dal"),
             AppScreen.FoodEditor("", false, root, "", "8901058000290"),
+            AppScreen.FoodEditor("mine", false, root, entry = "entry-7"),
             AppScreen.FoodEditor("of:roti", true, AppScreen.FoodSearch(-1, Meal.LUNCH, root)),
         )
         for (destination in destinations) {

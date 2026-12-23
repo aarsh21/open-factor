@@ -63,8 +63,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-/** The camera also takes a photo of a meal once somebody can read it. [reader] is who, [note] what will be said along with it. */
-internal class PlateReader(val reader: String, val note: String, val onNote: () -> Unit, val onPhoto: (ByteArray) -> Unit)
+/** The camera also takes a photo of a meal once somebody can read it. [note] is what will be said along with it. */
+internal class PlateReader(val note: String, val onNote: () -> Unit, val onPhoto: (ByteArray) -> Unit)
 
 /** One photo, in memory only. It never becomes a file in the phone's gallery. */
 @Stable

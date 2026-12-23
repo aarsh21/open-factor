@@ -89,7 +89,8 @@ class ProgressPhotoStore(private val context: Context) {
                 it.write(bytes)
                 it.fd.sync()
             }
-            check(temporary.renameTo(file(reference))) { "Could not store photo" }
+            // Storage trouble, not a bad picture: whoever asked can try again.
+            if (!temporary.renameTo(file(reference))) throw IOException("Could not store photo")
         } finally {
             temporary.delete()
             synchronized(inFlight) { inFlight -= temporary.absolutePath }
