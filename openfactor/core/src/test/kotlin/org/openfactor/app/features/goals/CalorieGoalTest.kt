@@ -1,6 +1,7 @@
 package org.openfactor.app
 
 import java.time.LocalDate
+import kotlin.math.abs
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,11 +52,47 @@ class CalorieGoalTest {
             val planner = GoalPlanner(kg.toDouble(), cm, age, gender, DayKind.SITTING, 2000, 0)
             for (aim in BodyAim.entries) for (pace in planner.paces(aim, pounds)) {
                 val goal = planner.goal(aim, pace)
+                assertTrue("the pace is the pace: $planner", abs(abs(goal.change) - pace * 1100) <= 5.001)
                 if (aim == BodyAim.LOSE) assertTrue("$planner $pace", goal.kcal >= planner.least && pace <= kg * .0101)
                 assertTrue("$planner", planner.targets(aim, pounds)?.let { it.start * 10_000 / cm / cm >= 18.499 } != false)
             }
             assertTrue(planner.goal(BodyAim.HOLD, null).kcal in NutritionGoals.MIN_GOAL_KCAL..8000)
         }
+    }
+
+    @Test fun whatALimitWouldTurnIntoSomethingElseIsNotOffered() {
+        val small = GoalPlanner(30.0, 120.0, 80, ProfileGender.WOMAN, DayKind.SITTING, 2000, 0)
+        assertEquals("the lowest goal is twice this pace for her", emptyList<Double>(), small.paces(BodyAim.GAIN, false))
+        assertEquals("she is offered no date", null, draft.copy(aim = BodyAim.GAIN, gender = ProfileGender.WOMAN, weightText = "30", heightText = "120", ageText = "80", steps = 2000).let { it.plannedPace(it.planner()!!) })
+        val large = GoalPlanner(290.0, 200.0, 30, ProfileGender.MAN, DayKind.SITTING, 2000, 0)
+        assertEquals("no target the next weigh-in could not be planned from", 300.0, large.targets(BodyAim.GAIN, false)!!.endInclusive, 0.0)
+        assertNull(large.copy(weightKg = 300.0).targets(BodyAim.GAIN, false))
+    }
+
+    @Test fun aScreenReaderAlwaysMovesTheTarget() {
+        // 57 or 58 kg, and nothing between: Android then asks for a twentieth of the way.
+        val near = draft.copy(weightText = "59", targetKg = 57.0)
+        val planner = near.planner()!!
+        assertEquals(57.0..58.0, planner.targets(BodyAim.LOSE, false))
+        assertEquals(58.0, near.movedTarget(planner, 57.05)!!, 0.0)
+        assertEquals(57.0, near.copy(targetKg = 58.0).movedTarget(planner, 57.95)!!, 0.0)
+        assertEquals("not past the end", 57.0, near.movedTarget(planner, 56.9)!!, 0.0)
+        assertEquals("nor when nothing was asked", 57.0, near.movedTarget(planner, 57.0)!!, 0.0)
+        val pounds = near.copy(pounds = true, weightText = "150", targetKg = 130 * GoalPlanner.KG_PER_LB)
+        assertEquals(131.0, pounds.movedTarget(pounds.planner()!!, 131 * GoalPlanner.KG_PER_LB)!! / GoalPlanner.KG_PER_LB, 1e-6)
+    }
+
+    @Test fun aSetupLeftHalfWayTakesOverTheBodyAGoalWasSetFrom() {
+        val commands = FoodTestData.commands()
+        commands.editProfileSetup { draft.copy(step = SetupStep.PRACTICE, weightText = "80", weightEdited = true, heightText = "170") }
+        commands.skipProfileSetup()
+        assertNotNull(commands.saveGoalPlan(draft.copy(weightEdited = true).withPounds(true).copy(weightText = "165.3", heightText = "176", gender = ProfileGender.WOMAN)))
+        val goals = commands.data.value.nutrition.goals
+        assertNull(commands.completeProfileSetup())
+        val after = commands.data.value
+        assertEquals("the newer weigh-in stays", 165.3, after.scaleWeights.single().weightKg / GoalPlanner.KG_PER_LB, .001)
+        assertEquals(listOf("176", "true", "WOMAN"), listOf(after.onboarding.heightCm, "${after.preferences.pounds}", after.onboarding.gender.name))
+        assertEquals(goals, after.nutrition.goals)
     }
 
     @Test fun aWishIsKeptAsNearAsItCanBe() {

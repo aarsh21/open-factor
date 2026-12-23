@@ -39,10 +39,13 @@ private fun paceSaid(pace: Double, pounds: Boolean) = pace.said(pounds, 2)
 /** What it comes to, as a headline: where someone will be, and when. */
 internal fun ProfileSetupDraft.planTitle(today: LocalDate): String {
     val planner = planner() ?: return "Your goal"
-    val target = plannedTarget(planner) ?: return "Stay at ${planner.weightKg.said(pounds, 1)}"
+    val target = plannedTarget(planner) ?: return if (heldUp(planner)) "Your goal" else "Stay at ${planner.weightKg.said(pounds, 1)}"
     val then = arrival(planner.weightKg, target, plannedPace(planner)!!, today)
     return "${target.said(pounds)} in " + then.format(DateTimeFormatter.ofPattern(if (then < today.plusMonths(11)) "MMMM" else "MMM yyyy"))
 }
+
+/** A small body can use less than the lowest goal. Eating that is not staying the same, so it is not called that. */
+private fun ProfileSetupDraft.heldUp(planner: GoalPlanner) = plannedPace(planner) == null && planner.goal(plannedAim(planner), null).change > 0
 
 internal fun ProfileSetupDraft.planLine(today: LocalDate): String {
     val planner = planner() ?: return ""
@@ -51,6 +54,7 @@ internal fun ProfileSetupDraft.planLine(today: LocalDate): String {
     return when {
         target != null && pace != null -> "About ${arrival(planner.weightKg, target, pace, today).format(DateTimeFormatter.ofPattern("d MMM"))}, at ${paceSaid(pace, pounds)} a week."
         aim != BodyAim.LOSE && planner.weightKg < planner.lightest -> "That’s light for your height, so it’s worth asking a doctor."
+        aim != BodyAim.LOSE && heldUp(planner) -> "The lowest goal set here. It’s a little more than you use."
         aim != BodyAim.LOSE -> "Eating what you use."
         planner.targets(BodyAim.LOSE, pounds) == null -> "That’s already light for your height. To go lower, talk to a doctor."
         else -> "Eating less than this is one for a doctor or dietitian."
@@ -109,7 +113,7 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
                 progressBarRangeInfo = ProgressBarRangeInfo(target.toFloat(), range.start.toFloat()..range.endInclusive.toFloat(),
                     // One kilogram or pound at a time, so that a screen reader can move it at all.
                     (((range.endInclusive - range.start) / (if (draft.pounds) GoalPlanner.KG_PER_LB else 1.0)).roundToInt() - 1).coerceAtLeast(0))
-                setProgress { to -> change(now.copy(targetKg = to.toDouble())); true }
+                setProgress { to -> change(now.copy(targetKg = now.movedTarget(planner, to.toDouble()))); true }
             })) {
             EdgeLabel(stage, planner.weightKg.said(draft.pounds, 1), false)
             if (target != null) EdgeLabel(stage, target.said(draft.pounds), true)

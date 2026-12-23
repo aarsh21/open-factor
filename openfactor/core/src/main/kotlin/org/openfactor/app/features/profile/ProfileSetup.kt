@@ -139,8 +139,20 @@ data class ProfileSetupDraft(
     }
     /** Without what only a goal asks about, when it is not usable: nobody is held up by a field they can no longer see. */
     fun asked(): ProfileSetupDraft = if (planning || heightCm() != null) this else copy(heightText = "", heightInchesText = "")
+    /** [to] as a screen reader asks for it: one whole kilogram or pound further, however small the step it asked for. */
+    fun movedTarget(planner: GoalPlanner, to: Double): Double? {
+        val range = planner.targets(plannedAim(planner), pounds) ?: return null
+        val now = plannedTarget(planner) ?: return null
+        val unit = if (pounds) GoalPlanner.KG_PER_LB else 1.0
+        val by = (to - now) / unit
+        return (now + (by.roundToInt().takeIf { it != 0 } ?: if (by > .01) 1 else if (by < -.01) -1 else 0) * unit).coerceIn(range)
+    }
     /** For when a goal was set some other way: finishing these questions must not bring an older one back. */
     fun withoutGoal(): ProfileSetupDraft = copy(aim = null, paceKg = null, targetKg = null)
+    /** The body as [answers] have it, for a setup that was left half way: finishing it must not bring back an older weight or height. */
+    fun withBodyOf(answers: ProfileSetupDraft): ProfileSetupDraft = copy(gender = answers.gender, genderSaid = answers.genderSaid, ageText = answers.ageText,
+        pounds = answers.pounds, weightText = answers.weightText, weightEdited = false, weightSourceDate = answers.weightSourceDate, weightSourceId = answers.weightSourceId,
+        heightInFeet = answers.heightInFeet, heightText = answers.heightText, heightInchesText = answers.heightInchesText, day = answers.day, steps = answers.steps)
     fun validationError(): String? = nameError() ?: bodyError() ?: when {
         weeklyGoal !in 1..7 -> "Choose 1–7 workouts a week."
         restSeconds !in 0..1800 -> "Choose a rest time from 0 to 1800 seconds."
@@ -268,7 +280,7 @@ private fun AppData.withTypedWeight(draft: ProfileSetupDraft, today: LocalDate):
 /** Only what the questions about a goal ask: the rest of the profile, and the setup itself, stay as they are. */
 fun AppData.withGoalAnswers(draft: ProfileSetupDraft, today: LocalDate = LocalDate.now()): AppData = copy(
     preferences = preferences.copy(pounds = draft.pounds, heightInFeet = draft.heightInFeet),
-    onboarding = onboarding.copy(gender = draft.gender, heightCm = draft.heightCm()?.bodyNumber(3) ?: onboarding.heightCm, profileDraft = onboarding.profileDraft?.withoutGoal()),
+    onboarding = onboarding.copy(gender = draft.gender, heightCm = draft.heightCm()?.bodyNumber(3) ?: onboarding.heightCm, profileDraft = onboarding.profileDraft?.withBodyOf(draft)?.withoutGoal()),
 ).withTypedWeight(draft, today).withGoalPlan(draft, today)
 
 /** The calorie goal the answers lead to, and the steps it counts on. Without an aim whatever was set before stays. */

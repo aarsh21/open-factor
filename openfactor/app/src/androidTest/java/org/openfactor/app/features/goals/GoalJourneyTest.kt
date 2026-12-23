@@ -146,6 +146,9 @@ class GoalJourneyTest {
         compose.waitForIdle(); assertEquals("59 kg", state(edge))
         compose.onNodeWithContentDescription(edge).performSemanticsAction(SemanticsActions.SetProgress) { it(58f) }
         compose.waitForIdle(); assertEquals("58 kg", state(edge))
+        // What Android asks for when it thinks there is nothing between the two ends.
+        compose.onNodeWithContentDescription(edge).performSemanticsAction(SemanticsActions.SetProgress) { it(58.1f) }
+        compose.waitForIdle(); assertEquals("59 kg", state(edge))
     }
 
     @Test fun theGoalFollowsAWeightThatHasMovedAndLeavesATypedOneAlone() {

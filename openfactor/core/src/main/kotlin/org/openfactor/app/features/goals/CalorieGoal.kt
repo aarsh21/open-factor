@@ -56,15 +56,15 @@ data class GoalPlanner(
             BodyAim.GAIN -> maxOf(lightest, weightKg + 1).let { it to maxOf(it + 5, weightKg * 1.3) }
         }
         val unit = if (pounds) KG_PER_LB else 1.0
-        return (ceil(from / unit - 1e-9) * unit..floor(to / unit + 1e-9) * unit).takeIf { !it.isEmpty() }
+        return (ceil(maxOf(from, WEIGHTS.start) / unit - 1e-9) * unit..floor(minOf(to, WEIGHTS.endInclusive) / unit + 1e-9) * unit).takeIf { !it.isEmpty() }
     }
 
-    /** The paces on offer, slowest first. One that would ask for too little food, or too much at once, is not among them. */
+    /** The paces on offer, slowest first. One that would ask for too little food, or too much at once, is not among them, nor one the limits of a goal would turn into another. */
     fun paces(aim: BodyAim, pounds: Boolean): List<Double> {
         if (targets(aim, pounds) == null) return emptyList()
         val steps = if (pounds) listOf(.5, 1.0, 1.5, 2.0).map { it * KG_PER_LB } else listOf(.25, .5, .75, 1.0)
         return if (aim == BodyAim.LOSE) steps.filter { it <= weightKg * .0101 && need.total + perDay(-it) >= least }
-        else steps.take(2).filter { it <= weightKg * .0075 }.ifEmpty { steps.take(1) }.filter { need.total + perDay(it) <= NutritionGoals.MAX_GOAL_KCAL }
+        else steps.take(2).filter { it <= weightKg * .0075 }.ifEmpty { steps.take(1) }.filter { need.total + perDay(it) in NutritionGoals.MIN_GOAL_KCAL..NutritionGoals.MAX_GOAL_KCAL }
     }
 
     /** The one [wanted], as near as can be offered. Without a wish: brisk enough to notice, slow enough to keep. */
@@ -76,7 +76,7 @@ data class GoalPlanner(
 
     fun target(aim: BodyAim, pounds: Boolean, wanted: Double?): Double? = targets(aim, pounds)?.let { (wanted ?: if (aim == BodyAim.LOSE) weightKg * .93 else weightKg * 1.05).coerceIn(it) }
 
-    /** False when losing was asked for and there is nothing that could be planned. The goal then holds the weight. */
+    /** False when losing or gaining was asked for and there is nothing that could be planned. The goal then holds the weight. */
     fun can(aim: BodyAim, pounds: Boolean): Boolean = aim == BodyAim.HOLD || paces(aim, pounds).isNotEmpty()
 
     fun goal(aim: BodyAim, paceKg: Double?): CalorieGoal {
