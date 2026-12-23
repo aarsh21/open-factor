@@ -5,6 +5,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Long enough to see the window close on the pack and feel the answer, short enough to never be waited for. */
@@ -200,7 +201,12 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     val id = rememberSaveable { base?.takeIf { it.mine }?.id ?: newId() }
     fun save(food: Food) {
         val from = (screen.returnTo as? AppScreen.FoodSearch)?.day?.let(LocalDate::ofEpochDay) ?: page.log.entries.find { it.id == screen.entry }?.date
-        val saved = page.actions.saveFood(food, setOfNotNull(from, LocalDate.now()), screen.entry) ?: return
+        val saved = try {
+            page.actions.saveFood(food, setOfNotNull(from, LocalDate.now()), screen.entry, base) ?: return
+        } catch (problem: FoodTooDense) {
+            ctx.scope.launch { ctx.snackbar.showSnackbar(problem.message.orEmpty()) }
+            return
+        }
         // A food that was only corrected leaves Undo in reach; how much of it is asked of a new one.
         if (screen.returnTo is AppScreen.FoodSearch && base?.mine != true) ctx.ui.foodToLog = saved.id
         actions.back()

@@ -85,13 +85,16 @@ object NutritionCodec {
         id = getString("id"), name = getString("name"), kind = FoodKind.valueOf(getString("kind")),
         per100g = getJSONArray("per100").nutrients(),
         measures = getJSONArray("measures").let { list -> (0 until list.length()).map { list.getJSONArray(it).measure() } },
-        byVolume = optBoolean("byVolume"), brand = text("brand").orEmpty(), barcode = text("barcode").orEmpty(), cite = text("cite").orEmpty(), source = text("source").orEmpty(),
+        byVolume = optBoolean("byVolume"), brand = text("brand").orEmpty(), barcode = text("barcode").orEmpty(), cite = text("cite").orEmpty(), source = text("source").orEmpty().unnamed(),
         addedFat = text("addedFat")?.let(CookingFat::valueOf), addedFatPer100g = if (isNull("addedFatPer100")) 0.0 else getDouble("addedFatPer100"),
         updatedAt = getLong("updatedAt"),
         recipe = if (isNull("recipe")) null else getJSONObject("recipe").let { recipe ->
             FoodRecipe(recipe.getJSONArray("items").objects().map { it.item() }, recipe.getDouble("cooked"))
         },
     )
+
+    /** 0.17 and 0.18 also wrote down which company's model had read the pack. */
+    private fun String.unnamed() = if (startsWith("$PACK_SOURCE by ")) PACK_SOURCE else this
 
     private fun RecipeItem.json() = JSONObject().put("foodId", foodId).put("name", name).put("per100", per100g.json()).put("grams", grams.stored())
     private fun JSONObject.item() = RecipeItem(text("foodId"), getString("name"), getJSONArray("per100").nutrients(), getDouble("grams"))

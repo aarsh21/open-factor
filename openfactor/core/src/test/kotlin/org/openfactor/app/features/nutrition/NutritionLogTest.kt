@@ -105,6 +105,26 @@ class NutritionLogTest {
         assertEquals(one.serving, commands.data.value.nutrition.entries.first { it.id == one.id }.serving)
     }
 
+    @Test fun aRenamedServingOfMyOwnVersionBringsItsNewWeight() {
+        val commands = FoodTestData.commands()
+        val rice = Food("of:rice", "Rice", Nutrients.of(130.0, 2.7, 28.0, .3), listOf(FoodMeasure("katori", 100.0), FoodMeasure("plate", 250.0)))
+        val entry = commands.logFood(rice.serving(), today, Meal.LUNCH)
+        val mine = LabelDraft.from(rice).copy(servingName = "bowl", servingGrams = "150").build("mine", rice)
+        commands.saveFoodEdit(mine, setOf(today), entry.id, rice)
+        assertEquals("1 bowl" to 150.0, commands.data.value.nutrition.entries.single().serving.let { it.amountLabel() to it.grams })
+    }
+
+    @Test fun numbersThatWhatWasEatenCannotHoldAreNotSaved() {
+        val commands = FoodTestData.commands()
+        val pot = commands.saveOwnFood(Food("pot", "Brine", Nutrients.of(0.0, 0.0, 0.0, 0.0), listOf(FoodMeasure("pot", 1000.0))))
+        commands.logFood(pot.serving(count = 6.0), today, Meal.LUNCH)
+        val salted = LabelDraft.from(pot).copy(servingGrams = "2000").with(Nutrient.SODIUM, "20000")
+        assertTrue(salted.ready)
+        val before = commands.data.value
+        assertThrows(FoodTooDense::class.java) { commands.saveFoodEdit(salted.build("pot", pot), setOf(today)) }
+        assertEquals("neither the food nor the day changed", before, commands.data.value)
+    }
+
     @Test fun aRecipeOfYourOwnFollowsItsIngredients() {
         val commands = FoodTestData.commands()
         val less = dal.recipe!!.copy(items = dal.recipe!!.items.map { if (it.foodId == "of:ghee") it.copy(grams = 5.0) else it })

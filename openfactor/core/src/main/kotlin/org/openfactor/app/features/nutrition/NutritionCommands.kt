@@ -47,20 +47,24 @@ fun WorkoutCommands.restoreFoodEntries(removed: List<FoodEntry>) = nutrition { l
     log.with(removed.filterNot { it.id in present })
 }
 
+/** What was logged of a food would come to more than an entry can hold with its new numbers. Nothing was saved. */
+class FoodTooDense : IllegalArgumentException("What you logged of this would be more than fits. Check the numbers and the serving weight.")
+
 /** A saved food, what it replaced and the log entries it corrected, as they were. */
 class FoodEdit(val food: Food, val before: Food?, val entries: List<FoodEntry>)
 
 /**
  * Creates or replaces a food of the person's own, and corrects what was logged of it on [days] in the same save.
- * [entryId] is the entry it was edited from, which follows even when it was a bundled food until now.
+ * [entryId] is the entry it was edited from, which follows even when it was a bundled food until now: [from], whose
+ * servings say whether one of them was renamed. Throws [FoodTooDense] rather than leave an entry behind on its old numbers.
  */
-fun WorkoutCommands.saveFoodEdit(food: Food, days: Set<LocalDate> = emptySet(), entryId: String? = null): FoodEdit {
+fun WorkoutCommands.saveFoodEdit(food: Food, days: Set<LocalDate> = emptySet(), entryId: String? = null, from: Food? = null): FoodEdit {
     val saved = food.asOwn(nowMillis())
     var edit = FoodEdit(saved, null, emptyList())
     nutrition { log ->
         val before = log.foods.find { it.id == saved.id }
         val corrected = log.entries.filter { it.id == entryId || it.serving.foodId == saved.id && it.date in days }
-            .mapNotNull { entry -> saved.corrected(entry.serving, before).takeIf { it != entry.serving }?.let { entry to entry.copy(serving = it, updatedAt = saved.updatedAt) } }
+            .mapNotNull { entry -> saved.corrected(entry.serving, before ?: from).takeIf { it != entry.serving }?.let { entry to entry.copy(serving = it, updatedAt = saved.updatedAt) } }
         edit = FoodEdit(saved, before, corrected.map { it.first })
         log.copy(foods = log.foods.filterNot { it.id == saved.id } + saved).replacing(corrected.map { it.second })
     }
@@ -87,7 +91,7 @@ private fun Food.corrected(eaten: FoodServing, before: Food?): FoodServing {
     val fat = addedFat?.let { eaten.extraFat / it.teaspoonGrams } ?: 0.0
     // A new weight can make a large amount impossible. What was eaten then stands in grams, with the new numbers.
     return FoodAmount(this, now, eaten.count, fat).to(eaten.count).takeIf { it.valid }?.serving()
-        ?: FoodAmount(this, gramMeasure(byVolume), eaten.grams, fat).to(eaten.grams).takeIf { it.valid }?.serving() ?: eaten
+        ?: FoodAmount(this, gramMeasure(byVolume), eaten.grams, fat).to(eaten.grams).takeIf { it.valid }?.serving() ?: throw FoodTooDense()
 }
 
 fun WorkoutCommands.saveOwnFood(food: Food): Food = saveFoodEdit(food).food

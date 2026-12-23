@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -59,11 +58,7 @@ fun ProgressPhotoEditor(
         vm.cleanPhotos(references.filter(String::isNotEmpty))
         error = ""
     }
-    var stuck by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
-    val camera = rememberPoseCamera(vm.photoStore, { error = it }, { problem ->
-        error = problem
-        CompletableDeferred<Boolean>().let { answer -> stuck = answer; try { answer.await() } finally { stuck = null; error = "" } }
-    }) { position, reference -> attach(position.ordinal, reference); true }
+    val camera = rememberPoseCamera(vm.photoStore, { error = it }) { position, reference -> attach(position.ordinal, reference); true }
     val busy = copying || camera.busy
     fun leave() {
         camera.discard()
@@ -179,12 +174,6 @@ fun ProgressPhotoEditor(
                     modifier = Modifier.fillMaxWidth(), label = { Text("Notes") },
                     minLines = 2, maxLines = 4, enabled = !busy,
                 )
-                stuck?.let { answer ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuietAction("Discard photo", null, { answer.complete(false) }, Modifier.weight(1f))
-                        QuietAction("Try again", null, { answer.complete(true) }, Modifier.weight(1f))
-                    }
-                }
                 if (copying)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),

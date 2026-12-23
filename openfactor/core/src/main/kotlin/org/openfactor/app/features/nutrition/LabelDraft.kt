@@ -1,5 +1,8 @@
 package org.openfactor.app
 
+/** Where the numbers of a food came from when a photo was read, for good. */
+const val PACK_SOURCE = "Copied from a photo of the pack"
+
 /** A pack label as typed. Text stays text until saving, so a blank can stay "not stated". */
 data class LabelDraft(
     val name: String = "",

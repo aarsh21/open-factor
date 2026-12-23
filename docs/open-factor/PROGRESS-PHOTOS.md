@@ -27,7 +27,7 @@ On that page **Today** stands first with a place for Front, Side and Back. An em
 place opens the camera for that pose. The photo is saved to today's record as soon as
 it is taken, and Undo takes out only that photo. Leaving the camera without a photo
 changes nothing and leaves nothing open. If saving fails, the camera's file is kept
-and **Try again** saves it. A pose hidden in Data visibility has no place.
+and **Try again** saves it; only **Discard photo** lets it go. A pose hidden in Data visibility has no place.
 
 The sheet is for everything else: a saved day's date, notes, replacements and
 deletion, and, from the button at the top of the page, photos from the library or

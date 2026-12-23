@@ -74,9 +74,9 @@ internal class FoodActions(
     }
 
     /** What was logged of it on [days] follows, and one Undo takes back both. */
-    fun saveFood(food: Food, days: Set<LocalDate>, entryId: String): Food? {
+    fun saveFood(food: Food, days: Set<LocalDate>, entryId: String, from: Food?): Food? {
         var saved: FoodEdit? = null
-        runPersistenceAction { saved = commands.saveFoodEdit(food, days, entryId.ifEmpty { null }) }
+        runPersistenceAction { saved = commands.saveFoodEdit(food, days, entryId.ifEmpty { null }, from) }
         val edit = saved ?: return null
         if (edit.before != null || edit.entries.isNotEmpty()) offerUndo("${edit.food.name} changed", { data -> edit.food in data.nutrition.foods },
         ) { runPersistenceAction { commands.undoFoodEdit(edit) } }

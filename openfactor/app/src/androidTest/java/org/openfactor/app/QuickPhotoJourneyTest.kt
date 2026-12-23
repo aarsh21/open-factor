@@ -106,8 +106,12 @@ class QuickPhotoJourneyTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             openFromDashboard()
             touch("Take Front photo")
-            await(hasText("The photo isn’t saved. Free up storage and try again."))
+            await(hasText("Photo not saved"))
             assertTrue(store.load().progressPhotos.isEmpty())
+            // Back is no answer: only the two buttons are.
+            instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithText("Photo not saved").assertIsDisplayed()
             camera.picture!!.let { (file, bytes) -> file.writeBytes(bytes) }
             compose.onNodeWithText("Try again").performClick()
             await(hasContentDescription("Front photo"))

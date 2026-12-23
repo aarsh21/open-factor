@@ -115,7 +115,7 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             else PrimaryAction("Save food", {
                 tried = true
                 val copied = scan?.takeIf { it.reading.rows.isNotEmpty() }
-                if (draft.ready) onSave(draft.build(id, base).let { food -> if (copied == null) food else food.copy(source = "Copied from a photo of the pack") })
+                if (draft.ready) onSave(draft.build(id, base).let { food -> if (copied == null) food else food.copy(source = PACK_SOURCE) })
             })
         }
     }
