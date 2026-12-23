@@ -84,7 +84,8 @@ internal fun SetupPage(
         SetupStep.WEIGHT -> if (draft.planning) 186.dp else 96.dp
         SetupStep.WEEK -> 170.dp
         SetupStep.MOVE -> 124.dp
-        SetupStep.PLAN -> 158.dp
+        // Large letters take most of it, and the edge still needs its own room over them.
+        SetupStep.PLAN -> if (scale > 1.6f) 178.dp else 158.dp
         SetupStep.HEALTH -> if (health == null || draft.shares(health).isEmpty()) 150.dp else 270.dp
         SetupStep.ASSIST -> 240.dp
         else -> 200.dp

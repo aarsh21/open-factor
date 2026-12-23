@@ -14,7 +14,7 @@ import org.json.JSONObject
 /** The first run's own questions about a goal, for whenever someone wants another one. Nothing is saved until the end. */
 @Composable
 internal fun GoalFlow(data: AppData, onOwn: () -> Unit, onClose: () -> Unit, /** False when it could not be saved. */ onSave: (ProfileSetupDraft) -> Boolean) = FullPage(onClose, inset = false) {
-    var kept by rememberSaveable { mutableStateOf(data.profileSetupDraft().copy(step = SetupStep.AIM, eats = true, 
+    var kept by rememberSaveable { mutableStateOf(data.profileSetupDraft().copy(step = SetupStep.AIM, eats = true,
         // Someone who said they train still does, whether or not a workout is saved yet.
         trains = data.nutrition.goals.plan?.let { it.workouts > 0 } == true || data.history.isNotEmpty() || data.routines.isNotEmpty()).json().toString()) }
     val stage = remember { SetupStage(null) }
