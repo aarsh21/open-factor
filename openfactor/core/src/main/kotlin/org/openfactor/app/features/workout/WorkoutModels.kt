@@ -122,6 +122,8 @@ data class Preferences(
     val effortPromptTiming: EffortPromptTiming = EffortPromptTiming.NEXT_EXERCISE,
     val workoutKeypad: Boolean = true,
     val weeklyWorkoutGoal: Int? = null,
+    /** Steps to reach in a day. Null until someone chose one. */
+    val stepGoal: Int? = null,
     val videoStreaming: VideoStreaming = VideoStreaming.DEFAULT,
     /** Off until the first food is logged or it is turned on in Settings. */
     val foodTracking: Boolean = false,

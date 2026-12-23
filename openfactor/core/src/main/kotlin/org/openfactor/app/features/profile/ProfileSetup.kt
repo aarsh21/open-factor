@@ -2,6 +2,7 @@ package org.openfactor.app
 
 import java.time.LocalDate
 import kotlin.math.floor
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -10,7 +11,10 @@ enum class ProfileGender(val label: String) {
 }
 
 /** One question each, answered by touching the thing itself. */
-enum class SetupStep { CHOOSE, WEEK, HEALTH, WEIGHT, ASSIST, PRACTICE }
+enum class SetupStep { CHOOSE, WEEK, HEALTH, AIM, WEIGHT, MOVE, PLAN, ASSIST, PRACTICE }
+
+/** The questions a calorie goal is worked out from, asked in the first run and again whenever someone wants a new goal. */
+val GoalSteps = setOf(SetupStep.AIM, SetupStep.WEIGHT, SetupStep.MOVE, SetupStep.PLAN)
 
 /** That many days with rest between them where the week allows it. */
 fun spreadDays(count: Int): Set<Int> = when (count) {
@@ -41,10 +45,46 @@ data class ProfileSetupDraft(
     val eats: Boolean = false,
     val days: Set<Int> = spreadDays(weeklyGoal),
     val plan: Boolean = true,
+    /** Null is someone who wants no calorie goal; nothing further is then asked about it. */
+    val aim: BodyAim? = null,
+    val ageText: String = "",
+    val day: DayKind = DayKind.SITTING,
+    val steps: Int = GoalPlanner.STEPS,
+    /** As wished for. [planner] keeps both to what can be offered. */
+    val paceKg: Double? = null,
+    val targetKg: Double? = null,
 ) {
     /** The questions that apply, in order. Health Connect is only asked about on a phone that can have it, a photo of a meal only of someone who logs food. */
     fun steps(health: Boolean): List<SetupStep> = SetupStep.entries.filter { step ->
-        when (step) { SetupStep.WEEK -> trains; SetupStep.HEALTH -> health; SetupStep.ASSIST -> eats; else -> true }
+        when (step) {
+            SetupStep.WEEK -> trains
+            SetupStep.HEALTH -> health
+            SetupStep.AIM, SetupStep.ASSIST -> eats
+            SetupStep.MOVE, SetupStep.PLAN -> planning && (age() ?: GoalPlanner.ADULT) >= GoalPlanner.ADULT
+            else -> true
+        }
+    }
+    /** Someone who logs food and has said what it is for. */
+    val planning: Boolean get() = eats && aim != null
+    fun age(): Int? = ageText.trim().toIntOrNull()?.takeIf { it in 13..110 }
+    /** Null until everything a goal needs is known. Grown-ups only: the equations were made for them. */
+    fun planner(): GoalPlanner? {
+        if (!planning) return null
+        val years = age()?.takeIf { it >= GoalPlanner.ADULT } ?: return null
+        return GoalPlanner(weightKg() ?: return null, heightCm() ?: return null, years, gender, day, steps, if (trains) weeklyGoal else 0)
+    }
+    /** What the goal is worked out for: the wish, or holding steady where losing more would be too much. */
+    fun plannedAim(planner: GoalPlanner): BodyAim = (aim ?: BodyAim.HOLD).takeIf { planner.can(it, pounds) } ?: BodyAim.HOLD
+    fun plannedPace(planner: GoalPlanner): Double? = planner.pace(plannedAim(planner), pounds, paceKg)
+    /** Whole kilograms or pounds, as it is shown. */
+    fun plannedTarget(planner: GoalPlanner): Double? {
+        val range = planner.targets(plannedAim(planner)) ?: return null
+        val unit = if (pounds) GoalPlanner.KG_PER_LB else 1.0
+        return ((planner.target(plannedAim(planner), targetKg)!! / unit).roundToInt() * unit).coerceIn(range)
+    }
+    fun calorieGoal(): CalorieGoal? = planner()?.let { it.goal(plannedAim(it), plannedPace(it)) }
+    fun bodyPlan(today: LocalDate): BodyPlan? = planner()?.let {
+        BodyPlan(plannedAim(it), it.weightKg, it.heightCm, today.year - it.age, day, steps, it.workouts, plannedTarget(it), plannedPace(it))
     }
     /** On the same question, or on the next one where this phone or these answers leave it out. */
     fun on(health: Boolean): ProfileSetupDraft = if (step in steps(health)) this else copy(step = steps(health).first { it > step })
@@ -53,8 +93,9 @@ data class ProfileSetupDraft(
     fun canContinue(): Boolean = when (step) {
         SetupStep.CHOOSE -> trains || eats
         SetupStep.WEEK -> days.isNotEmpty()
-        SetupStep.HEALTH, SetupStep.ASSIST -> true
-        SetupStep.WEIGHT -> bodyError() == null
+        SetupStep.HEALTH, SetupStep.ASSIST, SetupStep.MOVE, SetupStep.PLAN -> true
+        SetupStep.AIM -> aim != null
+        SetupStep.WEIGHT -> bodyError() == null && (!planning || weightKg() != null && heightCm() != null && age() != null)
         SetupStep.PRACTICE -> validationError() == null
     }
     /** The goal is the days: nobody is asked the same thing twice. */
@@ -89,7 +130,7 @@ data class ProfileSetupDraft(
         val kg = weightKg()
         // Keep invalid input visibly invalid rather than interpreting it in a different unit.
         if (weightText.isNotBlank() && kg == null) return this
-        return copy(pounds = value, weightText = kg?.bodyWeightNumber(value, 3).orEmpty())
+        return copy(pounds = value, weightText = kg?.bodyWeightNumber(value, 3).orEmpty(), paceKg = null, targetKg = null)
     }
     fun withHeightInFeet(value: Boolean): ProfileSetupDraft {
         if (value == heightInFeet) return this
@@ -117,6 +158,7 @@ data class ProfileSetupDraft(
         .put("weightEdited", weightEdited).put("weightSourceDate", weightSourceDate).put("weightSourceId", weightSourceId)
         .put("localWeightId", localWeightId)
         .put("trains", trains).put("eats", eats).put("days", JSONArray(days.sorted())).put("plan", plan)
+        .put("aim", aim?.name).put("ageText", ageText).put("day", day.name).put("steps", steps).put("paceKg", paceKg).put("targetKg", targetKg)
 
     companion object {
         fun fromJson(j: JSONObject): ProfileSetupDraft = ProfileSetupDraft(
@@ -133,14 +175,21 @@ data class ProfileSetupDraft(
             trains = j.optBoolean("trains", true), eats = j.optBoolean("eats"), plan = j.optBoolean("plan", true),
             days = j.optJSONArray("days")?.let { a -> (0 until a.length()).map(a::getInt).filter { it in 0..6 }.toSet() }
                 ?: spreadDays(j.optInt("weeklyGoal", 3)),
+            aim = BodyAim.entries.find { it.name == j.optString("aim") }, ageText = j.optString("ageText"),
+            day = DayKind.entries.find { it.name == j.optString("day") } ?: DayKind.SITTING,
+            steps = j.optInt("steps", GoalPlanner.STEPS).takeIf { it in STEP_GOALS } ?: GoalPlanner.STEPS,
+            paceKg = j.optDouble("paceKg").takeIf { it > 0 && it <= 2 }, targetKg = j.optDouble("targetKg").takeIf { it in 1.0..1500.0 },
         )
 
         /** Until 0.15.1 a draft counted its way through the questions that applied, and neither Health Connect nor photos were among them. */
         private fun stepBefore016(j: JSONObject): SetupStep = SetupStep.entries
-            .filter { it != SetupStep.HEALTH && it != SetupStep.ASSIST && (it != SetupStep.WEEK || j.optBoolean("trains", true)) }
+            .filter { it in setOf(SetupStep.CHOOSE, SetupStep.WEEK, SetupStep.WEIGHT, SetupStep.PRACTICE) && (it != SetupStep.WEEK || j.optBoolean("trains", true)) }
             .let { it[j.optInt("stage").coerceIn(it.indices)] }
     }
 }
+
+/** What a step goal can be, in steps of 500. */
+val STEP_GOALS = 2000..20_000
 
 private fun latestProfileWeight(records: List<ScaleWeightRecord>, today: LocalDate): ScaleWeightRecord? = records
     .filter { it.date <= today && it.weightKg.isFinite() && it.weightKg in 1.0..1000.0 }
@@ -152,6 +201,7 @@ fun AppData.profileSetupDraft(today: LocalDate = LocalDate.now()): ProfileSetupD
     val legacyWeight = old.weightKg.bodyDecimal()?.takeIf { it in 1.0..1000.0 }
     val height = old.heightCm.bodyDecimal()?.takeIf { it in 30.0..300.0 }
     val current = latestProfileWeight(scaleWeights, today)
+    val goal = nutrition.goals.plan
     val manualToday = scaleWeights.firstOrNull { it.date == today && it.healthConnectOrigin == null }
     return ProfileSetupDraft(
         name = if (!old.completed && !old.deferred && old.name.isNotBlank()) old.name
@@ -163,7 +213,10 @@ fun AppData.profileSetupDraft(today: LocalDate = LocalDate.now()): ProfileSetupD
         weightEdited = current == null && legacyWeight != null && !old.completed,
         weightSourceDate = current?.date?.toString(), weightSourceId = current?.id,
         localWeightId = manualToday?.id ?: newId(),
-        eats = p.foodTracking, plan = routines.isEmpty(),
+        // A new app offers both halves. Later, food is as someone left it.
+        eats = p.foodTracking || !old.completed && !old.deferred && history.isEmpty(), plan = routines.isEmpty(),
+        aim = goal?.aim, ageText = goal?.let { "${today.year - it.bornIn}" }.orEmpty(), day = goal?.day ?: DayKind.SITTING,
+        steps = p.stepGoal?.coerceIn(STEP_GOALS) ?: GoalPlanner.STEPS, paceKg = goal?.paceKg, targetKg = goal?.targetKg,
     ).withHeightInFeet(p.heightInFeet)
 }
 
@@ -186,4 +239,11 @@ fun AppData.withProfileSetup(draft: ProfileSetupDraft, today: LocalDate = LocalD
             weightKg = draft.weightKg()!!, bodyFatPercent = previous?.bodyFatPercent))
     }
     return updated
+}
+
+/** The calorie goal the answers lead to, and the steps it counts on. Without an aim whatever was set before stays. */
+fun AppData.withGoalPlan(draft: ProfileSetupDraft, today: LocalDate = LocalDate.now()): AppData {
+    val goal = draft.calorieGoal() ?: return this
+    return copy(nutrition = nutrition.copy(goals = NutritionGoals(goal.kcal, goal.protein, draft.bodyPlan(today))),
+        preferences = preferences.copy(stepGoal = draft.steps))
 }

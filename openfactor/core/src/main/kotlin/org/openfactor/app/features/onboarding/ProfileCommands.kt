@@ -11,7 +11,7 @@ fun WorkoutCommands.completeProfileSetup(): String? {
     draft.validationError()?.let { return it }
     var error: String? = null
     update { before ->
-        val saved = before.withProfileSetup(draft).let { it.copy(preferences = it.preferences.copy(foodTracking = draft.eats)) }
+        val saved = before.withProfileSetup(draft).let { it.copy(preferences = it.preferences.copy(foodTracking = draft.eats)) }.withGoalPlan(draft)
         // Ready-made workouts are for an empty app; templates someone made are never joined by strangers.
         if (!draft.trains || !draft.plan || before.routines.isNotEmpty()) return@update saved
         val catalog = exercises(before)
@@ -26,6 +26,16 @@ fun WorkoutCommands.saveProfile(draft: ProfileSetupDraft): String? {
     draft.validationError()?.let { return it }
     update { it.withProfileSetup(draft) }
     return null
+}
+/** Saves a goal that was worked out again later, with the weight and height it came from. Returns what was there before, for an Undo. */
+fun WorkoutCommands.saveGoalPlan(draft: ProfileSetupDraft): Pair<NutritionGoals, Int?>? {
+    if (draft.validationError() != null || draft.calorieGoal() == null) return null
+    val before = data.value.let { it.nutrition.goals to it.preferences.stepGoal }
+    update { it.withProfileSetup(draft).withGoalPlan(draft) }
+    return before
+}
+fun WorkoutCommands.undoGoalPlan(before: Pair<NutritionGoals, Int?>) = update {
+    it.copy(nutrition = it.nutrition.copy(goals = before.first), preferences = it.preferences.copy(stepGoal = before.second))
 }
 fun WorkoutCommands.skipProfileSetup() = update { d ->
     d.copy(onboarding = d.onboarding.copy(deferred = true, profileDraft = d.onboarding.profileDraft ?: d.profileSetupDraft()))

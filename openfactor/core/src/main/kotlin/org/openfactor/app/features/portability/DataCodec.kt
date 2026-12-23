@@ -165,6 +165,7 @@ object DataCodec {
                     .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
                     .put("workoutKeypad", d.preferences.workoutKeypad)
                     .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
+                    .put("stepGoal", d.preferences.stepGoal)
                     .put("videoStreaming", d.preferences.videoStreaming.name)
                     .put("foodTracking", d.preferences.foodTracking)
                     .put("vibration", d.preferences.vibration)
@@ -318,6 +319,7 @@ object DataCodec {
                     ?: EffortPromptTiming.NEXT_EXERCISE,
                 workoutKeypad = p.optBoolean("workoutKeypad", true),
                 weeklyWorkoutGoal = if (p.isNull("weeklyWorkoutGoal")) null else p.optInt("weeklyWorkoutGoal").takeIf { it in 1..7 },
+                stepGoal = p.optInt("stepGoal").takeIf { it in 1..100_000 },
                 // Older backups predate the setting; unknown values get the conservative default.
                 videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
                 foodTracking = p.optBoolean("foodTracking", false),

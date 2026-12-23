@@ -222,7 +222,7 @@ private fun backupRoundTripNutrition(): NutritionLog {
     val servings = listOf(dal.serving(count = 1.5, extraFatGrams = -1.25), FoodServing.quick("Wedding", Nutrients(listOf(900.5) + List(9) { null })))
     return NutritionLog(
         entries = List(40) { FoodEntry("meal-$it", java.time.LocalDate.of(2026, 1, 20).plusDays(it / 2L), Meal.entries[it % 4], servings[it % 2], 1_000L + it, 2_000L + it) },
-        foods = listOf(dal), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, null),
+        foods = listOf(dal), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, null, BodyPlan(BodyAim.LOSE, 81.4, 171.5, 1990, DayKind.STANDING, 9500, 4, 74.0, .5)),
     )
 }
 
@@ -246,7 +246,7 @@ private fun backupRoundTripPreferences() = Preferences(
     ),
     restAfterLastWarmupSet = false, restBetweenExercises = false, supersetAutoNext = false,
     restBetweenSidesPercent = 37, rateEffortAfterExercise = false, effortPromptTiming = EffortPromptTiming.LAST_SET,
-    workoutKeypad = false, weeklyWorkoutGoal = 5,
+    workoutKeypad = false, weeklyWorkoutGoal = 5, stepGoal = 9500,
 )
 
 internal fun createBackupRoundTripImage(file: File, index: Int, large: Boolean) {
