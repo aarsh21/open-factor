@@ -26,7 +26,8 @@ enum class ShortcutColor(val label: String, val argb: Long) {
 }
 
 data class ShortcutPreferences(
-    val order: List<WorkoutShortcut> = WorkoutShortcut.entries.filter { it.availableInShortcuts },
+    val order: List<WorkoutShortcut> = listOf(WorkoutShortcut.FOOD, WorkoutShortcut.PHOTOS, WorkoutShortcut.WEIGHT, WorkoutShortcut.MEASUREMENTS,
+        WorkoutShortcut.EMPTY_WORKOUT, WorkoutShortcut.HISTORY, WorkoutShortcut.NEW_WORKOUT),
     val colors: Map<WorkoutShortcut, ShortcutColor> = emptyMap(),
     val showUpNext: Boolean = true,
 ) {
@@ -35,6 +36,7 @@ data class ShortcutPreferences(
         .put("colors", JSONObject().also { j -> colors.forEach { (id, color) -> j.put(id.name, color.name) } })
         .put("showUpNext", showUpNext)
         .put("knowsFood", true)
+        .put("dailyFirst", true)
 
     companion object {
         fun decode(j: JSONObject?): ShortcutPreferences {
@@ -44,6 +46,9 @@ data class ShortcutPreferences(
             }?.let { saved ->
                 // An order saved before food existed gains it once, at the end; hiding it afterwards is remembered.
                 if (j.optBoolean("knowsFood") || WorkoutShortcut.FOOD in saved) saved else saved + WorkoutShortcut.FOOD
+            }?.let { saved ->
+                // Nobody chose the first order; it was only the list as it was written.
+                if (!j.optBoolean("dailyFirst") && saved == WorkoutShortcut.entries.filter { it.availableInShortcuts }) ShortcutPreferences().order else saved
             } ?: ShortcutPreferences().order
             require(order.distinct().size == order.size) { "Duplicate shortcut" }
             val colors = j.optJSONObject("colors")?.let { c ->

@@ -12,6 +12,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Icon
@@ -39,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
@@ -58,8 +63,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-/** The camera also takes a photo of a meal once somebody can read it. [reader] is who. */
-internal class PlateReader(val reader: String, val onPhoto: (ByteArray) -> Unit)
+/** The camera also takes a photo of a meal once somebody can read it. [reader] is who, [note] what will be said along with it. */
+internal class PlateReader(val reader: String, val note: String, val onNote: () -> Unit, val onPhoto: (ByteArray) -> Unit)
 
 /** One photo, in memory only. It never becomes a file in the phone's gallery. */
 @Stable
@@ -71,7 +76,7 @@ internal class Shutter {
         .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(ResolutionStrategy(android.util.Size(2560, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
 
-    suspend fun take(): ByteArray? {
+    suspend fun take(edge: Int): ByteArray? {
         withTimeoutOrNull(5_000) { snapshotFlow { open }.first { it } } ?: return null
         val worker = Executors.newSingleThreadExecutor()
         return try {
@@ -79,7 +84,7 @@ internal class Shutter {
                 use.takePicture(worker, object : ImageCapture.OnImageCapturedCallback() {
                     override fun onCaptureSuccess(image: ImageProxy) = waiting.resume(image.use {
                         val buffer = it.planes[0].buffer
-                        mealPhoto(ByteArray(buffer.remaining()).also(buffer::get), it.imageInfo.rotationDegrees, it.cropRect)
+                        mealPhoto(ByteArray(buffer.remaining()).also(buffer::get), it.imageInfo.rotationDegrees, it.cropRect, edge)
                     })
                     override fun onError(exception: ImageCaptureException) = waiting.resume(null)
                 })
@@ -91,9 +96,22 @@ internal class Shutter {
 @Composable
 internal fun rememberShutter() = remember { Shutter() }
 
-/** A photo already taken, the shutter, and a barcode typed by hand. The camera reads barcodes by itself. */
+/** What the person knows and the camera cannot see, the shutter, and a barcode typed by hand. The camera reads barcodes by itself. */
 @Composable
 internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> Unit) {
+    Row(Modifier.padding(bottom = 10.dp).clip(OF.action).background(Color.Black.copy(alpha = .5f)).clickable(role = Role.Button, onClick = plate.onNote).heightIn(min = 48.dp).padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.EditNote, null, Modifier.size(22.dp), tint = Color.White)
+        Text(plate.note.ifEmpty { "Add a note" }, Modifier.semantics { if (plate.note.isNotEmpty()) contentDescription = "Note: ${plate.note}" }, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    ShutterRow(shutter, LONG_EDGE, plate.onPhoto) {
+        IconButton(onType, Modifier.size(56.dp)) { Icon(Icons.Rounded.Keyboard, "Type a barcode", Modifier.size(26.dp), tint = Color.White) }
+    }
+}
+
+/** A photo already taken, the shutter, and whatever else the page has to offer beside it. */
+@Composable
+internal fun ShutterRow(shutter: Shutter?, edge: Int, onPhoto: (ByteArray) -> Unit, end: @Composable () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val feel = LocalFeel.current
@@ -102,9 +120,9 @@ internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> 
     val usable by rememberUpdatedState(shutter != null)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            val photo = withContext(Dispatchers.IO) { context.mealPhoto(uri) }
+            val photo = withContext(Dispatchers.IO) { context.mealPhoto(uri, edge) }
             failed = photo == null
-            photo?.let(plate.onPhoto)
+            photo?.let(onPhoto)
         }
     }
     fun take(with: Shutter) {
@@ -113,9 +131,9 @@ internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> 
         failed = false
         feel.play(Touch.KEY)
         scope.launch {
-            val photo = with.take()
+            val photo = with.take(edge)
             failed = photo == null && usable
-            if (photo != null) plate.onPhoto(photo) else with.pressed = false
+            if (photo != null) onPhoto(photo) else with.pressed = false
         }
     }
     if (failed) Text("That photo couldn’t be read", Modifier.padding(bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White, style = MaterialTheme.typography.titleMedium)
@@ -124,7 +142,7 @@ internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> 
             Icon(Icons.Rounded.PhotoLibrary, "Choose a photo", Modifier.size(26.dp), tint = Color.White)
         }
         if (shutter != null) ShutterButton(shutter.pressed) { take(shutter) } else Spacer(Modifier.size(76.dp))
-        IconButton(onType, Modifier.size(56.dp)) { Icon(Icons.Rounded.Keyboard, "Type a barcode", Modifier.size(26.dp), tint = Color.White) }
+        end()
     }
 }
 

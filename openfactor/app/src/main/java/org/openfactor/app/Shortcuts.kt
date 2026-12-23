@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,9 +21,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
 import org.json.JSONObject
 
 private val WorkoutShortcut.icon: ImageVector get() = when (this) {
@@ -117,27 +123,50 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The short name for the large lines, where "Log" would be said four times. */
+private val WorkoutShortcut.short: String get() = when (this) {
+    WorkoutShortcut.FOOD -> "Food"; WorkoutShortcut.PHOTOS -> "Photos"; WorkoutShortcut.WEIGHT -> "Weight"; WorkoutShortcut.MEASUREMENTS -> "Measurements"
+    else -> label
+}
+
+/** The person's own newest number or day for what a line logs. Nothing yet is left empty. */
+private fun AppData.newest(shortcut: WorkoutShortcut, today: LocalDate): String = when (shortcut) {
+    WorkoutShortcut.FOOD -> nutrition.entries.filter { it.date == today }.sumOf { it.serving.nutrients.kcal }.takeIf { it > 0 }?.kcalText()
+    WorkoutShortcut.PHOTOS -> progressPhotos.map { it.date }.filter { it <= today }.maxOrNull()?.dayTitle(today)
+    WorkoutShortcut.WEIGHT -> scaleWeights.filter { it.date <= today }.maxByOrNull { it.date }?.let { "${it.weightKg.bodyWeightNumber(preferences.pounds, 1)} ${if (preferences.pounds) "lb" else "kg"}" }
+    WorkoutShortcut.MEASUREMENTS -> bodyMeasurements.map { it.date }.filter { it <= today }.maxOrNull()?.dayTitle(today)
+    WorkoutShortcut.EMPTY_WORKOUT -> active?.let { "Started ${preferences.clockTime(it.startedAt)}" }
+    else -> null
+}.orEmpty()
+
+/** What gets logged most stands first and large, each beside what it last was. The rest is a quiet list under it. */
 @Composable
-internal fun ShortcutSheet(p: Preferences, active: Workout?, onClose: () -> Unit, onConfigure: () -> Unit, onAction: (WorkoutShortcut) -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, containerColor = OF.top) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClose) { Icon(Icons.Rounded.Close, "Close shortcuts") }
-                Text("Shortcuts", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                IconButton(onConfigure) { Icon(Icons.Rounded.Tune, "Configure shortcuts") }
+internal fun ShortcutSheet(data: AppData, onClose: () -> Unit, onConfigure: () -> Unit, onAction: (WorkoutShortcut) -> Unit) = FoodSheet(onClose) {
+    val today = rememberToday()
+    val shortcuts = data.preferences.shortcuts
+    // Food is one touch away for whoever logs it, and last for whoever does not.
+    val actions = shortcuts.order.filter { it.availableInShortcuts }.sortedBy { it == WorkoutShortcut.FOOD && !data.preferences.foodTracking }
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        actions.forEachIndexed { index, shortcut ->
+            val resumes = shortcut == WorkoutShortcut.EMPTY_WORKOUT && data.active != null
+            val label = if (resumes) "Resume workout" else shortcut.label
+            val large = index < 4
+            val newest = data.newest(shortcut, today)
+            val color = shortcuts.colors[shortcut]
+            if (index == 4) Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().actionRow { onAction(shortcut) }.semantics { stateDescription = if (large) "Top shortcut ${index + 1}" else "More shortcuts" }
+                .heightIn(min = if (large) 68.dp else 52.dp).padding(horizontal = Gutter, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (!large || color != null) ShortcutIcon(shortcut, color)
+                if (large) Box(Modifier.weight(1f)) { FitText(if (resumes) label else shortcut.short, PosterTitle.copy(fontSize = 42.sp), Modifier.clearAndSetSemantics { text = AnnotatedString(label) }) }
+                else Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                if (newest.isNotEmpty()) Text(newest, color = OF.muted, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content), maxLines = 1)
             }
-            val actions = p.shortcuts.order.filter { it.availableInShortcuts }
-            actions.forEachIndexed { index, shortcut ->
-                val label = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) "Resume workout" else shortcut.label
-                ListItem(headlineContent = { Text(label) },
-                    supportingContent = if (shortcut == WorkoutShortcut.EMPTY_WORKOUT && active != null) ({ Text("Started ${p.clockTime(active.startedAt)}") }) else null,
-                    leadingContent = { ShortcutIcon(shortcut, p.shortcuts.colors[shortcut]) },
-                    modifier = Modifier.clickable(role = Role.Button) { onAction(shortcut) }
-                        .semantics { stateDescription = if (index < 4) "Top shortcut ${index + 1}" else "More shortcuts" },
-                    colors = ListItemDefaults.colors(containerColor = OF.top))
-            }
-            if (actions.isEmpty()) Text("No shortcuts selected. Use Configure shortcuts to add actions.", Modifier.padding(16.dp), color = OF.muted)
+        }
+        if (actions.isEmpty()) Text("No shortcuts chosen", Modifier.padding(horizontal = Gutter, vertical = 16.dp), color = OF.muted)
+        Row(Modifier.fillMaxWidth().actionRow(onClick = onConfigure).semantics { contentDescription = "Configure shortcuts" }.heightIn(min = 52.dp).padding(horizontal = Gutter, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Tune, null, tint = OF.muted) }
+            Text("Arrange these", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

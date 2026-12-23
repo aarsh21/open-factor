@@ -1,13 +1,34 @@
 # Logging a meal with AI
 
-Someone can photograph a plate or write a sentence ("2 rotis, dal and a katori of rice") and get a list of foods to look over and log. It uses their own key from a provider they choose. Without a key, nothing about the food log changes and no AI request is ever made.
+Someone can photograph a plate or write a sentence ("2 rotis, dal and a katori of rice") and get a list of foods to look over and log. It uses their own key from a provider they choose. They can add what a photo cannot show ("the roti is millet"), and copy a packet the app does not know from a photo of its label. Without a key, nothing about the food log changes and no AI request is ever made.
 
 ## What happens
 
-1. The person connects a provider in **Settings → Log with AI** or on the food part of the first run: pick, paste, done. The key is tried against the provider's list of models, which costs nothing, and a sensible model is chosen.
+1. The person connects a provider in **Settings → Log with AI** or on the food part of the first run, which shows an example plate being read. It is drawn on the phone from the app's own food list; nothing is sent. Connecting is pick, paste, done. The key is tried against the provider's list of models, which costs nothing, and a sensible model is chosen.
 2. They press the shutter, choose a photo, or write a meal in the food search and press **Read this meal**. That sends one request.
 3. Foods appear one by one as the answer arrives. Nothing is logged. Each can be changed, swapped or removed, and others added.
 4. **Log** saves them as ordinary entries, with Undo.
+
+## Saying what a photo cannot show
+
+A note can be added before the shutter is pressed or after the answer: **Add a note**, then "The roti is millet, no ghee". Reading the meal again with a new note is a new request, so it only happens when that is pressed. If it fails, the earlier answer stays.
+
+**Remember for every meal** keeps the note for all later meals. Those notes are listed under **Settings → Log with AI → Notes about your food**, where they can be changed or removed. There can be 12, each up to 160 characters. They are kept with the app's other settings, so a backup has them.
+
+A note tells the model which food it is looking at. It cannot add a food that is not in the photo, and it never changes the app's own numbers.
+
+## A packet the app does not know
+
+When a barcode is not in the food list, **Photograph the pack** takes two photos: the front, for the name, and the nutrition table. The front can be skipped. New food then opens with the form filled in and the photo of the table above it, to check line by line. Nothing is saved until **Save**, and from then on the barcode finds it, offline.
+
+The numbers are copied, not judged. Only what is printed is used:
+
+- A line that cannot be read stays blank, never zero.
+- kJ is turned into calories, and salt into sodium, only when the pack does not print calories or sodium.
+- Values are kept in the column they were printed in, per 100 g or per serving.
+- If no table was found, the form says so and stays open to type in.
+
+Such a food says where it came from, *Copied from a photo of the pack*, and names the provider. It is the person's own food and is never added to the shipped list.
 
 ## Where the numbers come from
 
@@ -19,9 +40,9 @@ A food the model was unsure of, or that matched loosely, says **Not sure** until
 
 ## What is sent, and to whom
 
-The photo or the sentence, with the same fixed instructions for everyone, goes from the phone to the chosen provider over HTTPS. There is no server of ours. History, weight, goals and name are not sent. The photo is redrawn at no more than 1,280 pixels, which leaves its place, time and phone model behind.
+The photo or the sentence, the note with it and the notes kept for every meal go, with the same fixed instructions for everyone, from the phone to the chosen provider over HTTPS. There is no server of ours. History, weight, goals and name are not sent. Each photo is redrawn first, at no more than 1,280 pixels for a meal and 2,000 for the small print of a pack, which leaves its place, time and phone model behind. A pack sends its two photos and no notes.
 
-The answer is treated as untrusted text. Only a list of foods is read from it, with limits on lengths, amounts and calories; anything else is dropped. Writing in a photo cannot make the app do anything.
+The answer is treated as untrusted text. Only a list of foods, or the lines of a nutrition table, is read from it, with limits on lengths, amounts and calories; anything else is dropped. Writing in a photo cannot make the app do anything.
 
 ## What is kept
 
@@ -30,6 +51,8 @@ The answer is treated as untrusted text. Only a list of foods is read from it, w
 | The key | Encrypted with a key held by Android's key store, outside backups, exports and sync | **Remove key**, which deletes both |
 | The photo | Memory, and a private file outside backups so a closed app loses nothing | The meal is logged or left, or a day passes |
 | The meal being checked | The same place | The same |
+| Photos of a pack | Memory only | The food is saved or left, or Android closes the app |
+| Notes for every meal | With the app's settings, and in backups | They are removed |
 
 A backup restored on another phone does not have the key. If the key store loses its half, the app says the key is needed again.
 
@@ -66,4 +89,4 @@ Not included: services that need more than one pasted key, such as Amazon Bedroc
 
 ## What has not been measured
 
-The tests show that requests, failures and matching work. They do not show how well a model judges a plate. Amounts from one photo are rough for any model: depth, oil and what lies under the rice cannot be seen.
+The tests show that requests, failures and matching work. They do not show how well a model judges a plate or reads a crumpled label. Amounts from one photo are rough for any model: depth, oil and what lies under the rice cannot be seen.

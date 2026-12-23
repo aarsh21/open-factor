@@ -68,6 +68,12 @@ internal fun DashboardCustomization(
                         }
                         Switch(enabled, null)
                     }
+                    Row(Modifier.fillMaxWidth().toggleable(draft.showPhotos, role = Role.Switch, onValueChange = { change(draft.copy(showPhotos = it)) }).padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Rounded.PhotoCamera, null, tint = OF.muted)
+                        Text("Progress photos", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(draft.showPhotos, null)
+                    }
                 }
             }
             items(draft.sections, key = { it.name }, contentType = { "section" }) { section ->

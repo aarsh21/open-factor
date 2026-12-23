@@ -125,6 +125,8 @@ data class Preferences(
     val foodTracking: Boolean = false,
     /** The phone answers a logged set or food with a short buzz. */
     val vibration: Boolean = true,
+    /** What the person wants a provider to know about their food every time, such as "my rotis are millet". */
+    val foodNotes: List<String> = emptyList(),
 )
 
 data class AppData(

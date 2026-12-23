@@ -39,6 +39,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     internal val foodLibrary = (application as? OpenFactorApplication)?.foodLibrary ?: FoodLibraryRepository()
     /** Reads a meal with the person's own AI provider. Built on first use, so it costs nothing to people who never log food. */
     internal val meals by lazy { MealAssistant(application, viewModelScope) { foodLibrary.mealMatcher(application) { data.value.nutrition } } }
+    internal val labels by lazy { LabelReader(meals, viewModelScope) }
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)
     internal val showSignIn = welcome.asStateFlow()

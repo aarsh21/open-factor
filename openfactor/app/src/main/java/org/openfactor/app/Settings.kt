@@ -166,7 +166,7 @@ fun SettingsScreen(
         return
     }
     if (dialog == "ai") {
-        ConnectAi(vm.meals, { dialog = "" })
+        ConnectAi(vm.meals, { dialog = "" }, FoodNotes(p.foodNotes) { kept -> runPersistenceAction { vm.commands.settings { it.copy(foodNotes = kept) } } })
         return
     }
     if (dialog == "media-credits") {

@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -96,24 +95,32 @@ internal class MealAssistant(
 
     private fun lost() = connected.update { if (it is AiState.On) AiState.Lost(it.connection) else it }
 
-    fun read(day: Long, meal: Meal, words: String, photo: ByteArray?) {
+    /** One request with the key that is kept. [onWho] says whose answer it will be, before anything is sent. True when it broke off. */
+    suspend fun request(question: AiQuestion, id: String, onWho: (String) -> Unit, onWords: (String) -> Unit): Boolean {
+        val kept = withContext(disk) { vault.load() } as? AiKept.Whole ?: throw AiException(AiProblem.LOST_KEY).also { lost() }
+        onWho(kept.connection.label)
+        return client.ask(kept.connection, kept.key, question, id, onWords)
+    }
+
+    fun read(day: Long, meal: Meal, words: String, photo: ByteArray?, always: List<String> = emptyList()) {
         asking?.cancel()
         hold(photo)
-        current.value = MealDraft(newId(), day, meal, words.trim().take(MAX_MEAL_WORDS), photo != null, startedAt = now())
+        current.value = MealDraft(newId(), day, meal, words.trim().take(MAX_MEAL_WORDS), photo != null, startedAt = now(), always = always)
         scope.launch(disk) { keep.clear(); photo?.let(keep::savePhoto) }
         ask()
     }
 
     /** Only ever because someone pressed it. It is a new request, and it costs what the first one did. */
-    fun again() {
+    fun again(words: String? = null, always: List<String>? = null) {
         asking?.cancel()
-        current.update { it?.copy(id = newId(), phase = MealPhase.READING, problem = null, items = emptyList(), cut = false) }
+        current.update { it?.copy(id = newId(), words = words?.trim()?.take(MAX_MEAL_WORDS) ?: it.words, always = always ?: it.always, phase = MealPhase.READING, problem = null,
+            before = it.before.ifEmpty { it.items }, items = emptyList(), cut = false) }
         ask()
     }
 
     fun stop() {
         asking?.cancel()
-        change { if (it.phase == MealPhase.READING) it.copy(phase = if (it.items.isEmpty()) MealPhase.FAILED else MealPhase.DONE, problem = AiProblem.STOPPED.takeIf { _ -> it.items.isEmpty() }, cut = true) else it }
+        change { if (it.phase != MealPhase.READING) it else if (it.items.isEmpty() || it.before.isNotEmpty()) it.failed(AiProblem.STOPPED) else it.answered(cut = true) }
     }
 
     fun change(edit: (MealDraft) -> MealDraft) {
@@ -155,24 +162,22 @@ internal class MealAssistant(
         asking = scope.launch(Dispatchers.IO) {
             val answer = MealAnswer()
             val problem = try {
-                val kept = withContext(disk) { vault.load() } as? AiKept.Whole ?: throw AiException(AiProblem.LOST_KEY).also { lost() }
-                val words = current.value?.words.orEmpty()
-                val label = kept.connection.label
-                mine { it.copy(by = label) }
+                val asked = current.value ?: return@launch
                 val match = matcher()
-                client.ask(kept.connection, kept.key, MealQuestion(words, picture?.let { Base64.encodeToString(it, Base64.NO_WRAP) }), id) { said ->
+                var who = ""
+                request(MealQuestion(asked.words, picture?.let { Base64.encodeToString(it, Base64.NO_WRAP) }, asked.always).asked(), id, { label -> who = label; mine { it.copy(by = label) } }) { said ->
                     answer.add(said).forEach { guess ->
-                        val item = match.item(newId(), guess, picture != null, label)
+                        val item = match.item(newId(), guess, picture != null, who)
                         mine { it.with(item) }
                     }
                 }
                 AiProblem.UNREADABLE.takeIf { !answer.complete && answer.count == 0 }
-            } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: AiException) { failure.problem }
-            // What did arrive was paid for. It stays, marked as possibly incomplete.
+            } catch (failure: AiException) { failure.problem }
             mine {
-                if (problem != null && it.items.isEmpty()) it.copy(phase = MealPhase.FAILED, problem = problem)
-                else it.copy(phase = MealPhase.DONE, problem = null, cut = !answer.complete || problem != null)
+                val whole = problem == null && answer.complete
+                // What did arrive was paid for and stays, marked as possibly incomplete. An earlier whole answer is worth more than a broken new one.
+                if (it.before.isNotEmpty() && (!whole || it.items.isEmpty())) it.failed(problem ?: AiProblem.UNREADABLE)
+                else if (problem != null && it.items.isEmpty()) it.failed(problem) else it.answered(cut = !whole)
             }
             save()
         }

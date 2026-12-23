@@ -14,6 +14,7 @@ internal fun PhotoImage(
     reference: String,
     label: String?,
     modifier: Modifier,
+    scale: ContentScale = ContentScale.Fit,
 ) {
     var failed by remember(reference) { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -21,7 +22,7 @@ internal fun PhotoImage(
             store.file(reference),
             label,
             Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
+            contentScale = scale,
             onError = { failed = true },
             onSuccess = { failed = false },
         )

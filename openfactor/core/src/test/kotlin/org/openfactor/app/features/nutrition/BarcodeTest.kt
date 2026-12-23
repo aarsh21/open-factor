@@ -55,6 +55,16 @@ class BarcodeTest {
         assertEquals("editing keeps it", "8901058000290", LabelDraft.from(restored.nutrition.foods.single()).barcode)
     }
 
+    /** Numbers a provider read off a pack must never turn into "the numbers you entered". */
+    @Test fun aLabelCopiedFromAPhotoSaysSoForGood() {
+        val commands = FoodTestData.commands()
+        val copied = commands.saveOwnFood(label.build("mine", null).copy(source = "Copied from a photo of the pack by Test"))
+        assertEquals("Copied from a photo of the pack by Test", copied.source)
+        assertEquals("editing keeps it", copied.source, commands.saveOwnFood(LabelDraft.from(copied).copy(name = "Other").build("mine", copied)).source)
+        val bundled = food("maker:kurkure", FoodKind.MAKER, "").copy(cite = "maker's page", source = "Read on 1 May")
+        assertEquals("a bundled food's source does not follow a copy", "", commands.saveOwnFood(LabelDraft.from(bundled).build("copy", bundled)).source)
+    }
+
     @Test fun aMistypedBarcodeStopsTheSaveAndNoneIsFine() {
         assertTrue(label.ready); assertEquals("", label.build("mine", null).barcode)
         val slip = label.copy(barcode = "8901058000291")
