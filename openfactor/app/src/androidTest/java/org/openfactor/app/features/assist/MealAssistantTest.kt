@@ -122,6 +122,52 @@ class MealAssistantTest {
         assertEquals("a late answer changes nothing", 1, assistant.draft.value!!.items.size)
     }
 
+    @Test fun aNoteReadsTheSamePhotoAgainAndNeverCostsTheFirstAnswer() {
+        val assistant = connected()
+        assistant.read(20_000, Meal.LUNCH, "", photo, listOf("I cook with ghee"))
+        val first = assistant.settled().items
+        assertEquals(2, first.size)
+        val added = foods.first { it.id == "of:chai" }.let { it.pickedItem("mine", FoodAmount(it)) }
+        assistant.change { it.with(added) }
+        fake.answer = { FakeProvider.Reply(503) }
+        assistant.again("the roti is bajra", listOf("I cook with ghee"))
+        assistant.settled().let { assertEquals(listOf(MealPhase.DONE, AiProblem.BUSY, first + added), listOf(it.phase, it.problem, it.items)) }
+        fake.answer = { FakeProvider.chat(FakeProvider.food("Bajra roti", 2.0, "piece", 80, 240)) }
+        assistant.again()
+        val second = assistant.settled()
+        assertEquals("what was added by hand is still there", listOf(2, "of:chai"), listOf(second.items.size, second.items.last().serving?.foodId))
+        assertTrue(second.items.first().serving!!.name, "ajra" in second.items.first().serving!!.name)
+        assertNull(second.problem)
+        val asked = fake.meals.last()
+        assertTrue("the roti is bajra" in asked.body && "I cook with ghee" in asked.body && "image_url" in asked.body)
+        assertEquals("one request for each time it was asked", 3, fake.meals.size)
+        fake.answer = { FakeProvider.chat(FakeProvider.ROTI, pause = 900) }
+        assistant.again("no, wheat")
+        assistant.stop()
+        assertEquals("stopping goes back to the last whole answer", second.items, assistant.draft.value!!.items)
+    }
+
+    @Test fun aLabelIsCopiedIntoAFormAndNothingElse() {
+        val assistant = connected()
+        val reader = LabelReader(assistant, scopes.last())
+        fun scan(what: (LabelScan) -> Boolean) = runBlocking { withTimeout(8_000) { reader.scan.first { it != null && what(it) }!! } }
+        fun label(rows: String) = """{"name":"Oats","brand":"Mill","per":"100g","serving_name":"","serving_grams":0,"rows":[$rows]}"""
+        fake.answer = { FakeProvider.answer(AiFormat.CHAT, label("""{"nutrient":"energy","amount":389,"unit":"kcal"}""")) }
+        reader.read(photo, photo)
+        val done = scan { it.phase != MealPhase.READING }
+        assertEquals(LabelReading("Oats", "Mill", rows = mapOf(Nutrient.KCAL to 389.0)), done.reading)
+        assertEquals("the front and the table", 2, Regex("data:image").findAll(fake.meals.single().body).count())
+        fake.answer = { FakeProvider.answer(AiFormat.CHAT, label("")) }
+        reader.again()
+        assertTrue(scan { it.phase != MealPhase.READING }.noTable)
+        fake.answer = { FakeProvider.Reply(429) }
+        reader.again()
+        assertEquals(AiProblem.LIMIT, scan { it.phase != MealPhase.READING }.problem)
+        reader.close()
+        assertNull(reader.scan.value)
+        assertNull("a pack is never a meal", assistant.draft.value)
+    }
+
     @Test fun loggingOrThrowingAwayDeletesThePhotoAndUndoBringsItBack() {
         val assistant = connected()
         assistant.read(20_000, Meal.LUNCH, "", photo)

@@ -27,8 +27,8 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
             )
         }
         is PhotoEntry -> key(sheet.entryId) {
-            ProgressPhotoEditor(data.progressPhotos.find { it.id == sheet.entryId }, vm,
-                { navigator.back(sheet) }, { ui.bodyDataTab = 2; navigator.navigate(AppScreen.BodyData) })
+            ProgressPhotoEditor(data.progressPhotos.find { it.id == sheet.entryId }, vm, ui.pose,
+                { ui.pose = null; navigator.back(sheet) }, { ui.pose = null; ui.bodyDataTab = 2; navigator.navigate(AppScreen.BodyData) })
         }
         is AppScreen -> Unit
     }
@@ -75,7 +75,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
             }
         }
     if (ui.shortcuts)
-        ShortcutSheet(data.preferences, data.active, { ui.shortcuts = false }, {
+        ShortcutSheet(data, { ui.shortcuts = false }, {
             ui.shortcuts = false
             ui.configureShortcuts = true
         }) { shortcut ->
@@ -86,7 +86,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                     ui.bodyDataTab = 1; navigator.navigate(MeasurementEntry("", navigator.contentScreen))
                 }
                 WorkoutShortcut.PHOTOS -> {
-                    ui.bodyDataTab = 2; navigator.navigate(PhotoEntry("", navigator.contentScreen))
+                    ui.pose = null; ui.bodyDataTab = 2; navigator.navigate(PhotoEntry("", navigator.contentScreen))
                 }
                 WorkoutShortcut.HISTORY -> navigator.navigate(AppScreen.History)
                 WorkoutShortcut.EMPTY_WORKOUT -> {

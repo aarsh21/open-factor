@@ -1,7 +1,12 @@
 package org.openfactor.app
 
+import android.graphics.Bitmap
+import androidx.lifecycle.ViewModelProvider
+import java.io.ByteArrayOutputStream
 import android.Manifest
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -42,12 +47,14 @@ class BarcodeJourneyTest {
     private fun field(label: String, value: String) = compose.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription("$label, ", substring = true)))
         .performScrollTo().performTextReplacement(value)
 
+    private var screen: ActivityScenario<MainActivity>? = null
+
     private fun journey(test: (WorkoutStore) -> Unit) {
         val store = WorkoutStore(context)
         val before = store.load()
         try {
             store.save(AppData(preferences = Preferences(foodTracking = true), onboarding = OnboardingState(completed = true)))
-            ActivityScenario.launch(MainActivity::class.java).use { test(store) }
+            ActivityScenario.launch(MainActivity::class.java).use { screen = it; test(store) }
         } finally { store.save(before) }
     }
 
@@ -74,7 +81,7 @@ class BarcodeJourneyTest {
         tap(hasText("Food"))
         scan(unknown)
         await(hasText("Not in the app yet"))
-        tap(hasText("Add from the label"))
+        tap(hasText("Type it in"))
         await(hasText("Save food"))
         compose.onNode(hasSetTextAction() and hasText(unknown)).assertExists("the scanned number is already filled in")
         field("Name", "Roasted makhana")
@@ -90,6 +97,45 @@ class BarcodeJourneyTest {
         await(hasText("Log · 124 kcal"))
         // The number survives the phone, not only the visit.
         assertEquals(unknown, DataCodec.decode(DataCodec.encode(store.load())).nutrition.foods.single().barcode)
+    }
+
+    /** Test phones have no dependable camera, so the photos are handed over where the shutter hands them over. */
+    @Test fun aPhotographedPackFillsTheFormAndIsCheckedBeforeItIsSaved() {
+        AiVault(context).clear()
+        val fake = FakeProvider()
+        AiVault(context).save(AiConnection(AiProvider.CUSTOM, AiModel("plate-1"), fake.address), "sk-journey-0123456789")
+        fun row(name: String, amount: Double, unit: String) = """{"nutrient":"$name","amount":$amount,"unit":"$unit"}"""
+        fake.answer = { FakeProvider.answer(AiFormat.CHAT, """{"name":"Masala oats","brand":"Morning Bowl","per":"100g","serving_name":"sachet","serving_grams":38,"rows":[""" +
+            listOf(row("energy", 389.0, "kcal"), row("protein", 10.5, "g"), row("carbohydrate", 66.0, "g"), row("fibre", 8.1, "g")).joinToString(",") + "]}") }
+        val page = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).let { pixels -> ByteArrayOutputStream().also { pixels.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
+        try {
+            journey { store ->
+                tap(hasText("Food"))
+                tap(hasContentDescription("Photograph a meal or scan a barcode"))
+                tap(hasContentDescription("Type a barcode"))
+                await(hasSetTextAction() and hasText("Barcode"))
+                compose.onNode(hasSetTextAction() and hasText("Barcode")).performTextReplacement(unknown)
+                tap(hasText("Find food"))
+                await(hasText("Photograph the pack"))
+                tap(hasText("Type it in"))
+                await(hasText("Save food"))
+                screen!!.onActivity { ViewModelProvider(it)[WorkoutViewModel::class.java].labels.read(page, page) }
+                await(hasText("Check the numbers"))
+                compose.onNode(hasSetTextAction() and hasText("Morning Bowl")).assertExists()
+                assertTrue("reading is not saving", store.load().nutrition.foods.isEmpty())
+                // Fat was not legible. It is asked for, not made up.
+                tap(hasText("Save food"))
+                await(SemanticsMatcher("asks for fat") { "Enter fat" in it.config.getOrNull(SemanticsProperties.Error).orEmpty() })
+                field("Fat", "8.4")
+                tap(hasText("Save food"))
+                await(hasTestTag("Food amount"))
+                val saved = store.load().nutrition.foods.single()
+                assertEquals(listOf("Masala oats", "Morning Bowl", unknown), listOf(saved.name, saved.brand, saved.barcode))
+                assertEquals(listOf(389.0, 10.5, 66.0, 8.4, 8.1, null), saved.per100g.values.take(6))
+                assertTrue("photo of the pack" in saved.source)
+                assertEquals(1, fake.meals.size)
+            }
+        } finally { fake.close(); AiVault(context).clear() }
     }
 
     @Test fun closingTheScannerGoesBackToWhereItWasOpened() = journey {

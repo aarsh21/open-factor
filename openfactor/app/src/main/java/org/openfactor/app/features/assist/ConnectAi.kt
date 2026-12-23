@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,7 +43,7 @@ import kotlinx.coroutines.launch
 
 /** Pick a provider, paste a key, done. Reopened, it is the same page with the plane filled in. */
 @Composable
-internal fun ConnectAi(assistant: MealAssistant, onBack: () -> Unit, onDone: (() -> Unit)? = null) {
+internal fun ConnectAi(assistant: MealAssistant, onBack: () -> Unit, notes: FoodNotes? = null, onDone: (() -> Unit)? = null) {
     val state by assistant.state.collectAsState()
     val kept = when (val now = state) { is AiState.On -> now.connection; is AiState.Lost -> now.connection; AiState.Off -> null }
     var picked by rememberSaveable { mutableStateOf(kept?.provider?.name) }
@@ -56,7 +57,7 @@ internal fun ConnectAi(assistant: MealAssistant, onBack: () -> Unit, onDone: (()
     when {
         provider == null -> ProviderList(::back) { picked = it.name }
         choosing && connected != null -> ModelList(assistant, connected, ::back)
-        else -> ProviderPage(assistant, provider, connected?.takeIf { it.provider == provider }, state is AiState.Lost, ::back, { choosing = true }, { assistant.disconnect(); picked = null }, onDone)
+        else -> ProviderPage(assistant, provider, connected?.takeIf { it.provider == provider }, state is AiState.Lost, notes, ::back, { choosing = true }, { assistant.disconnect(); picked = null }, onDone)
     }
 }
 
@@ -72,7 +73,7 @@ private fun ProviderList(onBack: () -> Unit, onPick: (AiProvider) -> Unit) = Col
 
 @Composable
 private fun ProviderPage(
-    assistant: MealAssistant, provider: AiProvider, connection: AiConnection?, lost: Boolean,
+    assistant: MealAssistant, provider: AiProvider, connection: AiConnection?, lost: Boolean, notes: FoodNotes?,
     onBack: () -> Unit, onModels: () -> Unit, onRemove: () -> Unit, onDone: (() -> Unit)?,
 ) {
     val context = LocalContext.current
@@ -91,6 +92,8 @@ private fun ProviderPage(
     var asksModel by rememberSaveable { mutableStateOf(false) }
     var trying by remember { mutableStateOf<Job?>(null) }
     var removing by rememberSaveable { mutableStateOf(false) }
+    var noting by rememberSaveable { mutableStateOf(false) }
+    if (noting && notes != null) FoodNoteSheet(null, notes.all, "Save", { noting = false }) { _, kept -> noting = false; notes.save(kept) }
     val custom = provider == AiProvider.CUSTOM
     fun connect(typed: String) {
         if (trying != null) return
@@ -124,6 +127,7 @@ private fun ProviderPage(
                 ProviderPlane(connection?.label ?: provider.label, if (connection == null) "" else "Connected", connection != null, trying != null, Modifier.padding(top = 8.dp).height(plane))
                 if (connection != null) Column(Modifier.padding(top = 12.dp)) {
                     SettingsRow(Icons.Rounded.Memory, "Model", connection.model.name, onClick = onModels)
+                    if (notes != null) SettingsRow(Icons.Rounded.EditNote, "Notes about your food", spokenNotes("", notes.all), onClick = { noting = true })
                     SettingsRow(Icons.Rounded.DeleteOutline, "Remove key", "", onClick = { removing = true })
                 } else Column(Modifier.padding(horizontal = Gutter).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val next = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)

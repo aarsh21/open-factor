@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -161,7 +162,7 @@ fun PrimaryAction(
             Icon(icon, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(text, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
     }
 }
 

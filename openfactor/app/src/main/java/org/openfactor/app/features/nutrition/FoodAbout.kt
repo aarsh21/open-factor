@@ -62,7 +62,7 @@ private fun AboutSource(food: Food) {
             FoodKind.PACKAGED -> "Typed from the pack by Open Food Facts volunteers. Check it against the pack in your hand: recipes change."
             FoodKind.MAKER -> "Copied from the maker’s own label. Recipes change, so check the pack in your hand."
             FoodKind.AI -> "The app has no numbers of its own for this food. ${food.cite.ifEmpty { "Your AI provider" }} gave these, and nobody has checked them."
-            FoodKind.CUSTOM -> "The numbers you entered."
+            FoodKind.CUSTOM -> if (food.source.isEmpty()) "The numbers you entered." else ""
             else -> ""
         }
         if (explained.isNotEmpty()) Text(explained, color = OF.muted, style = MaterialTheme.typography.bodyMedium)

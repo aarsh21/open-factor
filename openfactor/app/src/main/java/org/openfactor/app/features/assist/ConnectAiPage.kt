@@ -23,7 +23,7 @@ import androidx.core.view.WindowCompat
 
 /** Connecting in the middle of something else: the first run, a search, or a meal whose key was refused. */
 @Composable
-internal fun ConnectAiPage(assistant: MealAssistant, onClose: () -> Unit) =
+internal fun ConnectAiPage(assistant: MealAssistant, notes: FoodNotes? = null, onClose: () -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val page = OF.background
         (LocalView.current.parent as? DialogWindowProvider)?.window?.let { window ->
@@ -34,7 +34,7 @@ internal fun ConnectAiPage(assistant: MealAssistant, onClose: () -> Unit) =
             }
         }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            Box(Modifier.fillMaxSize().background(page).systemBarsPadding()) { ConnectAi(assistant, onClose, onClose) }
+            Box(Modifier.fillMaxSize().background(page).systemBarsPadding()) { ConnectAi(assistant, onClose, notes, onClose) }
         }
     }
 

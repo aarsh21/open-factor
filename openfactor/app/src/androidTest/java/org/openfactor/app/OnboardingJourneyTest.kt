@@ -37,6 +37,7 @@ class OnboardingJourneyTest {
     /** The page only scrolls where it does not fit. */
     private fun SemanticsNodeInteraction.reach() = apply { runCatching { performScrollTo() } }
     private fun next(title: String) { compose.onNodeWithText("Continue").assertIsEnabled().performClick(); await(title) }
+    private fun withoutAi() { compose.onNodeWithText("Not now").performClick(); await("Try it once") }
     /** Asked only where the phone can have Health Connect, and never in the way. */
     private fun toWeight() {
         if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
@@ -86,7 +87,7 @@ class OnboardingJourneyTest {
 
         // Food was chosen, so it is offered here. Going on without it is one touch.
         next("Log with AI")
-        next("Try it once")
+        withoutAi()
         compose.onNodeWithContentDescription("Log the practice set").reach().performTouchInput { swipeRight() }
         compose.onNodeWithContentDescription("Log the practice set").assert(hasStateDescription("Logged"))
         compose.onNodeWithContentDescription("Log the practice rotis").reach().performClick()
@@ -133,7 +134,7 @@ class OnboardingJourneyTest {
         half("Food").performClick()
         toWeight()
         next("Log with AI")
-        next("Try it once")
+        withoutAi()
         compose.onNodeWithContentDescription("Log the practice set").assertDoesNotExist()
         compose.onNodeWithText("Start logging").performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("Food day").fetchSemanticsNodes().isNotEmpty() }
@@ -155,7 +156,7 @@ class OnboardingJourneyTest {
             day("Monday").assert(hasStateDescription("Training"))
             toWeight()
             next("Log with AI")
-            next("Try it once")
+            withoutAi()
             compose.onNodeWithText("Start training").performClick()
             compose.waitUntil(15_000) { store.load().onboarding.completed }
             store.load().let { data ->

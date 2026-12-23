@@ -38,14 +38,16 @@ class AssistStepJourneyTest {
             }
         }
     }
+    /** The page that asks for the key lies over the step and has the same word on its button. */
+    private fun connect() = compose.onNode(hasText("Connect") and hasAnyAncestor(isDialog()))
     private fun await(matcher: SemanticsMatcher) = compose.waitUntil(15_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun itIsPassedWithOneTouchAndNothingIsSent() {
         show(ProfileSetupDraft(step = SetupStep.WEIGHT, eats = true))
         compose.onNodeWithText("Continue").performClick()
         await(hasText("Log with AI"))
-        compose.onNodeWithText("A photo or a sentence").assert(hasStateDescription("Not connected"))
-        compose.onNodeWithText("Continue").assertIsEnabled().performClick()
+        compose.onNode(hasContentDescription("458 kcal", substring = true)).assert(hasStateDescription("Not connected"))
+        compose.onNodeWithText("Not now").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(SetupStep.PRACTICE, step); assertTrue(fake.asked.isEmpty()) }
     }
 
@@ -57,7 +59,7 @@ class AssistStepJourneyTest {
 
     @Test fun aRefusedKeyIsExplainedAndAGoodOneFillsThePlane() {
         show(ProfileSetupDraft(step = SetupStep.ASSIST, eats = true))
-        compose.onNodeWithText("A photo or a sentence").performClick()
+        compose.onNodeWithText("Connect").performClick()
         await(hasText("OpenAI"))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Mistral"))
         compose.onNodeWithText("Mistral").performClick()
@@ -65,14 +67,15 @@ class AssistStepJourneyTest {
         val key = compose.onNode(hasSetTextAction() and hasText("API key"))
         key.performTextReplacement("sk-wrong-0123456789")
         fake.models = { FakeProvider.Reply(401) }
-        compose.onNodeWithText("Connect").performClick()
+        connect().performClick()
         await(hasText("key", substring = true, ignoreCase = true) and hasText("Mistral", substring = true) and !hasClickAction())
-        compose.onNodeWithText("Connect").assertIsEnabled()
+        connect().assertIsEnabled()
         fake.models = { FakeProvider.Reply(body = """{"data":[{"id":"mistral-large-latest","capabilities":{"vision":true,"completion_chat":true}}]}""") }
-        compose.onNodeWithText("Connect").performClick()
+        connect().performClick()
         await(hasText("Done"))
         compose.onNodeWithText("Done").performClick()
-        await(hasText("Mistral") and hasStateDescription("Connected"))
+        await(hasContentDescription("Mistral") and hasStateDescription("Connected"))
+        compose.onNodeWithText("Continue").assertIsEnabled()
         compose.runOnIdle { assertEquals(SetupStep.ASSIST, step) }
     }
 }

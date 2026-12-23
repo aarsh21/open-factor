@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -59,9 +60,13 @@ internal fun TrainingPeriodPanel(
             }
         }
         // Sets carry the picture below; muscles and exercises are facts beside them.
+        val sets = @Composable { modifier: Modifier -> BigNumber(summary.workingSets.toString(), if (summary.workingSets == 1) "set" else "sets",
+            modifier.clearAndSetSemantics { contentDescription = "${summary.workingSets} sets in selected training period" }) }
+        // Large letters give the number a line of its own instead of squeezing it out.
+        val large = LocalDensity.current.fontScale > 1.4f
+        if (large) sets(Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
-            BigNumber(summary.workingSets.toString(), if (summary.workingSets == 1) "set" else "sets",
-                Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${summary.workingSets} sets in selected training period" })
+            if (!large) sets(Modifier.weight(1f))
             TrainingFigure("Muscles", summary.trainedMuscles)
             TrainingFigure("Exercises", summary.exercises)
         }

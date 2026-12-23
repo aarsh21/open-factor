@@ -19,7 +19,7 @@ internal data class HealthPlanes(
 )
 
 /** Where the planes go for each question. Pure geometry: the motion between two of these belongs to [SetupStage]. */
-internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures, practice: Practice, leaving: Boolean, health: HealthPlanes = HealthPlanes(), assist: Float = 0f): StageShape {
+internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures, practice: Practice, leaving: Boolean, health: HealthPlanes = HealthPlanes()): StageShape {
     val nothing = Rect(plane.left, plane.bottom, plane.right, plane.bottom)
     fun filled(area: Rect, share: Float) = area.copy(right = area.left + m.edge + (area.width - m.edge) * share.coerceIn(0f, 1f))
     val upper = plane.copy(bottom = plane.center.y)
@@ -41,7 +41,7 @@ internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures
         step == SetupStep.HEALTH -> if (!health.shares) read(plane) to nothing else read(plane.copy(bottom = out.top - m.gap)) to
             if (eats) filled(if (trains) out.copy(left = out.center.x) else out, if (health.food) 1f else 0f) else nothing
         step == SetupStep.WEIGHT -> if (trains) plane.strips() to nothing else nothing.strips() to plane
-        step == SetupStep.ASSIST -> nothing.strips() to filled(plane, assist)
+        step == SetupStep.ASSIST -> nothing.strips() to plane
         else -> {
             fun share(logged: Boolean, pull: Float) = if (logged) 1f else pull
             (if (trains) filled(if (eats) upper else plane, share(practice.set, practice.setPull)).strips() else nothing.strips()) to
@@ -51,5 +51,5 @@ internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures
     val share = if (leaving || step != SetupStep.HEALTH || !health.shares || !trains) nothing
         else filled(if (eats) out.copy(right = out.center.x - m.gap) else out, if (health.workouts) 1f else 0f)
     fun Rect.side() = if (m.rtl) Rect(window.width - right, top, window.width - left, bottom) else this
-    return StageShape(listOf(step, trains, eats, days, practice.set, practice.food, practice.released, leaving, health, assist), training.map { it.side() }, food.side(), share.side())
+    return StageShape(listOf(step, trains, eats, days, practice.set, practice.food, practice.released, leaving, health), training.map { it.side() }, food.side(), share.side())
 }

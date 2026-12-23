@@ -67,7 +67,7 @@ internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, o
             PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.weight(1f), icon = Icons.Rounded.Add)
             val press = remember { MutableInteractionSource() }
             IconButton(onScan, Modifier.size(52.dp).pressFeedback(press).clip(CircleShape).background(OF.elevated), interactionSource = press) {
-                if (photos) Icon(Icons.Rounded.PhotoCamera, "Photograph a meal or scan a barcode", tint = OF.foodMark) else Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark)
+                ScanMark(photos)
             }
         }
     }
@@ -211,3 +211,8 @@ internal fun FoodWeekStrip(log: NutritionLog, date: LocalDate, today: LocalDate,
         }
     }
 }
+
+/** What the camera reads for this person: barcodes, and whole plates once a provider is connected. */
+@Composable
+internal fun ScanMark(photos: Boolean) =
+    if (photos) Icon(Icons.Rounded.PhotoCamera, "Photograph a meal or scan a barcode", tint = OF.foodMark) else Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark)

@@ -163,7 +163,8 @@ object DataCodec {
                     .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
                     .put("videoStreaming", d.preferences.videoStreaming.name)
                     .put("foodTracking", d.preferences.foodTracking)
-                    .put("vibration", d.preferences.vibration),
+                    .put("vibration", d.preferences.vibration)
+                    .put("foodNotes", JSONArray(d.preferences.foodNotes)),
             )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
@@ -314,6 +315,7 @@ object DataCodec {
                 videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
                 foodTracking = p.optBoolean("foodTracking", false),
                 vibration = p.optBoolean("vibration", true),
+                foodNotes = foodNotes(p.array("foodNotes").strings()),
             ),
             j.optString("activeProgramId").takeIf { it.isNotBlank() && it != "null" },
             j.array("gyms").objects().map { GymCodec.decode(it) },

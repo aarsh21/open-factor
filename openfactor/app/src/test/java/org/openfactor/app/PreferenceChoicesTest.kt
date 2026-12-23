@@ -11,7 +11,7 @@ class PreferenceChoicesTest {
     @Test
     fun preferencesAndHiddenOrderedShortcutsRoundTripAlongsideTraining() {
         val preferences = Preferences(
-            pounds = true, keepAlive = true, showWorkoutTimer = false,
+            pounds = true, keepAlive = true, showWorkoutTimer = false, foodNotes = listOf("My rotis are millet"),
             showBodyweightContribution = false, distanceImperial = true,
             heightInFeet = true, clock24Hour = true, theme = AppTheme.LIGHT, palette = AppPalette.MIDNIGHT,
             shortcuts = ShortcutPreferences(listOf(WorkoutShortcut.HISTORY, WorkoutShortcut.PHOTOS, WorkoutShortcut.WEIGHT),
@@ -30,9 +30,13 @@ class PreferenceChoicesTest {
         assertEquals(AppTheme.DARK, legacy.theme)
         assertEquals(AppPalette.CHARCOAL, legacy.palette)
         assertEquals(AppPalette.CHARCOAL, DataCodec.decode("""{"schemaVersion":1,"preferences":{"palette":"FUTURE"}}""").preferences.palette)
-        assertEquals(listOf(WorkoutShortcut.WEIGHT, WorkoutShortcut.PHOTOS, WorkoutShortcut.MEASUREMENTS,
-            WorkoutShortcut.HISTORY, WorkoutShortcut.EMPTY_WORKOUT,
-            WorkoutShortcut.NEW_WORKOUT, WorkoutShortcut.FOOD), legacy.shortcuts.order)
+        val daily = listOf(WorkoutShortcut.FOOD, WorkoutShortcut.PHOTOS, WorkoutShortcut.WEIGHT, WorkoutShortcut.MEASUREMENTS,
+            WorkoutShortcut.EMPTY_WORKOUT, WorkoutShortcut.HISTORY, WorkoutShortcut.NEW_WORKOUT)
+        assertEquals(daily, legacy.shortcuts.order)
+        // The first order nobody chose becomes the new one; chosen again on purpose, it stays.
+        val untouched = """{"order":["WEIGHT","PHOTOS","MEASUREMENTS","HISTORY","EMPTY_WORKOUT","NEW_WORKOUT","FOOD"],"knowsFood":true"""
+        assertEquals(daily, ShortcutPreferences.decode(JSONObject("$untouched}")).order)
+        assertEquals(WorkoutShortcut.WEIGHT, ShortcutPreferences.decode(JSONObject("$untouched,\"dailyFirst\":true}")).order.first())
         // Someone who arranged their shortcuts before food existed gains it once, at the end.
         val arranged = ShortcutPreferences.decode(JSONObject("""{"order":["HISTORY","WEIGHT"]}"""))
         assertEquals(listOf(WorkoutShortcut.HISTORY, WorkoutShortcut.WEIGHT, WorkoutShortcut.FOOD), arranged.order)
