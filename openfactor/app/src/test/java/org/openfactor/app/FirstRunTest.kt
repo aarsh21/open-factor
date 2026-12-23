@@ -53,8 +53,8 @@ class FirstRunTest {
         assertEquals("nothing more about a goal nobody has", SetupStep.entries - setOf(SetupStep.MOVE, SetupStep.PLAN), both.steps(health = true))
         assertTrue("a goal belongs to food", ProfileSetupDraft(aim = BodyAim.LOSE).steps(health = true).none { it != SetupStep.WEIGHT && it in GoalSteps })
         val food = ProfileSetupDraft(trains = false, eats = true)
-        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = true))
-        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = false))
+        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.READY), food.steps(health = true))
+        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.READY), food.steps(health = false))
         assertFalse("photos of meals are only for someone who logs food", SetupStep.ASSIST in ProfileSetupDraft().steps(health = true))
         assertTrue("connecting is optional", both.copy(step = SetupStep.ASSIST).canContinue())
         assertTrue("connecting is optional", both.copy(step = SetupStep.HEALTH).canContinue())
@@ -84,19 +84,19 @@ class FirstRunTest {
         assertEquals(SetupStep.HEALTH, weight.moved(-1, health = true)!!.step)
         assertEquals(SetupStep.WEEK, weight.moved(-1, health = false)!!.step)
         assertNull(ProfileSetupDraft().moved(-1, health = true))
-        assertNull(both.copy(step = SetupStep.PRACTICE).moved(1, health = true))
+        assertNull(both.copy(step = SetupStep.READY).moved(1, health = true))
         // Saved on a phone with Health Connect and opened where it is gone.
         val left = both.copy(step = SetupStep.HEALTH)
         assertEquals(SetupStep.WEIGHT, left.on(health = false).step)
         assertEquals(left, left.on(health = true))
-        assertEquals(SetupStep.PRACTICE, left.moved(2, health = true)!!.step)
-        assertEquals(SetupStep.PRACTICE, left.moved(1, health = false)!!.step)
+        assertEquals(SetupStep.READY, left.moved(2, health = true)!!.step)
+        assertEquals(SetupStep.READY, left.moved(1, health = false)!!.step)
     }
 
     @Test fun aSetupLeftHalfwayInAnOlderVersionOpensOnTheSameQuestion() {
         fun old(stage: Int, trains: Boolean) = ProfileSetupDraft.fromJson(ProfileSetupDraft(trains = trains, weightText = "80").json().apply { remove("step") }.put("stage", stage))
-        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.WEEK, SetupStep.WEIGHT, SetupStep.PRACTICE), (0..3).map { old(it, true).step })
-        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.PRACTICE, SetupStep.PRACTICE), (0..3).map { old(it, false).step })
+        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.WEEK, SetupStep.WEIGHT, SetupStep.READY), (0..3).map { old(it, true).step })
+        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.READY, SetupStep.READY), (0..3).map { old(it, false).step })
         assertEquals("80", old(2, true).weightText)
         assertEquals(SetupStep.CHOOSE, ProfileSetupDraft.fromJson(ProfileSetupDraft().json().put("step", "FROM_THE_FUTURE")).step)
     }
@@ -104,15 +104,15 @@ class FirstRunTest {
     @Test fun aSetupLeftHalfwayIn016OpensOnTheSameQuestion() {
         // 0.16.0 wrote the question by name and had no question about photos.
         for (step in listOf("CHOOSE", "WEEK", "HEALTH", "WEIGHT", "PRACTICE"))
-            assertEquals(step, ProfileSetupDraft.fromJson(ProfileSetupDraft(eats = true).json().put("step", step)).on(health = true).step.name)
-        val before = ProfileSetupDraft(step = SetupStep.PRACTICE, eats = true)
+            assertEquals(if (step == "PRACTICE") "READY" else step, ProfileSetupDraft.fromJson(ProfileSetupDraft(eats = true).json().put("step", step)).on(health = true).step.name)
+        val before = ProfileSetupDraft(step = SetupStep.READY, eats = true)
         assertEquals("one step back finds the new question", SetupStep.ASSIST, before.moved(-1, health = true)!!.step)
         // Food was switched off again after the question was reached.
-        assertEquals(SetupStep.PRACTICE, ProfileSetupDraft(step = SetupStep.ASSIST).on(health = true).step)
+        assertEquals(SetupStep.READY, ProfileSetupDraft(step = SetupStep.ASSIST).on(health = true).step)
     }
 
     @Test fun askingAboutAProviderFloodsTheFoodPlaneAndTrainingWaitsOnTheFloor() {
-        val at = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false)
+        val at = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), false)
         assertEquals(plane, at.food)
         assertTrue(at.training.all { it.height == 0f } && at.share.height == 0f)
     }
@@ -139,6 +139,10 @@ class FirstRunTest {
         assertEquals("143 lb", lose.withPounds(true).copy(targetKg = 65.0).planTitle(today).substringBefore(" in"))
         assertEquals("Stay at 72 kg", lose.copy(aim = BodyAim.HOLD).planTitle(today))
         assertEquals("Stay at 55 kg", lose.copy(weightText = "55").planTitle(today))
+        val used = lose.planner()!!.need.total
+        assertEquals("a typed number keeps the plan it still fits", lose.planTitle(today), lose.copy(ownKcal = lose.calorieGoal()!!.kcal).planTitle(today))
+        assertEquals("Your goal", lose.copy(ownKcal = used + 300).planTitle(today))
+        assertEquals("You use about ${used.toDouble().wholeNumber()} a day.", lose.copy(ownKcal = used + 300).planLine(today))
         assertTrue("doctor" in lose.copy(weightText = "55").planLine(today))
     }
 
@@ -165,7 +169,7 @@ class FirstRunTest {
             assertEquals(4, it.preferences.weeklyWorkoutGoal)
             assertEquals(listOf("Upper A", "Lower A", "Upper B", "Lower B"), it.routines.map(Routine::name))
             assertEquals(1, it.templateSplits.size)
-            assertTrue("practice is never history", it.history.isEmpty() && it.nutrition.entries.isEmpty())
+            assertTrue("nothing was logged for them", it.history.isEmpty() && it.nutrition.entries.isEmpty())
         }
         val food = commands(setup(ProfileSetupDraft(trains = false, eats = true)), emptyList())
         assertNull(food.completeProfileSetup())
@@ -191,8 +195,8 @@ class FirstRunTest {
 
     private val page = Size(700f, 1400f)
     private val plane = Rect(0f, 200f, 700f, 1000f)
-    private fun ProfileSetupDraft.at(practice: Practice = Practice(), rtl: Boolean = false, leaving: Boolean = false) =
-        shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = rtl), practice, leaving)
+    private fun ProfileSetupDraft.at(rtl: Boolean = false, leaving: Boolean = false, toFood: Boolean = !trains) =
+        shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = rtl), leaving, toFood = toFood)
 
     @Test fun thePlanesFillWithWhatIsChosen() {
         val training = ProfileSetupDraft().at()
@@ -214,7 +218,7 @@ class FirstRunTest {
 
     @Test fun connectingFloodsTheTopAndItsWeekStandsInTheStrips() {
         val draft = ProfileSetupDraft(step = SetupStep.HEALTH, eats = true)
-        fun at(health: HealthPlanes, answers: ProfileSetupDraft = draft) = answers.shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false, health)
+        fun at(health: HealthPlanes, answers: ProfileSetupDraft = draft) = answers.shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), false, health)
         val waiting = at(HealthPlanes())
         assertEquals("three stripes wait", listOf(20f, 20f, 370f), listOf(waiting.training.last().right, waiting.share.right, waiting.food.right))
         assertEquals("sharing starts under reading", 6f, waiting.share.top - waiting.training.last().bottom, .01f)
@@ -233,22 +237,33 @@ class FirstRunTest {
         assertEquals(0f, at(HealthPlanes(), draft.copy(trains = false)).share.height)
     }
 
-    @Test fun aSwipeCarriesThePlaneAndALogFillsIt() {
-        val draft = ProfileSetupDraft(step = SetupStep.PRACTICE, eats = true)
-        assertEquals(20f, draft.at().training.last().right)
-        val half = draft.at(Practice().apply { setPull = .5f }).training.last().right
-        assertEquals(360f, half)
-        val done = Practice().apply { set = true; food = true }
-        assertTrue(done.done(draft))
-        assertEquals(700f, draft.at(done).training.last().right)
-        assertEquals(700f, draft.at(done).food.right)
-        assertFalse("food alone is not done when training was chosen", Practice().apply { food = true }.done(draft))
+    @Test fun theLastPageStandsTheWeekInTheTrainingPlaneAndLeavesRoomForItsWords() {
+        val both = ProfileSetupDraft(step = SetupStep.READY, eats = true, days = setOf(0, 2)).at()
+        assertEquals("a chosen day reaches the top", listOf(200f, 280f, 200f, 280f), both.training.take(4).map { it.top })
+        assertTrue("the words stand on one solid plane", both.training.all { it.bottom == 600f })
+        assertEquals(Rect(0f, 606f, 700f, 1000f), both.food)
+        assertEquals("one half takes the page", 1000f, ProfileSetupDraft(step = SetupStep.READY).at().training.first().bottom)
+        assertEquals(plane, ProfileSetupDraft(step = SetupStep.READY, trains = false, eats = true).at().food)
+    }
+
+    @Test fun theLastPageSaysWhatIsNextInTheirOwnWords() {
+        val wednesday = java.time.LocalDate.of(2026, 12, 23)
+        val draft = ProfileSetupDraft(eats = true)
+        assertEquals(listOf("Today", "Tomorrow", "Friday", "Monday"), listOf(setOf(2, 4), setOf(3), setOf(4), setOf(0)).map { draft.withDays(it).firstDay(wednesday, java.util.Locale.ENGLISH) })
+        assertEquals("the app starts a new plan at its beginning, whatever the day", "Full body A", draft.firstWorkout(AppData()))
+        assertEquals("First workout", draft.copy(plan = false).firstWorkout(AppData()))
+        assertEquals("Mine", draft.firstWorkout(AppData(routines = listOf(Routine(name = "Mine", exerciseIds = listOf("one"))))))
+        val made = commands(setup(draft)).apply { assertNull(completeProfileSetup()) }.data.value
+        assertEquals("what was promised is what is offered", draft.firstWorkout(AppData()), made.upNext()!!.routine.name)
     }
 
     @Test fun leavingFloodsThePageWithTheHalfThatComesNext() {
-        val training = ProfileSetupDraft(step = SetupStep.PRACTICE).at(leaving = true).training
+        val training = ProfileSetupDraft(step = SetupStep.READY).at(leaving = true).training
         assertEquals(Rect(0f, 0f, 100f, 1400f), training.first())
         assertEquals(700f, training.last().right)
         assertEquals(Rect(0f, 0f, 700f, 1400f), ProfileSetupDraft(step = SetupStep.WEIGHT, trains = false, eats = true).at(leaving = true).food)
+        val toFood = ProfileSetupDraft(step = SetupStep.READY, eats = true).at(leaving = true, toFood = true)
+        assertEquals("either half can be the way in", Rect(0f, 0f, 700f, 1400f), toFood.food)
+        assertTrue(toFood.training.all { it.height == 0f })
     }
 }

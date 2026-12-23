@@ -48,3 +48,7 @@ Workouts are counted when the last goal counted them, or when a workout or templ
 The steps goal is a dashed line on the steps chart. Steps actually walked do not change the day's calories.
 
 Goals, answers and the steps goal are in a [complete backup](DATA-PORTABILITY.md). They are not shared with Health Connect, a sync server or an AI provider.
+
+## A number of your own
+
+Tap the calories on the plan page, or the pencil beside them, and type a number from 1,200 to 8,000. Under the lowest number the app would plan for you, it says to ask a doctor or dietitian first. The slope and the date then follow from your number: a day that is 330 kcal under what you use is about 0.3 kg a week. If it goes the other way from what you chose, or faster than the app would plan, no date is shown. Protein stays as it was worked out. Choosing a pace goes back to the app's number. A number you typed is saved as yours, so it does not change with your weight.

@@ -28,7 +28,8 @@ internal fun backupRoundTripFixture(
     val draftSession = backupRoundTripWorkout("composition", workoutCount + 1, active = true, dense = true)
     val savedProgram = backupRoundTripProgram("program")
     return AppData(
-        nutrition = backupRoundTripNutrition(),
+        // Ten foods a day for as long as anyone has logged them.
+        nutrition = backupRoundTripNutrition(entryCount = if (workoutCount > 1000) 12_000 else 60),
         active = active,
         history = history,
         routines = listOf(
@@ -53,6 +54,8 @@ internal fun backupRoundTripFixture(
                     else -> "Weight, Reps"
                 }),
                 bodyweight = if (index == 1) 0.875 else 0.0,
+                frames = listOf("own-$index.png"), video = "own-$index.mp4", clips = listOf("clip-$index.mp4"), browseCategories = listOf("Push"),
+                generationFacts = ExerciseGenerationFacts(mapOf("exclusionGroupings" to listOf("press")), mapOf("strengthAccessoryRecommendationLevel" to 1.5)),
                 searchBoost = index * 0.125, archived = index == 5,
                 resistanceEquipment = listOf(setOf("dumbbell", "barbell")),
                 supportEquipment = listOf(setOf("bench")),
@@ -73,15 +76,16 @@ internal fun backupRoundTripFixture(
         programs = listOf(savedProgram),
         programDraft = backupRoundTripProgram("program-draft"),
         onboarding = OnboardingState(
-            step = 2, deferred = true, name = "Renée · 日本語", pounds = true,
-            heightCm = "173.456789", weightKg = "67.123456789", preset = "current",
+            step = 2, completed = true, deferred = true, name = "Renée · 日本語", pounds = true,
+            heightCm = "173.456789", weightKg = "67.123456789", preset = "home",
             gymName = "Garage · 東京", gymId = "gym", gender = ProfileGender.NON_BINARY,
             profileDraft = ProfileSetupDraft(
                 step = SetupStep.HEALTH, name = "Renée", gender = ProfileGender.NON_BINARY, pounds = true,
                 heightInFeet = true, weightText = "148.12345", heightText = "5", heightInchesText = "8.125",
                 weeklyGoal = 5, rateEffort = false, autoRest = false, restSeconds = 77,
                 weightEdited = true, weightSourceDate = FIRST_DATE.toString(), weightSourceId = "weight-0",
-                localWeightId = "profile-local-weight",
+                localWeightId = "profile-local-weight", trains = false, eats = true, plan = false, days = setOf(0, 1, 3, 4, 6),
+                aim = BodyAim.LOSE, ageText = "33", day = DayKind.LABOUR, steps = 9500, paceKg = .25, targetKg = 61.5, genderSaid = true, ownKcal = 2150,
             ),
         ),
         scaleWeights = List(bodyCount) { index ->
@@ -125,6 +129,7 @@ internal fun backupRoundTripFixture(
         healthConnect = HealthConnectSyncState(
             lastSyncedAtMillis = START, firstDate = FIRST_DATE, lastDate = FIRST_DATE.plusDays(29),
             dailySteps = List(30) { HealthConnectStepDay(FIRST_DATE.plusDays(it.toLong()), if (it == 0) 0L else 8_000L + it * 113) },
+            deletedWeights = listOf(HealthConnectDeletedWeight("old-local", FIRST_DATE.plusDays(3), "com.example.scale")),
             weightReadings = 20, weightAccess = true, bodyFatAccess = true, stepsAccess = true,
         ),
         pastWorkoutEdit = PastWorkoutEdit(
@@ -174,6 +179,7 @@ private fun backupRoundTripWorkout(id: String, index: Int, active: Boolean, dens
             supersetId = if (exercise < 2) "$id-superset" else null,
             reviewedEffortSetIds = if (exercise == 2) emptySet() else setOf(sets[1].id),
             lastNoteDismissed = exercise % 2 == 0,
+            exerciseName = if (exercise == 5) "Synced lift · é" else null, fallbackMetrics = if (active && exercise == 5) listOf(SetMetric.REPS) else emptyList(),
         ).validateSetLinks()
     }
     return Workout(
@@ -194,7 +200,7 @@ private fun backupRoundTripWorkout(id: String, index: Int, active: Boolean, dens
 
 private fun backupRoundTripProgram(id: String) = TrainingProgram(
     id = id, name = "Plan $id · 日本語", color = 0xFF1234ABL, cycleCount = 3,
-    icon = "rocket", cycleUnit = ProgramCycleUnit.WEEK,
+    icon = "rocket", cycleUnit = ProgramCycleUnit.WEEK, deloadPlacement = ProgramDeload.LAST,
     days = List(2) { day ->
         ProgramDay(
             id = "$id-day-$day", name = if (day == 0) "Training" else "Rest", gymId = "gym",
@@ -207,27 +213,29 @@ private fun backupRoundTripProgram(id: String) = TrainingProgram(
                             skip = cycle == 2 && index == 1, restSeconds = 60 + cycle * 15,
                         )
                     },
+                    deloadTargets = mapOf(ProgramDeload.LAST to CycleTarget(listOf(SetTarget(id = "$id-deload-$index", repsMin = 5, repsMax = 8, rir = 4)), restSeconds = 90)),
                 )
             },
         )
     },
 )
 
-private fun backupRoundTripNutrition(): NutritionLog {
+private fun backupRoundTripNutrition(entryCount: Int): NutritionLog {
     val dal = Food("own-dal", "Mum's dal · दाल", FoodRecipe(listOf(
         RecipeItem("of:toor", "Toor dal", Nutrients.of(324.0, 21.8, 58.6, 1.9), 100.0),
         RecipeItem("of:ghee", "Ghee", Nutrients.of(878.0, .1, 0.0, 97.6, 0.0), 14.123456789),
     ), 612.5).per100g(), listOf(FoodMeasure("katori", 150.0)), FoodKind.MY_RECIPE, addedFat = CookingFat.GHEE, addedFatPer100g = 2.3, updatedAt = 5,
-        recipe = FoodRecipe(listOf(RecipeItem(null, "Dal", Nutrients.of(324.0, 21.8, 58.6, 1.9), 100.0)), 612.5))
-    val servings = listOf(dal.serving(count = 1.5, extraFatGrams = -1.25), FoodServing.quick("Wedding", Nutrients(listOf(900.5) + List(9) { null })))
+        recipe = FoodRecipe(listOf(RecipeItem("of:toor", "Dal", Nutrients.of(324.0, 21.8, 58.6, 1.9), 100.0)), 612.5))
+    val lassi = Food("own-lassi", "Test lassi", Nutrients.of(72.0, 2.4, 11.0, 2.0), listOf(FoodMeasure("glass", 200.0)), byVolume = true, brand = "Test dairy", barcode = "8901234567894", cite = "pack:1", source = "Pack label", updatedAt = 6)
+    val servings = listOf(lassi.serving(), dal.serving(count = 1.5, extraFatGrams = -1.25), FoodServing.quick("Wedding", Nutrients(listOf(900.5) + List(9) { null })))
     return NutritionLog(
-        entries = List(40) { FoodEntry("meal-$it", java.time.LocalDate.of(2026, 1, 20).plusDays(it / 2L), Meal.entries[it % 4], servings[it % 2], 1_000L + it, 2_000L + it) },
-        foods = listOf(dal), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, null, BodyPlan(BodyAim.LOSE, 81.4, 171.5, 1990, DayKind.STANDING, 9500, 4, 74.0, .5)),
+        entries = List(entryCount) { FoodEntry("meal-$it", java.time.LocalDate.of(2023, 1, 20).plusDays(it / 10L), Meal.entries[it % 4], servings[it % 3], 1_000L + it, 2_000L + it) },
+        foods = listOf(dal, lassi), meals = listOf(SavedMeal("saved", "Tiffin · टिफ़िन", servings, 9)), goals = NutritionGoals(2150, 110, BodyPlan(BodyAim.LOSE, 81.4, 171.5, 1990, DayKind.STANDING, 9500, 4, 74.0, .5)),
     )
 }
 
 private fun backupRoundTripPreferences() = Preferences(
-    foodTracking = true,
+    foodTracking = true, vibration = false, foodNotes = listOf("My rotis are millet · मिलेट"), videoStreaming = VideoStreaming.entries.first { it != VideoStreaming.DEFAULT },
     pounds = true, restSeconds = 77, autoRest = false, showRir = false, displayName = "Renée · 日本語 🏋️",
     dashboardAllWorkouts = true, showWeeklyWorkouts = false, showInsights = false, showHabits = false,
     exerciseAutoNext = false, keepAlive = true, showWorkoutTimer = false, showBodyweightContribution = false,
@@ -242,7 +250,7 @@ private fun backupRoundTripPreferences() = Preferences(
     dashboard = DashboardPreferences(
         focuses = listOf("records", "weekly"), sections = DashboardSection.entries.reversed(),
         insights = listOf("trend", "workouts"), habits = listOf("workouts", "weighIn"),
-        bodyMetrics = listOf("waist", "weight", "visualBodyFat"), exerciseIds = EXERCISE_IDS.take(2), showSteps = false,
+        bodyMetrics = listOf("waist", "weight", "visualBodyFat"), exerciseIds = EXERCISE_IDS.take(2), showSteps = false, showPhotos = false, muscles = listOf("Chest"),
     ),
     restAfterLastWarmupSet = false, restBetweenExercises = false, supersetAutoNext = false,
     restBetweenSidesPercent = 37, rateEffortAfterExercise = false, effortPromptTiming = EffortPromptTiming.LAST_SET,

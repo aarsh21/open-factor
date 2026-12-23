@@ -89,6 +89,9 @@ data class GoalPlanner(
         return CalorieGoal(need, kcal - need.total, (counted * each / 5).roundToInt() * 5)
     }
 
+    /** How fast [kcal] a day moves the weight the way of [aim], in kilograms a week. Below zero it goes the other way. */
+    fun paceOf(aim: BodyAim, kcal: Int): Double = when (aim) { BodyAim.HOLD -> 0; BodyAim.LOSE -> need.total - kcal; BodyAim.GAIN -> kcal - need.total } * 7 / KCAL_PER_KG
+
     private fun perDay(paceKg: Double) = (paceKg * KCAL_PER_KG / 7).tens()
 
     companion object {

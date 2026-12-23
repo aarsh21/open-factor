@@ -3,13 +3,16 @@ package org.openfactor.app
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,6 +42,7 @@ private fun paceSaid(pace: Double, pounds: Boolean) = pace.said(pounds, 2)
 /** What it comes to, as a headline: where someone will be, and when. */
 internal fun ProfileSetupDraft.planTitle(today: LocalDate): String {
     val planner = planner() ?: return "Your goal"
+    if (ownKcal != null && plannedPace(planner) == null) return "Your goal"
     val target = plannedTarget(planner) ?: return if (heldUp(planner)) "Your goal" else "Stay at ${planner.weightKg.said(pounds, 1)}"
     val then = arrival(planner.weightKg, target, plannedPace(planner)!!, today)
     return "${target.said(pounds)} in " + then.format(DateTimeFormatter.ofPattern(if (then < today.plusMonths(11)) "MMMM" else "MMM yyyy"))
@@ -49,6 +53,7 @@ private fun ProfileSetupDraft.heldUp(planner: GoalPlanner) = plannedPace(planner
 
 internal fun ProfileSetupDraft.planLine(today: LocalDate): String {
     val planner = planner() ?: return ""
+    if (ownKcal != null && plannedPace(planner) == null) return "You use about ${planner.need.total.toDouble().wholeNumber()} a day."
     val target = plannedTarget(planner)
     val pace = plannedPace(planner)
     return when {
@@ -81,6 +86,7 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
     val ink = OF.onFood
     val density = LocalDensity.current
     var receipt by rememberSaveable { mutableStateOf(false) }
+    var typing by rememberSaveable { mutableStateOf(false) }
     /** Between two whole kilograms while a finger holds the edge. */
     var held by remember { mutableStateOf<Double?>(null) }
     var words by remember { mutableIntStateOf(0) }
@@ -97,11 +103,11 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
         val away = if (target == null || range == null) 0f else (abs((held ?: target) - planner.weightKg) / abs(far - planner.weightKg)).toFloat()
         val whole = maxHeight
         val top = head / whole
-        val line = when (aim) {
+        val line = when (if (target == null) BodyAim.HOLD else aim) {
             BodyAim.HOLD -> Slope(top + play / whole * .4f, top + play / whole * .4f, .6f)
             BodyAim.LOSE -> Slope(top, top + play / whole * away, .6f)
             BodyAim.GAIN -> Slope(top + play / whole, top + play / whole * (1 - away), .6f)
-        }.let { if (pace == null) it else it.copy(knee = (.86 * paces.first() / pace).toFloat().coerceAtLeast(.26f)) }
+        }.let { if (pace == null) it else it.copy(knee = (.86 * paces.first() / pace).toFloat().coerceIn(.26f, .95f)) }
         SideEffect { stage.line = line }
         fun aimAt(kg: Double) { held = kg; val next = now.copy(targetKg = kg); if (next.plannedTarget(planner) != now.plannedTarget(planner)) { feel.play(Touch.KEY); preview(next) } }
         Box(Modifier.fillMaxSize().then(if (range == null || target == null) Modifier else Modifier
@@ -119,17 +125,26 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
             if (target != null) EdgeLabel(stage, target.said(draft.pounds), true)
             if (target != null) Grip(stage, ink)
             Row(Modifier.align(Alignment.BottomStart).onSizeChanged { words = it.height }.padding(start = 28.dp, end = 12.dp, bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "${goal.kcal} kilocalories and ${goal.protein} grams of protein a day"; liveRegion = LiveRegionMode.Polite }) {
+                Column(Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null) { typing = true }
+                    .clearAndSetSemantics { contentDescription = "${goal.kcal} kilocalories and ${goal.protein} grams of protein a day"; liveRegion = LiveRegionMode.Polite }) {
                     FitText(rolling(goal.kcal, goal.need.total).toDouble().wholeNumber(), bigFigure(if (roomy()) 104.sp else 80.sp), color = ink)
                     Text("kcal a day, ${goal.protein} g protein", color = ink, style = MaterialTheme.typography.titleMedium)
                 }
-                IconButton({ receipt = true }) { Icon(Icons.Outlined.Info, "How it adds up", tint = ink) }
+                Column {
+                    IconButton({ typing = true }) { Icon(Icons.Outlined.Edit, "Type your own calories", tint = ink) }
+                    IconButton({ receipt = true }) { Icon(Icons.Outlined.Info, "How it adds up", tint = ink) }
+                }
             }
         }
     }
-    if (paces.size > 1 && pace != null) SegmentedChoice(paces.map { it to paceSaid(it, draft.pounds) }, pace, { change(now.copy(paceKg = it)) },
+    // Someone's own number has no pace of its own here, and choosing one is the way back.
+    if (paces.size > 1) SegmentedChoice(paces.map { it to paceSaid(it, draft.pounds) }, pace.takeIf { draft.ownKcal == null }, { change(now.copy(paceKg = it, ownKcal = null)) },
         Modifier.padding(horizontal = Gutter).padding(top = 14.dp).fillMaxWidth(), description = { "$it a week" })
     if (receipt) GoalReceipt(draft, goal, pace) { receipt = false }
+    if (typing) OwnCaloriesSheet(goal.kcal, planner.need.total, planner.least, worked = now.copy(ownKcal = null).calorieGoal()?.kcal.takeIf { draft.ownKcal != null }, { typing = false }) { own ->
+        typing = false
+        change(now.copy(ownKcal = own))
+    }
 }
 
 /** Starts at what the body uses and runs to the goal, once. After that it only follows what is changed. */
@@ -183,6 +198,7 @@ private fun GoalReceipt(draft: ProfileSetupDraft, goal: CalorieGoal, pace: Doubl
         line("${draft.steps.toDouble().wholeNumber()} steps", goal.need.walking)
         if (goal.need.training > 0) line(counted(draft.weeklyGoal, "workout") + " a week", goal.need.training)
         if (goal.change != 0) line(when {
+            draft.ownKcal != null -> "To your own number"
             pace == null -> "The lowest goal set here"
             goal.change < 0 -> "To lose ${paceSaid(pace, draft.pounds)} a week"
             else -> "To gain ${paceSaid(pace, draft.pounds)} a week"

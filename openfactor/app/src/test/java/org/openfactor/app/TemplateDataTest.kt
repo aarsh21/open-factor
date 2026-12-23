@@ -145,14 +145,14 @@ class TemplateDataTest {
         val catalog = catalog()
         val data = AppData(preferences = Preferences(displayName = "PRIVATE"), history = listOf(Workout(name = "PRIVATE")))
             .withStarterSplit(starterTemplateSplits(catalog)[2], catalog)
-        val payload = ScopedDataExport.document(data, catalog, ScopedExportRequest(false, ExportTimeFrame.ALL_TIME,
+        val payload = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.ALL_TIME,
             setOf(ExportCategory.WORKOUTS)), LocalDate.of(2026, 10, 29)).getJSONObject("data")
         assertEquals(setOf("workouts", "templateSplits"), payload.keys().asSequence().toSet())
         assertEquals(5, payload.getJSONArray("workouts").length())
         assertEquals(7, payload.getJSONArray("templateSplits").getJSONObject(0).getJSONArray("days").length())
         assertTrue(payload.getJSONArray("workouts").getJSONObject(0).getJSONArray("prescriptions").length() > 0)
         assertFalse(payload.toString().contains("PRIVATE"))
-        val other = ScopedDataExport.document(data, catalog, ScopedExportRequest(false, ExportTimeFrame.ALL_TIME,
+        val other = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.ALL_TIME,
             setOf(ExportCategory.USER_PROFILE)), LocalDate.of(2026, 10, 29)).getJSONObject("data")
         assertFalse(other.has("templateSplits")); assertFalse(other.has("workouts"))
     }

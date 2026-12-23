@@ -84,7 +84,7 @@ class CalorieGoalTest {
 
     @Test fun aSetupLeftHalfWayTakesOverTheBodyAGoalWasSetFrom() {
         val commands = FoodTestData.commands()
-        commands.editProfileSetup { draft.copy(step = SetupStep.PRACTICE, weightText = "80", weightEdited = true, heightText = "170") }
+        commands.editProfileSetup { draft.copy(step = SetupStep.READY, weightText = "80", weightEdited = true, heightText = "170") }
         commands.skipProfileSetup()
         assertNotNull(commands.saveGoalPlan(draft.copy(weightEdited = true).withPounds(true).copy(weightText = "165.3", heightText = "176", gender = ProfileGender.WOMAN)))
         val goals = commands.data.value.nutrition.goals
@@ -139,6 +139,24 @@ class CalorieGoalTest {
         for (kg in listOf(1.0, 5.0, 720.0)) assertNull(set.copy(scaleWeights = listOf(ScaleWeightRecord(id = "w", date = today, weightKg = kg))).goalForNow(today))
     }
 
+    @Test fun aTypedNumberIsTheirsAndTheRestFollowsFromIt() {
+        val worked = draft.calorieGoal()!!
+        val used = worked.need.total
+        val own = draft.copy(ownKcal = used - 330)
+        assertEquals(used - 330, own.calorieGoal()!!.kcal)
+        assertEquals("protein does not hang on calories", worked.protein, own.calorieGoal()!!.protein)
+        assertEquals("330 a day is .3 kg a week", .3, own.plannedPace(own.planner()!!)!!, .001)
+        assertNotNull(own.plannedTarget(own.planner()!!))
+        for (kcal in listOf(used, used + 200, NutritionGoals.MIN_GOAL_KCAL.coerceAtMost(used - 1500)))
+            draft.copy(ownKcal = kcal).let { assertNull("$kcal leads nowhere the app would name", it.plannedPace(it.planner()!!)); assertNull(it.plannedTarget(it.planner()!!)) }
+        val saved = AppData().withGoalPlan(own, today)
+        assertEquals("it does not follow their weight", NutritionGoals(used - 330, worked.protein), saved.nutrition.goals)
+        assertEquals(draft.steps, saved.preferences.stepGoal)
+        assertNull(own.withoutGoal().ownKcal)
+        assertEquals(own, ProfileSetupDraft.fromJson(org.json.JSONObject(own.json().toString())))
+        assertNull("a number no goal can be is not one", ProfileSetupDraft.fromJson(own.json().put("ownKcal", 400)).ownKcal)
+    }
+
     @Test fun whoSomeoneIsHasToBeSaidEvenIfItIsOther() {
         val asked = draft.copy(step = SetupStep.WEIGHT, gender = ProfileGender.UNSPECIFIED)
         assertFalse(asked.canContinue())
@@ -153,7 +171,7 @@ class CalorieGoalTest {
         assertFalse(slip.canContinue())
         val without = slip.withoutGoal()
         assertTrue(without.canContinue())
-        assertTrue(without.copy(step = SetupStep.PRACTICE).canContinue())
+        assertTrue(without.copy(step = SetupStep.READY).canContinue())
     }
 
     @Test fun puttingAnAgeRightTakesAWorkedOutGoalAwayButNotATypedOne() {
@@ -169,7 +187,7 @@ class CalorieGoalTest {
 
     @Test fun aGoalSetAnotherWayIsNotReplacedByQuestionsLeftHalfWay() {
         val commands = FoodTestData.commands()
-        commands.editProfileSetup { draft.copy(step = SetupStep.PRACTICE) }
+        commands.editProfileSetup { draft.copy(step = SetupStep.READY) }
         commands.skipProfileSetup()
         commands.saveNutritionGoals(NutritionGoals(2100, 100))
         commands.restartOnboarding()

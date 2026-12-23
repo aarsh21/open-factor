@@ -17,6 +17,9 @@ internal const val HEALTH_READING = .58f
 /** How much of the reading plane its own week may cut into. The words stay on the solid part below. */
 private const val HEALTH_WEEK = .3f
 
+/** How much of the training plane the week cuts into on the last page. */
+internal const val READY_WEEK = .2f
+
 /** What the planes show on the Health Connect question. [pull] is how far the reading plane leans out while it waits. */
 internal data class HealthPlanes(
     val read: Boolean = false, val pull: Float = 0f, val week: List<Float?> = emptyList(),
@@ -24,8 +27,9 @@ internal data class HealthPlanes(
 )
 
 /** Where the planes go for each question. Pure geometry: the motion between two of these belongs to [SetupStage]. */
-internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures, practice: Practice, leaving: Boolean, health: HealthPlanes = HealthPlanes(),
+internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures, leaving: Boolean, health: HealthPlanes = HealthPlanes(),
     steps: Float = stepShare(this.steps),
+    /** Which half the flood on the way out belongs to. */ toFood: Boolean = !trains,
 ): StageShape {
     val nothing = Rect(plane.left, plane.bottom, plane.right, plane.bottom)
     fun filled(area: Rect, share: Float) = area.copy(right = area.left + m.edge + (area.width - m.edge) * share.coerceIn(0f, 1f))
@@ -40,7 +44,7 @@ internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures
     val out = plane.copy(top = plane.top + plane.height * HEALTH_READING)
     val window0 = Rect(0f, 0f, window.width, window.height)
     val (training, food) = when {
-        leaving -> if (trains) window0.strips() to Rect(0f, window.height, window.width, window.height) else nothing.strips() to window0
+        leaving -> if (!toFood) window0.strips() to Rect(0f, window.height, window.width, window.height) else upper.copy(bottom = upper.top).strips() to window0
         step == SetupStep.CHOOSE -> filled(upper, if (trains) 1f else 0f).strips() to filled(lower, if (eats) 1f else 0f)
         step == SetupStep.WEEK -> List(7) { day ->
             plane.strip(day).let { it.copy(right = if (day < 6) it.right - m.gap else it.right, top = if (day in days) it.top else it.bottom - m.floor) }
@@ -56,14 +60,13 @@ internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures
         step == SetupStep.PLAN || step == SetupStep.WEIGHT && planning -> nothing.strips() to plane
         step == SetupStep.WEIGHT -> if (trains) plane.strips() to nothing else nothing.strips() to plane
         step == SetupStep.ASSIST -> nothing.strips() to plane
-        else -> {
-            fun share(logged: Boolean, pull: Float) = if (logged) 1f else pull
-            (if (trains) filled(if (eats) upper else plane, share(practice.set, practice.setPull)).strips() else nothing.strips()) to
-                (if (eats) filled(if (trains) lower else plane, share(practice.food, practice.foodPull)) else nothing)
-        }
+        // The chosen days still stand in the plane's own top edge, and the words keep to the solid part under them.
+        else -> (if (!trains) nothing.strips() else (if (eats) upper else plane).let { area ->
+            area.strips().mapIndexed { day, strip -> if (day in days) strip else strip.copy(top = area.top + area.height * READY_WEEK) }
+        }) to (if (!eats) nothing else if (trains) lower.copy(top = lower.top + m.gap) else plane)
     }
     val share = if (leaving || step != SetupStep.HEALTH || !health.shares || !trains) nothing
         else filled(if (eats) out.copy(right = out.center.x - m.gap) else out, if (health.workouts) 1f else 0f)
     fun Rect.side() = if (m.rtl) Rect(window.width - right, top, window.width - left, bottom) else this
-    return StageShape(listOf(step, trains, eats, days, practice.set, practice.food, practice.released, leaving, health, aim, steps), training.map { it.side() }, food.side(), share.side())
+    return StageShape(listOf(step, trains, eats, days, leaving, toFood, health, aim, steps), training.map { it.side() }, food.side(), share.side())
 }

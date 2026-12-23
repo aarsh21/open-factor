@@ -32,7 +32,8 @@ internal fun QuickStartScreen(
     poster: PosterPlanes? = null,
     health: SetupHealth = rememberSetupHealth(data, data.onboarding.profileDraft?.pounds ?: data.preferences.pounds, commands::importHealthConnectSync),
     assistant: MealAssistant? = null,
-    onReady: (ProfileSetupDraft) -> Unit,
+    /** With the half to open on: true for food. */
+    onReady: (Boolean) -> Unit,
 ) {
     val stage = remember { SetupStage(poster) }
     val saved = data.onboarding.profileDraft ?: remember { data.profileSetupDraft() }
@@ -46,7 +47,8 @@ internal fun QuickStartScreen(
     val scope = rememberCoroutineScope()
     var saveError by remember { mutableStateOf<String?>(null) }
     var leaving by remember { mutableStateOf(false) }
-    val practice = remember { Practice() }
+    /** The half whose colour takes the page on the way out. */
+    var toFood by remember { mutableStateOf(false) }
     fun persist(action: () -> Unit): Boolean {
         saveError = null
         return runPersistenceAction(action).also { saved ->
@@ -63,11 +65,12 @@ internal fun QuickStartScreen(
         if (!persist { commands.editProfileSetup { changed } }) stage.live = null
     }
     fun settle() { focus.clearFocus(); keyboard?.hide() }
-    fun skip() { settle(); persist { commands.skipProfileSetup(); onReady(draft.copy(eats = data.preferences.foodTracking)) } }
+    fun skip() { settle(); persist { commands.skipProfileSetup(); onReady(data.preferences.foodTracking && !draft.trains) } }
     fun back() { settle(); draft.moved(-1, health.offered)?.let(::edit) ?: skip() }
-    fun finish() {
+    fun finish(food: Boolean = !draft.trains) {
         settle()
         if (leaving) return
+        toFood = food
         leaving = true
         stage.scrolls = false
         feel.play(Touch.FINISHED)
@@ -75,7 +78,7 @@ internal fun QuickStartScreen(
             // The colour takes the whole window, and the first page is found underneath it.
             if (motion) delay(AppMotion.Surface.toLong())
             persist { saveError = commands.completeProfileSetup() }
-            if (saveError == null) onReady(draft) else leaving = false
+            if (saveError == null) onReady(food) else leaving = false
         }
     }
     // A lambda, not ::back: a reference to a local function equals the one before it, and Back would keep the first answers.
@@ -90,23 +93,17 @@ internal fun QuickStartScreen(
             delay(260)
             healthLean = 0f
         }
-        if (draft.step != SetupStep.PRACTICE || !motion) return@LaunchedEffect
-        delay(700)
-        if (practice.held || practice.set || practice.food) return@LaunchedEffect
-        practice.setPull = .13f; practice.foodPull = .13f; practice.released++
-        delay(260)
-        if (!practice.held) { practice.setPull = 0f; practice.foodPull = 0f; practice.released++ }
     }
     val measures = stageMeasures()
     val planes = HealthPlanes(health.reading.on, if (health.busy) .3f else healthLean, health.week, draft.shares(health).isNotEmpty(), health.workouts?.on == true, health.food?.on == true)
     val reader = (assistant?.state?.collectAsState()?.value as? AiState.On)?.connection
     var connecting by rememberSaveable { mutableStateOf(false) }
-    stage.Follow({ practice.held || stage.held }) { stage.plane?.let { draft.shape(it, stage.window, measures, practice, leaving, planes, stage.pull ?: stepShare(draft.steps)) } }
+    stage.Follow({ stage.held }) { stage.plane?.let { draft.shape(it, stage.window, measures, leaving, planes, stage.pull ?: stepShare(draft.steps), toFood) } }
     if (connecting && assistant != null) ConnectAiPage(assistant) { connecting = false }
     val next = draft.moved(1, health.offered)
     fun onward() { if (next == null) finish() else { settle(); edit(next) } }
     SetupFrame(stage, draft, draft.steps(health.offered).let { it.indexOf(draft.step) to it.size }, leaving, ::back, ::skip,
-        page = { step -> SetupPage(step, step == draft.step, stage, draft, data, practice, health, reader, { connecting = true }, { stage.live = it }, ::edit) }) {
+        page = { step -> SetupPage(step, step == draft.step, stage, draft, data, health, reader, { connecting = true }, { stage.live = it }, ::edit, ::finish) }) {
         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         // Passed with one touch of its own, so nobody has to connect anything, or name a goal, to get on.
         if (draft.step == SetupStep.ASSIST && reader == null && assistant != null) {
