@@ -81,6 +81,8 @@ fun FoodServing.editable(current: Food?): FoodAmount? {
     val measures = (listOf(eaten).filterNot { it.isPlainWeight } + current?.measures.orEmpty()).distinctBy { it.label }
     val food = (current ?: Food(foodId ?: "entry", name, per100g, kind = kind, cite = cite))
         .copy(name = name, per100g = per100g, measures = measures, byVolume = byVolume, kind = kind, cite = cite)
+        // A dish worked out for one meal stands in no list, so what it was worked out with is said beside it.
+        .let { if (foodId == null && kind == FoodKind.RECIPE && cite.isNotEmpty()) it.copy(note = "Worked out with $cite.") else it }
         .let { if (fat != null && it.addedFat == null) it.copy(addedFat = fat, addedFatPer100g = 0.0) else it }
     return FoodAmount(food, eaten, count, fat?.let { extraFat / it.teaspoonGrams } ?: 0.0)
 }

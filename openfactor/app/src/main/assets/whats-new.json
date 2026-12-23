@@ -1,4 +1,8 @@
 [
+  {"version": "0.22.0", "date": "2026-12-23", "changes": [
+    {"title": "It listens to your note", "text": "Say what your roti is made of or what each one weighs, and the meal follows."},
+    {"title": "Goals for protein, carbs and fat", "text": "Set only the ones you want, under Food goals in Settings."}
+  ]},
   {"version": "0.21.0", "date": "2026-12-23", "changes": [
     {"title": "Back up everything", "text": "Food, workouts, photos and settings go into one file, and come back from it."},
     {"title": "Type your own calories", "text": "Tap the number on the plan page and put in yours."},

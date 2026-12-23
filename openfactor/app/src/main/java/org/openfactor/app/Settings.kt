@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
@@ -140,7 +141,7 @@ fun SettingsScreen(
         return
     }
     if (dialog == "food") {
-        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }, onFoodGoals) { dialog = "" }
+        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }) { dialog = "" }
         return
     }
     if (dialog == "ai") {
@@ -183,6 +184,7 @@ fun SettingsScreen(
         }
         SettingsSection("Food") {
             SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
+            if (p.foodTracking) SettingsRow(Icons.Rounded.Flag, "Food goals", data.nutrition.goals.inWords(), onClick = onFoodGoals)
             if (p.foodTracking) AiSettingsRow(vm.meals) { dialog = "ai" }
         }
         SettingsSection("App") {

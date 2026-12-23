@@ -125,6 +125,15 @@ class MealAnswerTest {
         assertFalse(stream(AiFormat.CHAT, """data: {"choices":[{"delta":{"content":"{"}}]}""").second.finished)
     }
 
+    @Test fun `what the person said comes along, and an answer without it is still good`() {
+        val base = JSONObject(roti)
+        val told = read(JSONObject().put("foods", org.json.JSONArray().put(JSONObject(base.toString()).put("said", "jowar roti").put("each", 20))).toString()).single()
+        assertEquals("jowar roti" to 20.0, told.said to told.each)
+        val quiet = read(JSONObject().put("foods", org.json.JSONArray().put(base.apply { remove("said"); remove("each") })).toString()).single()
+        assertEquals("" to null, quiet.said to quiet.each)
+        for (bad in listOf(0, -5, "x")) assertEquals("$bad", null, read(JSONObject().put("foods", org.json.JSONArray().put(JSONObject(roti).put("each", bad))).toString()).single().each)
+    }
+
     @Test fun `the instructions name every field of the schema`() {
         val fields = mealSchema().getJSONObject("properties").getJSONObject("foods").getJSONObject("items")
         assertEquals(fields.getJSONObject("properties").keySet(), fields.getJSONArray("required").toSet())

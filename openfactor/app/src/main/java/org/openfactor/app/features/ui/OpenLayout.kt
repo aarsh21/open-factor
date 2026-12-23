@@ -117,8 +117,7 @@ internal fun Figure(value: String, label: String, modifier: Modifier = Modifier,
         Row {
             Text(value, Modifier.alignByBaseline(), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.6).sp,
                 style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1)
-            if (unit.isNotEmpty()) Text(unit, Modifier.alignByBaseline().padding(start = 2.dp), color = OF.muted, style = MaterialTheme.typography.labelMedium,
-                maxLines = 1, softWrap = false)
+            if (unit.isNotEmpty()) FitText(unit, MaterialTheme.typography.labelMedium, Modifier.alignByBaseline().padding(start = 2.dp), OF.muted, .5f)
         }
         Text(label, color = OF.muted, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         below()

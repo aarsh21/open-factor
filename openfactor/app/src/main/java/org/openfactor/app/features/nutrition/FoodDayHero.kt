@@ -56,12 +56,7 @@ internal fun FoodDayHero(day: NutritionDay, goals: NutritionGoals, meal: Meal, o
         Column(Modifier.fillMaxWidth().actionRow(onClick = onNutrients).padding(top = 6.dp, bottom = 14.dp)) {
             Energy(totals, goals.kcal, Modifier.padding(horizontal = Gutter))
             DayRibbon(day, goals.kcal, Modifier.padding(top = 14.dp, bottom = 16.dp))
-            Row(Modifier.padding(horizontal = Gutter), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Protein(totals, goals.protein, Modifier.weight(1.3f))
-                Macro("Carbs", totals, Nutrient.CARBS, Modifier.weight(1f))
-                Macro("Fat", totals, Nutrient.FAT, Modifier.weight(1f))
-                Macro("Fibre", totals, Nutrient.FIBRE, Modifier.weight(1f))
-            }
+            Macros(totals, goals, Modifier.padding(horizontal = Gutter))
         }
         Row(Modifier.padding(horizontal = Gutter).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             PrimaryAction("Log ${meal.label.lowercase()}", onLog, Modifier.weight(1f), icon = Icons.Rounded.Add)
@@ -95,20 +90,32 @@ private fun Energy(totals: NutrientTotals, goal: Int?, modifier: Modifier) {
     }
 }
 
+/** One line where it fits. A goal beside each number needs more room, so a narrow phone or large type gets two by two. */
 @Composable
-private fun Protein(totals: NutrientTotals, goal: Int?, modifier: Modifier) = Figure(
-    if (totals.missing(Nutrient.PROTEIN)) "–" else counting(totals.protein).wholeNumber(), "Protein",
-    modifier.clearAndSetSemantics { contentDescription = totals.describe(Nutrient.PROTEIN, goal) },
-    (if (goal == null) "" else "/$goal ") + more(totals, Nutrient.PROTEIN),
-) { if (goal != null && !totals.missing(Nutrient.PROTEIN)) GoalBar(totals.protein / goal, Modifier.padding(top = 8.dp, end = 8.dp)) }
+private fun Macros(totals: NutrientTotals, goals: NutritionGoals, modifier: Modifier) = BoxWithConstraints(modifier.fillMaxWidth()) {
+    val shown = listOf(Nutrient.PROTEIN, Nutrient.CARBS, Nutrient.FAT, Nutrient.FIBRE)
+    val aimed = shown.count { goals[it] != null }
+    // "154/240 g" takes about 88 at the usual text size and "154 g" about 50.
+    val needed = ((shown.size - aimed) * 50 + aimed * 88) * LocalDensity.current.fontScale + 36
+    val rows = if (aimed > 0 && maxWidth.value < needed) shown.chunked(2) else listOf(shown)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        rows.forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { Macro(totals, it, goals[it], Modifier.weight(when { rows.size > 1 -> 1f; goals[it] != null -> 1.75f; aimed == 0 && it == Nutrient.PROTEIN -> 1.3f; else -> 1f })) }
+            }
+        }
+    }
+}
 
 @Composable
-private fun Macro(label: String, totals: NutrientTotals, nutrient: Nutrient, modifier: Modifier) =
-    Figure(if (totals.missing(nutrient)) "–" else totals[nutrient].wholeNumber(), label,
-        modifier.clearAndSetSemantics { contentDescription = totals.describe(nutrient, null) }, more(totals, nutrient))
+private fun Macro(totals: NutrientTotals, nutrient: Nutrient, goal: Int?, modifier: Modifier) = Figure(
+    if (totals.missing(nutrient)) "–" else counting(totals[nutrient]).wholeNumber(), nutrient.label,
+    modifier.clearAndSetSemantics { contentDescription = totals.describe(nutrient, goal) },
+    (if (goal == null) "" else "/$goal ") + more(totals, nutrient),
+) { if (goal != null && !totals.missing(nutrient)) GoalBar(totals[nutrient] / goal, Modifier.padding(top = 8.dp, end = 8.dp)) }
 
 private fun NutrientTotals.describe(nutrient: Nutrient, goal: Int?) = when {
-    missing(nutrient) -> "${nutrient.label} not stated"
+    missing(nutrient) -> "${nutrient.label} not stated" + goal?.let { ", goal $it" }.orEmpty()
     else -> spoken(this[nutrient], "grams of ${nutrient.label.lowercase()}", goal) + if (unknownIn(nutrient) > 0) ", partial total" else ""
 }
 

@@ -41,6 +41,23 @@ class MealDraftTest {
         assertEquals("a meal kept by the version before this one still opens", draft, MealDraft.fromJson(JSONObject(draft.json().toString()).apply { remove("always"); remove("before") }))
     }
 
+    @Test fun whatWasSaidAndWhatWasChosenSurviveClosingTheApp() {
+        val told = draft.items[0].copy(guess = toast.copy(said = "rye toast", each = 40.0, total = 80.0), settled = true)
+        val kept = draft.copy(items = listOf(told))
+        assertEquals(kept, kept.reread())
+        val old = kept.json().apply { getJSONArray("items").getJSONObject(0).let { item -> item.remove("settled"); listOf("said", "each", "total").forEach(item.getJSONObject("guess")::remove) } }
+        assertEquals("a meal from the version before", kept.copy(items = listOf(draft.items[0])), MealDraft.fromJson(JSONObject(old.toString())))
+    }
+
+    @Test fun readingAgainKeepsAFoodThatWasPutRightUnlessTheNoteChangedIt() {
+        val right = draft.items[0].copy(serving = estimate.copy(name = "Chosen toast"), doubtful = false, settled = true)
+        fun again(new: MealItem) = draft.copy(phase = MealPhase.READING, items = listOf(new), before = listOf(right)).answered(false).items.single()
+        assertEquals(right, again(draft.items[0]))
+        val changed = draft.items[0].copy(guess = toast.copy(said = "rye toast"))
+        assertEquals("they wrote something new about it", changed, again(changed))
+        assertEquals("what nobody touched is read anew", draft.items[0], draft.copy(items = listOf(draft.items[0]), before = listOf(right.copy(settled = false))).answered(false).items.single())
+    }
+
     @Test fun onlyFoodsWithNumbersCount() {
         assertEquals(1, draft.ready.size)
         assertEquals(532.0, draft.kcal, 1e-9)

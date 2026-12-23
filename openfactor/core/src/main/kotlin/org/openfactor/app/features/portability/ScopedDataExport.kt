@@ -151,7 +151,8 @@ object ScopedDataExport {
                         JSONObject().put("name", meal.name).put("items", JSONArray(meal.items.map { JSONObject().eaten(it) }))
                     })))
                 ExportCategory.FOOD_GOALS -> payload.put(category.key, JSONObject().put("kcal", data.nutrition.goals.kcal ?: JSONObject.NULL)
-                    .put("protein", data.nutrition.goals.protein ?: JSONObject.NULL).put("steps", data.preferences.stepGoal ?: JSONObject.NULL))
+                    .put("protein", data.nutrition.goals.protein ?: JSONObject.NULL).put("carbs", data.nutrition.goals.carbs ?: JSONObject.NULL).put("fat", data.nutrition.goals.fat ?: JSONObject.NULL)
+                    .put("steps", data.preferences.stepGoal ?: JSONObject.NULL))
             }
         }
         return JSONObject()

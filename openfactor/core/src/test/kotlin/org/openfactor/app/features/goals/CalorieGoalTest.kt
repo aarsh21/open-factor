@@ -185,6 +185,21 @@ class CalorieGoalTest {
         assertNull(set.copy(nutrition = NutritionLog(goals = grown), scaleWeights = listOf(ScaleWeightRecord(id = "w", date = today, weightKg = 69.0))).goalForNow(today))
     }
 
+    @Test fun carbsAndFatStayWhateverHappensToTheCalories() {
+        val typed = AppData(nutrition = NutritionLog(goals = NutritionGoals(carbs = 210, fat = 55)))
+        val set = typed.withProfileSetup(draft, today).withGoalPlan(draft, today)
+        assertEquals(210 to 55, set.nutrition.goals.let { it.carbs to it.fat })
+        assertNotNull(set.nutrition.goals.plan)
+        assertEquals("only what was worked out goes", typed.nutrition.goals, set.withGoalPlan(draft.copy(ageText = "16"), today).nutrition.goals)
+        fun lighter(goals: NutritionGoals) = set.copy(nutrition = NutritionLog(goals = goals), scaleWeights = listOf(ScaleWeightRecord(id = "w", date = today, weightKg = goals.plan!!.fromKg - 6))).goalForNow(today)!!
+        val next = lighter(set.nutrition.goals)
+        assertEquals(210 to 55, next.carbs to next.fat)
+        assertTrue("worked out, so it follows", next.protein!! < set.nutrition.goals.protein!!)
+        assertEquals("typed, so it does not", 150, lighter(set.nutrition.goals.copy(protein = 150)).protein)
+        assertNull("taken away, so it stays away", lighter(set.nutrition.goals.copy(protein = null)).protein)
+        assertEquals("a typed protein outlives the plan", NutritionGoals(protein = 150, carbs = 210, fat = 55), set.nutrition.goals.copy(protein = 150).withoutPlan())
+    }
+
     @Test fun aGoalSetAnotherWayIsNotReplacedByQuestionsLeftHalfWay() {
         val commands = FoodTestData.commands()
         commands.editProfileSetup { draft.copy(step = SetupStep.READY) }

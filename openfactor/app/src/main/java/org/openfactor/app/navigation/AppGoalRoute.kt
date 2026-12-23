@@ -4,12 +4,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.time.LocalDate
 
-/** Someone without a goal is asked the questions; someone with one sees it first. */
+/** On the food page someone without a goal is asked the questions. In Settings, and with a goal, the numbers come first. */
 @Composable
 internal fun FoodGoals(ctx: AppShellContext, onClose: () -> Unit) {
     val commands = ctx.vm.commands
     val goals = ctx.data.nutrition.goals
-    var asking by rememberSaveable { mutableStateOf(goals == NutritionGoals()) }
+    var asking by rememberSaveable { mutableStateOf(goals == NutritionGoals() && (ctx.navigator.destination as? AppScreen.Root)?.tab != AppTab.SETTINGS) }
     if (asking) GoalFlow(ctx.data, onOwn = { asking = false }, onClose = onClose) { draft ->
         var change: GoalChange? = null
         val saved = runPersistenceAction { change = commands.saveGoalPlan(draft) } && change != null
@@ -19,7 +19,11 @@ internal fun FoodGoals(ctx: AppShellContext, onClose: () -> Unit) {
         }
         saved
     } else FoodGoalsSheet(goals, onWorkOut = { asking = true }, onClose = onClose, onSave = { typed ->
-        if (runPersistenceAction { commands.saveNutritionGoals(typed) }) onClose()
+        if (typed == goals) onClose()
+        else if (runPersistenceAction { commands.saveNutritionGoals(typed) }) {
+            onClose()
+            ctx.offerUndo(if (typed == NutritionGoals()) "Food goals removed" else "Food goals saved", { it.nutrition.goals == typed }) { runPersistenceAction { commands.saveNutritionGoals(goals) } }
+        }
     })
 }
 

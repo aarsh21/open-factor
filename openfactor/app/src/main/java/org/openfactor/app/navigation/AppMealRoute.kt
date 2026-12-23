@@ -56,7 +56,7 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         open = null
         val before = now.items
         meals.change { it.without(item.id) }
-        ctx.offerUndo("${item.serving?.name ?: item.guess.name} removed", { meals.draft.value?.id == now.id }) {
+        ctx.offerUndo("${item.name} removed", { meals.draft.value?.id == now.id }) {
             // Back in its own place, with every other change kept.
             meals.change { it.copy(items = (it.items + item).distinctBy { food -> food.id }.sortedBy { food -> before.indexOfFirst { was -> was.id == food.id }.let { at -> if (at < 0) before.size else at } }) }
             true
@@ -70,7 +70,8 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         actions.go(food())
     }
     val swapped = picking
-    if (swapped != null) MealFoodPicker(now.items.find { it.id == swapped }, now.photo, page.log, page.library, page.finder, { picking = null }) { food ->
+    if (swapped != null) MealFoodPicker(now.items.find { it.id == swapped }, now.photo, now.by, page.log, page.library, page.finder, { picking = null },
+        onEstimate = { chosen -> picking = null; meals.change { it.with(chosen) } }) { food ->
         picking = null
         if (swapped.isEmpty()) adding = food.id else meals.change { it.with(it.items.first { item -> item.id == swapped }.choose(food, it.photo)) }
     } else MealScreen(now, picture, connected, notes.all, MealActions(
@@ -84,7 +85,7 @@ internal fun MealRoute(actions: AppScreenActions, screen: AppScreen.FoodMeal) {
         if (item == null || amount == null) open = null
         else FoodAmountSheet(amount, FoodAmountAction("Save", null, {}, { remove(item) }) { chosen ->
             open = null
-            meals.change { it.with(item.copy(serving = chosen.serving(), doubtful = false)) }
+            meals.change { it.with(item.copy(serving = chosen.serving(), doubtful = false, settled = true)) }
         }, null, { SwapRow(item.options.mapNotNull(page.finder::find), { food -> meals.change { it.with(item.choose(food, it.photo)) } }) { open = null; picking = id } }) { open = null }
     }
     adding?.let { id ->

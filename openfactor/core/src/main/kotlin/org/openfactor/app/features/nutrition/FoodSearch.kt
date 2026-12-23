@@ -14,6 +14,9 @@ class FoodWords(text: String) {
     }
 
     fun sameAs(word: String): Set<String> = groups[word].orEmpty()
+
+    /** One word for the other: the same spelling, sound or meaning. */
+    fun same(a: String, b: String): Boolean = a == b || b in sameAs(a) || a.length > 2 && b.length > 2 && foodSound(a) == foodSound(b)
 }
 
 /**

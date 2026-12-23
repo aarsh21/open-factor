@@ -164,6 +164,41 @@ class MealJourneyTest {
         }
     }
 
+    /** The answer gives the everyday roti at an everyday weight, as if the note had not been there. */
+    @Test fun theKindAndTheWeightInANoteAreWhatIsLogged() {
+        AiVault(context).save(mine, key)
+        fake.answer = { FakeProvider.chat(FakeProvider.ROTI, FakeProvider.food("Chilla", 1.0, "piece", 90, 180)) }
+        journey { store, activity ->
+            await(hasText("Food") and isSelectable())
+            lateinit var meals: MealAssistant
+            activity.onActivity { meals = ViewModelProvider(it)[WorkoutViewModel::class.java].meals }
+            compose.waitUntil(10_000) { meals.state.value is AiState.On }
+            val plate = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).let { pixels -> ByteArrayOutputStream().also { pixels.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray() }
+            activity.onActivity { meals.read(LocalDate.now().toEpochDay(), Meal.LUNCH, "not normal roti, milld atta wali roti, each about 20 g. And a zorbo chilla", mealPhoto(plate)) }
+            tap(hasText("Food") and isSelectable())
+            tap("Log ${Meal.at(LocalTime.now()).label.lowercase()}")
+            tap("Not logged yet")
+            await(hasText("Log 1 of 2", substring = true))
+            val roti = row("Milld atta wali roti")
+            reveal(roti); compose.onNode(roti).assertTextContains("2 rotis (20 g)", substring = true).assertTextContains("Not sure")
+            assertFalse(exists(row("Roti / chapati, no ghee")))
+            // Nobody here knows what "zorbo" is, so the app asks. Their own words can stay, as an estimate.
+            val chilla = row("Zorbo chilla")
+            reveal(chilla); compose.onNode(chilla).assertTextContains("Choose the food")
+            tap(chilla)
+            await("Closest to “Zorbo chilla”")
+            val estimate = hasContentDescription("Use ", substring = true) and hasContentDescription("Zorbo chilla", substring = true)
+            compose.waitUntil(20_000) { runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(estimate) }.isSuccess }
+            tap(estimate)
+            reveal(chilla); compose.onNode(chilla).assertTextContains("AI estimate", substring = true)
+            tap(log)
+            store.awaitFoods(2)
+            val (first, second) = store.load().nutrition.entries.map { it.serving }
+            assertEquals("Milld atta wali roti" to 40.0, first.name to first.grams)
+            assertEquals("Zorbo chilla" to FoodKind.AI, second.name to second.kind)
+        }
+    }
+
     @Test fun aMealLeftUnfinishedWaitsInTheSearchAndIsNotSentAgain() {
         AiVault(context).save(mine, key)
         val keep = MealKeep(context)
@@ -208,11 +243,14 @@ class MealJourneyTest {
             tap("Read again")
             compose.waitUntil(10_000) { fake.meals.size == 2 && exists(log) }
             assertTrue("- My rotis are millet" in fake.meals.last().body)
+            // The answer still says "Roti". What they wrote is what counts.
+            reveal(row("Bajra roti")); compose.onNode(row("Bajra roti")).assertTextContains("Not sure")
             assertEquals(listOf("My rotis are millet"), store.load().preferences.foodNotes)
             await(hasText("“My rotis are millet”"))
             tap(log)
             store.awaitFoods(2)
             assertEquals(listOf(Meal.DINNER, Meal.DINNER), store.load().nutrition.entries.map { it.meal })
+            assertTrue(store.load().nutrition.entries.any { it.serving.foodId == "of:bajra-roti" })
             compose.waitUntil(5_000) { !kept.exists() }
         }
     }
