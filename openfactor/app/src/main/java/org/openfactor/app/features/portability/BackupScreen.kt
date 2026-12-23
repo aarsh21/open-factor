@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.OutputStream
@@ -38,7 +39,7 @@ import kotlinx.coroutines.withContext
 
 /** The whole app in one file, and everything that goes in it said by name. */
 @Composable
-internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, onChoose: () -> Unit) {
+internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, under: Dp, onChoose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val data by vm.data.collectAsState()
@@ -55,7 +56,7 @@ internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, onC
         }
     }
     val ink = MaterialTheme.colorScheme.onPrimary
-    Column(Modifier.fillMaxSize().padding(bottom = 96.dp)) {
+    Column(Modifier.fillMaxSize().padding(bottom = under)) {
         Column(Modifier.weight(1f).fillMaxWidth().background(OF.accent).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 20.dp)) {
             FitText("Everything", PosterTitle.copy(fontSize = if (roomy()) 76.sp else 60.sp), color = ink)
             Spacer(Modifier.heightIn(min = if (roomy()) 20.dp else 10.dp))

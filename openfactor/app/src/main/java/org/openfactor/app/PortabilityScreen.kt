@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -32,6 +33,8 @@ internal fun PortabilityScreen(
     p: Preferences,
     vm: WorkoutViewModel,
     snackbar: SnackbarHostState,
+    /** The room the tab bar takes, where there is one. */
+    under: Dp,
     onOpen: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -45,8 +48,8 @@ internal fun PortabilityScreen(
             else -> "Help & support"
         }, onClose)
         when (route) {
-            "backup" -> BackupScreen(vm, snackbar) { onOpen("export") }
-            "export" -> ChooseExportScreen(vm, snackbar)
+            "backup" -> BackupScreen(vm, snackbar, under) { onOpen("export") }
+            "export" -> ChooseExportScreen(vm, snackbar, under)
             "visibility" -> VisibilityScreen(p, vm)
             "tutorials" -> TutorialsScreen(p, vm, snackbar)
             else -> OfflineHelpScreen()

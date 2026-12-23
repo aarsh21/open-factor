@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.ZoneId
@@ -43,7 +44,7 @@ import kotlinx.coroutines.withContext
 
 /** Part of the data, for reading somewhere else. It starts with all of it, so leaving something out is a choice. */
 @Composable
-internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState) {
+internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, under: Dp) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var frameName by rememberSaveable { mutableStateOf(ExportTimeFrame.ALL_TIME.name) }
@@ -103,6 +104,6 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
         PrimaryAction(if (saving) "Saving…" else "Save to a file", {
             asked = LocalDate.now().toString()
             save.launch("open-factor-data-$asked.json")
-        }, Modifier.padding(horizontal = Gutter).padding(bottom = 108.dp), enabled = !saving && selected.isNotEmpty())
+        }, Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = under), enabled = !saving && selected.isNotEmpty())
     }
 }

@@ -89,7 +89,7 @@ internal fun SetupPage(
         SetupStep.PLAN -> if (scale > 1.6f) 178.dp else 158.dp
         SetupStep.HEALTH -> if (health == null || draft.shares(health).isEmpty()) 150.dp else 270.dp
         SetupStep.ASSIST -> 240.dp
-        SetupStep.READY -> if (draft.trains && draft.eats) 280.dp else 200.dp
+        SetupStep.READY -> if (draft.trains && draft.eats) 280.dp else 110.dp
         else -> 200.dp
     } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.

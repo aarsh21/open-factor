@@ -12,7 +12,7 @@ fun AppData.whatIsSaved(): List<String> = listOf(
     routines.size to ("template" to "templates"),
     programs.size to ("program" to "programs"),
     customExercises.size to ("exercise of your own" to "exercises of your own"),
-).filter { it.first > 0 }.map { (count, name) -> "%,d ".format(java.util.Locale.getDefault(), count) + if (count == 1) name.first else name.second }
+).filter { it.first > 0 }.map { (count, name) -> "%,d ".format(java.util.Locale.ROOT, count) + if (count == 1) name.first else name.second }
 
 /** "2 workouts, 5 weigh-ins and 1 template" */
 fun List<String>.inWords(): String = if (size < 2) joinToString() else dropLast(1).joinToString(", ") + " and " + last()

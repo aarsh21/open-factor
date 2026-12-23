@@ -6,8 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -108,7 +111,7 @@ fun SettingsScreen(
             }
         }
     if (portabilityPage.isNotEmpty()) {
-        PortabilityScreen(portabilityPage, p, vm, snackbar, onOpen = { portabilityPage = it }, onClose = { portabilityPage = if (portabilityPage == "export") "backup" else "" })
+        PortabilityScreen(portabilityPage, p, vm, snackbar, under = if (onBack == null) 108.dp else 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), onOpen = { portabilityPage = it }, onClose = { portabilityPage = if (portabilityPage == "export") "backup" else "" })
         return
     }
     if (dialog == "shortcuts") {

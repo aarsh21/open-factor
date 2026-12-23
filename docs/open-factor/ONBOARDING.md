@@ -8,9 +8,9 @@ New installations open the welcome poster. **Get started** leads to a few short 
 4. **What's your goal?** Only for someone who chose food. Lose weight, stay as I am or gain weight. Not now goes on without a goal, and the two questions marked below are left out.
 5. **Your weight.** Optional without a goal. Typed in kilograms or pounds. A weight Health Connect just brought is already there, and a typed one always wins. With a goal the page is **About you** and also asks height, age and woman, man or other, all needed for the sum.
 6. **Daily steps.** *With a goal.* Drag across the page; it starts at 8,000. Below it, how the rest of the day is spent.
-7. **The plan.** *With a goal.* The title says it: "67 kg in March". Pull the edge to another weight, pick a pace, and see how it adds up behind ⓘ. See [Calorie goals](CALORIE-GOALS.md).
+7. **The plan.** *With a goal.* The title says it: "67 kg in March". Pull the edge to another weight, pick a pace, and see how it adds up behind ⓘ. Tap the number to type your own calories instead. See [Calorie goals](CALORIE-GOALS.md).
 8. **Log with AI.** Optional, and only shown to someone who chose food. An example plate is read dish by dish, from the app's own food list and with nothing sent. Connect picks a provider and takes a key; Not now goes on without one. See [Logging a meal with AI](AI-LOGGING.md).
-9. **Try it once.** A practice set and two practice rotis. Nothing done here is saved.
+9. **You're set.** What the answers came to: the first workout with its day and week, and the day's calories. With both halves, touching either one opens the app there. Nothing is logged.
 
 Every answer is saved as it is given and survives a restart. **Skip** opens the app at once; **Settings → Profile → Review setup** picks up where it was left. A setup left halfway in 0.16.0 or earlier opens on the same question. Ready-made workouts are only added to an app without templates. Name, effort rating and rest timer are in Profile, and so are height and gender. The goal can be set or changed later from Food, with the same pages. Upgrades and old backups go straight to the app.
 
