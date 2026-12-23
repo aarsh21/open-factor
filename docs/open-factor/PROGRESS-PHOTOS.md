@@ -19,15 +19,22 @@ opens local Body data history; the source Save destination is unobserved.
 
 ## Where photos are logged
 
-The Dashboard has three stretches, Front, Side and Back, each with the day it was
-last taken. Touching one opens the camera for that pose, and the photo then waits
-in the dated record for Save. A stretch takes the training colour once it has
-today's photo. The photos are not shown on the Dashboard. Customize dashboard turns the
-stretches off, and a pose hidden in Data visibility has no stretch.
+The Dashboard has one line, **Progress photos**, with the day of the last one. It
+and + → Photos both open Body data → Photos. No photo is shown on the Dashboard.
+Customize dashboard turns the line off.
+
+On that page **Today** stands first with a place for Front, Side and Back. An empty
+place opens the camera for that pose. The photo is saved to today's record as soon as
+it is taken, and Undo takes out only that photo. Leaving the camera without a photo
+changes nothing and leaves nothing open. If saving fails, the camera's file is kept
+and **Try again** saves it. A pose hidden in Data visibility has no place.
+
+The sheet is for everything else: a saved day's date, notes, replacements and
+deletion, and, from the button at the top of the page, photos from the library or
+for another day. In the sheet nothing changes until Save.
 
 ## Record and storage policy
 
-Body data → Photos and + → Photos open the dated photo workflow.
 Each record needs at least one of the three views. Same-day records coexist by
 stable ID. Reopening permits a date change, replacement, individual-slot removal,
 full-image viewing, and confirmed record deletion. Save applies edits. Close,
@@ -41,21 +48,21 @@ their three-column size. If all slots are hidden, the editor explains the settin
 and still permits a date-only edit of an existing record. These responsive
 layouts are local adaptations; the hidden-slot source layout is unobserved.
 
-+ → Photos first opens the Front, Side and Back pose slots. Choosing an empty slot or its camera button opens the camera for that pose; opening the editor never launches it automatically. The native
+Opening the page or the sheet never launches the camera. The native
 camera writes a full-resolution image into a narrowly shared private cache URI;
 returning with a successful capture imports those exact bytes into private photo
-storage and opens the dated record for Save. Each visible pose has a camera
+storage. In the sheet, each visible pose has a camera
 action; its options menu can choose or replace an existing image through the
 Android document picker, or remove an attachment. Cancel leaves saved records
-unchanged. Devices without a camera handler retain the editor and a library
-recovery action. No camera or storage runtime permission is requested because
-capture is delegated to the native camera app.
+unchanged. Without a camera, the page says so and the library remains. The app
+declares the camera permission for its barcode scanner, so Android asks for it here
+too. No storage permission is requested.
 
 Temporary captures are separate from permanent originals. Cancellation, failed
 image validation and a successful import remove the temporary file. Pending
 capture identity, ready state and its selected pose survive activity recreation.
 An interrupted import can replay from the retained camera output; that output
-is consumed only after the reference reaches the editor's saveable state.
+is consumed only after the reference reaches the saved record, or the sheet's saveable state.
 Hidden poses cannot be selected for capture. Files left
 by an interrupted process expire after one day when another capture begins.
 The camera receives access only to its temporary output URI. Original images

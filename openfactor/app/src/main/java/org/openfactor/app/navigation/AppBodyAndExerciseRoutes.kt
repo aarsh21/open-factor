@@ -22,7 +22,7 @@ internal fun AppBodyAndExerciseRoutes(actions: AppScreenActions, screen: AppScre
                 ctx.data, ctx.ui.bodyDataTab, { ctx.ui.bodyDataTab = it }, { actions.go(ctx.navigator.root) },
                 { actions.go(AppScreen.WeightEntry(it)) },
                 { actions.go(MeasurementEntry(it, screen)) },
-                { actions.go(PhotoEntry(it, screen)) }, ctx.vm.photoStore,
+                { actions.go(PhotoEntry(it, screen)) }, ctx.poseCamera::take, ctx.vm.photoStore,
                 {
                     ctx.ui.bodyChartMetric = if (ctx.ui.bodyDataTab == 1) BodyMeasurement.NECK.key else "weight"
                     actions.go(AppScreen.BodyCharts)

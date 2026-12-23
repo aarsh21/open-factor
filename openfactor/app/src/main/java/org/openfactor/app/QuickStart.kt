@@ -198,7 +198,7 @@ private fun SetupPage(
                 SetupStep.WEEK -> when (draft.days.size) { 0 -> "Tap the days you can train."; 7 -> "Every day. Rest is allowed, too."; else -> counted(draft.days.size, "workout") + " a week" }
                 SetupStep.HEALTH -> "Optional. Change it any time."
                 SetupStep.WEIGHT -> "Optional. It starts your chart."
-                SetupStep.ASSIST -> if (reader == null) "From a photo or a sentence, with your own key." else "From a photo or a sentence."
+                SetupStep.ASSIST -> "Optional. From a photo or a sentence."
                 SetupStep.PRACTICE -> when {
                     !practice.done(draft) -> "Just practice. Nothing is saved."
                     draft.trains && draft.eats -> "Swipe a set. Tap a food."

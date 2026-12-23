@@ -63,12 +63,12 @@ class AssistStepJourneyTest {
         await(hasText("OpenAI"))
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Mistral"))
         compose.onNodeWithText("Mistral").performClick()
-        await(hasSetTextAction() and hasText("API key"))
-        val key = compose.onNode(hasSetTextAction() and hasText("API key"))
+        await(hasSetTextAction() and hasText("Key"))
+        val key = compose.onNode(hasSetTextAction() and hasText("Key"))
         key.performTextReplacement("sk-wrong-0123456789")
         fake.models = { FakeProvider.Reply(401) }
         connect().performClick()
-        await(hasText("key", substring = true, ignoreCase = true) and hasText("Mistral", substring = true) and !hasClickAction())
+        await(hasText("The key didn’t work", substring = true))
         connect().assertIsEnabled()
         fake.models = { FakeProvider.Reply(body = """{"data":[{"id":"mistral-large-latest","capabilities":{"vision":true,"completion_chat":true}}]}""") }
         connect().performClick()

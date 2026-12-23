@@ -270,7 +270,7 @@ fun SettingsScreen(
     when (dialog) {
         "export" -> ConfirmDialog(
             "Export complete backup?",
-            "This file includes your training, body data, preferences and original progress photos with image metadata. It is not encrypted. Choose a private location and keep the file private.",
+            "This file includes your training, body data, preferences and original progress photos, with the time and place stored in them. It is not encrypted. Choose a private location and keep the file private.",
             "Choose file",
             { dialog = "" },
             { dialog = ""; export.launch("open-factor-${LocalDate.now()}.json") },

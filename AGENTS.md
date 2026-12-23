@@ -11,6 +11,8 @@ A free, offline-first Android app for training and food: Kotlin and Compose, in 
 - **One huge number or name** that answers the screen's question. Everything else stays calm.
 - **One loud action per screen.** What cannot be done is not shown, never greyed out.
 - **No tip text**, hints or captions under titles. If a control needs explaining, redesign it.
+- **Plain words**, for someone who has never heard of a model, an API or a provider. A company's name belongs on the page where it is connected, never where food is logged.
+- **Easy to find is not in your face.** Something done now and then, like progress photos, is one quiet line that opens its own page. Backing out leaves nothing open: no sheet behind a camera, no draft to close.
 - **No guesses.** The food page shows only what was eaten. An unknown value is shown as missing, never as zero.
 - **No scolding, streaks or praise.** Sentence case. Dates are spoken: Today, Yesterday, Sun 20 Dec.
 - **Motion by frequency:** none for logging and typing, small for tabs and sheets, go wild only for rare moments such as the first run or a finished workout. Respect Remove animations.

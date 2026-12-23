@@ -46,7 +46,7 @@ private val ThumbShape = RoundedCornerShape(12.dp)
 
 /** Two photos, one after the other: whose pack it is, and what is in it. The first can be skipped or taken again. */
 @Composable
-internal fun LabelCamera(reader: String, onClose: () -> Unit, onRead: (front: ByteArray?, table: ByteArray) -> Unit) {
+internal fun LabelCamera(onClose: () -> Unit, onRead: (front: ByteArray?, table: ByteArray) -> Unit) {
     val access = rememberCameraAccess()
     val shutter = rememberShutter()
     var front by remember { mutableStateOf<PackFront?>(null) }
@@ -63,7 +63,7 @@ internal fun LabelCamera(reader: String, onClose: () -> Unit, onRead: (front: By
             }, label = "pack step") { second ->
                 FitText(if (second) "Nutrition table" else "Front of the pack", PosterTitle.copy(fontSize = 44.sp), Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, Color.White)
             }
-            if (!access.live) CameraNeeded(access, "Use the camera", "Both photos go to $reader and are not kept.", "Choose photos you already have.")
+            if (!access.live) CameraNeeded(access, "Use the camera", "Both photos are sent to the AI you connected and are not kept.", "Choose photos you already have.")
             ShutterRow(shutter.takeIf { access.live }, if (table) PRINT_EDGE else LONG_EDGE, { photo ->
                 if (table) onRead(front?.bytes, photo)
                 else {

@@ -107,9 +107,9 @@ private fun ProviderPage(
             trying = null
             if (failed == null) { key = ""; feel.play(Touch.FOUND) }
             else {
-                val who = if (custom) "the server" else provider.label
+                val account = if (custom) "" else provider.label
                 if (custom && (failed == AiProblem.MODEL || failed == AiProblem.UNREADABLE)) { asksModel = true; problem = "It has no list of models. Type the name of one that reads photos." }
-                else problem = failed.title(who).replaceFirstChar(Char::uppercase) + ". " + failed.detail(who)
+                else problem = failed.title + ". " + failed.detail(account)
             }
         }
     }
@@ -133,13 +133,13 @@ private fun ProviderPage(
                     val next = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
                     if (custom) InputField(server, { server = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("Address") }, placeholder = { Text("https://") }, singleLine = true, isError = problem != null && badAddress, keyboardOptions = next)
                     if (asksModel) InputField(model, { model = it.trim(); problem = null }, Modifier.fillMaxWidth(), label = { Text("Model") }, singleLine = true, keyboardOptions = next)
-                    InputField(key, { key = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true, isError = problem != null && !badAddress,
+                    InputField(key, { key = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("Key") }, singleLine = true, isError = problem != null && !badAddress,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions { connect(key) })
                     problem?.let { Text(it, Modifier.bringIntoViewRequester(said).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     val whom = if (custom) "that server" else provider.company
                     Text("Photos and words you log go to $whom" + if (custom) "." else " and are charged to your account there.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-                    if (provider == AiProvider.OPENCODE_GO) Text("OpenCode means Go for coding agents and may limit other use.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                    if (provider == AiProvider.OPENCODE_GO) Text("OpenCode made Go for writing code, so it may limit other uses.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                     if (provider.keysPage.isNotEmpty()) QuietAction("Get a key", null, { context.openPage(provider.keysPage) })
                 }
             }
@@ -174,7 +174,7 @@ private fun ModelList(assistant: MealAssistant, connection: AiConnection, onBack
         if (models.size > 12) InputField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 6.dp), label = { Text("Search models") }, singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
-            problem?.let { item { EmptyContent(it.title(connection.label), it.detail(connection.label), "Try again", { tries++ }, modifier = Modifier.padding(horizontal = 12.dp)) } }
+            problem?.let { item { EmptyContent(it.title, it.detail(connection.label), "Try again", { tries++ }, modifier = Modifier.padding(horizontal = 12.dp)) } }
             items(shown, key = { it.id }) { model ->
                 PreferenceChoice(model.name, model.id == connection.model.id, if (model.id == model.name) "" else model.id) {
                     scope.launch { problem = assistant.choose(model); if (problem == null) onBack() }

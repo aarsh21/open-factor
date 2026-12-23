@@ -240,15 +240,15 @@ private fun LazyListScope.foodSection(title: String, foods: List<Food>, finder: 
     }
 }
 
-/** A sentence is read as one meal, and says who reads it before it is sent. */
+/** A sentence is read as one meal. */
 @Composable
 private fun ReadMeal(query: String, on: FoodSearchCallbacks) =
-    PrimaryAction("Read this meal with ${on.reader}", { on.readMeal(query) }, Modifier.padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 10.dp))
+    PrimaryAction("Read this meal", { on.readMeal(query) }, Modifier.padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 10.dp))
 
 /** For one food that nothing was found for, or for someone who has not connected anyone yet. */
 @Composable
 private fun ReadMealRow(query: String, on: FoodSearchCallbacks) =
-    FoodActionRow(Icons.AutoMirrored.Rounded.Notes, "Read it with AI", if (on.reader == null) "With your own key" else "Sent to ${on.reader}") { on.readMeal(query) }
+    FoodActionRow(Icons.AutoMirrored.Rounded.Notes, "Read it with AI", "") { on.readMeal(query) }
 
 @Composable
 private fun UnloggedRow(draft: MealDraft, onOpen: () -> Unit) =

@@ -72,19 +72,16 @@ internal fun PackPhoto(picture: ImageBitmap?, height: Dp, onBack: () -> Unit, on
 /** What became of the photo, in the page's own voice. */
 @Composable
 internal fun PackAnswer(scan: LabelScan, modifier: Modifier = Modifier) = Column(modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-    val who = scan.by.ifEmpty { "the provider" }
     val problem = scan.problem.takeIf { scan.phase == MealPhase.FAILED }
     Text(when {
-        problem != null -> problem.title(who).replaceFirstChar(Char::uppercase)
+        problem != null -> problem.title
         scan.phase == MealPhase.READING -> "Reading"
         scan.noTable -> "No nutrition table found"
         else -> "Check the numbers"
     }, Modifier.semantics { heading() }, style = PosterTitle.copy(fontSize = 36.sp))
     val detail = when {
-        problem != null -> problem.detail(who)
-        scan.phase == MealPhase.READING -> if (scan.by.isEmpty()) "" else "Sent to ${scan.by}"
-        scan.noTable -> ""
-        else -> "Copied by $who"
+        problem != null -> problem.detail(scan.by)
+        else -> ""
     }
     Text(detail, Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
     if (scan.cut && !scan.noTable) Text("The answer broke off, so a line may be missing", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium)
@@ -99,7 +96,7 @@ internal fun PackFoot(scan: LabelScan, on: PackActions) {
             when {
                 scan.noTable -> PrimaryAction("Photograph it again", on.photograph)
                 scan.problem == AiProblem.KEY || scan.problem == AiProblem.LOST_KEY -> PrimaryAction("Change the key", on.connection)
-                scan.problem?.inSettings == true -> PrimaryAction("Choose a model", on.connection)
+                scan.problem?.inSettings == true -> PrimaryAction("Choose another", on.connection)
                 else -> PrimaryAction("Try again", on.again)
             }
             QuietAction("Type it in", null, on.byHand, Modifier.fillMaxWidth())

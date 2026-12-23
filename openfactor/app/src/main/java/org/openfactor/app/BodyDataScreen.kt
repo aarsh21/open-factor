@@ -22,14 +22,17 @@ fun BodyDataScreen(
     onWeight: (String) -> Unit,
     onMeasurements: (String) -> Unit,
     onPhotos: (String) -> Unit,
+    onTakePhoto: (PhotoPosition) -> Unit,
     photoStore: ProgressPhotoStore,
     onCharts: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        PageHeading("Body data", onBack)
+        PageHeading("Body data", onBack) {
+            if (tab == 2 && data.preferences.photoPositions().isNotEmpty()) RoundAction(Icons.Rounded.AddPhotoAlternate, "Add photos from your library") { onPhotos("") }
+        }
         SegmentedChoice(listOf(0 to "Weight", 1 to "Measurements", 2 to "Photos"), tab, onTab, Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 8.dp))
         when (tab) {
-            2 -> ProgressPhotoHistory(data.progressPhotos, photoStore, onPhotos)
+            2 -> ProgressPhotoHistory(data.progressPhotos, data.preferences.photoPositions(), photoStore, onTakePhoto, onPhotos)
             1 -> MeasurementHistory(data, onMeasurements, onCharts)
             else -> WeightHistory(data, onWeight, onCharts)
         }

@@ -67,7 +67,7 @@ internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String)
         if (!panel) Column(Modifier.align(Alignment.BottomCenter).cameraFoot(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (access.live && plate == null) ScanHint()
             else if (!access.live) CameraNeeded(access, if (plate == null) "Scan with the camera" else "Photograph a meal",
-                if (plate == null) "The picture is read on this phone. It is never saved or sent." else "The photo goes to ${plate.reader}. Barcodes are read on this phone.",
+                if (plate == null) "The picture is read on this phone. It is never saved or sent." else "The photo is sent to the AI you connected. Barcodes are read on this phone.",
                 if (plate == null) "Another app may be using it. You can still type the number under the bars." else "Another app may be using it.")
             if (plate != null && shutter != null) PlateControls(plate, shutter.takeIf { access.live && code == null }) { typing = true }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {

@@ -160,10 +160,10 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
                 val (first, second) = if (reader != null) photographed to typed else typed to photographed
                 ScanAnswer("Not in the app yet", "Add it once. From then on, scanning finds it, and it stays in your backup.", first.first, second, first.second)
             }
-        }, { scanned = it }, { scanned = null }, reader?.let { PlateReader(it.label, spokenNotes(note, notes.all), { noting = true }) { photo -> read(note, photo) } }, { connecting = true }) { if (straightToScan) actions.back() else endScan() }
+        }, { scanned = it }, { scanned = null }, if (reader == null) null else PlateReader(spokenNotes(note, notes.all), { noting = true }) { photo -> read(note, photo) }, { connecting = true }) { if (straightToScan) actions.back() else endScan() }
     }
     if (noting) FoodNoteSheet(note, notes.all, "Done", { noting = false }) { words, kept -> noting = false; note = words; notes.save(kept) }
-    if (pack && reader != null) LabelCamera(reader.label, { pack = false }) { front, table ->
+    if (pack && reader != null) LabelCamera({ pack = false }) { front, table ->
         ctx.vm.labels.read(front, table)
         editor("", false, barcode = scanned.orEmpty())
     }
@@ -209,7 +209,7 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     var connecting by rememberSaveable { mutableStateOf(false) }
     FoodLabelEditor(base, id, screen.name, screen.barcode, page.finder, scan.takeIf { base == null },
         PackActions({ if (reader != null) pack = true else { pack = true; connecting = true } }, labels::stop, labels::again, { connecting = true }, labels::close), actions::back, ::save)
-    if (pack && reader != null) LabelCamera(reader.label, { pack = false }) { front, table -> pack = false; labels.read(front, table) }
+    if (pack && reader != null) LabelCamera({ pack = false }) { front, table -> pack = false; labels.read(front, table) }
     if (connecting) ConnectAiPage(ctx.vm.meals, ctx.foodNotes()) { connecting = false; if (ctx.vm.meals.state.value !is AiState.On) pack = false }
 }
 
