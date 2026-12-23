@@ -108,7 +108,8 @@ internal fun <T> SegmentedChoice(
 @Composable
 private fun SegmentLabel(label: String, color: Color, modifier: Modifier) {
     Box(modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // A short word shrinks a little before it is ever broken in two.
+        if (label.length <= 8) FitText(label, MaterialTheme.typography.labelLarge, color = color, smallest = .6f)
+        else Text(label, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

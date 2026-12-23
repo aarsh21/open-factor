@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -118,7 +119,7 @@ private fun ScanHint() {
 @Composable
 private fun FoundPanel(code: String, answer: ScanAnswer, onAgain: () -> Unit) {
     Text(answer.title, Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge)
-    Text(Barcode.spaced(code), color = OF.foodMark, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+    Text(Barcode.spaced(code), color = OF.foodMark, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Ltr))
     Text(answer.detail, Modifier.padding(bottom = 10.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     PrimaryAction(answer.action, answer.onAction)
     answer.other?.let { (name, act) -> QuietAction(name, null, act, Modifier.fillMaxWidth().padding(top = 2.dp)) }

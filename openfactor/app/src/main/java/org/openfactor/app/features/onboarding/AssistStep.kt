@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -76,6 +77,8 @@ internal fun AssistStep(reader: AiConnection?, modifier: Modifier, onConnect: ()
         liveRegion = LiveRegionMode.Polite; role = Role.Button; onClick { touch(); true }
     }) {
         val short = maxHeight < 330.dp
+        // Large letters on a small phone: the plate and the total say it without the lines between them.
+        val tight = maxHeight < with(LocalDensity.current) { 21.sp.toDp() } * ExampleMeal.size + 110.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = if (short) 10.dp else 22.dp, bottom = if (short) 8.dp else 18.dp)) {
             Spacer(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = served.value; val size = .92f + .08f * served.value; scaleX = size; scaleY = size }
                 .drawBehind { thali(ink, plane) { dish -> (read.value - dish).coerceIn(0f, 1f) } })
@@ -88,7 +91,7 @@ internal fun AssistStep(reader: AiConnection?, modifier: Modifier, onConnect: ()
                 Icon(Icons.Rounded.Check, null, Modifier.padding(start = 12.dp, bottom = 4.dp).size(32.dp), tint = ink)
             } else {
                 val line = MaterialTheme.typography.titleMedium.copy(color = ink, fontSize = if (short) 15.sp else 19.sp, lineHeight = if (short) 21.sp else 28.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-                ExampleMeal.forEachIndexed { dish, food ->
+                if (!tight) ExampleMeal.forEachIndexed { dish, food ->
                     Row(Modifier.fillMaxWidth().graphicsLayer { val here = (read.value - dish).coerceIn(0f, 1f); alpha = here; translationY = (1 - here) * 10.dp.toPx() }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(food.name, style = line)
                         Text(food.amount, Modifier.weight(1f), style = line.copy(fontWeight = FontWeight.Normal))
@@ -97,7 +100,7 @@ internal fun AssistStep(reader: AiConnection?, modifier: Modifier, onConnect: ()
                 }
                 val total by remember { derivedStateOf { ExampleMeal.withIndex().sumOf { (dish, food) -> food.kcal * (read.value - dish).coerceIn(0f, 1f).toDouble() }.roundToInt() } }
                 Row(Modifier.graphicsLayer { alpha = read.value.coerceIn(0f, 1f) }) {
-                    FitText("$total", bigFigure(if (short) 52.sp else 84.sp), Modifier.weight(1f, fill = false).alignByBaseline(), ink)
+                    FitText("$total", bigFigure(if (tight) with(LocalDensity.current) { 52.dp.toSp() } else if (short) 52.sp else 84.sp), Modifier.weight(1f, fill = false).alignByBaseline(), ink)
                     Text("kcal", Modifier.alignByBaseline().padding(start = 8.dp), color = ink, style = MaterialTheme.typography.titleLarge)
                 }
             }

@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -158,7 +159,7 @@ internal fun ShortcutSheet(data: AppData, onClose: () -> Unit, onConfigure: () -
                 if (!large || color != null) ShortcutIcon(shortcut, color)
                 if (large) Box(Modifier.weight(1f)) { FitText(if (resumes) label else shortcut.short, PosterTitle.copy(fontSize = 42.sp), Modifier.clearAndSetSemantics { text = AnnotatedString(label) }) }
                 else Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                if (newest.isNotEmpty()) Text(newest, color = OF.muted, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1)
+                if (newest.isNotEmpty()) Text(newest, color = OF.muted, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content), maxLines = 1)
             }
         }
         if (actions.isEmpty()) Text("No shortcuts chosen", Modifier.padding(horizontal = Gutter, vertical = 16.dp), color = OF.muted)

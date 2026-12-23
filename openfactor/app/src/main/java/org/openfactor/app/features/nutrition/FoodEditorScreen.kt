@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,8 +79,10 @@ internal fun FoodLabelEditor(base: Food?, id: String, suggestedName: String, bar
             BarcodeField(draft, tried, id, finder, { draft = draft.copy(barcode = it) }) { scanning = true }
             Text("What the label says", Modifier.padding(top = 10.dp).semantics { heading() }, style = SectionStyle)
             val basis = if (draft.perServing) LabelBasis.SERVING else if (draft.byVolume) LabelBasis.MILLILITRES else LabelBasis.GRAMS
+            val large = LocalDensity.current.fontScale > 1.4f
+            if (large) Text("Per", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Per", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+                if (!large) Text("Per", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
                 SegmentedChoice(LabelBasis.entries.map { it to it.label }, basis, {
                     draft = draft.copy(perServing = it == LabelBasis.SERVING, byVolume = if (it == LabelBasis.SERVING) draft.byVolume else it == LabelBasis.MILLILITRES)
                 }, Modifier.weight(1f))
