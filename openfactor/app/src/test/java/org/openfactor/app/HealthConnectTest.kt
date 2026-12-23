@@ -154,7 +154,7 @@ class HealthConnectTest {
             ScaleWeightRecord("future", date.plusDays(1), 91.1, healthConnectOrigin = "future.scale"),
         ))
         val payload = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(
-            quick = false, timeFrame = ExportTimeFrame.SEVEN_DAYS,
+            timeFrame = ExportTimeFrame.SEVEN_DAYS,
             categories = setOf(ExportCategory.SCALE_WEIGHT),
         ), date, zone).getJSONObject("data").getJSONArray("scaleWeight")
         assertEquals(2, payload.length())

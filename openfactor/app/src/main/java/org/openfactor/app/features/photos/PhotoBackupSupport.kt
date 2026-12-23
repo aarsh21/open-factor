@@ -49,6 +49,9 @@ internal class BoundedBackupOutput(output: OutputStream) : FilterOutputStream(ou
     }
 }
 
+/** What a record takes once it is read, as a share of the JSON it was read from. Only one record is JSON at a time. */
+private const val RECORD_SHARE = 3
+
 internal class BackupMetadataWriter(
     private val writer: JsonWriter,
     private val maxBudget: Int = ProgressPhotoStore.MAX_METADATA_BUDGET,
@@ -61,12 +64,22 @@ internal class BackupMetadataWriter(
         value(value, depth)
     }
 
-    fun workouts(key: String, history: List<Workout>) {
+    /** The two lists that grow for years, written one record at a time. */
+    fun <T> records(key: String, all: List<T>, depth: Int = 1, json: (T) -> JSONObject) {
+        size += key.length
+        node(depth)
+        writer.name(key).beginArray()
+        all.forEach { val before = size; value(json(it), depth + 1); size = before + (size - before) / RECORD_SHARE }
+        writer.endArray()
+    }
+
+    fun food(key: String, log: NutritionLog) {
         size += key.length
         node(1)
-        writer.name(key).beginArray()
-        history.forEach { value(DataCodec.workoutDocument(it), 2) }
-        writer.endArray()
+        writer.name(key).beginObject()
+        val rest = NutritionCodec.encode(log.copy(entries = emptyList()))
+        rest.keys().forEach { name -> if (name == "entries") records(name, log.entries, 2, NutritionCodec::encodeEntry) else field(name, rest.get(name), 2) }
+        writer.endObject()
     }
 
     private fun node(depth: Int) {
@@ -110,6 +123,35 @@ internal class BackupMetadataReader(
     fun field(key: String, depth: Int = 0): Any {
         size += key.length
         return value(depth)
+    }
+
+    /** A list of records, each decoded before the next is read, so years of them never stand in memory twice. */
+    fun <T> records(depth: Int = 0, decode: (JSONObject) -> T): List<T> {
+        val all = mutableListOf<T>()
+        reader.beginArray()
+        while (reader.hasNext()) {
+            val before = size
+            all += decode(value(depth + 1) as? JSONObject ?: throw IllegalArgumentException("Invalid backup record"))
+            size = before + (size - before) / RECORD_SHARE
+        }
+        reader.endArray()
+        return all
+    }
+
+    /** The food log without its entries, and those on their own. */
+    fun food(): Pair<Any, List<FoodEntry>?> {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) return value() to null
+        var entries: List<FoodEntry>? = null
+        val rest = JSONObject()
+        val fields = mutableSetOf<String>()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val key = reader.nextName()
+            require(fields.add(key)) { "Duplicate backup field" }
+            if (key == "entries") entries = records(1, NutritionCodec::decodeEntry) else rest.put(key, field(key, 1))
+        }
+        reader.endObject()
+        return rest to entries
     }
 
     fun value(depth: Int = 0): Any {

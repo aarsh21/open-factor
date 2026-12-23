@@ -100,8 +100,8 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         onSave = { vm.commands.saveScaleWeight(it); ui.quickWeight = false },
     )
     if (onboardingPending) {
-        QuickStartScreen(data, vm.commands, poster, assistant = vm.meals) {
-            navigator.selectTab(if (it.eats && !it.trains) AppTab.FOOD else AppTab.WORKOUT)
+        QuickStartScreen(data, vm.commands, poster, assistant = vm.meals) { food ->
+            navigator.selectTab(if (food) AppTab.FOOD else AppTab.WORKOUT)
         }
         return
     }

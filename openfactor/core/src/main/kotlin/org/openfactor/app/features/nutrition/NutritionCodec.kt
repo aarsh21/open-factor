@@ -17,14 +17,16 @@ object NutritionCodec {
         .put("goals", JSONObject().put("kcal", log.goals.kcal).put("protein", log.goals.protein)
             .put("plan", log.goals.plan?.json()))
 
-    fun encodeEntries(entries: List<FoodEntry>): JSONArray = JSONArray(entries.map { entry ->
-        entry.serving.json().put("id", entry.id).put("date", entry.date.toString()).put("meal", entry.meal.name)
-            .put("loggedAt", entry.loggedAt).put("updatedAt", entry.updatedAt.takeIf { it != entry.loggedAt })
-    })
+    fun encodeEntries(entries: List<FoodEntry>): JSONArray = JSONArray(entries.map(::encodeEntry))
 
-    fun decodeEntries(array: JSONArray): List<FoodEntry> = array.objects().map { json ->
+    fun encodeEntry(entry: FoodEntry): JSONObject = entry.serving.json().put("id", entry.id).put("date", entry.date.toString()).put("meal", entry.meal.name)
+            .put("loggedAt", entry.loggedAt).put("updatedAt", entry.updatedAt.takeIf { it != entry.loggedAt })
+
+    fun decodeEntries(array: JSONArray): List<FoodEntry> = array.objects().map(::decodeEntry)
+
+    fun decodeEntry(json: JSONObject): FoodEntry {
         val logged = json.getLong("loggedAt")
-        FoodEntry(json.getString("id"), LocalDate.parse(json.getString("date")), Meal.valueOf(json.getString("meal")),
+        return FoodEntry(json.getString("id"), LocalDate.parse(json.getString("date")), Meal.valueOf(json.getString("meal")),
             json.serving(), logged, if (json.isNull("updatedAt")) logged else json.getLong("updatedAt"))
     }
 

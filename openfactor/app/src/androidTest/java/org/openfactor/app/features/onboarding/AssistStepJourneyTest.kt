@@ -48,13 +48,13 @@ class AssistStepJourneyTest {
         await(hasText("Log with AI"))
         compose.onNode(hasContentDescription("458 kcal", substring = true)).assert(hasStateDescription("Not connected"))
         compose.onNodeWithText("Not now").assertIsEnabled().performClick()
-        compose.runOnIdle { assertEquals(SetupStep.PRACTICE, step); assertTrue(fake.asked.isEmpty()) }
+        compose.runOnIdle { assertEquals(SetupStep.READY, step); assertTrue(fake.asked.isEmpty()) }
     }
 
     @Test fun someoneWhoOnlyTrainsIsNotAsked() {
         show(ProfileSetupDraft(step = SetupStep.WEIGHT, trains = true, eats = false))
         compose.onNodeWithText("Continue").performClick()
-        compose.runOnIdle { assertEquals(SetupStep.PRACTICE, step) }
+        compose.runOnIdle { assertEquals(SetupStep.READY, step) }
     }
 
     @Test fun aRefusedKeyIsExplainedAndAGoodOneFillsThePlane() {

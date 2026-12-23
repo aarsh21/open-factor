@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -85,10 +86,10 @@ internal fun <T> SegmentedChoice(
     val thumb = OF.elevated
     val alpha = if (enabled) 1f else .5f
     Box(modifier.clip(OF.action).background(OF.card).padding(4.dp).height(IntrinsicSize.Min)) {
-        Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.Start) {
+        Row(Modifier.fillMaxSize().selectableGroup(), Arrangement.Start) {
             options.forEachIndexed { at, (value, label) ->
                 val press = remember { MutableInteractionSource() }
-                SegmentLabel(label, OF.muted.copy(alpha = alpha), Modifier.weight(1f).clip(OF.action)
+                SegmentLabel(label, OF.muted.copy(alpha = alpha), Modifier.weight(1f).fillMaxHeight().clip(OF.action)
                     .selectable(at == index && selected != null, press, null, enabled, Role.RadioButton) {
                         if (at != index || selected == null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(value)
@@ -107,7 +108,7 @@ internal fun <T> SegmentedChoice(
 
 @Composable
 private fun SegmentLabel(label: String, color: Color, modifier: Modifier) {
-    Box(modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.heightIn(min = 44.dp).padding(horizontal = 8.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
         // A short word shrinks a little before it is ever broken in two.
         if (label.length <= 8) FitText(label, MaterialTheme.typography.labelLarge, color = color, smallest = .6f)
         else Text(label, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)

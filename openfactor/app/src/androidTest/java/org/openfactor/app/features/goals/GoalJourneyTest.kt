@@ -100,6 +100,31 @@ class GoalJourneyTest {
         await(hasText("left of 2,100", substring = true) or hasContentDescription("0 kilocalories, goal 2100"))
     }
 
+    @Test fun someonesOwnCaloriesReplaceTheWorkedOutOnesAndAPaceBringsThoseBack() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = SetupStep.PLAN, trains = false, eats = true,
+        aim = BodyAim.LOSE, gender = ProfileGender.MAN, weightText = "72", heightText = "175", ageText = "31")))) { store, activity ->
+        fun own(kcal: String) { tap("Type your own calories"); await(hasContentDescription("Calories a day, kcal")); type("Calories a day, kcal", kcal) }
+        await(hasContentDescription("1820 kilocalories and 85 grams of protein a day"))
+        own("900"); await("Choose from 1,200 to 8,000."); compose.onNodeWithText("Use this number").assertIsNotEnabled()
+        type("Calories a day, kcal", "1300"); await("Under 1,500, ask a doctor or dietitian first."); compose.onNodeWithText("Use this number").assertIsEnabled()
+        type("Calories a day, kcal", "2150"); await("You use about 2,370 a day."); tap("Use this number")
+        await(hasContentDescription("2150 kilocalories and 85 grams of protein a day"))
+        await(hasText("at 0.2 kg a week.", substring = true))
+        activity.recreate()
+        await(hasContentDescription("2150 kilocalories and 85 grams of protein a day"))
+        tap("How it adds up"); await("To your own number")
+        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        compose.waitUntil(10_000) { !exists(hasText("To your own number")) }
+        tap("0.5 kg a week"); await(hasContentDescription("1820 kilocalories and 85 grams of protein a day"))
+        // More than is used while losing was asked for: kept as typed, with no date made up for it.
+        own("2600"); tap("Use this number"); await("Your goal"); await("You use about 2,370 a day.")
+        own("2601"); tap("Back to 1,820"); await(hasContentDescription("1820 kilocalories and 85 grams of protein a day"))
+        own("2150"); tap("Use this number"); await(hasContentDescription("2150 kilocalories and 85 grams of protein a day"))
+        while (!exists(hasText("Log with AI"))) { tap("Continue"); compose.waitForIdle() }
+        tap("Not now"); await("2,150"); tap("Start logging")
+        await(hasTestTag("Food day"))
+        store.load().let { assertEquals(NutritionGoals(2150, 85), it.nutrition.goals); assertEquals(8000, it.preferences.stepGoal) }
+    }
+
     @Test fun aGoalIsSetLaterFromFoodAndUndoTakesItBack() = journey(done()) { store, _ ->
         tap("Food"); tap("Set a goal")
         await("What’s your goal?"); tap("Stay as I am"); tap("Continue"); await("About you"); aboutYou(); tap("Continue"); await("Daily steps"); tap("Continue")

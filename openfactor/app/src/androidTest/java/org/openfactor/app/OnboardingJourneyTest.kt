@@ -37,7 +37,7 @@ class OnboardingJourneyTest {
     /** The page only scrolls where it does not fit. */
     private fun SemanticsNodeInteraction.reach() = apply { runCatching { performScrollTo() } }
     private fun next(title: String) { compose.onNodeWithText("Continue").assertIsEnabled().performClick(); await(title) }
-    private fun withoutAi() { compose.onNodeWithText("Not now").performClick(); await("Try it once") }
+    private fun withoutAi() { compose.onNodeWithText("Not now").performClick(); await("You’re set") }
     /** Asked only where the phone can have Health Connect, and never in the way. */
     private fun toWeight(food: Boolean = true) {
         if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
@@ -90,10 +90,9 @@ class OnboardingJourneyTest {
         // Food was chosen, so it is offered here. Going on without it is one touch.
         next("Log with AI")
         withoutAi()
-        compose.onNodeWithContentDescription("Log the practice set").reach().performTouchInput { swipeRight() }
-        compose.onNodeWithContentDescription("Log the practice set").assert(hasStateDescription("Logged"))
-        compose.onNodeWithContentDescription("Log the practice rotis").reach().performClick()
-        await("That’s it")
+        // The last page is made of the answers themselves.
+        compose.onNodeWithText("Upper").reach().assertIsDisplayed()
+        compose.onNodeWithText("5 workouts a week").assertIsDisplayed()
         compose.onNodeWithText("Start training").performClick()
         await("Start workout")
         store.load().let { data ->
@@ -106,7 +105,7 @@ class OnboardingJourneyTest {
             assertEquals(LocalDate.now(), data.scaleWeights.single().date)
             val names = data.routines.associate { it.id to it.name }
             assertEquals(listOf("Upper", "Lower", "Push", null, null, "Pull", "Legs"), data.templateSplits.single().days.map { it?.let(names::getValue) })
-            assertTrue("practice is not history", data.history.isEmpty() && data.nutrition.entries.isEmpty())
+            assertTrue("nothing was logged for them", data.history.isEmpty() && data.nutrition.entries.isEmpty())
         }
         activity.recreate()
         await("Start workout")
@@ -114,17 +113,22 @@ class OnboardingJourneyTest {
         assertEquals(1, store.load().scaleWeights.size)
     }
 
-    @Test fun aHalfDraggedSetGoesBackAndAFlickCounts() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = SetupStep.PRACTICE)))) { store, _ ->
-        await("Try it once")
-        val set = compose.onNodeWithContentDescription("Log the practice set").reach()
-        compose.onNodeWithContentDescription("Log the practice rotis").assertDoesNotExist()
-        set.performTouchInput { down(centerLeft); repeat(10) { advanceEventTime(60); moveBy(Offset(width * .025f, 0f)) }; advanceEventTime(400); up() }
-        set.assert(hasStateDescription("Not logged"))
-        set.performTouchInput { swipe(centerLeft, centerLeft + Offset(width * .3f, 0f), 60) }
-        set.assert(hasStateDescription("Logged"))
-        compose.onNodeWithText("Swipe right, or tap").assertDoesNotExist()
-        set.performClick().assert(hasStateDescription("Not logged"))
-        assertTrue(store.load().history.isEmpty())
+    @Test fun theLastPageShowsTheGoalAndEitherHalfOpensTheApp() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = SetupStep.READY, trains = true, eats = true,
+        aim = BodyAim.LOSE, gender = ProfileGender.MAN, weightText = "72", heightText = "175", ageText = "31")))) { store, activity ->
+        await("You’re set")
+        val kcal = store.load().onboarding.profileDraft!!.calorieGoal()!!
+        compose.onNodeWithText(kcal.kcal.toDouble().wholeNumber()).reach().assertIsDisplayed()
+        compose.onNodeWithText("kcal a day, ${kcal.protein} g protein").assertIsDisplayed()
+        compose.onNodeWithText("Full body A").reach().assertIsDisplayed()
+        activity.recreate()
+        await("You’re set")
+        compose.onNodeWithText("kcal a day, ${kcal.protein} g protein").reach().performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("Food day").fetchSemanticsNodes().isNotEmpty() }
+        store.load().let { data ->
+            assertTrue(data.onboarding.completed && data.history.isEmpty() && data.nutrition.entries.isEmpty())
+            assertEquals(kcal.kcal, data.nutrition.goals.kcal)
+            assertEquals("Full body A", data.upNext()!!.routine.name)
+        }
     }
 
     @Test fun someoneWhoOnlyWantsFoodStartsOnFood() = journey(AppData()) { store, _ ->
@@ -138,7 +142,7 @@ class OnboardingJourneyTest {
         toWeight()
         next("Log with AI")
         withoutAi()
-        compose.onNodeWithContentDescription("Log the practice set").assertDoesNotExist()
+        compose.onNodeWithText("workouts a week", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Start logging").performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("Food day").fetchSemanticsNodes().isNotEmpty() }
         store.load().let { data ->

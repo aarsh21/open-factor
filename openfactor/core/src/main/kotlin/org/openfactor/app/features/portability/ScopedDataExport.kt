@@ -22,35 +22,32 @@ enum class ExportTimeFrame(val label: String) {
     }
 }
 
-enum class ExportCategory(val key: String, val label: String, val group: String, val unavailable: String? = null) {
-    SCALE_WEIGHT("scaleWeight", "Scale weight", "Metrics & analytics"),
-    BODY_METRICS("bodyMetrics", "Body metrics", "Metrics & analytics"),
-    WEIGHT_TREND("weightTrend", "Weight trend", "Metrics & analytics", "Weight-trend export is not supported"),
-    STEPS("steps", "Steps", "Metrics & analytics", "Step export is not supported"),
-    MUSCLE_GROUPS("muscleGroups", "Muscle groups", "Metrics & analytics"),
-    EXERCISES("exercises", "Exercises", "Metrics & analytics"),
-    TRAINING_PROGRAMS("trainingPrograms", "Training programs", "Library"),
-    WORKOUTS("workouts", "Workouts", "Library"),
-    USER_PROFILE("userProfile", "User profile", "Other"),
-    PERIOD("period", "Period", "Other", "Period tracking is not available"),
-    EXERCISE_SETTINGS("exerciseSettings", "Exercise settings", "Other"),
-    GYM_PROFILES("gymProfiles", "Gym profiles", "Other"),
-    WORKOUT_SETTINGS("workoutSettings", "Workout settings", "Other"),
-    CUSTOM_EXERCISES("customExercises", "Custom exercises", "Other"),
-    WORKOUT_LOG_NOTES("workoutLogNotes", "Workout log notes", "Other"),
-    WORKOUT_LOG("workoutLog", "Workout log", "Training log");
+/** Every kind of record there is. What a full backup holds beyond these is private to it: photos, drafts and a workout in progress. */
+enum class ExportCategory(val key: String, val label: String, val group: String) {
+    WORKOUT_LOG("workoutLog", "Finished workouts", "Training"),
+    WORKOUT_LOG_NOTES("workoutLogNotes", "Workout notes", "Training"),
+    EXERCISES("exercises", "Sets by exercise", "Training"),
+    MUSCLE_GROUPS("muscleGroups", "Sets by muscle", "Training"),
+    WORKOUTS("workouts", "Templates", "Training"),
+    TRAINING_PROGRAMS("trainingPrograms", "Programs", "Training"),
+    CUSTOM_EXERCISES("customExercises", "Your own exercises", "Training"),
+    FOOD_LOG("foodLog", "Food log", "Food"),
+    OWN_FOODS("ownFoods", "Your own foods and meals", "Food"),
+    FOOD_GOALS("foodGoals", "Food goals", "Food"),
+    SCALE_WEIGHT("scaleWeight", "Weight", "Body"),
+    BODY_METRICS("bodyMetrics", "Measurements", "Body"),
+    STEPS("steps", "Steps", "Body"),
+    USER_PROFILE("userProfile", "Profile", "Settings"),
+    WORKOUT_SETTINGS("workoutSettings", "Workout settings", "Settings"),
+    EXERCISE_SETTINGS("exerciseSettings", "Exercise settings", "Settings"),
+    GYM_PROFILES("gymProfiles", "Gym equipment", "Settings"),
 }
 
-data class ScopedExportRequest(
-    val quick: Boolean = true,
-    val timeFrame: ExportTimeFrame = ExportTimeFrame.SEVEN_DAYS,
-    val categories: Set<ExportCategory> = emptySet(),
-) {
-    fun validate() {
-        require(quick || categories.isNotEmpty()) { "Select at least one category" }
-        require(categories.all { it.unavailable == null }) { "A selected category is not available" }
-    }
+data class ScopedExportRequest(val timeFrame: ExportTimeFrame = ExportTimeFrame.ALL_TIME, val categories: Set<ExportCategory> = emptySet()) {
+    fun validate() = require(categories.isNotEmpty()) { "Select at least one category" }
 }
+
+internal const val SCOPED_EXPORT_FORMAT = "open-factor-scoped-export"
 
 /** An analysis document, deliberately not a partial backup that Restore could erase data with. */
 object ScopedDataExport {
@@ -67,20 +64,17 @@ object ScopedDataExport {
         val workouts = data.history.filter {
             includes(Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate())
         }.sortedWith(compareBy<Workout> { it.startedAt }.thenBy { it.id })
-        val chosen = if (request.quick) setOf(
-            ExportCategory.MUSCLE_GROUPS, ExportCategory.TRAINING_PROGRAMS, ExportCategory.WORKOUT_LOG,
-        ) else request.categories
+        val chosen = request.categories
         val exercises = (catalog + data.customExercises).associateBy { it.id }
         val payload = JSONObject()
         // Only selected categories reach the codec; unselected private state is not serialized.
         val encoded = DataCodec.document(AppData(
             history = if (ExportCategory.WORKOUT_LOG in chosen || ExportCategory.EXERCISES in chosen) workouts.map { workout ->
-                if (request.quick) workout else workout.copy(notes = "", exercises = workout.exercises.map { it.copy(notes = "") })
+                workout.copy(notes = "", exercises = workout.exercises.map { it.copy(notes = "") })
             } else emptyList(),
             scaleWeights = if (ExportCategory.SCALE_WEIGHT in chosen) data.scaleWeights.filter { includes(it.date) } else emptyList(),
             bodyMeasurements = if (ExportCategory.BODY_METRICS in chosen) data.bodyMeasurements.filter { includes(it.date) } else emptyList(),
-            programs = if (ExportCategory.TRAINING_PROGRAMS in chosen)
-                data.programs.filter { !request.quick || it.id == data.activeProgramId } else emptyList(),
+            programs = if (ExportCategory.TRAINING_PROGRAMS in chosen) data.programs else emptyList(),
             routines = if (ExportCategory.WORKOUTS in chosen) data.routines else emptyList(),
             templateSplits = if (ExportCategory.WORKOUTS in chosen) data.templateSplits else emptyList(),
             customExercises = if (ExportCategory.CUSTOM_EXERCISES in chosen) data.customExercises else emptyList(),
@@ -141,16 +135,38 @@ object ScopedDataExport {
                         row
                     } }),
                 )
-                else -> error("Category is not available")
+                ExportCategory.STEPS -> payload.put(category.key, JSONArray(data.healthConnect.dailySteps.filter { includes(it.date) }.sortedBy { it.date }
+                    .map { JSONObject().put("date", it.date.toString()).put("steps", it.count) }))
+                ExportCategory.FOOD_LOG -> payload.put(category.key, JSONArray(data.nutrition.entries.filter { includes(it.date) }.map { entry ->
+                    JSONObject().put("date", entry.date.toString()).put("meal", entry.meal.label).put("loggedAt", entry.loggedAt).eaten(entry.serving)
+                }))
+                ExportCategory.OWN_FOODS -> payload.put(category.key, JSONObject()
+                    .put("foods", JSONArray(data.nutrition.foods.map { food ->
+                        JSONObject().put("name", food.name).put("brand", food.brand).put("barcode", food.barcode)
+                            .put("per", "100 ${food.unit}").put("nutrients", food.per100g.named())
+                            .put("measures", JSONArray(food.measures.map { JSONObject().put("name", it.label).put("amount", it.grams).put("unit", food.unit) }))
+                            .put("ingredients", food.recipe?.let { recipe -> JSONArray(recipe.items.map { JSONObject().put("name", it.name).put("grams", it.grams) }) } ?: JSONObject.NULL)
+                    }))
+                    .put("meals", JSONArray(data.nutrition.meals.map { meal ->
+                        JSONObject().put("name", meal.name).put("items", JSONArray(meal.items.map { JSONObject().eaten(it) }))
+                    })))
+                ExportCategory.FOOD_GOALS -> payload.put(category.key, JSONObject().put("kcal", data.nutrition.goals.kcal ?: JSONObject.NULL)
+                    .put("protein", data.nutrition.goals.protein ?: JSONObject.NULL).put("steps", data.preferences.stepGoal ?: JSONObject.NULL))
             }
         }
         return JSONObject()
-            .put("format", "open-factor-scoped-export").put("formatVersion", 1)
-            .put("mode", if (request.quick) "quick" else "granular")
+            .put("format", SCOPED_EXPORT_FORMAT).put("formatVersion", 1)
             .put("timeFrame", request.timeFrame.name).put("asOfDate", today.toString())
             .put("timeZone", zone.id).put("fromDate", dates?.start?.toString() ?: JSONObject.NULL)
             .put("throughDate", dates?.endInclusive?.toString() ?: JSONObject.NULL)
             .put("policy", "Calendar dates are inclusive. Workouts use their start date in timeZone. Time limits apply to dated records only. Libraries and settings are current snapshots. Visibility does not filter exports. No photos, active sessions, drafts or reference media. Not a restorable backup.")
             .put("data", payload)
     }
+
+    private fun JSONObject.eaten(serving: FoodServing) = put("food", serving.name).put("amount", serving.grams.takeUnless { serving.isQuickAdd } ?: JSONObject.NULL)
+        .put("unit", serving.unit).put("measure", serving.measure?.label ?: JSONObject.NULL).put("measureCount", serving.measure?.let { serving.count } ?: JSONObject.NULL)
+        .put("nutrients", serving.nutrients.named())
+
+    /** By name, for whoever reads the file. What nobody stated is null, never zero. */
+    private fun Nutrients.named() = JSONObject().also { json -> Nutrient.entries.forEach { json.put(it.name.lowercase() + "_" + it.unit, this[it] ?: JSONObject.NULL) } }
 }

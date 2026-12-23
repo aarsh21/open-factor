@@ -211,7 +211,8 @@ object ProgramCodec {
     private fun optionalInt(j: JSONObject, key: String, deload: Boolean = false): Int? {
         if (j.isNull(key)) return null
         val value = j.get(key)
-        if (deload) require(value is Int) { "Invalid deload $key" }
+        // A backup is read number by number, and there every whole number is a Long.
+        if (deload) require(value is Int || value is Long) { "Invalid deload $key" }
         require(value is Number && value.toDouble().isFinite() && value.toDouble() % 1.0 == 0.0 &&
             value.toDouble() in Int.MIN_VALUE.toDouble()..Int.MAX_VALUE.toDouble()) { "Invalid program $key" }
         return value.toInt()

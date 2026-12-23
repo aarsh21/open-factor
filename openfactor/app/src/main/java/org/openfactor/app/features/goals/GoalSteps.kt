@@ -41,7 +41,7 @@ internal fun AimStep(stage: SetupStage, draft: ProfileSetupDraft, onChange: (Pro
                 .selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) {
                     feel.play(Touch.KEY)
                     // A pace and a target belong to the way they were chosen for.
-                    onChange(draft.copy(aim = aim.takeUnless { on }, paceKg = null, targetKg = null))
+                    onChange(draft.copy(aim = aim.takeUnless { on }, paceKg = null, targetKg = null, ownKcal = null))
                 }, headline = { ink -> FitText(aim.label, PosterTitle.copy(fontSize = 52.sp), color = ink) })
         }
     }

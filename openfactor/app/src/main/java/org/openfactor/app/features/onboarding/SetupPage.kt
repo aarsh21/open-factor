@@ -45,7 +45,7 @@ internal fun SetupFrame(
 ) {
     val motion = LocalAppMotionEnabled.current
     val content = animateFloatAsState(if (leaving) 0f else 1f, tween(if (motion) AppMotion.Quick else 0), label = "leaving setup")
-    stage.FollowLine(draft.step == SetupStep.PLAN && !leaving)
+    stage.FollowLine((draft.step == SetupStep.PLAN || draft.step == SetupStep.READY) && !leaving)
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { Box(Modifier.fillMaxSize().background(OF.background).onSizeChanged { stage.window = it.toSize() }.setupPlanes(stage, OF.accent, OF.food)) {
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = content.value }.safeDrawingPadding().imePadding()) {
             SetupHeader(at, onBack, onSkip)
@@ -73,8 +73,9 @@ private fun SetupHeader(at: Pair<Int, Int>, onBack: () -> Unit, onSkip: (() -> U
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SetupPage(
-    step: SetupStep, current: Boolean, stage: SetupStage, draft: ProfileSetupDraft, data: AppData, practice: Practice,
+    step: SetupStep, current: Boolean, stage: SetupStage, draft: ProfileSetupDraft, data: AppData,
     health: SetupHealth?, reader: AiConnection?, onConnect: () -> Unit, onPreview: (ProfileSetupDraft) -> Unit, onChange: (ProfileSetupDraft) -> Unit,
+    onStart: (Boolean) -> Unit = {},
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val today = rememberToday()
     val scale = LocalDensity.current.fontScale
@@ -88,6 +89,7 @@ internal fun SetupPage(
         SetupStep.PLAN -> if (scale > 1.6f) 178.dp else 158.dp
         SetupStep.HEALTH -> if (health == null || draft.shares(health).isEmpty()) 150.dp else 270.dp
         SetupStep.ASSIST -> 240.dp
+        SetupStep.READY -> if (draft.trains && draft.eats) 280.dp else 200.dp
         else -> 200.dp
     } * scale.coerceIn(1f, 1.8f)
     // The plane takes what the words leave. On a small phone with large type the page scrolls instead of squeezing it.
@@ -106,7 +108,7 @@ internal fun SetupPage(
                 SetupStep.MOVE -> "Daily steps"
                 SetupStep.PLAN -> draft.planTitle(today)
                 SetupStep.ASSIST -> "Log with AI"
-                SetupStep.PRACTICE -> if (practice.done(draft)) "That’s it" else "Try it once"
+                SetupStep.READY -> "You’re set"
             }, PosterTitle.copy(fontSize = 52.sp), Modifier.semantics { heading() })
             if (!typing) Text(when (step) {
                 SetupStep.CHOOSE -> "One or both. Change it any time."
@@ -117,12 +119,7 @@ internal fun SetupPage(
                 SetupStep.MOVE -> data.stepsLately(today) ?: "How far you want to walk."
                 SetupStep.PLAN -> draft.planLine(today)
                 SetupStep.ASSIST -> "Optional. From a photo or a sentence."
-                SetupStep.PRACTICE -> when {
-                    !practice.done(draft) -> "Just practice. Nothing is saved."
-                    draft.trains && draft.eats -> "Swipe a set. Tap a food."
-                    draft.trains -> "Every set works like this."
-                    else -> "Every food works like this."
-                }
+                SetupStep.READY -> if (draft.trains && draft.eats) "Start with either." else "Change it any time."
             }, Modifier.padding(top = 6.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
         }
         when (step) {
@@ -139,7 +136,7 @@ internal fun SetupPage(
             SetupStep.MOVE -> MoveStep(stage, draft, onPreview, onChange, fill.planeHere(stage, current))
             SetupStep.PLAN -> PlanStep(stage, draft, onPreview, onChange, fill.planeHere(stage, current))
             SetupStep.ASSIST -> AssistStep(reader, fill.planeHere(stage, current), onConnect)
-            SetupStep.PRACTICE -> PracticeStep(stage, draft, practice, fill.planeHere(stage, current))
+            SetupStep.READY -> ReadyStep(stage, draft, data, today, fill.planeHere(stage, current), onStart)
         }
     }
 }

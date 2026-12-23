@@ -1,0 +1,18 @@
+package org.openfactor.app
+
+/** Everything somebody has put into the app, counted and named, most of it first by how much work it was. A backup holds all of it. */
+fun AppData.whatIsSaved(): List<String> = listOf(
+    history.size to ("workout" to "workouts"),
+    nutrition.entries.size to ("food eaten" to "foods eaten"),
+    nutrition.foods.size + nutrition.meals.size to ("food or meal of your own" to "foods and meals of your own"),
+    scaleWeights.size to ("weigh-in" to "weigh-ins"),
+    bodyMeasurements.size to ("day of measurements" to "days of measurements"),
+    progressPhotos.sumOf { it.photos.size } to ("progress photo" to "progress photos"),
+    healthConnect.dailySteps.size to ("day of steps" to "days of steps"),
+    routines.size to ("template" to "templates"),
+    programs.size to ("program" to "programs"),
+    customExercises.size to ("exercise of your own" to "exercises of your own"),
+).filter { it.first > 0 }.map { (count, name) -> "%,d ".format(java.util.Locale.getDefault(), count) + if (count == 1) name.first else name.second }
+
+/** "2 workouts, 5 weigh-ins and 1 template" */
+fun List<String>.inWords(): String = if (size < 2) joinToString() else dropLast(1).joinToString(", ") + " and " + last()
