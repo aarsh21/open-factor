@@ -202,11 +202,47 @@ class MealRemarksTest {
     }
 
     @Test fun `what was left out or ruled out does not bring in a stranger`() {
-        for (note in listOf("tea with no sugar", "chai bina cheeni")) assertEquals(note, "of:chai-no-sugar", read(note, guess("Masala chai", 1.0, "cup", 150.0)).serving?.foodId)
+        for (note in listOf("no sugar chai", "sugar free tea", "tea with no sugar", "chai bina cheeni")) assertEquals(note, "of:chai-no-sugar", read(note, guess("Masala chai", 1.0, "cup", 150.0)).serving?.foodId)
         val curry = guess("Chicken curry", 1.0, "katori", 150.0)
-        same("chicken not mutton", curry); same("wheat roti", roti())
+        same("chicken not mutton", curry); same("wheat roti", roti()); same("veg sandwich with cheese", guess("Veg sandwich", 1.0, "piece", 150.0))
         assertEquals("of:mutton-curry", read("mutton curry not chicken", curry).serving?.foodId)
         assertEquals("moong" , read("moong dal", dal).name.lowercase().substringBefore(' '))
+    }
+
+    @Test fun `a weight far from what was seen is never used without saying so`() {
+        val oats = guess("Oats porridge", 1.0, "bowl", 250.0); val biryani = guess("Chicken biryani", 1.0, "plate", 300.0)
+        for ((note, answer) in listOf("3 g ghee per roti" to guess("Roti with ghee", 2.0, "piece", 90.0), "each roti has 3 g ghee" to guess("Roti with ghee", 2.0, "piece", 90.0), "40 g oats with milk" to oats, "40 g dry oats" to oats,
+            "70 g dry rice" to guess("Steamed rice", 1.0, "bowl", 200.0), "rice 70 g before cooking" to guess("Steamed rice", 1.0, "bowl", 200.0), "maggi 70 g packet" to guess("Maggi noodles", 1.0, "bowl", 300.0), "50 g soya chunks" to guess("Soya chunks curry", 1.0, "katori", 150.0),
+            "rajma chawal, 150 g rice" to guess("Rajma chawal", 1.0, "plate", 350.0), "1 kg chicken biryani for 4 people" to biryani, "we made 1 kg dal" to dal, "rice 100 g no 150 g" to guess("Steamed rice", 1.0, "katori", 150.0))) same(note, answer, flagged = true)
+        for ((note, answer) in listOf("chicken curry with 30 g of protein" to guess("Chicken curry", 1.0, "katori", 150.0), "dal, protein 9 g" to dal, "rice 130 calories per 100 g" to guess("Steamed rice", 1.0, "katori", 150.0), "roti made with 30 g atta" to roti())) same(note, answer)
+        assertEquals(100.0, read("paneer 100 g protein 18 g", guess("Paneer", 100.0, "g", 100.0)).serving!!.grams, .01)
+        assertEquals("the note before the answer", 40.0, read("2 rotis, total 40 g", rotis(each = 40.0)).serving!!.grams, .01)
+    }
+
+    @Test fun `numbers are read as people write them`() {
+        for ((note, grams) in listOf("1/2 kg chicken biryani" to 500.0, "½ kg chicken biryani" to 500.0)) assertEquals(note, grams, read(note, guess("Chicken biryani", 1.0, "plate", 450.0)).serving!!.grams, .01)
+        for ((note, grams) in listOf("one hundred fifty g rice" to 150.0, "ek sau pachas gram chawal" to 150.0, "two hundred grams rice" to 200.0, "rice 150/170 g" to 160.0))
+            assertEquals(note, grams, read(note, guess("Steamed rice", 1.0, "katori", 170.0)).serving!!.grams, .01)
+    }
+
+    @Test fun `a kind is found among foods without commas`() {
+        for (note in listOf("jowar roti dal", "dal jowar roti", "jowar roti curd")) {
+            assertEquals(note, "of:jowar-roti", read(note, roti()).serving?.foodId)
+            if ("dal" in note) same(note, dal)
+        }
+        assertEquals("of:aloo-paratha", read("aloo paratha curd", guess("Paratha", 1.0, "piece", 100.0)).serving?.foodId)
+        assertTrue("ghee" in read("ghee roti", roti()).serving!!.name)
+        for (note in listOf("chole kulcha", "chole kulcha lassi")) { same(note, guess("Chole", 1.0, "katori", 150.0)); same(note, guess("Kulcha", 1.0, "piece", 80.0)) }
+        same("brown rice dal", dal); same("chai toast", guess("Masala chai", 1.0, "cup", 150.0)); same("milk poha", guess("Poha", 1.0, "plate", 200.0))
+        for (note in listOf("didn't finish the dal", "party dal", "didn't like the dal")) same(note, dal)
+        for (note in listOf("railway roti", "roti is strong")) assertTrue(note, read(note, roti()).let { it.serving?.foodId == "of:roti" && it.doubtful })
+    }
+
+    @Test fun `a pack is found by its own name`() {
+        var missed = 0
+        val named = FoodTestData.packaged.filter { food -> food.brand.isNotEmpty() && foodWords(food.name).containsAll(foodWords(food.brand)) && food.per100g.kcal > 0 }.filterIndexed { at, _ -> at % 9 == 0 }
+        for (food in named) if (matcher.item("1", guess(food.name, 100.0, "g", 100.0).copy(per100g = food.per100g), true, "Test model").let { it.doubtful || it.serving?.foodId == null }) missed++
+        assertTrue("$missed of ${named.size}", named.size > 100 && missed < named.size / 50)
     }
 
     @Test fun `two kinds of one food are not mixed up`() {

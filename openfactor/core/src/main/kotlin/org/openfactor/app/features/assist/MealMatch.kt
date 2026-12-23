@@ -40,9 +40,13 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
      */
     fun item(id: String, answer: MealGuess, photo: Boolean, estimatedBy: String, remarks: MealRemarks? = null): MealItem {
         val heard = remarks?.about(answer) ?: Remark()
-        // "Zorbo chilla": is it a kind, or only a word? The answer kept it, or they set it against another; otherwise the food stays, to be looked at.
-        val vague = !heard.firm && strangers(heard.wanted).any { word -> (listOf(answer.name, answer.said) + answer.others).none { word in foodWords(it) } }
-        val told = if (vague) heard.unnamed() else heard
+        val echoed = foodWords("${answer.name} ${answer.said} ${answer.others.joinToString(" ")}")
+        // "Party roti": is it a kind, or only a word? Unless a food goes by it, the answer kept it, or they set it against another, the food stays, to be looked at.
+        return item(id, answer, photo, estimatedBy, heard, vague = false).takeIf { it.serving != null && it.serving.kind != FoodKind.AI || heard.firm || heard.wanted.all { it in echoed } }
+            ?: item(id, answer, photo, estimatedBy, heard.unnamed(), vague = true)
+    }
+
+    private fun item(id: String, answer: MealGuess, photo: Boolean, estimatedBy: String, told: Remark, vague: Boolean): MealItem {
         val guess = answer.weighedAs(told)
         val (denied, matches) = matches(guess, told).partition { denies(told, it.food, guess.name) }
         val strange = told.wanted.filterNot { word -> foodWords(guess.name).any { same(it, word) } }
@@ -81,7 +85,7 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
         return copy(said = told.kind.take(60).trim(), each = told.each, total = told.total, grams = weight ?: grams, amount = if (counted) amount else weight ?: amount)
     }
 
-    private fun same(a: String, b: String) = words.same(a, b)
+    private fun same(a: String, b: String) = words.same(a, b) || a in vegetable && b in vegetable
 
     /** Its name, and one other name at a time, without what it says it is made without. */
     private fun names(food: Food): List<List<String>> {
@@ -130,7 +134,7 @@ class MealMatcher(private val sources: List<(String, Map<String, Int>, Int) -> L
     private fun strangers(wanted: List<String>) = wanted.filterNot { word -> words.sameAs(word).isNotEmpty() || sources.any { find -> find(word, familiar, 10).any { food -> names(food).any { name -> word in name } } } }
     private fun aloneFood(name: String) = sources.any { find -> find(name, familiar, 10).any { it.state != "raw" && it.category != "Packaged" && likeness(name, it) >= SAME } }
     /** A maker called "Yellows and Whites" is not named by "egg whites". */
-    private fun Food.unnamedPack(said: List<String>) = category == "Packaged" && foodWords(brand).filterNot { it in foodWords(name) }.none { it in said }
+    private fun Food.unnamedPack(said: List<String>) = category == "Packaged" && foodWords(brand).let { maker -> maker.filterNot { it in foodWords(name) }.ifEmpty { maker } }.none { it in said }
     /** It is usually made with what they left out. */
     private fun Food.keeps(without: Set<String>) = without.any { goesBy(this, listOf(it)) || addedFat != null && addedFatPer100g > 0 && same(it, addedFat.label) }
 
