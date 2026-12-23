@@ -74,6 +74,20 @@ class NutritionLogTest {
         assertEquals(before.foods, after.foods)
     }
 
+    @Test fun movingAFoodChangesItsMealAndNothingThatChangedMeanwhile() {
+        val commands = FoodTestData.commands()
+        val entry = commands.logFood(roti.serving(), today, Meal.BREAKFAST)
+        // It is in the hand while its amount changes.
+        commands.updateFoodEntry(entry.copy(serving = roti.serving(count = 3.0)))
+        val moved = commands.moveFoodEntry(entry.id, Meal.BREAKFAST, Meal.LUNCH)!!
+        assertEquals(Meal.LUNCH to 3.0, moved.meal to moved.serving.count)
+        assertNull("it is not at breakfast any more", commands.moveFoodEntry(entry.id, Meal.BREAKFAST, Meal.DINNER))
+        commands.moveFoodEntry(entry.id, Meal.LUNCH, Meal.BREAKFAST)
+        assertEquals(3.0, commands.data.value.nutrition.entries.single().serving.count, 0.0)
+        commands.deleteFoodEntries(setOf(entry.id))
+        assertNull(commands.moveFoodEntry(entry.id, Meal.BREAKFAST, Meal.LUNCH))
+    }
+
     @Test fun aServingTakenOffAFoodKeepsTheWeightThatWasEaten() {
         val commands = FoodTestData.commands()
         val rice = commands.saveOwnFood(Food("rice", "Rice", Nutrients.of(130.0, 2.7, 28.0, .3), listOf(FoodMeasure("katori", 100.0), FoodMeasure("plate", 250.0))))

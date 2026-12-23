@@ -1,4 +1,9 @@
 [
+  {"version": "0.20.0", "date": "2026-12-23", "changes": [
+    {"title": "A calorie goal made for you", "text": "Lose, stay or gain. It’s worked out from your body, your days and your pace."},
+    {"title": "Your own steps goal", "text": "It starts at 8,000. Drag it to what suits you."},
+    {"title": "Drag food between meals", "text": "Hold a food and drop it on the meal it belongs to."}
+  ]},
   {"version": "0.19.0", "date": "2026-12-23", "changes": [
     {"title": "Updates, right here", "text": "You can now get new versions from inside the app."},
     {"title": "Edits reach your day", "text": "Correct a food, and today and the day you opened it from follow."},

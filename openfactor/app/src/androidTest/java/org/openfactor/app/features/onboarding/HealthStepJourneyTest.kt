@@ -80,7 +80,7 @@ class HealthStepJourneyTest {
             compose.onNodeWithText("Continue").assertIsEnabled()
         }
         compose.onNodeWithText("Continue").performClick()
-        compose.runOnIdle { assertEquals(SetupStep.WEIGHT, step) }
+        compose.runOnIdle { assertEquals(SetupStep.AIM, step) }
     }
 
     @Test fun aPartOfTheAccessCanBeFollowedByTheRestAndNothingFoundSaysSo() {
@@ -107,14 +107,14 @@ class HealthStepJourneyTest {
         compose.onNodeWithText("Food").assertDoesNotExist()
     }
 
-    @Test fun aPhoneWithoutHealthConnectGoesStraightToTheWeight() {
+    @Test fun aPhoneWithoutHealthConnectGoesStraightToTheGoal() {
         health = SetupHealth(false, false, half("reading", false, ""), null, emptyList(), null, null)
         show()
-        compose.onNodeWithText("Your weight").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Step 3 of 5").assertExists()
+        compose.onNodeWithText("What’s your goal?").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Step 3 of 6").assertExists()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Pick your days").assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
-        compose.runOnIdle { assertTrue(step == SetupStep.WEIGHT && touched.isEmpty()) }
+        compose.runOnIdle { assertTrue(step == SetupStep.AIM && touched.isEmpty()) }
     }
 }

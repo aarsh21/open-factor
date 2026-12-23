@@ -39,12 +39,12 @@ class OnboardingJourneyTest {
     private fun next(title: String) { compose.onNodeWithText("Continue").assertIsEnabled().performClick(); await(title) }
     private fun withoutAi() { compose.onNodeWithText("Not now").performClick(); await("Try it once") }
     /** Asked only where the phone can have Health Connect, and never in the way. */
-    private fun toWeight() {
+    private fun toWeight(food: Boolean = true) {
         if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
             next("Health Connect")
             compose.onNodeWithText("Weight and steps").reach().assertIsDisplayed()
         }
-        next("Your weight")
+        if (food) { next("What’s your goal?"); compose.onNodeWithText("Not now").performClick(); await("Your weight") } else next("Your weight")
     }
     private fun half(name: String) = compose.onNode(hasText(name) and isToggleable())
     private fun day(name: String) = compose.onNodeWithContentDescription(name)
@@ -55,6 +55,8 @@ class OnboardingJourneyTest {
         compose.onNodeWithText("Get started").performClick()
         await("What will you log?")
         half("Training").assertIsOn()
+        // Both halves are offered; either is one touch away from leaving.
+        half("Food").assertIsOn().performClick()
         half("Food").assertIsOff().performClick()
         half("Food").assertIsOn()
 
@@ -129,6 +131,7 @@ class OnboardingJourneyTest {
         await("Get started")
         compose.onNodeWithText("Get started").performClick()
         await("What will you log?")
+        half("Food").performClick()
         half("Training").performClick()
         compose.onNodeWithText("Continue").assertIsNotEnabled()
         half("Food").performClick()
@@ -172,8 +175,9 @@ class OnboardingJourneyTest {
         await("Get started")
         compose.onNodeWithText("Get started").performClick()
         await("What will you log?")
+        half("Food").performClick()
         next("Pick your days")
-        toWeight()
+        toWeight(food = false)
         // The phone's own Back is one question back, never the way out.
         if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) {
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -181,7 +185,7 @@ class OnboardingJourneyTest {
         }
         activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         await("Pick your days")
-        toWeight()
+        toWeight(food = false)
         weight.reach().performTextReplacement("80")
         compose.onNodeWithText("Skip").performClick()
         await("Start workout")

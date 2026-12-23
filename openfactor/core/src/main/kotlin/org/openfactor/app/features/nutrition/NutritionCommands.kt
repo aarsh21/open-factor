@@ -35,6 +35,16 @@ fun WorkoutCommands.updateFoodEntry(entry: FoodEntry) = nutrition { log ->
     if (log.entries.none { it.id == entry.id }) log else log.with(listOf(entry.copy(updatedAt = nowMillis())))
 }
 
+/** Only the meal changes, on the entry as it is now. Null when it is gone or no longer at [from]. */
+fun WorkoutCommands.moveFoodEntry(id: String, from: Meal, to: Meal): FoodEntry? {
+    var moved: FoodEntry? = null
+    nutrition { log ->
+        val entry = log.entries.find { it.id == id && it.meal == from }
+        if (entry == null) log else entry.copy(meal = to, updatedAt = nowMillis()).let { moved = it; log.with(listOf(it)) }
+    }
+    return moved
+}
+
 fun WorkoutCommands.deleteFoodEntries(ids: Set<String>): List<FoodEntry> {
     val removed = data.value.nutrition.entries.filter { it.id in ids }
     nutrition { log -> log.copy(entries = log.entries.filterNot { it.id in ids }) }
@@ -134,7 +144,10 @@ fun WorkoutCommands.restoreSavedMeal(meal: SavedMeal) = nutrition { log ->
     if (log.meals.any { it.id == meal.id }) log else log.copy(meals = log.meals + meal)
 }
 
-fun WorkoutCommands.saveNutritionGoals(goals: NutritionGoals) = nutrition { it.copy(goals = goals) }
+/** Questions about a goal that were left half way are forgotten: finishing them later must not replace this one. */
+fun WorkoutCommands.saveNutritionGoals(goals: NutritionGoals) = update {
+    it.copy(nutrition = it.nutrition.copy(goals = goals), onboarding = it.onboarding.copy(profileDraft = it.onboarding.profileDraft?.withoutGoal()))
+}
 
 /** Hides or shows food everywhere. The log itself is never touched. */
 fun WorkoutCommands.setFoodTracking(on: Boolean) = update { it.copy(preferences = it.preferences.copy(foodTracking = on)) }

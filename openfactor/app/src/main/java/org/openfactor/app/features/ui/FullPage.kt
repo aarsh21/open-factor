@@ -20,7 +20,7 @@ import androidx.core.view.WindowCompat
 
 /** A whole page over whatever was open, for something that can be asked for from more than one place. */
 @Composable
-internal fun FullPage(onClose: () -> Unit, content: @Composable () -> Unit) =
+internal fun FullPage(onClose: () -> Unit, /** False where the page draws to the edges itself. */ inset: Boolean = true, content: @Composable () -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val page = OF.background
         (LocalView.current.parent as? DialogWindowProvider)?.window?.let { window ->
@@ -34,6 +34,6 @@ internal fun FullPage(onClose: () -> Unit, content: @Composable () -> Unit) =
             }
         }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            Box(Modifier.fillMaxSize().background(page).systemBarsPadding()) { content() }
+            Box(Modifier.fillMaxSize().background(page).then(if (inset) Modifier.systemBarsPadding() else Modifier)) { content() }
         }
     }
