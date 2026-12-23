@@ -14,7 +14,9 @@ import org.json.JSONObject
 /** The first run's own questions about a goal, for whenever someone wants another one. Nothing is saved until the end. */
 @Composable
 internal fun GoalFlow(data: AppData, onOwn: () -> Unit, onClose: () -> Unit, /** False when it could not be saved. */ onSave: (ProfileSetupDraft) -> Boolean) = FullPage(onClose, inset = false) {
-    var kept by rememberSaveable { mutableStateOf(data.profileSetupDraft().copy(step = SetupStep.AIM, eats = true, trains = data.history.isNotEmpty() || data.routines.isNotEmpty()).json().toString()) }
+    var kept by rememberSaveable { mutableStateOf(data.profileSetupDraft().copy(step = SetupStep.AIM, eats = true, 
+        // Someone who said they train still does, whether or not a workout is saved yet.
+        trains = data.nutrition.goals.plan?.let { it.workouts > 0 } == true || data.history.isNotEmpty() || data.routines.isNotEmpty()).json().toString()) }
     val stage = remember { SetupStage(null) }
     val draft = stage.live ?: remember(kept) { ProfileSetupDraft.fromJson(JSONObject(kept)) }
     val practice = remember { Practice() }
@@ -32,7 +34,7 @@ internal fun GoalFlow(data: AppData, onOwn: () -> Unit, onClose: () -> Unit, /**
         if (failed) Text("Couldn't save the goal. Free up storage and try again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         when {
             draft.step == SetupStep.AIM && draft.aim == null -> QuietAction("Type my own", null, onOwn, Modifier.fillMaxWidth())
-            draft.step == asked.last() && draft.planner() == null -> PrimaryAction("Done", onClose, enabled = draft.canContinue())
+            draft.step == asked.last() && draft.calorieGoal() == null -> PrimaryAction("Done", { if (data.nutrition.goals.plan == null) onClose() else failed = !onSave(draft) }, enabled = draft.canContinue())
             draft.step == asked.last() -> PrimaryAction("Set this goal", { failed = !onSave(draft) })
             else -> PrimaryAction("Continue", { go(1) }, enabled = draft.canContinue())
         }

@@ -197,7 +197,7 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 - **Day.** The page title is the day. Below it, the energy so far in one large number, the ribbon, then protein, carbohydrate, fat and fibre. A total that is missing a value says so with a plus sign.
 - **No guesses.** The day shows what was eaten and nothing else. Recent foods, each with its last amount, wait in search before a letter is typed; tapping one logs it, and Undo is offered.
 - **Moving a food.** Hold it and it lifts; the meal under the finger floods with the food colour and the food in the hand says *To lunch*. Letting go over nothing new puts it back. No handles, no edit mode, and the same move is an action for a screen reader.
-- **A new weight, a new goal.** After 2 kg one quiet line offers it. It never changes by itself.
+- **A new weight, a new goal.** While losing or gaining, one quiet line offers it after 2 kg. It never changes by itself.
 - **New food.** Search, amount, done. Home measures come first (katori, roti, glass) and grams are always there. `~` marks an estimate from a typical recipe.
 - **Tone.** Going over a goal is a fact, not a failure: no red, no streaks, no praise. Goals are optional. One is worked out only from what someone said, shows its whole sum, and never goes where a doctor should ([CALORIE-GOALS.md](docs/open-factor/CALORIE-GOALS.md)).
 - **Barcode.** The scanner is one tap from the Food page and from the empty search field. The camera fills the screen with one window and one sentence. A known packet goes straight to its amount. An unknown one offers **Photograph the pack** when a provider is connected, and New food with the number already filled in when it is not.

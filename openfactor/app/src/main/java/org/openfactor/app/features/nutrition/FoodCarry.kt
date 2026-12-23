@@ -7,7 +7,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,7 +22,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -61,9 +66,10 @@ internal class FoodCarry {
     /** Mostly up and down: a list is a column, and a little give sideways says it is loose. */
     val place: Offset get() = Offset(from.left + (finger.x - grip.x) * .18f, from.top + finger.y - grip.y)
 
+    fun under(at: Offset, entries: List<FoodEntry>): FoodEntry? = if (entry != null) null else entries.firstOrNull { rows[it.id]?.contains(at) == true }
+
     fun lift(at: Offset, entries: List<FoodEntry>): Boolean {
-        if (entry != null) return false
-        val taken = entries.firstOrNull { rows[it.id]?.contains(at) == true } ?: return false
+        val taken = under(at, entries) ?: return false
         from = rows.getValue(taken.id); grip = at; finger = at
         entry = taken; held = true
         return true
@@ -110,10 +116,23 @@ internal fun FoodCarrier(carry: FoodCarry, day: NutritionDay, list: LazyListStat
         }
     }
     Box(Modifier.fillMaxSize().onGloballyPositioned { page = it.boundsInRoot() }.pointerInput(carry) {
-        detectDragGesturesAfterLongPress(
-            onDragStart = { if (carry.lift(it + page.topLeft, entries)) feel.play(Touch.KEY) },
-            onDragEnd = { drop(true) }, onDragCancel = { drop(false) },
-        ) { change, by -> if (carry.held) { change.consume(); if (carry.move(by)) feel.play(Touch.KEY) } }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            // Anywhere but on a food this is not a gesture of ours, however long it is held: the page scrolls as ever.
+            if (carry.under(down.position + page.topLeft, entries) == null) return@awaitEachGesture
+            val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+            if (!carry.lift(held.position + page.topLeft, entries)) return@awaitEachGesture
+            feel.play(Touch.KEY)
+            var landed = false
+            try {
+                landed = drag(held.id) { change ->
+                    val by = change.positionChange()
+                    change.consume()
+                    if (carry.move(by)) feel.play(Touch.KEY)
+                }
+                if (landed) currentEvent.changes.forEach { if (it.changedToUp()) it.consume() }
+            } finally { drop(landed) }
+        }
     }) {
         content()
         val entry = carry.entry

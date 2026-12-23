@@ -50,8 +50,9 @@ internal fun ProfileSetupDraft.planLine(today: LocalDate): String {
     val pace = plannedPace(planner)
     return when {
         target != null && pace != null -> "About ${arrival(planner.weightKg, target, pace, today).format(DateTimeFormatter.ofPattern("d MMM"))}, at ${paceSaid(pace, pounds)} a week."
+        aim != BodyAim.LOSE && planner.weightKg < planner.lightest -> "That’s light for your height, so it’s worth asking a doctor."
         aim != BodyAim.LOSE -> "Eating what you use."
-        planner.targets(BodyAim.LOSE) == null -> "That’s already light for your height. To go lower, talk to a doctor."
+        planner.targets(BodyAim.LOSE, pounds) == null -> "That’s already light for your height. To go lower, talk to a doctor."
         else -> "Eating less than this is one for a doctor or dietitian."
     }
 }
@@ -68,7 +69,7 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
     val target = draft.plannedTarget(planner)
     val pace = draft.plannedPace(planner)
     val paces = planner.paces(aim, draft.pounds)
-    val range = planner.targets(aim)
+    val range = planner.targets(aim, draft.pounds)
     val feel = LocalFeel.current
     val now by rememberUpdatedState(draft)
     val preview by rememberUpdatedState(onPreview)
@@ -105,7 +106,9 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
                 onDragStopped = { stage.held = false; held = null; change(now.copy(targetKg = now.plannedTarget(planner))) })
             .semantics {
                 contentDescription = "Weight to aim for"; stateDescription = target.said(draft.pounds)
-                progressBarRangeInfo = ProgressBarRangeInfo(target.toFloat(), range.start.toFloat()..range.endInclusive.toFloat())
+                progressBarRangeInfo = ProgressBarRangeInfo(target.toFloat(), range.start.toFloat()..range.endInclusive.toFloat(),
+                    // One kilogram or pound at a time, so that a screen reader can move it at all.
+                    (((range.endInclusive - range.start) / (if (draft.pounds) GoalPlanner.KG_PER_LB else 1.0)).roundToInt() - 1).coerceAtLeast(0))
                 setProgress { to -> change(now.copy(targetKg = to.toDouble())); true }
             })) {
             EdgeLabel(stage, planner.weightKg.said(draft.pounds, 1), false)
@@ -182,7 +185,7 @@ private fun GoalReceipt(draft: ProfileSetupDraft, goal: CalorieGoal, pace: Doubl
         }, goal.change)
         Spacer(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(.5.dp).background(OF.line))
         line("A day, in kcal", goal.kcal, sign = false, strong = true)
-        Text("A good estimate, though bodies differ by a tenth or so. If you’re pregnant, breastfeeding or managing a condition, use the number your doctor or dietitian gave you.",
+        Text("${if (draft.gender == ProfileGender.MAN || draft.gender == ProfileGender.WOMAN) "" else "At rest is half way between a woman’s number and a man’s. "}A good estimate, though bodies differ by a tenth or so. If you’re pregnant, breastfeeding or managing a condition, use the number your doctor or dietitian gave you.",
             Modifier.padding(top = 12.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }

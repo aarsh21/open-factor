@@ -64,6 +64,19 @@ class MoveFoodJourneyTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Save", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test fun holdingAnythingElseStillScrolls() = journey((3..9).map { food("filler $it", Meal.LUNCH, it.toLong()) }) { store ->
+        compose.onNodeWithTag("Food day").performScrollToNode(hasText("Test wrap"))
+        val before = row.fetchSemanticsNode().boundsInRoot.top
+        compose.onNodeWithText("Breakfast").performTouchInput {
+            down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(8) { moveBy(Offset(0f, -12f)) }; up()
+        }
+        compose.waitForIdle()
+        val after = runCatching { row.fetchSemanticsNode().boundsInRoot.top }.getOrDefault(-1000f)
+        assertTrue("$before to $after", after < before - 20)
+        assertEquals(Meal.BREAKFAST, store.meal())
+    }
+
     @Test fun theListComesToMeetAFoodHeldAtItsEnd() = journey((3..9).map { food("filler $it", Meal.LUNCH, it.toLong()) }) { store ->
         compose.onNodeWithTag("Food day").performScrollToNode(hasText("Test wrap"))
         val page = compose.onNodeWithTag("Food day").fetchSemanticsNode().boundsInRoot

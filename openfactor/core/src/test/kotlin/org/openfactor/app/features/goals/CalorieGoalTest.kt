@@ -51,7 +51,8 @@ class CalorieGoalTest {
             val planner = GoalPlanner(kg.toDouble(), cm, age, gender, DayKind.SITTING, 2000, 0)
             for (aim in BodyAim.entries) for (pace in planner.paces(aim, pounds)) {
                 val goal = planner.goal(aim, pace)
-                if (aim == BodyAim.LOSE) assertTrue("$planner $pace", goal.kcal >= planner.least && pace <= kg * .0101 && planner.targets(aim)!!.start * 10_000 / cm / cm >= 18.499)
+                if (aim == BodyAim.LOSE) assertTrue("$planner $pace", goal.kcal >= planner.least && pace <= kg * .0101)
+                assertTrue("$planner", planner.targets(aim, pounds)?.let { it.start * 10_000 / cm / cm >= 18.499 } != false)
             }
             assertTrue(planner.goal(BodyAim.HOLD, null).kcal in NutritionGoals.MIN_GOAL_KCAL..8000)
         }
@@ -61,8 +62,10 @@ class CalorieGoalTest {
         assertEquals(.5, man().pace(BodyAim.LOSE, false, null)!!, 0.0)
         assertEquals("the nearest pace on offer", .5, man().pace(BodyAim.LOSE, false, 1.0)!!, 0.0)
         assertEquals(.25, man().pace(BodyAim.GAIN, false, null)!!, 0.0)
-        assertEquals("never under a healthy weight", 18.5 * 1.75 * 1.75, man().target(BodyAim.LOSE, 40.0)!!, .001)
-        assertNull(man().target(BodyAim.HOLD, 60.0))
+        assertEquals("never under a healthy weight, as it is shown", 57.0, man().target(BodyAim.LOSE, false, 40.0)!!, .001)
+        assertEquals("125 lb is just over it", 125.0, man().target(BodyAim.LOSE, true, 40.0)!! * 2.2046226218, .001)
+        assertEquals("gaining is towards a healthy weight too", 57.0, man(45.0).target(BodyAim.GAIN, false, null)!!, .001)
+        assertNull(man().target(BodyAim.HOLD, false, 60.0))
         assertEquals("one pound a week", .4536, man().pace(BodyAim.LOSE, true, null)!!, .001)
     }
 
@@ -71,6 +74,91 @@ class CalorieGoalTest {
         assertEquals(85, man().goal(BodyAim.LOSE, .5).protein)
         assertEquals(70, man().goal(BodyAim.HOLD, null).protein)
         assertEquals(man(100.0, workouts = 3).goal(BodyAim.HOLD, null).protein, man(150.0, workouts = 3).goal(BodyAim.HOLD, null).protein)
+    }
+
+    @Test fun anythingSomeoneCanTypeGivesAGoalThatCanBeSavedOrNone() {
+        for (kg in listOf("1", "5", "29", "30", "47", "72", "260", "300", "301", "1000")) for (cm in listOf("30", "119", "120", "175", "230", "300")) for (age in listOf("13", "18", "110"))
+            for (gender in listOf(ProfileGender.MAN, ProfileGender.WOMAN)) for (day in DayKind.entries) for (steps in listOf(2000, 20_000)) for (aim in BodyAim.entries) for (goalDays in listOf(1, 7)) {
+                val typed = ProfileSetupDraft(eats = true, trains = true, weeklyGoal = goalDays, gender = gender, weightText = kg, heightText = cm, ageText = age, aim = aim, day = day, steps = steps)
+                val goal = typed.calorieGoal()
+                val saved = AppData().withGoalPlan(typed, today).nutrition.goals
+                assertEquals(goal?.kcal, saved.kcal)
+                if (goal != null) when (saved.plan!!.aim) {
+                    BodyAim.LOSE -> assertTrue("$typed", goal.change < 0)
+                    BodyAim.GAIN -> assertTrue("$typed", goal.change > 0)
+                    // A very small body may use less than the lowest goal there is.
+                    BodyAim.HOLD -> assertTrue("$typed", goal.change == 0 || goal.kcal == NutritionGoals.MIN_GOAL_KCAL)
+                }
+            }
+        val big = draft.copy(aim = BodyAim.GAIN, weightText = "260", heightText = "190", day = DayKind.LABOUR, steps = 20_000, trains = true, weeklyGoal = 7)
+        assertTrue(big.tooMuch)
+        assertFalse("there is no plan to show", SetupStep.PLAN in big.steps(true))
+        assertNotNull(draft.copy(step = SetupStep.WEIGHT, heightText = "30").goalError())
+        assertFalse(draft.copy(step = SetupStep.WEIGHT, heightText = "30").canContinue())
+    }
+
+    @Test fun aSlipOnTheScaleIsNotPlannedFrom() {
+        val set = AppData().withProfileSetup(draft, today).withGoalPlan(draft, today)
+        for (kg in listOf(1.0, 5.0, 720.0)) assertNull(set.copy(scaleWeights = listOf(ScaleWeightRecord(id = "w", date = today, weightKg = kg))).goalForNow(today))
+    }
+
+    @Test fun whoSomeoneIsHasToBeSaidEvenIfItIsOther() {
+        val asked = draft.copy(step = SetupStep.WEIGHT, gender = ProfileGender.UNSPECIFIED)
+        assertFalse(asked.canContinue())
+        assertNull(asked.calorieGoal())
+        assertTrue(asked.copy(genderSaid = true).canContinue())
+        assertNotNull(asked.copy(genderSaid = true).calorieGoal())
+        assertTrue("nobody under 18 needs to say", asked.copy(ageText = "16").canContinue())
+    }
+
+    @Test fun aGoalThatWasGivenUpLeavesNothingBehindThatHoldsAnybodyUp() {
+        val slip = draft.copy(step = SetupStep.WEIGHT, heightText = "17")
+        assertFalse(slip.canContinue())
+        val without = slip.withoutGoal()
+        assertTrue(without.canContinue())
+        assertTrue(without.copy(step = SetupStep.PRACTICE).canContinue())
+    }
+
+    @Test fun puttingAnAgeRightTakesAWorkedOutGoalAwayButNotATypedOne() {
+        val set = AppData().withProfileSetup(draft, today).withGoalPlan(draft, today)
+        val young = draft.copy(ageText = "16")
+        assertEquals(NutritionGoals(), set.withGoalPlan(young, today).nutrition.goals)
+        assertEquals(NutritionGoals(), set.withGoalPlan(young.withoutGoal(), today).nutrition.goals)
+        val typed = NutritionGoals(2000, 90)
+        assertEquals(typed, AppData(nutrition = NutritionLog(goals = typed)).withGoalPlan(young, today).nutrition.goals)
+        val grown = set.nutrition.goals.let { it.copy(plan = it.plan!!.copy(bornIn = today.year - 16)) }
+        assertNull(set.copy(nutrition = NutritionLog(goals = grown), scaleWeights = listOf(ScaleWeightRecord(id = "w", date = today, weightKg = 69.0))).goalForNow(today))
+    }
+
+    @Test fun aGoalSetAnotherWayIsNotReplacedByQuestionsLeftHalfWay() {
+        val commands = FoodTestData.commands()
+        commands.editProfileSetup { draft.copy(step = SetupStep.PRACTICE) }
+        commands.skipProfileSetup()
+        commands.saveNutritionGoals(NutritionGoals(2100, 100))
+        commands.restartOnboarding()
+        commands.completeProfileSetup()
+        assertEquals(NutritionGoals(2100, 100), commands.data.value.nutrition.goals)
+    }
+
+    @Test fun undoPutsBackEverythingTheGoalTouchedAndNothingElse() {
+        val commands = FoodTestData.commands()
+        val now = LocalDate.now()
+        commands.saveScaleWeight(ScaleWeightRecord(id = "mine", date = now, weightKg = 75.0, bodyFatPercent = 20.0))
+        val before = commands.data.value
+        val change = commands.saveGoalPlan(before.profileSetupDraft(now).copy(eats = true, trains = false, gender = ProfileGender.MAN, heightText = "175", ageText = "31", aim = BodyAim.LOSE, weeklyGoal = 6).withPounds(true).copy(weightText = "158", weightEdited = true))!!
+        commands.data.value.let { after ->
+            assertEquals(158 / 2.2046226218, after.scaleWeights.single().weightKg, .001)
+            assertTrue(after.preferences.pounds && after.preferences.stepGoal == 8000 && after.onboarding.gender == ProfileGender.MAN)
+            assertEquals("a goal says nothing about workouts or the setup", before.preferences.weeklyWorkoutGoal to before.onboarding.completed, after.preferences.weeklyWorkoutGoal to after.onboarding.completed)
+        }
+        commands.logFood(FoodTestData.food("roti").serving(), now, Meal.LUNCH)
+        commands.undoGoalPlan(change)
+        val undone = commands.data.value
+        assertEquals("what happened since stays", 1, undone.nutrition.entries.size)
+        assertEquals(before.scaleWeights, undone.scaleWeights)
+        assertEquals(before.nutrition.goals, undone.nutrition.goals)
+        assertEquals(before.preferences.let { listOf(it.stepGoal, it.pounds, it.heightInFeet) }, undone.preferences.let { listOf(it.stepGoal, it.pounds, it.heightInFeet) })
+        assertEquals(before.onboarding, undone.onboarding)
     }
 
     @Test fun theDayItIsReached() {

@@ -69,9 +69,11 @@ internal fun AboutYouStep(draft: ProfileSetupDraft, typing: Boolean, onChange: (
     }
     Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val age = draft.age()
-        val wrong = if (typing) null else draft.bodyError() ?: "Enter an age from 13 to 110.".takeIf { age == null && draft.ageText.isNotBlank() }
-        SegmentedChoice(listOf(ProfileGender.WOMAN to "Woman", ProfileGender.MAN to "Man", ProfileGender.NON_BINARY to "Other"), draft.gender.takeIf { it != ProfileGender.UNSPECIFIED },
-            { onChange(draft.copy(gender = it)) }, Modifier.fillMaxWidth())
+        val wrong = if (typing) null else draft.bodyError() ?: draft.goalError() ?: "Enter an age from 13 to 110.".takeIf { age == null && draft.ageText.isNotBlank() }
+        SegmentedChoice(listOf(ProfileGender.WOMAN to "Woman", ProfileGender.MAN to "Man", ProfileGender.UNSPECIFIED to "Other"),
+            draft.gender.let { if (it == ProfileGender.NON_BINARY) ProfileGender.UNSPECIFIED else it }.takeIf { draft.knowsGender },
+            // Other is as much as this page needs to know; what the profile says about it already stays.
+            { onChange(draft.copy(gender = if (it == ProfileGender.UNSPECIFIED && draft.gender == ProfileGender.NON_BINARY) draft.gender else it, genderSaid = true)) }, Modifier.fillMaxWidth())
         if (wrong != null) Text(wrong, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         else if (age != null && age < GoalPlanner.ADULT) Text("Calorie goals are for adults, so none will be set.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }

@@ -22,7 +22,7 @@ internal fun WeightStep(draft: ProfileSetupDraft, data: AppData, typing: Boolean
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val ink = if (draft.trains) MaterialTheme.colorScheme.onPrimary else OF.onFood
-    val error = draft.bodyError()
+    val error = draft.asked().bodyError()
     val field = remember { FocusRequester() }
     // The whole plane is the field: touching it anywhere starts typing.
     Box(plane.pointerInput(Unit) { detectTapGestures { field.requestFocus(); keyboard?.show() } }.padding(horizontal = Gutter, vertical = 8.dp), contentAlignment = Alignment.BottomStart) {

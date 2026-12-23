@@ -11,11 +11,11 @@ internal fun FoodGoals(ctx: AppShellContext, onClose: () -> Unit) {
     val goals = ctx.data.nutrition.goals
     var asking by rememberSaveable { mutableStateOf(goals == NutritionGoals()) }
     if (asking) GoalFlow(ctx.data, onOwn = { asking = false }, onClose = onClose) { draft ->
-        var before: Pair<NutritionGoals, Int?>? = null
-        val saved = runPersistenceAction { before = commands.saveGoalPlan(draft) } && before != null
+        var change: GoalChange? = null
+        val saved = runPersistenceAction { change = commands.saveGoalPlan(draft) } && change != null
         if (saved) {
             onClose()
-            ctx.offerNewGoal { commands.undoGoalPlan(before!!) }
+            ctx.offerNewGoal { commands.undoGoalPlan(change!!) }
         }
         saved
     } else FoodGoalsSheet(goals, onWorkOut = { asking = true }, onClose = onClose, onSave = { typed ->
@@ -25,7 +25,7 @@ internal fun FoodGoals(ctx: AppShellContext, onClose: () -> Unit) {
 
 private fun AppShellContext.offerNewGoal(undo: () -> Unit) {
     val now = vm.data.value.nutrition.goals
-    offerUndo("Your goal is ${now.kcal!!.toDouble().kcalText()} a day", { it.nutrition.goals == now }) { runPersistenceAction(undo) }
+    offerUndo(now.kcal?.let { "Your goal is ${it.toDouble().kcalText()} a day" } ?: "Calorie goal removed", { it.nutrition.goals == now }) { runPersistenceAction(undo) }
 }
 
 /** After a real change in weight, one quiet line on the day. It is gone once it is used. */

@@ -120,6 +120,34 @@ class GoalJourneyTest {
         assertNull(store.load().nutrition.goals.kcal)
     }
 
+    @Test fun anAgePutRightTakesTheWorkedOutGoalAwayWithUndo() {
+        val goals = NutritionGoals(1820, 85, BodyPlan(BodyAim.LOSE, 72.0, 175.0, today.year - 31, DayKind.SITTING, 8000, 0, 65.0, .5))
+        journey(done(goals, 72.0)) { store, _ ->
+            tap("Food")
+            await(hasContentDescription("500 kilocalories, goal 1820", substring = true))
+            compose.onNode(hasContentDescription("500 kilocalories, goal 1820", substring = true) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            tap("Change goals"); tap("Work it out for me"); await("What’s your goal?"); tap("Continue"); await("About you")
+            type("Age, years", "16")
+            await("Calorie goals are for adults, so none will be set.")
+            tap("Done")
+            compose.waitUntil(10_000) { store.load().nutrition.goals == NutritionGoals() }
+            await("Calorie goal removed"); tap("Undo")
+            compose.waitUntil(10_000) { store.load().nutrition.goals == goals }
+        }
+    }
+
+    @Test fun aScreenReaderMovesTheTargetOneKilogramAtATime() = journey(AppData(onboarding = OnboardingState(profileDraft = ProfileSetupDraft(step = SetupStep.PLAN, trains = false, eats = true,
+        aim = BodyAim.LOSE, gender = ProfileGender.MAN, weightText = "60", heightText = "175", ageText = "31")))) { _, _ ->
+        val edge = "Weight to aim for"
+        await(hasContentDescription(edge))
+        val range = compose.onNodeWithContentDescription(edge).fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals("57 to 59 has one stop between", listOf(57f, 59f, 1f), listOf(range.range.start, range.range.endInclusive, range.steps.toFloat()))
+        compose.onNodeWithContentDescription(edge).performSemanticsAction(SemanticsActions.SetProgress) { it(59f) }
+        compose.waitForIdle(); assertEquals("59 kg", state(edge))
+        compose.onNodeWithContentDescription(edge).performSemanticsAction(SemanticsActions.SetProgress) { it(58f) }
+        compose.waitForIdle(); assertEquals("58 kg", state(edge))
+    }
+
     @Test fun theGoalFollowsAWeightThatHasMovedAndLeavesATypedOneAlone() {
         val plan = BodyPlan(BodyAim.LOSE, 72.0, 175.0, today.year - 31, DayKind.SITTING, 8000, 0, 65.0, .5)
         journey(done(NutritionGoals(1820, 85, plan), 69.5)) { store, _ ->

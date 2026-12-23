@@ -3,6 +3,7 @@ package org.openfactor.app
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
@@ -25,7 +26,7 @@ data class CalorieGoal(val need: EnergyNeed, val change: Int, val protein: Int) 
     val kcal: Int get() = need.total + change
 }
 
-/** One grown-up's numbers, and what can sensibly be planned from them. */
+/** One grown-up's numbers, and what can sensibly be planned from them. Ask [fits] before trusting what somebody typed. */
 data class GoalPlanner(
     val weightKg: Double, val heightCm: Double, val age: Int, val gender: ProfileGender,
     val day: DayKind, val steps: Int, val workouts: Int,
@@ -41,19 +42,29 @@ data class GoalPlanner(
     /** Below this a plan belongs with a doctor or dietitian. */
     val least: Int = when (gender) { ProfileGender.MAN -> 1500; ProfileGender.WOMAN -> NutritionGoals.MIN_GOAL_KCAL; else -> 1350 }
 
-    /** The weights that can be aimed for: never under a healthy one for this height, never further than a plan can see. */
-    fun targets(aim: BodyAim): ClosedFloatingPointRange<Double>? = when (aim) {
-        BodyAim.HOLD -> null
-        BodyAim.LOSE -> maxOf(LEAST_BMI * heightCm * heightCm / 10_000, weightKg * .65)..weightKg - 1
-        BodyAim.GAIN -> weightKg + 1..weightKg * 1.3
-    }?.takeIf { !it.isEmpty() }
+    /** Under this a weight is too low for the height, whichever way it is going. */
+    val lightest: Double get() = LEAST_BMI * heightCm * heightCm / 10_000
+
+    /** False for the few whose day comes to more than a goal can be. */
+    val workable: Boolean get() = need.total <= NutritionGoals.MAX_GOAL_KCAL
+
+    /** The weights that can be aimed for, from and to a whole kilogram or pound: never one too low for this height, never further than a plan can see. */
+    fun targets(aim: BodyAim, pounds: Boolean): ClosedFloatingPointRange<Double>? {
+        val (from, to) = when (aim) {
+            BodyAim.HOLD -> return null
+            BodyAim.LOSE -> maxOf(lightest, weightKg * .65) to weightKg - 1
+            BodyAim.GAIN -> maxOf(lightest, weightKg + 1).let { it to maxOf(it + 5, weightKg * 1.3) }
+        }
+        val unit = if (pounds) KG_PER_LB else 1.0
+        return (ceil(from / unit - 1e-9) * unit..floor(to / unit + 1e-9) * unit).takeIf { !it.isEmpty() }
+    }
 
     /** The paces on offer, slowest first. One that would ask for too little food, or too much at once, is not among them. */
     fun paces(aim: BodyAim, pounds: Boolean): List<Double> {
-        if (targets(aim) == null) return emptyList()
+        if (targets(aim, pounds) == null) return emptyList()
         val steps = if (pounds) listOf(.5, 1.0, 1.5, 2.0).map { it * KG_PER_LB } else listOf(.25, .5, .75, 1.0)
         return if (aim == BodyAim.LOSE) steps.filter { it <= weightKg * .0101 && need.total + perDay(-it) >= least }
-        else steps.take(2).filter { it <= weightKg * .0075 }.ifEmpty { steps.take(1) }
+        else steps.take(2).filter { it <= weightKg * .0075 }.ifEmpty { steps.take(1) }.filter { need.total + perDay(it) <= NutritionGoals.MAX_GOAL_KCAL }
     }
 
     /** The one [wanted], as near as can be offered. Without a wish: brisk enough to notice, slow enough to keep. */
@@ -63,7 +74,7 @@ data class GoalPlanner(
         else if (aim == BodyAim.LOSE) offered.lastOrNull { it <= weightKg * .0075 && it < .6 } ?: offered.firstOrNull() else offered.firstOrNull()
     }
 
-    fun target(aim: BodyAim, wanted: Double?): Double? = targets(aim)?.let { (wanted ?: if (aim == BodyAim.LOSE) weightKg * .93 else weightKg * 1.05).coerceIn(it) }
+    fun target(aim: BodyAim, pounds: Boolean, wanted: Double?): Double? = targets(aim, pounds)?.let { (wanted ?: if (aim == BodyAim.LOSE) weightKg * .93 else weightKg * 1.05).coerceIn(it) }
 
     /** False when losing was asked for and there is nothing that could be planned. The goal then holds the weight. */
     fun can(aim: BodyAim, pounds: Boolean): Boolean = aim == BodyAim.HOLD || paces(aim, pounds).isNotEmpty()
@@ -74,7 +85,7 @@ data class GoalPlanner(
         val counted = minOf(weightKg, 25 * heightCm * heightCm / 10_000)
         val each = when { workouts > 0 -> 1.6; aim == BodyAim.LOSE -> 1.2; else -> 1.0 }
         // The app sets no goal below its lowest, even for a small body that uses less.
-        val kcal = (need.total + change).coerceIn(NutritionGoals.MIN_GOAL_KCAL, 8000)
+        val kcal = (need.total + change).coerceIn(NutritionGoals.MIN_GOAL_KCAL, NutritionGoals.MAX_GOAL_KCAL)
         return CalorieGoal(need, kcal - need.total, (counted * each / 5).roundToInt() * 5)
     }
 
@@ -90,6 +101,11 @@ data class GoalPlanner(
         const val LEAST_BMI = 18.5
         const val ADULT = 18
         const val STEPS = 8000
+        /** What the equations were made for, with room to spare. Beyond it is a slip of the thumb, or somebody they would get wrong. */
+        val WEIGHTS = 30.0..300.0
+        val HEIGHTS = 120.0..230.0
+
+        fun fits(weightKg: Double, heightCm: Double, age: Int) = weightKg in WEIGHTS && heightCm in HEIGHTS && age >= ADULT
 
         fun walkedKm(steps: Int, heightCm: Double) = steps * heightCm * .414 / 100_000
         private fun Double.tens() = (this / 10).roundToInt() * 10
@@ -127,13 +143,17 @@ data class BodyPlan(
 /** A weight has to move this far before a goal is worth changing. Below it is water and breakfast. */
 private const val WORTH_CHANGING_KG = 2.0
 
-/** The goal for the weight someone has now, when it is no longer the one they set. Null while the old one still fits. */
+/**
+ * The goal for the weight someone has now, when it is no longer the one they set. Null while the old one still fits.
+ * Staying the same weight is never asked again: a goal that went up with the weight would be the opposite of staying.
+ */
 fun AppData.goalForNow(today: LocalDate = LocalDate.now()): NutritionGoals? {
     val plan = nutrition.goals.plan?.takeIf { it.aim != BodyAim.HOLD } ?: return null
     val now = scaleWeights.filter { it.date <= today }.maxWithOrNull(compareBy<ScaleWeightRecord> { it.date }.thenBy { it.healthConnectOrigin == null })?.weightKg ?: return null
     val there = plan.targetKg?.let { if (plan.aim == BodyAim.LOSE) now <= it else now >= it } == true
     if (!there && abs(now - plan.fromKg) < WORTH_CHANGING_KG) return null
-    val planner = plan.planner(now, onboarding.gender, today)
+    if (!GoalPlanner.fits(now, plan.heightCm, today.year - plan.bornIn)) return null
+    val planner = plan.planner(now, onboarding.gender, today).takeIf { it.workable } ?: return null
     val aim = if (there || !planner.can(plan.aim, preferences.pounds)) BodyAim.HOLD else plan.aim
     val pace = planner.pace(aim, preferences.pounds, plan.paceKg)
     val goal = planner.goal(aim, pace)
