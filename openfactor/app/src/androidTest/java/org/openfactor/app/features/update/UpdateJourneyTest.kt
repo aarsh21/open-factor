@@ -161,6 +161,7 @@ class UpdateJourneyTest {
 
         releases.damaged = false
         val wary = center(accepts = false)
+        assertEquals("a file that did not fit is asked about again", UpdateState.Quiet, wary.state.value)
         wary.look(); wary.reach(UpdateState.Found::class.java); wary.fetch()
         assertEquals(UpdateProblem.REFUSED, wary.reach(UpdateState.Stuck::class.java).problem)
         // This test's own copy is not signed by the project, so it never asks at all.

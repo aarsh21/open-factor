@@ -141,7 +141,8 @@ internal class UpdateCenter(
             // Two of them would write into the same file.
             before?.cancelAndJoin()
             current.value = try {
-                withContext(work) { download(update) }
+                // What was known about it did not fit the file, so the next start asks again instead of trusting it.
+                withContext(work) { download(update) }.also { if ((it as? UpdateState.Stuck)?.problem == UpdateProblem.DAMAGED) kept.edit().remove(FOUND).remove(LOOKED).apply() }
             } catch (_: IOException) {
                 UpdateState.Stuck(update, if (folder.usableSpace < SPARE) UpdateProblem.FULL else UpdateProblem.OFFLINE)
             }
