@@ -61,6 +61,16 @@ internal class FoodActions(
         ) { runPersistenceAction { commands.updateFoodEntry(before) } }
     }
 
+    /** The same food at another meal of the same day. False when it could not be saved and stays where it was. */
+    fun move(entry: FoodEntry, to: Meal): Boolean {
+        if (entry.meal == to) return true
+        if (!runPersistenceAction { commands.updateFoodEntry(entry.copy(meal = to)) }) return false
+        feel.play(Touch.LOGGED)
+        offerUndo("${entry.serving.name} moved to ${to.label.lowercase()}", { data -> data.nutrition.entries.any { it.id == entry.id && it.meal == to } },
+        ) { runPersistenceAction { commands.updateFoodEntry(entry) } }
+        return true
+    }
+
     fun saveMeal(name: String, items: List<FoodServing>) {
         var saved: SavedMeal? = null
         runPersistenceAction { saved = commands.saveMeal(name, items) }

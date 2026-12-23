@@ -293,11 +293,13 @@ class FoodJourneyTest {
         // Low on a small phone, where the floating navigation would take a tap at its centre.
         reveal("Food day", hasText("Set a goal"))
         compose.onNodeWithText("Set a goal").performSemanticsAction(SemanticsActions.OnClick)
+        // Someone with a number of their own is one touch from typing it.
+        tapText("Type my own")
         await(hasText("Save goals"))
         fun kcal(value: String) = compose.onNodeWithContentDescription("Calories a day (kcal)").performTextReplacement(value)
         kcal("800")
         compose.onNodeWithText("Save goals").performScrollTo().performClick()
-        await(hasText("doctor or dietitian", substring = true))
+        await(SemanticsMatcher("points to a doctor") { node -> node.config.getOrElseNullable(SemanticsProperties.Error) { null }?.contains("doctor or dietitian") == true })
         assertNull(store.food().goals.kcal)
         kcal("2000")
         compose.onNodeWithText("Save goals").performScrollTo().performClick()

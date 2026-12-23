@@ -45,6 +45,7 @@ class QuickWorkoutJourneyTest {
             awaitText("Get started")
             compose.onNodeWithText("Get started").performClick()
             awaitText("What will you log?")
+            compose.onNode(hasText("Food") and isToggleable()).performClick()
             compose.onNodeWithText("Continue").performClick()
             awaitText("Pick your days")
             // This journey builds its own workout, so it takes the empty app.

@@ -77,9 +77,9 @@ internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: Nutri
     }
 }
 
-/** Two optional numbers the person brings. Nothing is worked out from weight, age or a wished-for loss. */
+/** Two numbers the person brings, for whoever has them from somewhere better than an equation. */
 @Composable
-internal fun FoodGoalsSheet(goals: NutritionGoals, onSave: (NutritionGoals) -> Unit, onClose: () -> Unit) {
+internal fun FoodGoalsSheet(goals: NutritionGoals, onWorkOut: () -> Unit, onSave: (NutritionGoals) -> Unit, onClose: () -> Unit) {
     var kcal by rememberSavedText { goals.kcal?.toString().orEmpty() }
     var protein by rememberSavedText { goals.protein?.toString().orEmpty() }
     var tried by rememberSaveable { mutableStateOf(false) }
@@ -89,16 +89,16 @@ internal fun FoodGoalsSheet(goals: NutritionGoals, onSave: (NutritionGoals) -> U
     FoodSheet(onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Food goals", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text("Optional. Leave either one blank to just keep a log.", color = OF.muted)
             FullBodyNumberField(kcal, { kcal = it.filter(Char::isDigit).take(5) }, "Calories a day", "kcal", tried && kcalWrong,
                 if (low) "Open Factor doesn’t set goals below 1,200 kcal. A lower target belongs with a doctor or dietitian." else "Choose between 1,200 and 8,000 kcal.")
             FullBodyNumberField(protein, { protein = it.filter(Char::isDigit).take(4) }, "Protein a day", "g", tried && proteinWrong, "Choose between 10 and 500 g.")
-            Text("The app won’t suggest a number. If you are pregnant or manage a health condition, use the target your doctor or dietitian gave you.",
-                color = OF.muted, style = MaterialTheme.typography.bodySmall)
             PrimaryAction("Save goals", {
                 tried = true
-                if (!kcalWrong && !proteinWrong) onSave(NutritionGoals(kcal.toIntOrNull(), protein.toIntOrNull()))
+                if (!kcalWrong && !proteinWrong) onSave(NutritionGoals(kcal.toIntOrNull(), protein.toIntOrNull(),
+                    // A number someone typed is theirs: it no longer follows their weight.
+                    goals.plan.takeIf { kcal.toIntOrNull() == goals.kcal }))
             })
+            QuietAction("Work it out for me", null, onWorkOut, Modifier.fillMaxWidth())
         }
     }
 }
