@@ -138,7 +138,7 @@ internal fun DashboardTiles(
                     }
                 }
             }
-            DashboardSection.GENERAL -> StepsPanel(data.healthConnect, onHealthConnect)
+            DashboardSection.GENERAL -> StepsPanel(data.healthConnect, data.preferences.stepGoal, onHealthConnect)
         }
     }
 }

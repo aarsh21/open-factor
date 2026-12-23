@@ -51,7 +51,7 @@ internal fun PlaneRow(
         Column(Modifier.weight(1f)) {
             if (eyebrow.isNotEmpty()) Text(eyebrow, color = ink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             if (headline != null) headline(ink) else FitText(title, PosterTitle.copy(fontSize = 68.sp), color = ink)
-            Text(detail, color = ink, style = MaterialTheme.typography.bodyMedium)
+            if (detail.isNotEmpty()) Text(detail, color = ink, style = MaterialTheme.typography.bodyMedium)
         }
         Icon(if (filled) filledIcon else icon, null, Modifier.padding(start = 12.dp, bottom = 2.dp).size(32.dp), tint = ink)
     }

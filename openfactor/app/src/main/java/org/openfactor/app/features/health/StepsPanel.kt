@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -30,7 +31,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-internal fun StepsPanel(state: HealthConnectSyncState, onHealthConnect: (() -> Unit)?) {
+internal fun StepsPanel(state: HealthConnectSyncState, goal: Int?, onHealthConnect: (() -> Unit)?) {
     val today = rememberToday()
     var length by rememberSaveable { mutableIntStateOf(7) }
     var selectedEpoch by rememberSaveable(today, length) { mutableLongStateOf(today.toEpochDay()) }
@@ -52,7 +53,7 @@ internal fun StepsPanel(state: HealthConnectSyncState, onHealthConnect: (() -> U
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     BigNumber(selected.count?.let(formatter::format) ?: "—", if (selected.count == null) "" else "steps", size = 60.sp)
-                    Text(if (selected.date == today) "Today" else selected.date.format(DateTimeFormatter.ofPattern("EEE, d MMM")), color = OF.muted)
+                    Text((if (selected.date == today) "Today" else selected.date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))) + (goal?.let { ", goal ${formatter.format(it)}" } ?: ""), color = OF.muted)
                 }
                 IconButton({ selectedEpoch = history.days[index - 1].date.toEpochDay() }, enabled = index > 0) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous step day")
@@ -61,7 +62,7 @@ internal fun StepsPanel(state: HealthConnectSyncState, onHealthConnect: (() -> U
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next step day")
                 }
             }
-            StepBars(history, selected.date) { selectedEpoch = it.toEpochDay() }
+            StepBars(history, goal, selected.date) { selectedEpoch = it.toEpochDay() }
             if (selected.count == null) Text("No reading for this date", color = OF.muted, style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StepStat("Total", if (history.observedDays == 0) "—" else formatter.format(history.total), Modifier.weight(1f))
@@ -81,8 +82,8 @@ private fun StepStat(label: String, value: String, modifier: Modifier) =
     Figure(value, label, modifier.semantics(mergeDescendants = true) {})
 
 @Composable
-private fun StepBars(history: StepHistory, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
-    val max = history.days.mapNotNull { it.count }.maxOrNull()?.coerceAtLeast(1000L) ?: 1000L
+private fun StepBars(history: StepHistory, goal: Int?, selected: LocalDate, onSelect: (LocalDate) -> Unit) {
+    val max = (history.days.mapNotNull { it.count }.maxOrNull()?.coerceAtLeast(1000L) ?: 1000L).coerceAtLeast(goal?.toLong() ?: 0L)
     val ceiling = (ceil(max / 1000.0) * 1000.0).coerceAtLeast(1000.0)
     val muted = OF.muted
     val accent = OF.accent
@@ -100,6 +101,8 @@ private fun StepBars(history: StepHistory, selected: LocalDate, onSelect: (Local
             val bottom = size.height - 8.dp.toPx()
             val cell = size.width / history.days.size
             val width = cell - if (history.days.size <= 7) 3.dp.toPx() else 2.dp.toPx()
+            // The goal is a line the bars reach or do not.
+            if (goal != null) (bottom - goal / ceiling * bottom).toFloat().let { drawLine(muted, Offset(0f, it), Offset(size.width, it), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))) }
             history.days.forEachIndexed { index, day ->
                 val x = cell * (index + .5f)
                 val color = if (day.date == selected) foreground else accent

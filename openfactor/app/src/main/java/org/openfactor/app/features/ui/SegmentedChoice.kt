@@ -69,11 +69,11 @@ internal fun ContentDrawScope.drawInSlidingPill(position: Float, count: Int, col
     clipPath(pill) { this@drawInSlidingPill.drawContent() }
 }
 
-/** A short, mutually exclusive choice. The thumb moves; the labels never do. */
+/** A short, mutually exclusive choice. The thumb moves; the labels never do. There is no thumb until something is chosen. */
 @Composable
 internal fun <T> SegmentedChoice(
     options: List<Pair<T, String>>,
-    selected: T,
+    selected: T?,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -89,14 +89,14 @@ internal fun <T> SegmentedChoice(
             options.forEachIndexed { at, (value, label) ->
                 val press = remember { MutableInteractionSource() }
                 SegmentLabel(label, OF.muted.copy(alpha = alpha), Modifier.weight(1f).clip(OF.action)
-                    .selectable(at == index, press, null, enabled, Role.RadioButton) {
-                        if (at != index) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    .selectable(at == index && selected != null, press, null, enabled, Role.RadioButton) {
+                        if (at != index || selected == null) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         onSelect(value)
                     }.then(description(label)?.let { spoken -> Modifier.semantics { contentDescription = spoken } } ?: Modifier))
             }
         }
         Row(Modifier.matchParentSize().clearAndSetSemantics { }.drawWithContent {
-            drawInSlidingPill(position, options.size, thumb.copy(alpha = alpha))
+            if (selected != null) drawInSlidingPill(position, options.size, thumb.copy(alpha = alpha))
         }) {
             options.forEach { (_, label) ->
                 SegmentLabel(label, MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), Modifier.weight(1f).fillMaxHeight())

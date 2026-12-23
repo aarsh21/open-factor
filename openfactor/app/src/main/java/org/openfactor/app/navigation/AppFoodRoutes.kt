@@ -41,7 +41,7 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
     fun search(meal: Meal, scan: Boolean = false) = actions.go(AppScreen.FoodSearch(date.toEpochDay(), meal, screen, scan))
     FoodDayScreen(page.log, page.finder, today, date, page.actions,
         onDate = { chosen = it.toEpochDay().takeIf { _ -> it != today } },
-        onSearch = { search(it) }, photos = ctx.vm.meals.state.collectAsState().value is AiState.On, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true })
+        onSearch = { search(it) }, photos = ctx.vm.meals.state.collectAsState().value is AiState.On, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.foodGoals = true }, newGoal = newGoal(ctx, today))
     editing?.let { id ->
         val entry = remember(page.log.entries, id) { page.log.entries.find { it.id == id } }
         if (entry == null) editing = null

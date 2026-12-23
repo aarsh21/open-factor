@@ -49,10 +49,12 @@ class FirstRunTest {
 
     @Test fun onlyTheQuestionsThatApplyAreAsked() {
         val both = ProfileSetupDraft(eats = true)
-        assertEquals(SetupStep.entries, both.steps(health = true))
+        assertEquals("everything, once there is a goal", SetupStep.entries, both.copy(aim = BodyAim.LOSE).steps(health = true))
+        assertEquals("nothing more about a goal nobody has", SetupStep.entries - setOf(SetupStep.MOVE, SetupStep.PLAN), both.steps(health = true))
+        assertTrue("a goal belongs to food", ProfileSetupDraft(aim = BodyAim.LOSE).steps(health = true).none { it != SetupStep.WEIGHT && it in GoalSteps })
         val food = ProfileSetupDraft(trains = false, eats = true)
-        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = true))
-        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = false))
+        assertEquals(listOf(SetupStep.CHOOSE, SetupStep.HEALTH, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = true))
+        assertEquals("a phone without Health Connect is never asked", listOf(SetupStep.CHOOSE, SetupStep.AIM, SetupStep.WEIGHT, SetupStep.ASSIST, SetupStep.PRACTICE), food.steps(health = false))
         assertFalse("photos of meals are only for someone who logs food", SetupStep.ASSIST in ProfileSetupDraft().steps(health = true))
         assertTrue("connecting is optional", both.copy(step = SetupStep.ASSIST).canContinue())
         assertTrue("connecting is optional", both.copy(step = SetupStep.HEALTH).canContinue())
@@ -113,6 +115,36 @@ class FirstRunTest {
         val at = ProfileSetupDraft(step = SetupStep.ASSIST, eats = true).shape(plane, page, StageMeasures(edge = 20f, floor = 8f, gap = 6f, rtl = false), Practice(), false)
         assertEquals(plane, at.food)
         assertTrue(at.training.all { it.height == 0f } && at.share.height == 0f)
+    }
+
+    @Test fun oneFoodPlaneAnswersEveryQuestionAboutAGoal() {
+        val goal = ProfileSetupDraft(eats = true, aim = BodyAim.GAIN)
+        assertEquals("a stripe while there is no answer", Rect(0f, 200f, 20f, 1000f), goal.copy(step = SetupStep.AIM, aim = null).at().food)
+        goal.copy(step = SetupStep.AIM).at().food.let { assertEquals(1000f, it.bottom); assertEquals(700f, it.width); assertEquals(800f / 3, it.height, .01f) }
+        assertEquals(plane, goal.copy(step = SetupStep.WEIGHT).at().food)
+        assertEquals(plane, goal.copy(step = SetupStep.PLAN).at().food)
+        assertEquals("the least still shows an edge to pull", 20f, goal.copy(step = SetupStep.MOVE, steps = STEP_GOALS.first).at().food.right)
+        assertEquals(700f, goal.copy(step = SetupStep.MOVE, steps = STEP_GOALS.last).at().food.right)
+        assertTrue(goal.copy(step = SetupStep.MOVE).at().training.all { it.height == 0f })
+        for (steps in STEP_GOALS step 500) assertEquals(steps, stepsAt(stepShare(steps)))
+        Slope(.2f, .6f, .5f).let { assertEquals(.2f, it.at(0f)); assertEquals(.4f, it.at(.25f), .001f); assertEquals(.6f, it.at(.9f)) }
+    }
+
+    @Test fun thePlanIsSaidTheWaySomeoneWouldSayIt() {
+        val today = java.time.LocalDate.of(2026, 12, 23)
+        val lose = ProfileSetupDraft(eats = true, trains = false, aim = BodyAim.LOSE, weightText = "72", heightText = "175", ageText = "31", gender = ProfileGender.MAN, targetKg = 65.0)
+        assertEquals("65 kg in March", lose.planTitle(today))
+        assertEquals("About 31 Mar, at 0.5 kg a week.", lose.planLine(today))
+        assertEquals("65 kg in Feb 2028".length, lose.copy(paceKg = .25, targetKg = 57.0).planTitle(today).length)
+        assertEquals("143 lb", lose.withPounds(true).copy(targetKg = 65.0).planTitle(today).substringBefore(" in"))
+        assertEquals("Stay at 72 kg", lose.copy(aim = BodyAim.HOLD).planTitle(today))
+        assertEquals("Stay at 55 kg", lose.copy(weightText = "55").planTitle(today))
+        assertTrue("doctor" in lose.copy(weightText = "55").planLine(today))
+    }
+
+    @Test fun aNewAppOffersBothHalvesAndLaterItIsAsSomeoneLeftIt() {
+        assertTrue(AppData().profileSetupDraft().let { it.trains && it.eats })
+        assertFalse(AppData(onboarding = OnboardingState(completed = true)).profileSetupDraft().eats)
     }
 
     @Test fun theExampleMealHasTheNumbersTheAppWouldLog() {

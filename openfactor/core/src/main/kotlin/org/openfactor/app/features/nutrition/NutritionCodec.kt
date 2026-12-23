@@ -14,7 +14,8 @@ object NutritionCodec {
             JSONObject().put("id", meal.id).put("name", meal.name).put("updatedAt", meal.updatedAt)
                 .put("items", JSONArray(meal.items.map { it.json() }))
         }))
-        .put("goals", JSONObject().put("kcal", log.goals.kcal).put("protein", log.goals.protein))
+        .put("goals", JSONObject().put("kcal", log.goals.kcal).put("protein", log.goals.protein)
+            .put("plan", log.goals.plan?.json()))
 
     fun encodeEntries(entries: List<FoodEntry>): JSONArray = JSONArray(entries.map { entry ->
         entry.serving.json().put("id", entry.id).put("date", entry.date.toString()).put("meal", entry.meal.name)
@@ -40,7 +41,8 @@ object NutritionCodec {
         requireDistinct(foods.map { it.id }, "food")
         requireDistinct(meals.map { it.id }, "saved meal")
         val goals = if (json.isNull("goals")) NutritionGoals() else json.getJSONObject("goals").let {
-            NutritionGoals(if (it.isNull("kcal")) null else it.getInt("kcal"), if (it.isNull("protein")) null else it.getInt("protein"))
+            NutritionGoals(if (it.isNull("kcal")) null else it.getInt("kcal"), if (it.isNull("protein")) null else it.getInt("protein"),
+                it.optJSONObject("plan")?.let(BodyPlan::decode))
         }
         return NutritionLog(entries, foods, meals, goals)
     }

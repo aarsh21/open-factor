@@ -59,9 +59,7 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 }
             },
         )
-    if (ui.foodGoals) FoodGoalsSheet(data.nutrition.goals, onClose = { ui.foodGoals = false }, onSave = { goals ->
-        if (runPersistenceAction { vm.commands.saveNutritionGoals(goals) }) ui.foodGoals = false
-    })
+    if (ui.foodGoals) FoodGoals(ctx) { ui.foodGoals = false }
     if (ui.updates) UpdateScreen(vm.updates) { ui.updates = false }
     else UpdateOffer(vm.updates, mayAsk = data.active == null && navigator.destination is AppScreen.Root) { ui.updates = true }
     if (ui.workoutSettings)

@@ -2,6 +2,7 @@ package org.openfactor.app
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -12,10 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,8 @@ internal fun FoodDayScreen(
     photos: Boolean, onScan: (Meal) -> Unit,
     onEntry: (FoodEntry) -> Unit,
     onGoals: () -> Unit,
+    /** A better goal for today's weight, and what saves it. Null while the present one fits. */
+    newGoal: Pair<String, () -> Unit>? = null,
 ) {
     val day = remember(log.entries, date) { log.day(date) }
     val now = rememberMealNow()
@@ -44,27 +47,32 @@ internal fun FoodDayScreen(
     var copying by rememberSaveable { mutableStateOf<Meal?>(null) }
     var naming by rememberSaveable { mutableStateOf<Meal?>(null) }
     val opened = remember { System.currentTimeMillis() }
-    LazyColumn(Modifier.fillMaxSize().testTag("Food day"), contentPadding = PaddingValues(bottom = 112.dp)) {
-        item { DayHeading(date, today, onDate) }
-        item { FoodWeekStrip(log, date, today, onDate) }
-        item {
-            Column(Modifier.padding(top = 8.dp)) {
-                FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
-                if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
-                    TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
+    val list = rememberLazyListState()
+    val carry = remember(date) { FoodCarry() }
+    FoodCarrier(carry, day, list, actions::move) {
+        LazyColumn(Modifier.fillMaxSize().testTag("Food day"), list, PaddingValues(bottom = 112.dp), userScrollEnabled = !carry.held) {
+            item { DayHeading(date, today, onDate) }
+            item { FoodWeekStrip(log, date, today, onDate) }
+            item {
+                Column(Modifier.padding(top = 8.dp)) {
+                    FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
+                    if (log.entries.isNotEmpty() && log.goals.kcal == null && log.goals.protein == null)
+                        TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
+                    newGoal?.let { (what, set) -> TextButton(set, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text(what) } }
+                }
             }
-        }
-        Meal.entries.forEach { meal ->
-            item(key = meal.name) {
-                MealSection(meal, day.meal(meal), opened, onAdd = { onSearch(meal) }, onEntry = onEntry,
-                    onCopyToToday = if (date == today) null else ({
-                        val original = day.meal(meal).map { it.serving }
-                        val current = original.map(finder::again)
-                        if (current == original) actions.logWithUndo(current, today, meal) else copying = meal
-                    }),
-                    onSave = { naming = meal }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
+            Meal.entries.forEach { meal ->
+                item(key = meal.name) {
+                    MealSection(meal, day.meal(meal), opened, carry, onMove = { entry, to -> actions.move(entry, to) }, onAdd = { onSearch(meal) }, onEntry = onEntry,
+                        onCopyToToday = if (date == today) null else ({
+                            val original = day.meal(meal).map { it.serving }
+                            val current = original.map(finder::again)
+                            if (current == original) actions.logWithUndo(current, today, meal) else copying = meal
+                        }),
+                        onSave = { naming = meal }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
+                }
             }
-        }
+    }
     }
     if (nutrients) FoodNutrientSheet(date.dayTitle(today), day.totals, log, date, onGoals = { nutrients = false; onGoals() }) { nutrients = false }
     copying?.let { meal ->
@@ -100,37 +108,39 @@ private fun DayHeading(date: LocalDate, today: LocalDate, onDate: (LocalDate) ->
 
 @Composable
 private fun MealSection(
-    meal: Meal, entries: List<FoodEntry>, opened: Long,
+    meal: Meal, entries: List<FoodEntry>, opened: Long, carry: FoodCarry, onMove: (FoodEntry, Meal) -> Unit,
     onAdd: () -> Unit, onEntry: (FoodEntry) -> Unit, onCopyToToday: (() -> Unit)?, onSave: () -> Unit, onDelete: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    Column(Modifier.padding(top = 18.dp).settleSize().testTag("Meal ${meal.label}")) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = Gutter, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(meal.label, Modifier.semantics { heading() }, style = SectionStyle)
+    val flood = carry.flood(meal)
+    val ink = if (carry.over == meal) OF.onFood else MaterialTheme.colorScheme.onSurface
+    Column(Modifier.receives(carry, meal).padding(top = 18.dp).settleSize().testTag("Meal ${meal.label}")) {
+        Row(Modifier.fillMaxWidth().drawBehind { drawRect(flood.value) }.heightIn(min = 48.dp).padding(start = Gutter, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(meal.label, Modifier.semantics { heading() }, color = ink, style = SectionStyle)
             if (entries.isNotEmpty()) Text(entries.sumOf { it.serving.nutrients.kcal }.kcalText(), Modifier.padding(start = 10.dp),
-                color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+                color = if (carry.over == meal) OF.onFood else OF.muted, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.weight(1f))
             if (entries.isNotEmpty()) Box {
-                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "${meal.label} options", tint = OF.muted) }
+                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "${meal.label} options", tint = if (carry.over == meal) OF.onFood else OF.muted) }
                 DropdownMenu(menu, { menu = false }) {
                     if (onCopyToToday != null) DropdownMenuItem({ Text("Copy to today") }, { menu = false; onCopyToToday() })
                     if (entries.size <= MAX_SAVED_MEAL_ITEMS) DropdownMenuItem({ Text("Save as a meal") }, { menu = false; onSave() })
                     DropdownMenuItem({ Text("Remove all") }, { menu = false; onDelete() })
                 }
             }
-            IconButton(onAdd) { Icon(Icons.Rounded.Add, "Add to ${meal.label.lowercase()}") }
+            IconButton(onAdd) { Icon(Icons.Rounded.Add, "Add to ${meal.label.lowercase()}", tint = ink) }
         }
-        entries.forEach { entry -> key(entry.id) { EntryRow(entry, Modifier.arrival(entry.loggedAt > opened)) { onEntry(entry) } } }
+        entries.forEach { entry -> key(entry.id) { EntryLine(entry, Modifier.arrival(entry.loggedAt > opened).carried(carry, entry) { onMove(entry, it) }.actionRow { if (carry.entry == null) onEntry(entry) }) } }
     }
 }
 
 @Composable
-private fun EntryRow(entry: FoodEntry, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.fillMaxWidth().actionRow(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Gutter, vertical = 7.dp),
+internal fun EntryLine(entry: FoodEntry, modifier: Modifier = Modifier, /** While it is held over another meal, whose name it covers. */ to: Meal? = null) {
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Gutter, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.serving.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-            Text(entry.serving.amountNote(), color = OF.muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (to == null) entry.serving.amountNote() else "To ${to.label.lowercase()}", color = if (to == null) OF.muted else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Text(entry.serving.kcalShort, Modifier.semantics { contentDescription = entry.serving.nutrients.kcal.kcalText() },
             style = MaterialTheme.typography.bodyLarge)

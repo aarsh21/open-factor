@@ -181,16 +181,17 @@ data class SavedMeal(val id: String = newId(), val name: String, val items: List
     }
 }
 
-/** Both are optional and chosen by the person. Nothing is suggested from body weight. */
-data class NutritionGoals(val kcal: Int? = null, val protein: Int? = null) {
+/** All optional. [plan] is there when the numbers were worked out from someone's answers rather than typed. */
+data class NutritionGoals(val kcal: Int? = null, val protein: Int? = null, val plan: BodyPlan? = null) {
     init {
-        require(kcal == null || kcal in MIN_GOAL_KCAL..8000) { "Choose between 1,200 and 8,000 kcal" }
+        require(kcal == null || kcal in MIN_GOAL_KCAL..MAX_GOAL_KCAL) { "Choose between 1,200 and 8,000 kcal" }
         require(protein == null || protein in 10..500) { "Choose between 10 and 500 g of protein" }
     }
 
     companion object {
         /** Lower targets belong with a doctor or dietitian, not an app. */
         const val MIN_GOAL_KCAL = 1200
+        const val MAX_GOAL_KCAL = 8000
     }
 }
 
