@@ -191,10 +191,11 @@ internal class MealAssistant(
             val problem = try {
                 val match = matcher()
                 if (asked.expiresIn(now()) == 0L || current.value?.id != id) return@launch
+                val remarks = match.remarks(asked.words, always)
                 var who = ""
                 request(MealQuestion(asked.words, picture?.let { Base64.encodeToString(it, Base64.NO_WRAP) }, always).asked(), id, { label -> who = label; mine { it.copy(by = label) } }, expected) { said ->
                     answer.add(said).forEach { guess ->
-                        val item = match.item(newId(), guess, picture != null, who)
+                        val item = match.item(newId(), guess, picture != null, who, remarks)
                         mine { it.with(item) }
                     }
                 }

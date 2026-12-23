@@ -76,7 +76,7 @@ Local category mappings are:
 | Templates, Programs, Your own exercises | Saved definitions |
 | Food log | Date, meal, food, amount and every nutrient by name; one nobody stated is `null`, never zero |
 | Your own foods and meals | Names, brand, barcode, measures, ingredients and nutrients per 100 g or ml |
-| Food goals | Calories, protein and daily steps |
+| Food goals | Calories, protein, carbs, fat and daily steps; one that is not set is `null`, never zero |
 | Weight | Dated weight and scale body fat |
 | Measurements | Dated circumference and visual body fat records |
 | Steps | The days Health Connect has read, at most the last 30 |

@@ -39,7 +39,7 @@ It is an estimate. Two people with the same answers can differ by a tenth or mor
 
 ## Later
 
-The answers are kept beside the goal. While losing or gaining, when the newest weight is 2 kg or more from the one the goal was made for, or the target is reached, the food page shows one line, **Update goal for 69.5 kg**. Nothing changes until it is touched, and Undo brings the old goal back. A goal someone typed, calories or protein, is theirs and is never touched.
+The answers are kept beside the goal. While losing or gaining, when the newest weight is 2 kg or more from the one the goal was made for, or the target is reached, the food page shows one line, **Update goal for 69.5 kg**. Nothing changes until it is touched, and Undo brings the old goal back. A goal someone typed is theirs and is never touched, whether it is calories, protein, carbs or fat.
 
 Someone who wants to stay the same weight is not asked. A goal that rose with the weight would feed the change instead of the wish; **Work it out for me** is there when they want a new one.
 
@@ -48,6 +48,12 @@ Workouts are counted when the last goal counted them, or when a workout or templ
 The steps goal is a dashed line on the steps chart. Steps actually walked do not change the day's calories.
 
 Goals, answers and the steps goal are in a [complete backup](DATA-PORTABILITY.md). They are not shared with Health Connect, a sync server or an AI provider.
+
+## A goal for each
+
+**Settings → Food goals** has calories, protein, carbs and fat. Each can be set, changed or emptied without the others, and **Undo** brings the old ones back. *None* means there is no goal; zero cannot be one. Grams can be 10 to 500 for protein, 5 to 1,000 for carbs and 5 to 500 for fat, which only keeps out slips of the finger. The app does not check that the four add up, and it works out carbs and fat for nobody.
+
+Setting protein, carbs or fat leaves a worked-out calorie goal as it is, and it goes on following the weight. Protein then stays at the typed number. The food page shows each goal beside what was eaten.
 
 ## A number of your own
 

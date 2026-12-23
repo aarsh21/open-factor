@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,7 +58,7 @@ internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: Nutri
             Spacer(Modifier.height(8.dp))
             Nutrient.entries.forEachIndexed { index, nutrient ->
                 val unknown = totals.unknownIn(nutrient)
-                val value = if (totals.missing(nutrient)) "Not stated" else nutrient.amount(totals[nutrient])
+                val value = if (totals.missing(nutrient)) "Not stated" else log.goals[nutrient]?.let { goal -> "${totals[nutrient].wholeNumber()} of ${goal.toDouble().wholeNumber()} ${nutrient.unit}" } ?: nutrient.amount(totals[nutrient])
                 NutrientSheetRow(nutrient.label, value, strong = index < 2,
                     note = if (unknown > 0) "Not stated for ${counted(unknown, "food")}" else "")
             }
@@ -73,32 +72,6 @@ internal fun FoodNutrientSheet(title: String, totals: NutrientTotals, log: Nutri
             }
             Spacer(Modifier.height(16.dp))
             QuietAction(if (log.goals == NutritionGoals()) "Set a goal" else "Change goals", Icons.Rounded.Flag, onGoals, Modifier.fillMaxWidth())
-        }
-    }
-}
-
-/** Two numbers the person brings, for whoever has them from somewhere better than an equation. */
-@Composable
-internal fun FoodGoalsSheet(goals: NutritionGoals, onWorkOut: () -> Unit, onSave: (NutritionGoals) -> Unit, onClose: () -> Unit) {
-    var kcal by rememberSavedText { goals.kcal?.toString().orEmpty() }
-    var protein by rememberSavedText { goals.protein?.toString().orEmpty() }
-    var tried by rememberSaveable { mutableStateOf(false) }
-    val low = (kcal.toIntOrNull() ?: Int.MAX_VALUE) < NutritionGoals.MIN_GOAL_KCAL
-    val kcalWrong = kcal.isNotBlank() && kcal.toIntOrNull()?.let { it in NutritionGoals.MIN_GOAL_KCAL..NutritionGoals.MAX_GOAL_KCAL } != true
-    val proteinWrong = protein.isNotBlank() && protein.toIntOrNull()?.let { it in 10..500 } != true
-    FoodSheet(onClose) {
-        Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Food goals", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            FullBodyNumberField(kcal, { kcal = it.filter(Char::isDigit).take(5) }, "Calories a day", "kcal", tried && kcalWrong,
-                if (low) "Open Factor doesn’t set goals below 1,200 kcal. A lower target belongs with a doctor or dietitian." else "Choose between 1,200 and 8,000 kcal.")
-            FullBodyNumberField(protein, { protein = it.filter(Char::isDigit).take(4) }, "Protein a day", "g", tried && proteinWrong, "Choose between 10 and 500 g.")
-            PrimaryAction("Save goals", {
-                tried = true
-                if (!kcalWrong && !proteinWrong) onSave(NutritionGoals(kcal.toIntOrNull(), protein.toIntOrNull(),
-                    // A number someone typed is theirs: it no longer follows their weight.
-                    goals.plan.takeIf { kcal.toIntOrNull() == goals.kcal && protein.toIntOrNull() == goals.protein }))
-            })
-            QuietAction("Work it out for me", null, onWorkOut, Modifier.fillMaxWidth())
         }
     }
 }

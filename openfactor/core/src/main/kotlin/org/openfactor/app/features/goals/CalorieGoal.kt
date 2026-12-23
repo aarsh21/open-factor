@@ -81,12 +81,16 @@ data class GoalPlanner(
 
     fun goal(aim: BodyAim, paceKg: Double?): CalorieGoal {
         val change = when (aim) { BodyAim.HOLD -> 0; BodyAim.LOSE -> perDay(-(paceKg ?: 0.0)); BodyAim.GAIN -> perDay(paceKg ?: 0.0) }
-        // Protein goes with the body that uses it, so a high weight counts only up to a point.
-        val counted = minOf(weightKg, 25 * heightCm * heightCm / 10_000)
-        val each = when { workouts > 0 -> 1.6; aim == BodyAim.LOSE -> 1.2; else -> 1.0 }
         // The app sets no goal below its lowest, even for a small body that uses less.
         val kcal = (need.total + change).coerceIn(NutritionGoals.MIN_GOAL_KCAL, NutritionGoals.MAX_GOAL_KCAL)
-        return CalorieGoal(need, kcal - need.total, (counted * each / 5).roundToInt() * 5)
+        return CalorieGoal(need, kcal - need.total, protein(aim))
+    }
+
+    /** Protein goes with the body that uses it, so a high weight counts only up to a point. */
+    fun protein(aim: BodyAim): Int {
+        val counted = minOf(weightKg, 25 * heightCm * heightCm / 10_000)
+        val each = when { workouts > 0 -> 1.6; aim == BodyAim.LOSE -> 1.2; else -> 1.0 }
+        return (counted * each / 5).roundToInt() * 5
     }
 
     /** How fast [kcal] a day moves the weight the way of [aim], in kilograms a week. Below zero it goes the other way. */
@@ -143,6 +147,12 @@ data class BodyPlan(
     }
 }
 
+/** The protein is what the plan came to, rather than a number someone typed or took away. */
+private val NutritionGoals.proteinIsPlanned: Boolean get() = plan != null && protein == GoalPlanner(plan.fromKg, plan.heightCm, GoalPlanner.ADULT, ProfileGender.UNSPECIFIED, plan.day, plan.steps, plan.workouts).protein(plan.aim)
+
+/** These goals once nothing is worked out any more. What someone typed stays. */
+fun NutritionGoals.withoutPlan() = if (plan == null) this else copy(kcal = null, protein = protein.takeUnless { proteinIsPlanned }, plan = null)
+
 /** A weight has to move this far before a goal is worth changing. Below it is water and breakfast. */
 private const val WORTH_CHANGING_KG = 2.0
 
@@ -160,5 +170,5 @@ fun AppData.goalForNow(today: LocalDate = LocalDate.now()): NutritionGoals? {
     val aim = if (there || !planner.can(plan.aim, preferences.pounds)) BodyAim.HOLD else plan.aim
     val pace = planner.pace(aim, preferences.pounds, plan.paceKg)
     val goal = planner.goal(aim, pace)
-    return NutritionGoals(goal.kcal, goal.protein, plan.copy(aim = aim, fromKg = now, paceKg = pace, targetKg = plan.targetKg.takeIf { aim != BodyAim.HOLD }))
+    return nutrition.goals.copy(kcal = goal.kcal, protein = if (nutrition.goals.proteinIsPlanned) goal.protein else nutrition.goals.protein, plan = plan.copy(aim = aim, fromKg = now, paceKg = pace, targetKg = plan.targetKg.takeIf { aim != BodyAim.HOLD }))
 }

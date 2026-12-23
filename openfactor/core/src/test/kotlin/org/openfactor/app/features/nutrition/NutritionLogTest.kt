@@ -181,7 +181,7 @@ class NutritionLogTest {
         commands.logFood(FoodTestData.packaged.first { it.byVolume }.serving(), today.minusMonths(2), Meal.SNACKS)
         commands.saveOwnFood(dal.copy(id = "my-dal", name = "My dal"))
         commands.saveMeal("Tiffin", listOf(roti.serving(count = 3.0), dal.serving()))
-        commands.saveNutritionGoals(NutritionGoals(2100, 110))
+        commands.saveNutritionGoals(NutritionGoals(2100, 110, carbs = 240, fat = 65))
         val data = commands.data.value
         assertEquals(data, DataCodec.decode(DataCodec.encode(data)))
         assertEquals(data, DataCodec.decode(DataCodec.encode(data, pretty = false)))
@@ -221,6 +221,20 @@ class NutritionLogTest {
         assertEquals(NutritionGoals(null, null), AppData().nutrition.goals)
         assertThrows(IllegalArgumentException::class.java) { NutritionGoals(kcal = 900) }
         assertEquals(1800, NutritionGoals(kcal = 1800).kcal)
+    }
+
+    @Test fun eachGoalStandsAloneAndNoneIsZero() {
+        for (goals in listOf(NutritionGoals(protein = 120), NutritionGoals(carbs = 200), NutritionGoals(fat = 60), NutritionGoals(kcal = 2000), NutritionGoals(carbs = 200, fat = 60), NutritionGoals())) {
+            val stored = NutritionCodec.encode(NutritionLog(goals = goals))
+            assertEquals(goals, NutritionCodec.decode(JSONObject(stored.toString())).goals)
+            Nutrient.entries.forEach { nutrient -> if (goals[nutrient] == null) assertTrue("$nutrient", stored.getJSONObject("goals").isNull(nutrient.name.lowercase())) }
+        }
+        for (wrong in listOf({ NutritionGoals(protein = 0) }, { NutritionGoals(carbs = 0) }, { NutritionGoals(fat = 0) }, { NutritionGoals(carbs = 1001) }, { NutritionGoals(fat = 501) }))
+            assertThrows(IllegalArgumentException::class.java) { wrong() }
+        assertNull("fibre has no goal", NutritionGoals(2000, 100, null, 200, 60)[Nutrient.FIBRE])
+        val before = JSONObject("""{"kcal":2100,"protein":110}""")
+        val old = NutritionCodec.encode(NutritionLog()).put("goals", before)
+        assertEquals("a backup from before carbs and fat", NutritionGoals(2100, 110), NutritionCodec.decode(JSONObject(old.toString())).goals)
     }
 
     @Test fun mealsFollowTheIndianDay() {

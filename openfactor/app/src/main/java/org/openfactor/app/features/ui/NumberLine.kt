@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun NumberLine(
     label: String, value: String, unit: String, onChange: (String) -> Unit, last: Boolean = false, problem: String? = null, description: String = "$label, $unit",
+    /** Said in place of the number while there is none. */ empty: String = "",
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -46,7 +47,10 @@ internal fun NumberLine(
             textStyle = number, singleLine = true, interactionSource = interactions, cursorBrush = SolidColor(ink),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (last) ImeAction.Done else ImeAction.Next)) { field ->
             Row(Modifier.clip(OF.field).background(fill).heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { field() }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    if (value.isEmpty() && empty.isNotEmpty() && !focused) Text(empty, Modifier.clearAndSetSemantics { }, color = OF.muted, style = MaterialTheme.typography.bodyLarge)
+                    field()
+                }
                 Box(Modifier.width(if (large) 44.dp else 38.dp).padding(start = 6.dp)) { FitText(unit, MaterialTheme.typography.bodyMedium, color = OF.muted, smallest = .5f) }
             }
         }

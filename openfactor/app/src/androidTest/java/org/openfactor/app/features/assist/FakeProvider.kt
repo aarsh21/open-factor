@@ -83,9 +83,10 @@ internal class FakeProvider : Closeable {
     }
 
     companion object {
-        fun food(name: String, amount: Double, unit: String, grams: Int, kcal: Int?, protein: Double = 5.0, carbs: Double = 20.0, fat: Double = 3.0, sure: Boolean = true, others: List<String> = emptyList()): JSONObject =
+        fun food(name: String, amount: Double, unit: String, grams: Int, kcal: Int?, protein: Double = 5.0, carbs: Double = 20.0, fat: Double = 3.0, sure: Boolean = true, others: List<String> = emptyList(), said: String = "", each: Double? = null): JSONObject =
             JSONObject().put("name", name).put("others", JSONArray(others)).put("amount", amount).put("unit", unit).put("grams", grams)
                 .put("kcal", kcal).put("protein", protein.takeIf { kcal != null }).put("carbs", carbs.takeIf { kcal != null }).put("fat", fat.takeIf { kcal != null }).put("sure", sure)
+                .put("said", said).put("each", each)
 
         val ROTI = food("Roti", 2.0, "piece", 80, 260, 8.0, 50.0, 3.0)
         val DAL = food("Dal tadka", 1.0, "katori", 150, 95, 5.0, 12.0, 3.5, sure = false, others = listOf("Sambar"))

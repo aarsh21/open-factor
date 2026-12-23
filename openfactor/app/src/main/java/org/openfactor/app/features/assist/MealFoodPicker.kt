@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 
 /** Finds one food by hand, to put in the place of one that was misread or beside the others. [item] is null for the latter. */
 @Composable
-internal fun MealFoodPicker(item: MealItem?, photo: Boolean, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder, onBack: () -> Unit, onPick: (Food) -> Unit) {
+internal fun MealFoodPicker(item: MealItem?, photo: Boolean, by: String, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder, onBack: () -> Unit, onEstimate: (MealItem) -> Unit, onPick: (Food) -> Unit) {
     var query by rememberSavedText { "" }
     val focus = remember { FocusRequester() }
     BackHandler(onBack = onBack)
@@ -33,17 +33,22 @@ internal fun MealFoodPicker(item: MealItem?, photo: Boolean, log: NutritionLog, 
     val foods = remember(results, near) { results?.let { (it.mine + it.everyday + it.packaged).distinctBy { food -> food.id } } ?: near }
     val list = rememberLazyListState()
     StartAtTop(list, results?.query)
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val open = item != null && item.serving == null
+    val estimate = remember(item) { item?.takeIf { open }?.estimated(by) }
+    // What there is to choose from is looked at first; the keys would cover it.
+    LaunchedEffect(Unit) { if (!open || item?.options.isNullOrEmpty()) focus.requestFocus() }
     Column(Modifier.fillMaxSize().imePadding()) {
         FoodSearchField(query, { query = it }, focus, onBack)
         LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (query.isBlank() && near.isNotEmpty()) item { FoodListTitle("Instead of ${item?.guess?.name}") }
+            if (query.isBlank() && near.isNotEmpty()) item { FoodListTitle(if (open) "Closest to “${item?.name}”" else "Instead of ${item?.name}") }
             if (results != null && foods.isEmpty()) item { Text("Nothing called “${results.query}”", Modifier.padding(horizontal = 18.dp, vertical = 20.dp), style = MaterialTheme.typography.titleMedium) }
             items(foods, key = { it.id }) { food ->
                 // Swapped for the same helping, so the number shown is the one the row will have.
                 val amount = remember(food, item) { if (item == null) finder.usual(food) else food.portionOrNull(item.guess, photo)?.let { FoodAmount(food).like(it) } }
                 if (amount != null) FoodRow(food, amount, { onPick(food) }, if (item == null) "Choose amount of" else "Use") { onPick(food) }
             }
+            // Their own words, with numbers nobody has checked, for when none of the foods is it.
+            if (query.isBlank()) estimate?.serving?.let { serving -> item(key = "estimate") { ServingRow(serving, "Use") { onEstimate(estimate) } } }
         }
     }
 }

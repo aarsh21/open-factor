@@ -294,7 +294,7 @@ fun AppData.withGoalAnswers(draft: ProfileSetupDraft, today: LocalDate = LocalDa
 /** The calorie goal the answers lead to, and the steps it counts on. Without an aim whatever was set before stays. */
 fun AppData.withGoalPlan(draft: ProfileSetupDraft, today: LocalDate = LocalDate.now()): AppData {
     // "None will be set" also holds for the one that was worked out before the age was put right. A typed one is theirs.
-    val goal = draft.calorieGoal() ?: return if (!draft.minor && !draft.tooMuch || nutrition.goals.plan == null) this else copy(nutrition = nutrition.copy(goals = NutritionGoals()))
-    return copy(nutrition = nutrition.copy(goals = NutritionGoals(goal.kcal, goal.protein, draft.bodyPlan(today))),
+    val goal = draft.calorieGoal() ?: return if (!draft.minor && !draft.tooMuch || nutrition.goals.plan == null) this else copy(nutrition = nutrition.copy(goals = nutrition.goals.withoutPlan()))
+    return copy(nutrition = nutrition.copy(goals = nutrition.goals.copy(kcal = goal.kcal, protein = goal.protein, plan = draft.bodyPlan(today))),
         preferences = preferences.copy(stepGoal = draft.steps))
 }

@@ -60,7 +60,7 @@ internal fun Modifier.hairline(shape: androidx.compose.ui.graphics.Shape = OF.sh
 /** Small tracked capitals: the quiet instrument-panel voice used for labels above values. */
 @Composable
 internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = OF.muted) {
-    Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
 }
 
 @Composable

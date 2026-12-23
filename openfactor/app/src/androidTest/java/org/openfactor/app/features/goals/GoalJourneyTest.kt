@@ -191,4 +191,41 @@ class GoalJourneyTest {
             assertTrue(!exists(hasText("Update goal", substring = true)))
         }
     }
+
+    private val plan = BodyPlan(BodyAim.LOSE, 72.0, 175.0, today.year - 31, DayKind.SITTING, 8000, 0, 65.0, .5)
+    private fun goals(store: WorkoutStore, goals: NutritionGoals) { compose.waitUntil(10_000) { store.load().nutrition.goals == goals } }
+    private fun openGoals() { await("Food goals"); compose.onNodeWithText("Food goals").performScrollTo(); tap("Food goals"); await("Save goals") }
+    private fun save() { compose.onNodeWithText("Save goals").performScrollTo(); tap("Save goals"); compose.waitUntil(10_000) { !exists(hasText("Save goals")) } }
+    private fun spoken(end: String) = SemanticsMatcher("speaks $end") { node -> node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.endsWith(end) } == true }
+
+    @Test fun eachGoalIsSetChangedAndClearedOnItsOwnInSettings() = journey(done()) { store, activity ->
+        tap("Food"); tap("Settings")
+        openGoals()
+        type("Carbs a day (g)", "0"); compose.onNodeWithText("Save goals").performScrollTo(); tap("Save goals")
+        await(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
+        assertEquals("no goal is not a goal of nothing", NutritionGoals(), store.load().nutrition.goals)
+        type("Carbs a day (g)", "220"); save()
+        goals(store, NutritionGoals(carbs = 220))
+        await("220\u00a0g\u00a0carbs")
+        openGoals(); type("Fat a day (g)", "60"); type("Protein a day (g)", "110"); save()
+        goals(store, NutritionGoals(protein = 110, carbs = 220, fat = 60))
+        openGoals(); type("Carbs a day (g)", ""); save()
+        goals(store, NutritionGoals(protein = 110, fat = 60))
+        await("Food goals saved"); tap("Undo")
+        goals(store, NutritionGoals(protein = 110, carbs = 220, fat = 60))
+        activity.recreate()
+        await("110\u00a0g\u00a0protein · 220\u00a0g\u00a0carbs · 60\u00a0g\u00a0fat")
+        tap("Back")
+        // The lunch did not say what is in it, so there is a goal and no made-up progress.
+        await(spoken("goal 110")); await(spoken("goal 220")); await(spoken("goal 60"))
+        assertTrue(!exists(hasText("Set a goal")))
+    }
+
+    @Test fun macrosLeaveAWorkedOutCalorieGoalAlone() = journey(done(NutritionGoals(1820, 85, plan))) { store, _ ->
+        tap("Food"); tap("Settings")
+        openGoals(); type("Fat a day (g)", "55"); type("Protein a day (g)", "120"); save()
+        goals(store, NutritionGoals(1820, 120, plan, fat = 55))
+        openGoals(); type("Calories a day (kcal)", "1900"); save()
+        goals(store, NutritionGoals(1900, 120, null, fat = 55))
+    }
 }
