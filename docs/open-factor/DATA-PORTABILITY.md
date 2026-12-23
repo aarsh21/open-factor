@@ -1,10 +1,21 @@
 # Scoped export, data visibility, and offline help
 
-Data export writes an analysis document. Export backup writes a complete,
-restorable backup, including private original photo bytes. The workflows are
-independent. Scoped documents have `format: open-factor-scoped-export` and
-`formatVersion: 1`, but no `schemaVersion`. The existing complete-backup decoder
-rejects them. Neither workflow filters saved records by visibility.
+**Settings → Back up and export** saves everything in one file: finished workouts
+and one in progress, templates, programs and your own exercises; the food log,
+your own foods, meals, notes and goals; weight, measurements and steps; original
+progress photos; and every setting. **Restore backup** puts all of it back, on
+this phone or another. The file is not encrypted. It never holds a sync sign-in
+or an AI key.
+
+`BackupCompletenessTest` keeps it whole. It fails when anything saved is missing
+from the backup fixture, and the round trip fails when the backup forgets it.
+Workouts and foods are written and read one record at a time, so years of them
+fit: 2,000 workouts, 12,000 foods and 48 photos are part of the device tests.
+
+**Choose what to include** on the same page writes part of the data for reading
+elsewhere. That document has `format: open-factor-scoped-export` and
+`formatVersion: 1`, but no `schemaVersion`, and Restore backup refuses it and
+says why. Neither filters saved records by visibility.
 
 ## Recovered controls do not establish executed outcomes
 
@@ -50,37 +61,29 @@ date in the recorded device time zone. Boundaries are inclusive:
 - All Time includes every saved date, including future-dated records.
 
 Library and settings categories are current snapshots, not historical versions.
-Quick export includes muscle-group set records, the active saved training
-program, and completed workout history with notes. Custom export starts with
-no selected categories. The user selects categories, then a time frame, then
-Export to open Android's native Save dialog. Group selection changes only
-available categories. Cancel or Back does not write an analysis document or
+The page starts with everything chosen and All time. **Save to a file** opens
+Android's native Save dialog. Cancel or Back does not write an analysis document or
 change app records.
 
 Local category mappings are:
 
 | Category | Local contents |
 | --- | --- |
-| Scale weight | Dated saved weight and manually entered scale body fat |
-| Body Metrics | Dated circumference and manual Visual Body Fat records |
-| Muscle Groups | Catalog muscle labels and completed, non-warmup set IDs |
-| Exercises | Saved exercise set actuals and targets, not calculated estimates |
-| Training Programs | Saved programs; only the active program in Quick export |
-| Workouts | Saved routines |
-| User Profile | Display name, gender, height, and weekly workout goal; no setup drafts |
-| Exercise Settings | Saved per-exercise defaults |
-| Gym Profiles | Saved equipment and weight selections |
-| Workout Settings | Weight and distance units, rest duration, automatic rest, RIR, auto-next, keep-alive, timer, and bodyweight contribution display |
-| Custom Exercises | Saved custom definitions |
-| Workout Log Notes | Dated workout and entry notes |
-| Workout Log | Dated history, with notes omitted in Custom export |
+| Finished workouts | Dated history, without notes |
+| Workout notes | Dated workout and entry notes |
+| Sets by exercise | Saved set actuals and targets, not calculated estimates |
+| Sets by muscle | Catalog muscle labels and completed, non-warmup set IDs |
+| Templates, Programs, Your own exercises | Saved definitions |
+| Food log | Date, meal, food, amount and every nutrient by name; one nobody stated is `null`, never zero |
+| Your own foods and meals | Names, brand, barcode, measures, ingredients and nutrients per 100 g or ml |
+| Food goals | Calories, protein and daily steps |
+| Weight | Dated weight and scale body fat |
+| Measurements | Dated circumference and visual body fat records |
+| Steps | The days Health Connect has read, at most the last 30 |
+| Profile | Display name, gender, height and weekly workout goal; no setup drafts |
+| Workout settings, Exercise settings, Gym equipment | As they are now |
 
-The Granular Workout Log category is a local addition so completed history can
-be selected explicitly. Weight Trend, Steps, and Period are disabled with an
-explanation: Weight Trend export and Step export are not supported even though
-those values can be displayed in the app. The app does not write empty successes
-for unsupported categories. Original photos, reference media, active
-sessions, and unsaved drafts are excluded. Complete backup behavior is unchanged.
+Photos, a workout in progress and unsaved drafts are only in the full backup.
 
 ## Unreadable storage is preserved, exportable and restorable
 

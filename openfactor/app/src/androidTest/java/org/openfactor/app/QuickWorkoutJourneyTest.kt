@@ -58,7 +58,7 @@ class QuickWorkoutJourneyTest {
             awaitText("Your weight")
             compose.onNodeWithText("Kilograms").performClick()
             compose.onNodeWithText("Continue").performClick()
-            awaitText("Try it once")
+            awaitText("You’re set")
             compose.onNodeWithText("Start training").performClick()
             awaitText("Start workout")
             assertTrue(store.load().onboarding.completed)

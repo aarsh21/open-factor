@@ -158,8 +158,9 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Set table | `SetRow.kt` | Bare 22sp numbers under column labels. A value has a fill only while it is empty or being typed, so a number that is there stays bare; a logged set is a full-width stripe |
 | Field | `InputField` | A tint of the text colour with the label inside. A mistake tints the field and says what is wrong |
 | Welcome | `WelcomePoster.kt` | The first screen: the training plane, the food band and one way in. Signing in to a server is the quiet second choice |
-| First run | `QuickStart.kt`, `SetupStage.kt` | The same two planes answer every question: they fill, part into the days of a week, carry real readings from Health Connect, hold a weight and take the first practice set |
+| First run | `QuickStart.kt`, `SetupStage.kt` | The same two planes answer every question: they fill, part into the days of a week, carry real readings from Health Connect, hold a weight and end as the first workout and the day’s calories |
 | Empty page | `EmptyContent` | A line in the display face, one sentence on why, and at most one action. No icon |
+| Back up | `BackupScreen.kt` | One plane that says **Everything** and names what is in the file by count. The partial export is a quiet line under it |
 | One number | `BigNumberField` | A weight or quick calories, typed at the size it will be read |
 | Number line | `NumberLine` | Name on the left, figure on the right, for any form with many numbers |
 | Steps | `StepBar` | One stretch per step of a short form |
@@ -180,7 +181,7 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | --- | --- | --- |
 | Typing, logging, switching exercises | No travel; colour settles in 150ms | Done a hundred times a session |
 | Press | .97 scale, 100–150ms `EaseOut` | The control heard you |
-| Tabs and segmented choices | One pill slides (`EaseInOut`); lit labels are a clipped duplicate, so text colour changes exactly at the pill's edge | Two cross-fades never line up |
+| Tabs and segmented choices | One pill slides (`EaseInOut`); lit labels are a clipped duplicate, so text colour changes exactly at the pill's edge. Every label is centred in the full height, whatever its neighbour wraps to, so choosing one never moves it | Two cross-fades never line up |
 | Parts of one page (`PageTabs`) | Each name is as wide as it needs to be and the pill stretches between them. It follows the finger that swipes the page, so tap and swipe are one movement | A name broken in two names nothing |
 | A new version | The plane empties and fills as the file arrives; after the update the old number rolls into the new one, once | Rare, and the progress is the picture |
 | Undo | Spring in, drag or flick down to dismiss, rubber-band upward | Leaves the way it came |
@@ -314,9 +315,9 @@ The first run is one picture that keeps changing (`features/onboarding`). The we
 4. **What’s your goal?** Three lines in the display face, only for someone who logs food. The food plane waits as a stripe and floods the one that is touched. *Not now* passes it by.
 5. **Your weight.** The planes close into one with one number typed on it, already there if Health Connect had one. Optional, with units. With a goal it is **About you**: weight, height and age are three large numbers on the same plane.
 6. **Daily steps.** The food plane is as wide as the steps are many. Drag anywhere; the number changes ink where the edge crosses it.
-7. **The plan.** The plane's top edge is the weight over time: it slopes to the target and runs level from there. The edge is pulled, not a slider, and a faster pace makes it steeper. The title is the answer (*67 kg in March*), the huge number is the day's calories, and the sum is behind ⓘ.
+7. **The plan.** The plane's top edge is the weight over time: it slopes to the target and runs level from there. The edge is pulled, not a slider, and a faster pace makes it steeper. The title is the answer (*67 kg in March*), the huge number is the day's calories, and the sum is behind ⓘ. Tapping the number, or the pencil, types another one; then no pace is chosen, and choosing one goes back to the number worked out.
 8. **Log with AI.** Only for someone who logs food. It shows the thing itself: a drawn thali on the food plane is read dish by dish: each dish turns to ink, its line appears and the total counts up. The numbers are the food list's own. **Connect** opens the provider page and *Not now* passes it by; once a key works, the page carries the provider's name.
-9. **Try it once.** The planes shrink to stripes on a practice set and two rotis. Swiping or tapping fills them, as in the app. Practice stays in memory and is never saved. The stripes lean out once to show the way.
+9. **You’re set.** The answers, as the app will use them. The chosen days stand in the training plane’s top edge over the first workout; the line the weight will follow is the food plane’s top edge, over the day’s calories. Touching a plane opens that half. Nothing is taught and nothing is practised: a first run that ends in an exercise makes a new person do work that counts for nothing.
 
 Finishing floods the window with the colour of the page that comes next. Everything is drawn by `SetupStage` with springs that keep their speed when retargeted, so a change of mind is one movement. Words cross-fade; letters change ink exactly where a plane's edge crosses them. With animations removed, every plane is simply in place.
 

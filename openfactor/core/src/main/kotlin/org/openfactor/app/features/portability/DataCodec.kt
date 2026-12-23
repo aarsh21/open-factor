@@ -87,6 +87,8 @@ object DataCodec {
 
     fun encodeHistory(history: List<Workout>): String = JSONArray(history.map { it.json() }).toString()
 
+    fun decodeWorkout(json: JSONObject): Workout = json.workout()
+
     fun decodeHistory(text: String): List<Workout> = JSONArray(text).objects().map { it.workout() }
 
     fun encode(d: AppData, pretty: Boolean = true): String =
@@ -258,6 +260,7 @@ object DataCodec {
     }
 
     fun requireSupportedVersion(json: JSONObject) {
+        require(json.optString("format") != SCOPED_EXPORT_FORMAT) { "This file holds only part of your data. Choose one saved with “Everything”." }
         val version = json.opt("schemaVersion")
         // JSON readers use either Int or Long. Never truncate fractions, wrap large values,
         // or accept strings/booleans as a supported version.

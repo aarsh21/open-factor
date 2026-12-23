@@ -6,8 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -20,7 +23,6 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -50,7 +52,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,31 +86,6 @@ fun SettingsScreen(
         val prepared = restoreBackup
         onDispose { if (prepared != null && !restoreHandoff.compareAndSet(prepared, null)) prepared.close() }
     }
-    val export =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.CreateDocument("application/json")
-        ) { uri ->
-            if (uri != null) {
-                backupTask = BackupTask.EXPORTING
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        runCatching {
-                            // Truncate: a provider may hand back an existing, longer document.
-                            context.contentResolver.openOutputStream(uri, "wt")?.use { vm.export(it) }
-                                ?: error("Could not open file")
-                        }.onFailure {
-                            // Never leave a truncated file that looks like a backup.
-                            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
-                        }
-                    }
-                    backupTask = BackupTask.NONE
-                    snackbar.showSnackbar(
-                        if (result.isSuccess) "Backup exported"
-                        else "Export failed: ${result.exceptionOrNull()?.message}"
-                    )
-                }
-            }
-        }
     val import =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
@@ -135,7 +111,7 @@ fun SettingsScreen(
             }
         }
     if (portabilityPage.isNotEmpty()) {
-        PortabilityScreen(portabilityPage, p, vm, snackbar, onClose = { portabilityPage = "" })
+        PortabilityScreen(portabilityPage, p, vm, snackbar, under = if (onBack == null) 108.dp else 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), onOpen = { portabilityPage = it }, onClose = { portabilityPage = if (portabilityPage == "export") "backup" else "" })
         return
     }
     if (dialog == "shortcuts") {
@@ -219,21 +195,12 @@ fun SettingsScreen(
             SyncSettingsRow(vm.sync) { dialog = "sync" }
             DataPortabilityRows(onOpen = { portabilityPage = it })
             SettingsRow(
-                Icons.Rounded.FileUpload,
-                "Export backup",
-                if (backupTask == BackupTask.EXPORTING) "Preparing backup…" else "Includes original photos; keep the file private",
-                enabled = !backupBusy,
-                busy = backupTask == BackupTask.EXPORTING,
-            ) {
-                dialog = "export"
-            }
-            SettingsRow(
                 Icons.Rounded.FileDownload,
                 "Restore backup",
                 when (backupTask) {
                     BackupTask.READING -> "Reading backup…"
                     BackupTask.RESTORING -> "Restoring backup…"
-                    else -> "Import an Open Factor JSON backup"
+                    else -> ""
                 },
                 enabled = !backupBusy,
                 busy = backupTask == BackupTask.READING || backupTask == BackupTask.RESTORING,
@@ -273,13 +240,6 @@ fun SettingsScreen(
         )
     }
     when (dialog) {
-        "export" -> ConfirmDialog(
-            "Export complete backup?",
-            "This file includes your training, body data, preferences and original progress photos, with the time and place stored in them. It is not encrypted. Choose a private location and keep the file private.",
-            "Choose file",
-            { dialog = "" },
-            { dialog = ""; export.launch("open-factor-${LocalDate.now()}.json") },
-        )
         "rest" -> RestTimerDialog(p, vm) { dialog = "" }
         "workout" ->
             WorkoutSettings(p, vm) { dialog = "" }
@@ -293,7 +253,7 @@ fun SettingsScreen(
     restoreBackup?.let { prepared ->
         ConfirmDialog(
             "Restore backup?",
-            "This replaces all training, body data, private progress photos and preferences on this device. Records absent from the backup will be removed, including photos when restoring an older backup.",
+            "The file has ${(prepared.data.whatIsSaved() + "your goals and settings").inWords()}.\n\nThey replace everything that is in the app now, food and photos too.",
             "Restore",
             onDismiss = { restoreBackup = null },
             onConfirm = {

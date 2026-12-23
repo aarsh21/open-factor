@@ -1,4 +1,9 @@
 [
+  {"version": "0.21.0", "date": "2026-12-23", "changes": [
+    {"title": "Back up everything", "text": "Food, workouts, photos and settings go into one file, and come back from it."},
+    {"title": "Type your own calories", "text": "Tap the number on the plan page and put in yours."},
+    {"title": "A better last step", "text": "Setup now ends on your first workout and your own number."}
+  ]},
   {"version": "0.20.0", "date": "2026-12-23", "changes": [
     {"title": "A calorie goal made for you", "text": "Lose, stay or gain. It’s worked out from your body, your days and your pace."},
     {"title": "Your own steps goal", "text": "It starts at 8,000. Drag it to what suits you."},

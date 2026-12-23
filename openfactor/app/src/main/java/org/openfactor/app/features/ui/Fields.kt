@@ -95,7 +95,8 @@ internal fun InputField(
 /** For a sheet that asks for one number: the answer is typed at the size it will be read. [label] is for screen readers. */
 @Composable
 internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, focusNow: Boolean = false,
-    ink: Color = MaterialTheme.colorScheme.onSurface, cursor: Color = OF.accent, large: TextUnit = 72.sp, next: Boolean = false) {
+    ink: Color = MaterialTheme.colorScheme.onSurface, cursor: Color = OF.accent, large: TextUnit = 72.sp, next: Boolean = false,
+    /** The whole number is selected first, so the next digit starts a new one. */ replaces: Boolean = false) {
     val focus = remember { FocusRequester() }
     val style = bigFigure(when { value.length <= 5 -> large; value.length <= 7 -> large * .72f; else -> large * .47f })
     LaunchedEffect(Unit) { if (focusNow) runCatching { focus.requestFocus() } }
@@ -103,7 +104,7 @@ internal fun BigNumberField(value: String, onChange: (String) -> Unit, label: St
     val shown = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length))
     BasicTextField(shown, { typed = it; if (it.text != value) onChange(it.text) }, modifier.heightIn(min = if (large.value < 60f) 56.dp else 84.dp).focusRequester(focus)
         // Focus from anywhere but the digits themselves carries on after them.
-        .onFocusChanged { if (it.isFocused) typed = shown.copy(selection = TextRange(value.length)) }
+        .onFocusChanged { if (it.isFocused) typed = shown.copy(selection = TextRange(if (replaces) 0 else value.length, value.length)) }
         .semantics { text = AnnotatedString(label); contentDescription = label },
         textStyle = style.copy(color = ink), singleLine = true, cursorBrush = SolidColor(cursor),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = if (next) ImeAction.Next else ImeAction.Default)) { field ->

@@ -134,7 +134,7 @@ class WorkoutKeypadTest {
         val legacy = JSONObject(encoded).apply { getJSONObject("preferences").remove("workoutKeypad") }
         assertEquals(off.copy(preferences = off.preferences.copy(workoutKeypad = true)), DataCodec.decode(legacy.toString()))
         val scoped = ScopedDataExport.document(
-            off, emptyList(), ScopedExportRequest(false, categories = setOf(ExportCategory.WORKOUT_SETTINGS)),
+            off, emptyList(), ScopedExportRequest(categories = setOf(ExportCategory.WORKOUT_SETTINGS)),
             java.time.LocalDate.of(2026, 10, 31), java.time.ZoneOffset.UTC,
         ).getJSONObject("data").getJSONObject("workoutSettings")
         assertFalse(scoped.getBoolean("workoutKeypad"))

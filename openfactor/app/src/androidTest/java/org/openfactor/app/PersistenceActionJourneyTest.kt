@@ -76,7 +76,7 @@ class PersistenceActionJourneyTest {
 
     @Test fun onboardingContinueExplainsRejectedSaveAndRetriesWithoutAdvancingEarly() = verifyOnboardingFailure(SetupStep.CHOOSE, "Continue")
 
-    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(SetupStep.PRACTICE, "Start training")
+    @Test fun onboardingCompletionExplainsRejectedSaveAndRetriesBeforeContinuing() = verifyOnboardingFailure(SetupStep.READY, "Start training")
 
     @Test fun onboardingSkipExplainsRejectedSaveAndRetriesBeforeLeaving() = verifyOnboardingFailure(SetupStep.CHOOSE, "Skip")
 

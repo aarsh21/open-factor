@@ -210,7 +210,9 @@ class BackupRoundTripStressTest {
         assertEquals("$message: photo records", expected.progressPhotos, actual.progressPhotos)
         // Do not dump 60,000 sets into instrumentation output on failure. This is structural
         // equality of ALL AppData fields, not a count/sample-based substitute.
-        assertTrue("$message: complete AppData structural equality", expected == actual)
+        val lost = AppData::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.onEach { it.isAccessible = true }
+            .filter { it.get(expected) != it.get(actual) }.map { "${it.name}: ${it.get(expected).toString().take(1500)}\nbecame ${it.get(actual).toString().take(1500)}" }
+        assertTrue("$message: complete AppData structural equality\n$lost", expected == actual)
     }
 
     private fun assertOriginals(store: ProgressPhotoStore, assets: List<BackupRoundTripAsset>) {

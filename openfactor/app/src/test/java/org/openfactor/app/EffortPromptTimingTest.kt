@@ -151,7 +151,7 @@ class EffortPromptTimingTest {
         // Nothing owed writes nothing, so ordinary sessions and history keep their exact shape.
         assertFalse(JSONObject(DataCodec.encode(AppData(active = done))).getJSONObject("active").has("effortPrompts"))
         val scoped = ScopedDataExport.document(
-            data, emptyList(), ScopedExportRequest(false, categories = setOf(ExportCategory.WORKOUT_SETTINGS)),
+            data, emptyList(), ScopedExportRequest(categories = setOf(ExportCategory.WORKOUT_SETTINGS)),
             java.time.LocalDate.of(2026, 10, 31), java.time.ZoneOffset.UTC,
         ).getJSONObject("data").getJSONObject("workoutSettings")
         assertEquals("LAST_SET", scoped.getString("effortPromptTiming"))

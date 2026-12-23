@@ -41,7 +41,7 @@ internal fun AimStep(stage: SetupStage, draft: ProfileSetupDraft, onChange: (Pro
                 .selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) {
                     feel.play(Touch.KEY)
                     // A pace and a target belong to the way they were chosen for.
-                    onChange(draft.copy(aim = aim.takeUnless { on }, paceKg = null, targetKg = null))
+                    onChange(draft.copy(aim = aim.takeUnless { on }, paceKg = null, targetKg = null, ownKcal = null))
                 }, headline = { ink -> FitText(aim.label, PosterTitle.copy(fontSize = 52.sp), color = ink) })
         }
     }
@@ -79,7 +79,7 @@ internal fun MoveStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
     }
     Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("The rest of the day", style = MaterialTheme.typography.titleMedium)
-        SegmentedChoice(listOf(DayKind.SITTING to "Mostly sitting", DayKind.STANDING to "On my feet", DayKind.LABOUR to "Heavy work"), draft.day, { change(now.copy(day = it)) }, Modifier.fillMaxWidth())
+        SegmentedChoice(listOf(DayKind.SITTING to "Sitting", DayKind.STANDING to "On my feet", DayKind.LABOUR to "Heavy work"), draft.day, { change(now.copy(day = it)) }, Modifier.fillMaxWidth())
         if (draft.tooMuch) Text("That’s a bigger day than a goal can be worked out for, so none will be set.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }

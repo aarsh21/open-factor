@@ -1,14 +1,10 @@
 package org.openfactor.app
 
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -28,7 +24,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -44,7 +39,7 @@ import java.time.format.TextStyle
 /** One half of the app, as a plane it fills when chosen and a stripe on the edge when not. */
 @Composable
 internal fun PlaneRow(
-    plane: () -> Rect, onPlane: Color, eyebrow: String, title: String, detail: String, icon: ImageVector, filledIcon: ImageVector,
+    plane: () -> Rect, onPlane: Color, eyebrow: String, title: String, detail: String, icon: ImageVector?, filledIcon: ImageVector?,
     filled: Boolean, modifier: Modifier = Modifier, headline: (@Composable (Color) -> Unit)? = null,
 ) = OnPlane(plane, onPlane, MaterialTheme.colorScheme.onSurface, modifier.fillMaxSize()) { ink ->
     Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 20.dp).padding(vertical = 14.dp), verticalAlignment = Alignment.Bottom) {
@@ -53,7 +48,7 @@ internal fun PlaneRow(
             if (headline != null) headline(ink) else FitText(title, PosterTitle.copy(fontSize = 68.sp), color = ink)
             if (detail.isNotEmpty()) Text(detail, color = ink, style = MaterialTheme.typography.bodyMedium)
         }
-        Icon(if (filled) filledIcon else icon, null, Modifier.padding(start = 12.dp, bottom = 2.dp).size(32.dp), tint = ink)
+        (if (filled) filledIcon else icon)?.let { Icon(it, null, Modifier.padding(start = 12.dp, bottom = 2.dp).size(32.dp), tint = ink) }
     }
 }
 
@@ -124,54 +119,4 @@ private fun Modifier.upright() = layout { measurable, constraints ->
     layout(text.height, text.width) {
         text.placeWithLayer((text.height - text.width) / 2, (text.width - text.height) / 2) { rotationZ = -90f }
     }
-}
-
-/** A set and two rotis to try the real gesture on. Kept in memory only: practice is never history. */
-@Stable
-internal class Practice {
-    var set by mutableStateOf(false)
-    var food by mutableStateOf(false)
-    /** How far a finger has pulled each stripe, 0 to 1. */
-    var setPull by mutableFloatStateOf(0f)
-    var foodPull by mutableFloatStateOf(0f)
-    var held by mutableStateOf(false)
-    /** Changes when a finger lets go, so the stripe travels home instead of jumping. */
-    var released by mutableIntStateOf(0)
-    fun done(draft: ProfileSetupDraft) = (set || !draft.trains) && (food || !draft.eats)
-}
-
-@Composable
-internal fun PracticeStep(stage: SetupStage, draft: ProfileSetupDraft, practice: Practice, modifier: Modifier) = Column(modifier) {
-    if (draft.trains) PracticeRow(stage::trainingPlane, MaterialTheme.colorScheme.onPrimary, "Bench press", if (draft.pounds) "95 lb × 8" else "40 kg × 8",
-        "Swipe right, or tap", "Log the practice set", practice.set, practice, { practice.setPull = it }, { practice.setPull }) { practice.set = it }
-    if (draft.eats) PracticeRow({ stage.food.value }, OF.onFood, "Lunch", "2 rotis",
-        "Tap", "Log the practice rotis", practice.food, practice, { practice.foodPull = it }, { practice.foodPull }) { practice.food = it }
-}
-
-@Composable
-private fun ColumnScope.PracticeRow(
-    plane: () -> Rect, ink: Color, eyebrow: String, title: String, how: String, label: String, logged: Boolean, practice: Practice,
-    pull: (Float) -> Unit, pulled: () -> Float, onLog: (Boolean) -> Unit,
-) {
-    val feel = LocalFeel.current
-    val flick = with(LocalDensity.current) { 420.dp.toPx() }
-    val way = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-    var width by remember { mutableIntStateOf(1) }
-    fun log(on: Boolean) { pull(0f); onLog(on); feel.play(if (on) Touch.LOGGED else Touch.UNDONE) }
-    PlaneRow(plane, ink, eyebrow, title, if (logged) "Logged" else how, if (how == "Tap") Icons.Rounded.Add else Icons.AutoMirrored.Rounded.ArrowForward, Icons.Rounded.Check, logged,
-        Modifier.weight(1f)
-            .layout { measurable, constraints -> measurable.measure(constraints).let { width = it.width.coerceAtLeast(1); layout(it.width, it.height) { it.place(0, 0) } } }
-            .draggable(rememberDraggableState { pull((pulled() + it * way / width).coerceIn(0f, 1f)) }, Orientation.Horizontal, enabled = !logged,
-                onDragStarted = { practice.held = true },
-                // A flick counts however short it was.
-                onDragStopped = { speed ->
-                    practice.held = false
-                    practice.released++
-                    if (pulled() > .42f || speed * way > flick) log(true) else pull(0f)
-                })
-            .toggleable(logged, remember { MutableInteractionSource() }, null) { log(it) }
-            .clearAndSetSemantics {
-                contentDescription = label; role = Role.Button; stateDescription = if (logged) "Logged" else "Not logged"
-                onClick(null) { log(!logged); true }
-            })
 }

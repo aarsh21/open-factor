@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-internal enum class BackupTask { NONE, EXPORTING, READING, RESTORING }
+internal enum class BackupTask { NONE, READING, RESTORING }
 
 @Composable
 internal fun BusyDialog(title: String, text: String) {

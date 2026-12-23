@@ -156,7 +156,7 @@ class ExerciseNotesTest {
     @Test fun scopedWorkoutsExportCarriesTemplateNotes() {
         val routine = Routine("r", "Upper", listOf("bench"), listOf(TemplateExercise("bench", note = "Slow tempo")))
         val payload = ScopedDataExport.document(AppData(routines = listOf(routine)), emptyList(),
-            ScopedExportRequest(false, ExportTimeFrame.ALL_TIME, setOf(ExportCategory.WORKOUTS)), LocalDate.of(2026, 10, 31))
+            ScopedExportRequest(ExportTimeFrame.ALL_TIME, setOf(ExportCategory.WORKOUTS)), LocalDate.of(2026, 10, 31))
             .getJSONObject("data")
         val exported = payload.getJSONArray("workouts").getJSONObject(0).getJSONArray("prescriptions").getJSONObject(0)
         assertEquals("Slow tempo", exported.getString("note"))

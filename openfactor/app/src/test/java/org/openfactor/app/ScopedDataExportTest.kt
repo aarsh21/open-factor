@@ -17,7 +17,7 @@ class ScopedDataExportTest {
         val entry = SessionExercise(exerciseId = "row", sets = listOf(LoggedSet(id = "root", reps = 7, completed = true)))
             .withSetKind("root", SetKind.MYO).withSplitSides()
         val data = AppData(history = listOf(Workout(name = "Myo", exercises = listOf(entry), finishedAt = 1)))
-        val export = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false, ExportTimeFrame.ALL_TIME,
+        val export = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.ALL_TIME,
             setOf(ExportCategory.MUSCLE_GROUPS, ExportCategory.EXERCISES)), today, zone).getJSONObject("data")
         val roots = export.getJSONArray("muscleGroups").getJSONObject(0).getJSONArray("completedWorkingSetIds")
         assertEquals(1, roots.length())
@@ -46,14 +46,14 @@ class ScopedDataExportTest {
             ExportTimeFrame.ALL_TIME to dates,
         )
         for ((frame, ids) in expected) {
-            val document = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false, frame, setOf(ExportCategory.SCALE_WEIGHT, ExportCategory.BODY_METRICS)), today, zone)
+            val document = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(frame, setOf(ExportCategory.SCALE_WEIGHT, ExportCategory.BODY_METRICS)), today, zone)
             assertEquals(setOf("scaleWeight", "bodyMetrics"), document.getJSONObject("data").keys().asSequence().toSet())
             assertEquals(ids, document.getJSONObject("data").getJSONArray("scaleWeight").ids())
             assertEquals(ids, document.getJSONObject("data").getJSONArray("bodyMetrics").ids())
             assertFalse(document.has("schemaVersion"))
             assertThrows(IllegalArgumentException::class.java) { DataCodec.decode(document.toString()) }
         }
-        val all = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false, ExportTimeFrame.ALL_TIME, setOf(ExportCategory.BODY_METRICS)), today, zone)
+        val all = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.ALL_TIME, setOf(ExportCategory.BODY_METRICS)), today, zone)
         assertEquals(81.25, all.getJSONObject("data").getJSONArray("bodyMetrics").getJSONObject(0).getJSONObject("centimeters").getDouble("waist"), 0.0)
         assertEquals(93.75, all.getJSONObject("data").getJSONArray("bodyMetrics").getJSONObject(0).getJSONObject("centimeters").getDouble("hips"), 0.0)
         assertEquals("2024-01-31", data.scaleWeights.first().id)
@@ -61,7 +61,7 @@ class ScopedDataExportTest {
     }
 
     @Test
-    fun quickUsesOnlyActiveProgramAndLocalStartDatesGranularSeparatesNotesAndNeverExportsPhotosOrDrafts() {
+    fun workoutsUseLocalStartDatesNotesAreSeparateAndPhotosAndDraftsAreNeverExported() {
         val entry = SessionExercise("entry", "hold", listOf(
             LoggedSet("working", assistanceKg = 17.25, durationSeconds = 83.5, completed = true),
             LoggedSet("warmup", weightKg = 13.0, reps = 3, completed = true, warmup = true),
@@ -77,19 +77,18 @@ class ScopedDataExportTest {
             preferences = Preferences(displayName = "PRIVATE name"),
         )
         val catalog = listOf(Exercise("hold", "Supported Hold", "Lats", "Machine", secondary = listOf("Biceps"), frames = listOf("PRIVATE.png"), muscles = listOf("Lats", "Upper Back")))
-        val quick = ScopedDataExport.document(data, catalog, ScopedExportRequest(), today, zone)
-        val payload = quick.getJSONObject("data")
+        val week = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, setOf(ExportCategory.MUSCLE_GROUPS, ExportCategory.TRAINING_PROGRAMS, ExportCategory.WORKOUT_LOG)), today, zone)
+        val payload = week.getJSONObject("data")
         assertEquals(setOf("muscleGroups", "trainingPrograms", "workoutLog"), payload.keys().asSequence().toSet())
-        assertEquals(listOf("active"), payload.getJSONArray("trainingPrograms").ids())
+        assertEquals(listOf("inactive", "active"), payload.getJSONArray("trainingPrograms").ids())
         assertEquals(listOf("inside", "end"), payload.getJSONArray("workoutLog").ids())
-        assertEquals("PRIVATE workout note", payload.getJSONArray("workoutLog").getJSONObject(0).getString("notes"))
         val group = payload.getJSONArray("muscleGroups").getJSONObject(0)
         assertEquals(listOf("Lats", "Upper Back"), (0..1).map { group.getJSONArray("primaryMuscles").getString(it) })
         assertEquals("Biceps", group.getJSONArray("secondaryMuscles").getString(0))
         assertEquals(1, group.getJSONArray("completedWorkingSetIds").length())
         assertEquals("working", group.getJSONArray("completedWorkingSetIds").getString(0))
         val selected = setOf(ExportCategory.WORKOUT_LOG, ExportCategory.EXERCISES)
-        val granular = ScopedDataExport.document(data, catalog, ScopedExportRequest(false, categories = selected), today, zone)
+        val granular = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, selected), today, zone)
         val text = granular.toString()
         assertFalse(text.contains("PRIVATE"))
         assertFalse(text.contains("a".repeat(64)))
@@ -98,7 +97,7 @@ class ScopedDataExportTest {
         assertEquals(83.5, sets.getJSONObject(0).getDouble("durationSeconds"), 0.0)
         assertTrue(sets.getJSONObject(0).isNull("weightKg"))
         assertEquals(3, sets.length())
-        val notes = ScopedDataExport.document(data, catalog, ScopedExportRequest(false, categories = setOf(ExportCategory.WORKOUT_LOG_NOTES)), today, zone).getJSONObject("data")
+        val notes = ScopedDataExport.document(data, catalog, ScopedExportRequest(categories = setOf(ExportCategory.WORKOUT_LOG_NOTES)), today, zone).getJSONObject("data")
         assertEquals(setOf("workoutLogNotes"), notes.keys().asSequence().toSet())
         assertEquals("PRIVATE entry note", notes.getJSONArray("workoutLogNotes").getJSONObject(0).getJSONArray("exercises").getJSONObject(0).getString("notes"))
         assertEquals(data, DataCodec.decode(DataCodec.encode(data)))
@@ -111,8 +110,7 @@ class ScopedDataExportTest {
             onboarding = OnboardingState(gender = ProfileGender.NON_BINARY, heightCm = "172.25",
                 weightKg = "PRIVATE baseline", profileDraft = ProfileSetupDraft(name = "PRIVATE draft")),
         )
-        val document = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false,
-            ExportTimeFrame.ALL_TIME, setOf(ExportCategory.USER_PROFILE)), today, zone)
+        val document = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.ALL_TIME, setOf(ExportCategory.USER_PROFILE)), today, zone)
         val profile = document.getJSONObject("data").getJSONObject("userProfile")
         assertEquals(setOf("displayName", "gender", "heightCm", "weeklyWorkoutGoal"), profile.keys().asSequence().toSet())
         assertEquals("Renée", profile.getString("displayName"))
@@ -123,7 +121,7 @@ class ScopedDataExportTest {
     }
 
     @Test
-    fun categorySnapshotsAreExplicitAndUnavailableCategoriesCannotPretendToExport() {
+    fun categorySnapshotsAreExplicitAndNothingChosenIsRefused() {
         val data = AppData(
             preferences = Preferences(pounds = true, restSeconds = 73, autoRest = false, displayName = "Renée", dismissedTutorials = setOf("bodyCharts"),
                 keepAlive = true, showWorkoutTimer = false, showBodyweightContribution = false, distanceImperial = true,
@@ -136,7 +134,7 @@ class ScopedDataExportTest {
             customExercises = listOf(Exercise("custom", "My Hold", "Lats", "Machine", custom = true)),
         )
         val selected = setOf(ExportCategory.USER_PROFILE, ExportCategory.WORKOUT_SETTINGS, ExportCategory.WORKOUTS, ExportCategory.TRAINING_PROGRAMS, ExportCategory.GYM_PROFILES, ExportCategory.EXERCISE_SETTINGS, ExportCategory.CUSTOM_EXERCISES)
-        val payload = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false, ExportTimeFrame.LAST_MONTH, selected), today, zone).getJSONObject("data")
+        val payload = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.LAST_MONTH, selected), today, zone).getJSONObject("data")
         assertEquals(setOf("userProfile", "workoutSettings", "workouts", "trainingPrograms", "gymProfiles", "exerciseSettings", "customExercises"), payload.keys().asSequence().toSet())
         assertEquals("Renée", payload.getJSONObject("userProfile").getString("displayName"))
         assertEquals(setOf("pounds", "restSeconds", "autoRest", "showRir", "exerciseAutoNext", "keepAlive", "showWorkoutTimer", "showBodyweightContribution", "distanceImperial", "restAfterLastWarmupSet", "restBetweenExercises", "supersetAutoNext", "restBetweenSidesPercent", "rateEffortAfterExercise", "effortPromptTiming", "workoutKeypad", "weeklyWorkoutGoal", "palette"), payload.getJSONObject("workoutSettings").keys().asSequence().toSet())
@@ -155,9 +153,44 @@ class ScopedDataExportTest {
         assertEquals(listOf("gym"), payload.getJSONArray("gymProfiles").ids())
         assertEquals(listOf("custom"), payload.getJSONArray("customExercises").ids())
         assertEquals(81, payload.getJSONObject("exerciseSettings").getJSONObject("custom").getInt("restSeconds"))
-        assertThrows(IllegalArgumentException::class.java) { ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false), today, zone) }
-        for (category in listOf(ExportCategory.WEIGHT_TREND, ExportCategory.STEPS, ExportCategory.PERIOD)) {
-            assertThrows(IllegalArgumentException::class.java) { ScopedDataExport.document(data, emptyList(), ScopedExportRequest(false, categories = setOf(category)), today, zone) }
+        assertThrows(IllegalArgumentException::class.java) { ScopedDataExport.document(data, emptyList(), ScopedExportRequest(), today, zone) }
+    }
+
+    @Test
+    fun foodAndStepsAreExportedByNameWithTheirDatesAndUnknownIsNotZero() {
+        val roti = Food("own", "Millet roti", Nutrients.of(250.0, 8.0, 50.0, 2.0), listOf(FoodMeasure("roti", 40.0)), recipe = FoodRecipe(listOf(RecipeItem(null, "Millet flour", Nutrients.of(360.0, 11.0, 70.0, 4.0), 100.0)), 150.0), kind = FoodKind.MY_RECIPE)
+        val quick = FoodServing.quick("Lunch out", Nutrients(listOf(600.0) + List(Nutrient.entries.size - 1) { null }))
+        val data = AppData(
+            nutrition = NutritionLog(listOf(FoodEntry("old", today.minusDays(9), Meal.DINNER, quick, 1), FoodEntry("a", today, Meal.BREAKFAST, roti.serving(count = 2.0), 2), FoodEntry("b", today, Meal.LUNCH, quick, 3)),
+                listOf(roti), listOf(SavedMeal("m", "Usual breakfast", listOf(roti.serving()), 4)), NutritionGoals(2000, 90)),
+            healthConnect = HealthConnectSyncState(dailySteps = listOf(HealthConnectStepDay(today, 0), HealthConnectStepDay(today.minusDays(1), 8123), HealthConnectStepDay(today.minusDays(20), 9000))),
+        )
+        val out = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, setOf(ExportCategory.FOOD_LOG, ExportCategory.OWN_FOODS, ExportCategory.FOOD_GOALS, ExportCategory.STEPS)), today, zone).getJSONObject("data")
+        val log = out.getJSONArray("foodLog")
+        assertEquals(2, log.length())
+        log.getJSONObject(0).let {
+            assertEquals(listOf("2024-03-01", "Breakfast", "Millet roti", "roti"), listOf("date", "meal", "food", "measure").map(it::getString))
+            assertEquals(listOf(80.0, 2.0), listOf("amount", "measureCount").map(it::getDouble))
+            assertEquals(200.0, it.getJSONObject("nutrients").getDouble("kcal_kcal"), 1e-9)
         }
+        log.getJSONObject(1).let { assertTrue(it.isNull("amount") && it.getJSONObject("nutrients").isNull("protein_g")) }
+        assertEquals("Millet flour", out.getJSONObject("ownFoods").getJSONArray("foods").getJSONObject(0).getJSONArray("ingredients").getJSONObject(0).getString("name"))
+        assertEquals("Usual breakfast", out.getJSONObject("ownFoods").getJSONArray("meals").getJSONObject(0).getString("name"))
+        assertEquals(2000, out.getJSONObject("foodGoals").getInt("kcal"))
+        assertEquals("a measured zero stays", listOf(8123L, 0L), (0..1).map { out.getJSONArray("steps").getJSONObject(it).getLong("steps") })
+        assertEquals("everything can be chosen at once", ExportCategory.entries.size, ScopedDataExport.document(data, emptyList(), ScopedExportRequest(categories = ExportCategory.entries.toSet()), today, zone).getJSONObject("data").length())
+    }
+
+    @Test
+    fun aPartIsNotTakenForABackupAndSaysWhy() {
+        val part = ScopedDataExport.document(AppData(), emptyList(), ScopedExportRequest(categories = setOf(ExportCategory.STEPS)), today, zone)
+        assertTrue("only part" in assertThrows(IllegalArgumentException::class.java) { DataCodec.decode(part.toString()) }.message!!)
+    }
+
+    @Test
+    fun whatIsSavedIsCountedInWords() {
+        assertEquals(emptyList<String>(), AppData().whatIsSaved())
+        val data = AppData(history = List(2) { Workout(name = "One") }, scaleWeights = listOf(ScaleWeightRecord("w", today, 70.0)), routines = listOf(Routine(name = "A", exerciseIds = emptyList())))
+        assertEquals("2 workouts, 1 weigh-in and 1 template", data.whatIsSaved().inWords())
     }
 }

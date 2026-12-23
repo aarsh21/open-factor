@@ -87,7 +87,7 @@ records and their files remain durable.
 
 ## Complete JSON backup
 
-Export backup includes photo records and a `photoAssets` object mapping hashes
+A backup includes photo records and a `photoAssets` object mapping hashes
 to Base64 original bytes. Image bytes stream to the chosen document instead of
 collecting every attachment in memory. The normal private app-data JSON contains
 only references. Backups include original image metadata and can contain

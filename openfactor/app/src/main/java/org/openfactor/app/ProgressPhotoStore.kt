@@ -140,10 +140,13 @@ class ProgressPhotoStore(private val context: Context) {
         val writer = JsonWriter(OutputStreamWriter(bounded, Charsets.UTF_8))
         val values = BackupMetadataWriter(writer)
         writer.beginObject()
-        val metadata = DataCodec.document(data.copy(history = emptyList()))
+        val metadata = DataCodec.document(data.copy(history = emptyList(), nutrition = NutritionLog()))
         metadata.keys().forEach { key ->
-            if (key == "history") values.workouts(key, data.history)
-            else values.field(key, metadata.get(key))
+            when (key) {
+                "history" -> values.records(key, data.history, json = DataCodec::workoutDocument)
+                "nutrition" -> values.food(key, data.nutrition)
+                else -> values.field(key, metadata.get(key))
+            }
         }
         // Flush the unfinished root before streaming Base64 directly; output belongs to the caller.
         writer.flush()
@@ -194,6 +197,8 @@ class ProgressPhotoStore(private val context: Context) {
             }
             val metadata = JSONObject()
             val assets = mutableSetOf<String>()
+            var history: List<Workout>? = null
+            var food: List<FoodEntry>? = null
             val bounded = BoundedJsonText(InputStreamReader(source, Charsets.UTF_8.newDecoder()))
             JsonReader(bounded).use { reader ->
                 val values = BackupMetadataReader(reader)
@@ -202,7 +207,9 @@ class ProgressPhotoStore(private val context: Context) {
                 while (reader.hasNext()) {
                     val key = reader.nextName()
                     require(fields.add(key)) { "Duplicate backup field" }
-                    if (key != "photoAssets") metadata.put(key, values.field(key))
+                    if (key == "history") history = values.records(decode = DataCodec::decodeWorkout)
+                    else if (key == "nutrition") values.food().let { (rest, entries) -> metadata.put(key, rest); food = entries }
+                    else if (key != "photoAssets") metadata.put(key, values.field(key))
                     else {
                         reader.beginObject()
                         while (reader.hasNext()) {
@@ -229,7 +236,9 @@ class ProgressPhotoStore(private val context: Context) {
                 reader.endObject()
                 require(reader.peek() == JsonToken.END_DOCUMENT) { "Unexpected data after backup" }
             }
-            val data = DataCodec.decode(metadata)
+            // Storage's own snapshot keeps these lists elsewhere; read as a backup it would lose them.
+            require(!metadata.has("storageHistory") && !metadata.has("storageFood")) { "Internal storage snapshot is not a restore backup" }
+            val data = DataCodec.decode(metadata, history, food)
             require(assets == data.photoReferences()) {
                 "Backup photo attachments are missing or unreferenced"
             }
