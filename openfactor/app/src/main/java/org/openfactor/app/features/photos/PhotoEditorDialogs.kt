@@ -45,6 +45,18 @@ internal fun ProgressPhotoDeleteDialog(
     )
 }
 
+/** Stays until it is answered: the camera's file is the only copy there is. */
+@Composable
+internal fun UnsavedPhotoDialog(onAgain: () -> Unit, onDiscard: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Photo not saved") },
+        text = { Text("Free up storage and try again.") },
+        confirmButton = { TextButton(onAgain) { Text("Try again") } },
+        dismissButton = { TextButton(onDiscard) { Text("Discard photo") } },
+    )
+}
+
 @Composable
 internal fun PhotoViewerDialog(
     title: String,

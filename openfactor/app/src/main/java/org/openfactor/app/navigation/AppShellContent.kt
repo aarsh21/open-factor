@@ -109,7 +109,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
                         is AppScreen.FoodSearch, is AppScreen.FoodMeal -> 76.dp // Above what the page ends with.
                         else -> 0.dp
                     }
-                ),
+                ).windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)), // Never behind the keyboard.
             ) { UndoSnackbar(it) }
         },
     ) { padding ->

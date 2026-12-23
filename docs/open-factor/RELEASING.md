@@ -4,12 +4,12 @@ The stable download is always:
 
 **https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk**
 
-A CI artifact is not a published app release. `.github/workflows/open-factor-release.yml` attaches the signed original-media APK to the repository's **Releases** section, along with `SHA256SUMS`, the media-verification receipt and the public signing-certificate receipt.
+A CI artifact is not a published app release. `.github/workflows/open-factor-release.yml` attaches the signed original-media APK to the repository's **Releases** section, along with `SHA256SUMS`, the media-verification receipt, the public signing-certificate receipt and `whats-new.json`. Installed apps update themselves from these files: see [Updates](UPDATES.md). Never rename or remove them.
 
 ## Normal release
 
 1. Increase **both** `versionName` and `versionCode` in `openfactor/app/build.gradle.kts`. Stable names use `major.minor.patch`; never reuse an Android version code for a new release.
-2. Add reviewed changes, update/backup guidance and known limitations in `docs/open-factor/releases/v<version>.md`. Update the README's versioned release link. Do not invent artifact hashes or verification results before the build runs; attached CI-generated receipts identify the actual APK.
+2. Add reviewed changes, update/backup guidance and known limitations in `docs/open-factor/releases/v<version>.md`. Update the README's versioned release link. Add the same changes, shorter, at the top of `openfactor/app/src/main/assets/whats-new.json`; a unit test fails when the newest entry is not this version. Do not invent artifact hashes or verification results before the build runs; attached CI-generated receipts identify the actual APK.
 3. Merge the reviewed changes into `main`.
 4. The complete **Open Factor Android** push workflow must pass for the current main commit: build/unit/lint/public-APK checks and the API26/API35 device matrix. It runs on **every** push to main, including docs-only commits, so a later commit can never leave a version bump without a release run.
 5. Its successful completion starts **Open Factor Release**. The release workflow resolves the *current* main commit (not necessarily the one that triggered it) and requires that exact commit's successful push CI. It builds the original-media variant, runs release unit tests and lint, signs it, verifies the packaged assets and certificate, then creates `v<version>` targeting that main commit with a direct APK download in its notes.

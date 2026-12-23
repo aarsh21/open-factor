@@ -71,7 +71,7 @@ class MealJourneyTest {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(AiProvider.CUSTOM.label))
         tap(AiProvider.CUSTOM.label)
         type("Address", fake.address)
-        type("API key", key)
+        type("Key", key)
         await(hasText("Photos and words you log go to", substring = true))
         tap("Connect")
         await("Connected")
@@ -79,7 +79,7 @@ class MealJourneyTest {
         tap("Back"); tap("Back")
 
         say("2 rotis and dal")
-        tap(hasText("Read this meal with", substring = true))
+        tap(hasText("Read this meal"))
         await(log)
         assertTrue("nothing is logged by being read", store.load().nutrition.entries.isEmpty())
         val names = MealKeepNames(context)
@@ -118,7 +118,7 @@ class MealJourneyTest {
         say("roti")
         tap(hasContentDescription("Log 1 roti", substring = true))
         store.awaitFoods(1)
-        assertFalse(exists(hasText("Read this meal with", substring = true)))
+        assertFalse(exists(hasText("Read this meal")))
         assertTrue(fake.asked.isEmpty())
     }
 
@@ -127,7 +127,7 @@ class MealJourneyTest {
         fake.answer = { FakeProvider.Reply(402) }
         journey { store, _ ->
             say("2 rotis and dal")
-            tap(hasText("Read this meal with", substring = true))
+            tap(hasText("Read this meal"))
             await("Try again")
             assertEquals(1, fake.meals.size)
             compose.onNode(hasText("2 rotis and dal")).assertExists()
@@ -150,7 +150,7 @@ class MealJourneyTest {
         fake.answer = { FakeProvider.chat(FakeProvider.food("Zorbian moon stew", 1.0, "bowl", 200, 310), FakeProvider.food("Glimmer paste", 1.0, "spoon", 15, null), FakeProvider.ROTI) }
         journey { store, _ ->
             say("moon stew, glimmer paste and 2 rotis")
-            tap(hasText("Read this meal with", substring = true))
+            tap(hasText("Read this meal"))
             await(hasText("Log 2 of 3", substring = true))
             reveal(row("Glimmer paste")); compose.onNode(row("Glimmer paste")).assertTextContains("Choose the food")
             reveal(row("Zorbian moon stew")); compose.onNode(row("Zorbian moon stew")).assertTextContains("AI estimate", substring = true)
@@ -198,7 +198,7 @@ class MealJourneyTest {
             tap("Not logged yet")
             await(log)
             compose.onNode(hasContentDescription("Your photo")).assertExists()
-            await(hasText("judged the amounts from your photo", substring = true))
+            await(hasText("Amounts are estimated from your photo"))
             assertTrue("data:image/jpeg;base64," in fake.meals.single().body.replace("\\/", "/"))
             compose.waitUntil(5_000) { File(kept, "photo.jpg").exists() }
             // What the photo cannot show is said once, and remembered for the next meal.

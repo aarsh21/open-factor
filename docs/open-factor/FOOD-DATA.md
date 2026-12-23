@@ -9,6 +9,7 @@ Where the numbers in the food log come from, how they were checked, and what the
 3. A missing value stays missing. It is never shown or added as zero, and a day's total says when some foods did not give a value.
 4. Raw and cooked are separate foods. Everything is stored per 100 g (or 100 ml when a pack says so), and home measures carry a weight in grams.
 5. Data we have no right to ship is not in the repository.
+6. A newer catalogue never rewrites a logged day. Correcting a food of your own corrects today and the day you opened it from, and nothing earlier.
 
 ## What is in the app
 

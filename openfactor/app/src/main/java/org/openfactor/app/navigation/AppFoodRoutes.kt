@@ -5,6 +5,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /** Long enough to see the window close on the pack and feel the answer, short enough to never be waited for. */
@@ -46,7 +47,7 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
         if (entry == null) editing = null
         else EntrySheet(entry, page, own = { food ->
             editing = null
-            actions.go(AppScreen.FoodEditor(food.id, food.recipe != null, screen))
+            actions.go(AppScreen.FoodEditor(food.id, food.recipe != null, screen, entry = entry.id))
         }) { editing = null }
     }
 }
@@ -160,10 +161,10 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
                 val (first, second) = if (reader != null) photographed to typed else typed to photographed
                 ScanAnswer("Not in the app yet", "Add it once. From then on, scanning finds it, and it stays in your backup.", first.first, second, first.second)
             }
-        }, { scanned = it }, { scanned = null }, reader?.let { PlateReader(it.label, spokenNotes(note, notes.all), { noting = true }) { photo -> read(note, photo) } }, { connecting = true }) { if (straightToScan) actions.back() else endScan() }
+        }, { scanned = it }, { scanned = null }, if (reader == null) null else PlateReader(spokenNotes(note, notes.all), { noting = true }) { photo -> read(note, photo) }, { connecting = true }) { if (straightToScan) actions.back() else endScan() }
     }
     if (noting) FoodNoteSheet(note, notes.all, "Done", { noting = false }) { words, kept -> noting = false; note = words; notes.save(kept) }
-    if (pack && reader != null) LabelCamera(reader.label, { pack = false }) { front, table ->
+    if (pack && reader != null) LabelCamera({ pack = false }) { front, table ->
         ctx.vm.labels.read(front, table)
         editor("", false, barcode = scanned.orEmpty())
     }
@@ -190,6 +191,8 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     val ctx = actions.ctx
     val page = rememberFoodPage(ctx)
     val base = if (screen.foodId.isEmpty()) null else page.finder.find(screen.foodId)
+    // An Undo left over from the page before would lie over Save.
+    LaunchedEffect(Unit) { ctx.snackbar.currentSnackbarData?.dismiss() }
     if (screen.foodId.isNotEmpty() && base == null) {
         // Restored before the food list is back; a food deleted meanwhile has nothing left to edit.
         if (page.library?.packaged != null) LaunchedEffect(Unit) { actions.back() }
@@ -197,8 +200,15 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     }
     val id = rememberSaveable { base?.takeIf { it.mine }?.id ?: newId() }
     fun save(food: Food) {
-        val saved = page.actions.saveFood(food) ?: return
-        if (screen.returnTo is AppScreen.FoodSearch) ctx.ui.foodToLog = saved.id
+        val from = (screen.returnTo as? AppScreen.FoodSearch)?.day?.let(LocalDate::ofEpochDay) ?: page.log.entries.find { it.id == screen.entry }?.date
+        val saved = try {
+            page.actions.saveFood(food, setOfNotNull(from, LocalDate.now()), screen.entry, base) ?: return
+        } catch (problem: FoodTooDense) {
+            ctx.scope.launch { ctx.snackbar.showSnackbar(problem.message.orEmpty()) }
+            return
+        }
+        // A food that was only corrected leaves Undo in reach; how much of it is asked of a new one.
+        if (screen.returnTo is AppScreen.FoodSearch && base?.mine != true) ctx.ui.foodToLog = saved.id
         actions.back()
     }
     if (screen.recipe) { RecipeEditor(base, id, screen.name, page.log, page.library, page.finder, actions::back, ::save); return }
@@ -209,7 +219,7 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     var connecting by rememberSaveable { mutableStateOf(false) }
     FoodLabelEditor(base, id, screen.name, screen.barcode, page.finder, scan.takeIf { base == null },
         PackActions({ if (reader != null) pack = true else { pack = true; connecting = true } }, labels::stop, labels::again, { connecting = true }, labels::close), actions::back, ::save)
-    if (pack && reader != null) LabelCamera(reader.label, { pack = false }) { front, table -> pack = false; labels.read(front, table) }
+    if (pack && reader != null) LabelCamera({ pack = false }) { front, table -> pack = false; labels.read(front, table) }
     if (connecting) ConnectAiPage(ctx.vm.meals, ctx.foodNotes()) { connecting = false; if (ctx.vm.meals.state.value !is AiState.On) pack = false }
 }
 

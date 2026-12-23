@@ -39,8 +39,11 @@ class MealAssistantTest {
     private fun MealAssistant.after(what: (MealDraft) -> Boolean) = runBlocking { withTimeout(8_000) { draft.first { it != null && what(it) }!! } }
     private fun MealAssistant.settled() = after { it.phase != MealPhase.READING }
     private fun saved(what: (MealDraft) -> Boolean) = runBlocking { withTimeout(5_000) { while (onDisk()?.let(what) != true) kotlinx.coroutines.delay(20) } }
-    /** Read without [MealKeep], which clears a folder that is still being written. */
-    private fun onDisk() = runCatching { MealDraft.fromJson(JSONObject(File(folder, "meal.json").readText())).also { require(!it.photo || File(folder, "photo.jpg").exists()) } }.getOrNull()
+    /**
+     * Read without [MealKeep], which clears a folder that is still being written. Until Android 11 a write is only over once
+     * the older copy beside it is gone; opened before that, the older one wins.
+     */
+    private fun onDisk() = runCatching { check(!File(folder, "meal.json.bak").exists()); MealDraft.fromJson(JSONObject(File(folder, "meal.json").readText())).also { require(!it.photo || File(folder, "photo.jpg").exists()) } }.getOrNull()
 
     @Before fun empty() { AiVault(context).clear(); MealKeep(context).clear() }
     @After fun close() { scopes.forEach { it.cancel() }; fake.close(); empty() }

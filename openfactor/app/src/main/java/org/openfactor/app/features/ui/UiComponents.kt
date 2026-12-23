@@ -67,7 +67,7 @@ internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color =
 fun RoundAction(icon: ImageVector, description: String, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     IconButton(onClick, Modifier.size(48.dp).pressFeedback(interactions), interactionSource = interactions) {
-        Icon(icon, description, Modifier.size(24.dp))
+        Icon(icon, description, (if (icon == Icons.Rounded.Settings) Modifier.updateDot() else Modifier).size(24.dp))
     }
 }
 

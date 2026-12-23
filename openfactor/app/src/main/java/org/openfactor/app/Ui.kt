@@ -232,7 +232,7 @@ private fun NavigationLabel(item: Pair<String, ImageVector>, strong: Boolean, ic
         val width = measurer.measure(item.first, style, softWrap = false).size.width
         val scale = minOf(1f, with(LocalDensity.current) { (maxWidth - 8.dp).toPx() } / width)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(item.second, null, Modifier.size(26.dp), tint = icon)
+            Icon(item.second, null, Modifier.size(26.dp).then(if (item.second == AppTab.SETTINGS.item.second) Modifier.updateDot() else Modifier), tint = icon)
             Text(item.first, style = style.copy(fontSize = 12.sp * scale, lineHeight = 16.sp * scale), color = label, maxLines = 1)
         }
     }

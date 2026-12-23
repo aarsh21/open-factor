@@ -22,7 +22,9 @@ internal sealed interface AppScreen : AppDestination {
     /** Searching and logging; [day] is an epoch day, so saved state stays primitive. [scan] opens on the camera. */
     data class FoodSearch(val day: Long, val meal: Meal, val returnTo: Root, val scan: Boolean = false) : AppScreen
     /** An empty [foodId] is a new food; a bundled one is the starting point of the person's own version. */
-    data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "", val barcode: String = "") : AppScreen
+    data class FoodEditor(val foodId: String, val recipe: Boolean, val returnTo: AppScreen, val name: String = "", val barcode: String = "",
+        /** The log entry it was opened from, which follows the change. */
+        val entry: String = "") : AppScreen
     /** A meal being read or checked before it is logged. The meal itself is kept by the app, not by its address. */
     data class FoodMeal(val returnTo: AppScreen) : AppScreen
     data object Profile : AppScreen

@@ -114,7 +114,8 @@ data class Food(
 }
 
 /**
- * What was eaten, frozen: a later edit of the food or a newer bundled catalog never rewrites a past day.
+ * What was eaten, frozen: a newer bundled catalog never rewrites it. Editing the food corrects only today and the
+ * day it was edited from ([saveFoodEdit]), never the days before.
  * A quick add has no [foodId] and no [measure]; its [per100g] is the total and [grams] is 100.
  */
 data class FoodServing(

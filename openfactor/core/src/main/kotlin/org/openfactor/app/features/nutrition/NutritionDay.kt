@@ -42,7 +42,7 @@ fun NutritionLog.lastServing(foodId: String): FoodServing? = entries.lastOrNull 
 /** "2 rotis", "1½ katori", "150 g": how the amount reads next to a food. */
 fun FoodServing.amountLabel(): String {
     val measure = measure ?: return "Calories only"
-    val base = if (measure.isPlainWeight) "${grams.foodNumber()} $unit" else "${count.portionNumber()} ${measure.spoken(count)}"
+    val base = if (measure.isPlainWeight) "${grams.foodNumber()} $unit" else measure.amount(count)
     val fat = fat ?: return base
     val spoons = kotlin.math.abs(extraFat) / fat.teaspoonGrams
     return "$base, ${spoons.portionNumber()} tsp ${if (extraFat > 0) "more" else "less"} ${fat.label}"

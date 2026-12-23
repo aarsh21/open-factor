@@ -181,6 +181,8 @@ There are no cards. Content sits on the page, and things are grouped by type siz
 | Typing, logging, switching exercises | No travel; colour settles in 150ms | Done a hundred times a session |
 | Press | .97 scale, 100–150ms `EaseOut` | The control heard you |
 | Tabs and segmented choices | One pill slides (`EaseInOut`); lit labels are a clipped duplicate, so text colour changes exactly at the pill's edge | Two cross-fades never line up |
+| Parts of one page (`PageTabs`) | Each name is as wide as it needs to be and the pill stretches between them. It follows the finger that swipes the page, so tap and swipe are one movement | A name broken in two names nothing |
+| A new version | The plane empties and fills as the file arrives; after the update the old number rolls into the new one, once | Rare, and the progress is the picture |
 | Undo | Spring in, drag or flick down to dismiss, rubber-band upward | Leaves the way it came |
 | Rest bar, hold to discard | Linear | They are clocks |
 
@@ -202,8 +204,20 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 - **What a photo cannot show.** A note sits under the photo in the person's own words, in quotation marks, and touching it changes it. *Remember for every meal* is a switch beside it, not a page of settings.
 - **A pack is two photos.** One camera page that never closes between them: the front lands small in the corner, the words change to *Nutrition table*, and that is the whole explanation. The photo of the table then stays pinned above the form, and opens to the edges when touched, so the numbers are checked against the pack and not against memory.
 - **Connecting is pick, paste, done.** Providers are plain names in the display face. The chosen name stands on a stripe of food colour that leans while the key is tried and floods once it works. Who receives photos and words, and who charges for it, is said there, once.
+- **Nobody has to know how it works.** While food is logged there are no company names, models or providers: *Reading*, *Read this meal*, *The key didn’t work*. The one exception is an empty account, which can only be topped up at the company it is with.
 - **New food reads like a packet.** The form follows the printed label line by line, so eyes go down the pack and the screen together. Only the name and calories are needed.
 - **Trust.** Every food names its source and record. Missing values are shown as missing, never as zero. See [FOOD-DATA.md](docs/open-factor/FOOD-DATA.md).
+
+### Amounts and corrections
+
+- Two numbers never stand side by side: "1 tray", "2 trays", "2 × 100 g". A measure someone called "1 tray" is a tray.
+- Correcting a food corrects today and the day it was opened from, in the same save, with one Undo for all of it. Earlier days keep what was eaten.
+
+## Updates and what's new
+
+- Settings → What's new says which version this is and what it brought. When a newer one is out, a dot sits on the way to Settings and one row waits at the top of it.
+- The offer comes up by itself once per version, never twice within three days, never during a workout and only on a root page. Not now means not now.
+- What's new comes once after an update, never on a new phone. A change has a title of a few words and one short sentence, about what the person can now do and not about how it was built.
 
 ## Exercise preview framing
 
@@ -383,6 +397,6 @@ Active sessions are saved durably after changes and can be resumed after process
 
 Exercise history shares the recorded-set table with workout summaries, filling the content width and retaining actual metric families, warmups, unilateral/Myo components and RIR. Its dated workout header opens the saved workout. Edit workout opens an isolated durable draft, with explicit Save and discard confirmation; it never reuses the active workout. Name, date, notes, actuals, completion and effort are editable; set/exercise additions and removals remain reversible until Save. Invalid inputs block Save; stale saved records cannot be overwritten.
 
-Progress photos sit on the Dashboard as three stretches, Front, Side and Back, each with the day it was last taken. A touch opens the camera for that pose, and a stretch takes the training colour once it has today's photo. The photos themselves are not shown there, because the Dashboard is open in the gym. The stretches can be turned off in Edit dashboard.
+Progress photos are one line near the end of the Dashboard, with the day of the last one. Three large stretches there were too much for something done every few weeks. The line opens the Photos page, where Today stands first with a place for Front, Side and Back. An empty place opens the camera; the photo taken fills it and is saved, with Undo. Backing out of the camera leaves nothing open. The sheet is only for a day already saved and for photos from the library. The line can be turned off in Customize dashboard.
 
 Dashboard uses Week/Month segments and calendar period arrows above its three counters; the repeated training bar chart is removed. Workload and its drilldown use the same selected range. Existing steps graphs are unchanged.

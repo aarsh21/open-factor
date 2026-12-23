@@ -38,7 +38,7 @@ internal fun spokenNotes(words: String, always: List<String>) = (listOf(words) +
  * there is no meal and everything written is remembered. A note that is taken away can be put back until this is closed.
  */
 @Composable
-internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: String, onClose: () -> Unit, destination: String? = null, onDone: (words: String, remembered: List<String>) -> Unit) = FoodSheet(onClose) {
+internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: String, onClose: () -> Unit, onDone: (words: String, remembered: List<String>) -> Unit) = FoodSheet(onClose) {
     var text by rememberSavedText { words.orEmpty() }
     var keep by rememberSaveable { mutableStateOf(words == null) }
     var gone by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -63,6 +63,5 @@ internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: Str
         }
         Spacer(Modifier.height(8.dp))
     }
-    if (destination != null) Text("Send to $destination", Modifier.padding(horizontal = Gutter, vertical = 6.dp), color = OF.muted)
     PrimaryAction(action, ::done, Modifier.padding(horizontal = Gutter))
 }

@@ -86,7 +86,6 @@ internal fun AssistStep(reader: AiConnection?, modifier: Modifier, onConnect: ()
             if (reader != null) Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     FitText(reader.label, PosterTitle.copy(fontSize = 64.sp), color = ink)
-                    Text(reader.model.name, color = ink, style = MaterialTheme.typography.bodyMedium)
                 }
                 Icon(Icons.Rounded.Check, null, Modifier.padding(start = 12.dp, bottom = 4.dp).size(32.dp), tint = ink)
             } else {

@@ -2,7 +2,9 @@ package org.openfactor.app
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -25,8 +27,8 @@ fun DashboardScreen(
     onLogWeight: (() -> Unit)? = null,
     onHealthConnect: (() -> Unit)? = null,
     onLogFood: (() -> Unit)? = null,
-    onAllPhotos: () -> Unit = {},
-    onPose: ((record: String, position: PhotoPosition, take: Boolean) -> Unit)? = null,
+    onPhotos: (() -> Unit)? = null,
+    list: LazyListState = rememberLazyListState(),
 ) {
     val today = rememberToday()
     var customize by rememberSaveable { mutableStateOf(false) }
@@ -78,7 +80,7 @@ fun DashboardScreen(
     val visibleSections = remember(data.preferences, data.scaleWeights, data.bodyMeasurements, today) {
         selection.sections.filter { data.hasVisibleDashboardSection(it, today) }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         item { PageHeading("Dashboard", actions = { RoundAction(Icons.Rounded.Tune, "Customize dashboard", { customize = true }) }) }
         data.active?.let { active -> item {
             Box(Modifier.padding(horizontal = 18.dp)) { PrimaryAction("Resume ${active.name}", onResume, icon = Icons.Rounded.PlayArrow) }
@@ -91,11 +93,11 @@ fun DashboardScreen(
                 if (data.active == null && training.workingSets == 0 && periodOffset == 0) PrimaryAction("Start workout", onStart, icon = Icons.Rounded.Add)
             }
         }
-        if (onPose != null && selection.showPhotos && data.preferences.photoPositions().isNotEmpty()) item { PhotoStretches(data, today, onAllPhotos, onPose) }
         item { Box(Modifier.padding(horizontal = 18.dp)) { TrainingMusclePanel(training, { detail = "workload" }) { detail = "muscle:$it" } } }
         items(visibleSections, key = { it.name }) { section ->
             DashboardTiles(data, exercises, section, { detail = it }, { chart = it }, onHistory, onBodyData, onHealthConnect, onLogWeight)
         }
+        if (onPhotos != null && selection.showPhotos && data.preferences.photoPositions().isNotEmpty()) item { PhotoLine(data.progressPhotos, today, onPhotos) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 QuietButton(onWorkout, Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Templates") }

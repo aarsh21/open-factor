@@ -122,6 +122,8 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         }
         return
     }
+    val news by vm.updates.news.collectAsState()
+    if (news.isNotEmpty() && activeId == null && navigator.destination is AppScreen.Root) { WhatsNewPoster(news, vm.updates.cameFrom, vm.updates::newsRead); return }
     fun offerUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean) {
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -143,6 +145,8 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
             }
         }
     }
+    val photos = PhotoActions(vm, LocalFeel.current, ::offerUndo)
+    val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
     val ctx = AppShellContext(
         vm = vm,
         dataState = dataState,
@@ -154,9 +158,11 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         scope = scope,
         context = context,
         ui = ui,
+        poseCamera = poseCamera,
         offerUndo = ::offerUndo,
     )
-    CompositionLocalProvider(LocalGuideLaunch provides rememberGuideLaunch()) {
+    val update by vm.updates.state.collectAsState()
+    CompositionLocalProvider(LocalGuideLaunch provides rememberGuideLaunch(), LocalUpdateWaiting provides (update.update != null)) {
         AppShellContent(ctx)
         AppShellOverlays(ctx)
     }

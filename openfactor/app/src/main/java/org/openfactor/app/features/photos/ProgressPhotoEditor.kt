@@ -1,6 +1,5 @@
 package org.openfactor.app
 
-import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -18,12 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,8 +31,6 @@ import java.time.LocalDate
 fun ProgressPhotoEditor(
     record: ProgressPhotoRecord?,
     vm: WorkoutViewModel,
-    /** The pose that was touched to get here. Its camera opens straight away. */
-    first: PhotoPosition? = null,
     onBack: () -> Unit,
     onSaved: () -> Unit,
 ) {
@@ -46,10 +41,8 @@ fun ProgressPhotoEditor(
     }
     var notes by rememberSaveable { mutableStateOf(record?.notes ?: "") }
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    var pendingCapture by rememberSaveable { mutableStateOf<String?>(null) }
-    var captureReady by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var copying by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<PhotoPosition?>(null) }
     var photoMenu by remember { mutableIntStateOf(-1) }
@@ -60,10 +53,15 @@ fun ProgressPhotoEditor(
     val keyboard = LocalSoftwareKeyboardController.current
     val visibility = vm.data.collectAsState().value.preferences.dataVisibility
     val visiblePositions = PhotoPosition.entries.filter { visibility.isVisible(it.key + "Photo") }
+    fun attach(index: Int, reference: String) {
+        references = references.mapIndexed { i, previous -> if (i == index) reference else previous }
+        vm.cleanPhotos(references.filter(String::isNotEmpty))
+        error = ""
+    }
+    val camera = rememberPoseCamera(vm.photoStore, { error = it }) { position, reference -> attach(position.ordinal, reference); true }
+    val busy = copying || camera.busy
     fun leave() {
-        pendingCapture?.let { vm.photoStore.discardCapture(it) }
-        pendingCapture = null
-        captureReady = false
+        camera.discard()
         vm.cleanPhotos()
         onBack()
     }
@@ -71,84 +69,19 @@ fun ProgressPhotoEditor(
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
-                busy = true
+                copying = true
                 scope.launch {
                     val result =
                         withContext(Dispatchers.IO) { runCatching { vm.photoStore.attach(uri) } }
                     result
-                        .onSuccess { reference ->
-                            references =
-                                references.mapIndexed { index, previous ->
-                                    if (index == selected) reference else previous
-                                }
-                            vm.cleanPhotos(references.filter { it.isNotEmpty() })
-                            error = ""
-                        }
+                        .onSuccess { attach(selected, it) }
                         .onFailure { error = it.message ?: "Could not attach photo" }
-                    busy = false
+                    copying = false
                 }
             }
         }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
-        val name = pendingCapture
-        if (name != null) {
-            if (!captured) {
-                vm.photoStore.discardCapture(name)
-                pendingCapture = null
-                captureReady = false
-            } else captureReady = true
-        }
-    }
-    // The ready result and its stage filename survive recreation. Keep the source until the
-    // reference reaches saveable editor state; cancelling this coroutine must not consume it.
-    LaunchedEffect(pendingCapture, captureReady) {
-        val name = pendingCapture ?: return@LaunchedEffect
-        if (!captureReady) return@LaunchedEffect
-        busy = true
-        try {
-            val reference = withContext(Dispatchers.IO) { vm.photoStore.importCapture(name) }
-            references = references.mapIndexed { index, previous -> if (index == selected) reference else previous }
-            vm.cleanPhotos(references.filter(String::isNotEmpty))
-            vm.photoStore.discardCapture(name)
-            pendingCapture = null
-            captureReady = false
-            error = ""
-        } catch (failure: Exception) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            vm.photoStore.discardCapture(name)
-            pendingCapture = null
-            captureReady = false
-            error = failure.message ?: "Could not save camera photo. Try again or choose from your library."
-        } finally { busy = false }
-    }
-    fun openCamera() {
-        if (busy || pendingCapture != null) return
-        runCatching {
-            val name = vm.photoStore.createCapture()
-            captureReady = false
-            pendingCapture = name
-            camera.launch(vm.photoStore.captureUri(name))
-        }.onFailure {
-            pendingCapture?.let(vm.photoStore::discardCapture)
-            pendingCapture = null
-            captureReady = false
-            error = "No camera is available. Choose a photo from your library."
-        }
-    }
-    // The scanner declares the camera permission, and Android then asks for it here too.
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openCamera() else error = "The camera isn’t allowed. Choose a photo from your library, or allow it in your phone’s settings."
-    }
-    fun takePhoto(index: Int) {
-        if (busy || pendingCapture != null) return
-        selected = index
-        if (context.cameraAllowed()) openCamera() else permission.launch(android.Manifest.permission.CAMERA)
-    }
-    var started by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (first != null && !started) { started = true; takePhoto(first.ordinal) } }
     ModalBottomSheet(
-        onDismissRequest = { if (!busy && pendingCapture == null) leave() },
+        onDismissRequest = { if (!busy) leave() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = OF.background,
         dragHandle = {
@@ -168,14 +101,14 @@ fun ProgressPhotoEditor(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton({ leave() }, modifier = Modifier.focusProperties { canFocus = true }.focusRequester(entryFocus), enabled = !busy && pendingCapture == null) { Icon(Icons.Rounded.Close, "Close photos") }
+                IconButton({ leave() }, modifier = Modifier.focusProperties { canFocus = true }.focusRequester(entryFocus), enabled = !busy) { Icon(Icons.Rounded.Close, "Close photos") }
                 TextButton(
                     {
                         proposedDate = date
                         choosingDate = true
                     },
                     Modifier.weight(1f).semantics { contentDescription = "Change photo date" },
-                    enabled = !busy && pendingCapture == null,
+                    enabled = !busy,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,7 +122,7 @@ fun ProgressPhotoEditor(
                     }
                 }
                 if (record != null)
-                    IconButton({ deleting = true }, enabled = !busy && pendingCapture == null) {
+                    IconButton({ deleting = true }, enabled = !busy) {
                         Icon(Icons.Rounded.DeleteOutline, "Delete photo record")
                     }
                 else Spacer(Modifier.width(48.dp))
@@ -211,9 +144,9 @@ fun ProgressPhotoEditor(
                             position = position,
                             reference = reference,
                             store = vm.photoStore,
-                            enabled = !busy && pendingCapture == null,
+                            enabled = !busy,
                             menuOpen = photoMenu == index,
-                            onTake = { takePhoto(index) },
+                            onTake = { camera.take(position) },
                             onPick = {
                                 selected = index
                                 picker.launch(arrayOf("image/*"))
@@ -239,9 +172,9 @@ fun ProgressPhotoEditor(
                 InputField(
                     notes, { if (it.length <= 4000) notes = it },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Notes") },
-                    minLines = 2, maxLines = 4, enabled = !busy && pendingCapture == null,
+                    minLines = 2, maxLines = 4, enabled = !busy,
                 )
-                if (busy)
+                if (copying)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -249,13 +182,8 @@ fun ProgressPhotoEditor(
                         CircularProgressIndicator(Modifier.size(24.dp))
                         Text("Copying photo…")
                     }
-                Text(
-                    "Backups keep each photo as it was taken, with its time and place.",
-                    color = OF.muted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
             }
-            if (references.any(String::isNotEmpty) || error.isNotEmpty()) BodySaveFooter(error, enabled = !busy && pendingCapture == null) {
+            if (references.any(String::isNotEmpty) || error.isNotEmpty()) BodySaveFooter(error, enabled = !busy) {
                 runCatching {
                         val photos =
                             PhotoPosition.entries
