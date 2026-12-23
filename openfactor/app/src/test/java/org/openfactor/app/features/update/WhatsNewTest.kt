@@ -10,7 +10,7 @@ class WhatsNewTest {
     private val notes = ReleaseNotes.parse(text)
 
     @Test fun theNewestEntryIsThisVersion() {
-        assertEquals("Add this version to the top of whats-new.json", BuildConfig.VERSION_NAME, notes.first().version.toString())
+        assertEquals("Add this version to the top of whats-new.json", thisVersion.toString(), notes.first().version.toString())
         assertEquals("every entry can be read", Regex("\"version\"").findAll(text).count(), notes.size)
         assertEquals(notes.size, notes.map { it.version }.distinct().size)
     }

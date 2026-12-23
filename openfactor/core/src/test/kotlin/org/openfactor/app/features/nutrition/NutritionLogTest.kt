@@ -74,6 +74,25 @@ class NutritionLogTest {
         assertEquals(before.foods, after.foods)
     }
 
+    @Test fun aServingTakenOffAFoodKeepsTheWeightThatWasEaten() {
+        val commands = FoodTestData.commands()
+        val rice = commands.saveOwnFood(Food("rice", "Rice", Nutrients.of(130.0, 2.7, 28.0, .3), listOf(FoodMeasure("katori", 100.0), FoodMeasure("plate", 250.0))))
+        commands.logFood(rice.serving(), today, Meal.LUNCH)
+        commands.saveFoodEdit(rice.copy(measures = listOf(FoodMeasure("plate", 250.0))), setOf(today))
+        assertEquals(100.0 to 130.0, commands.data.value.nutrition.entries.single().serving.let { it.grams to it.nutrients.kcal })
+    }
+
+    @Test fun anAmountThatNoLongerFitsItsServingStandsInGramsWithTheNewNumbers() {
+        val commands = FoodTestData.commands()
+        val pot = commands.saveOwnFood(Food("pot", "Stew", Nutrients.of(50.0, 3.0, 6.0, 1.0), listOf(FoodMeasure("pot", 1000.0))))
+        commands.logFood(listOf(pot.serving(count = 6.0), pot.serving()), today, Meal.LUNCH)
+        commands.saveFoodEdit(pot.copy(name = "Thin stew", per100g = Nutrients.of(40.0, 3.0, 5.0, .5), measures = listOf(FoodMeasure("pot", 2000.0))), setOf(today))
+        val (six, one) = commands.data.value.nutrition.entries.map { it.serving }
+        assertEquals("the same food in both", listOf("Thin stew", "Thin stew"), listOf(six.name, one.name))
+        assertEquals(6000.0 to 2400.0, six.grams to six.nutrients.kcal)
+        assertEquals(2000.0 to 800.0, one.grams to one.nutrients.kcal)
+    }
+
     @Test fun myOwnVersionTakesThePlaceOfTheEntryItWasMadeFrom() {
         val commands = FoodTestData.commands()
         val (one, two) = commands.logFood(listOf(dal.serving(count = 2.0), dal.serving()), today, Meal.LUNCH)

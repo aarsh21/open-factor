@@ -32,13 +32,13 @@ The numbers are copied, not judged. Only what is printed is used:
 - Values are kept in the column they were printed in, per 100 g or per serving.
 - If no table was found, the form says so and stays open to type in.
 
-Such a food says where it came from, *Copied from a photo of the pack*, and names the provider. It is the person's own food and is never added to the shipped list.
+Such a food says where it came from, *Copied from a photo of the pack*. It is the person's own food and is never added to the shipped list.
 
 ## Where the numbers come from
 
 The model names foods and judges amounts. The app then looks each name up in its own food list, and uses the list's cited numbers and its own weights for a roti or a katori. The match has to be good, not merely the best there is.
 
-Only when nothing matches are the model's own numbers used. Such a food says **AI estimate** wherever it is shown, names the provider on its information page, and is shared with Health Connect as "(AI estimate)". It is never added to the shipped food list. If the model gave no usable numbers either, the food waits as **Choose the food** and is not counted.
+Only when nothing matches are the model's own numbers used. Such a food says **AI estimate** wherever it is shown, says on its information page that nobody has checked it, and is shared with Health Connect as "(AI estimate)". It is never added to the shipped food list. If the model gave no usable numbers either, the food waits as **Choose the food** and is not counted.
 
 A food the model was unsure of, or that matched loosely, says **Not sure** until someone opens it. Values nobody gave stay missing, never zero.
 

@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
@@ -35,6 +36,8 @@ class QuickPhotoJourneyTest {
 
     @Before fun ready() {
         before = store.load()
+        // Only the records are put back afterwards, not the pictures, so this never runs over somebody's own.
+        check(before.progressPhotos.isEmpty()) { "Run this on a phone without progress photos" }
         // UiAutomation can grant this itself only from Android 9 on.
         val grant = instrumentation.uiAutomation.executeShellCommand("pm grant ${instrumentation.targetContext.packageName} ${Manifest.permission.CAMERA}")
         ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
@@ -92,6 +95,22 @@ class QuickPhotoJourneyTest {
             assertEquals(today, store.load().progressPhotos.single().date)
             compose.onNodeWithText("Undo").performClick()
             await(hasContentDescription("Take Side photo"))
+            assertEquals(setOf(PhotoPosition.FRONT), store.load().progressPhotos.single().photos.keys)
+        }
+    }
+
+    @Test fun aPhotoThatCouldNotBeCopiedWaitsForAnotherTry() {
+        start()
+        camera.takes = true
+        camera.loses = true
+        ActivityScenario.launch(MainActivity::class.java).use {
+            openFromDashboard()
+            touch("Take Front photo")
+            await(hasText("The photo isn’t saved. Free up storage and try again."))
+            assertTrue(store.load().progressPhotos.isEmpty())
+            camera.picture!!.let { (file, bytes) -> file.writeBytes(bytes) }
+            compose.onNodeWithText("Try again").performClick()
+            await(hasContentDescription("Front photo"))
             assertEquals(setOf(PhotoPosition.FRONT), store.load().progressPhotos.single().photos.keys)
         }
     }
@@ -177,6 +196,9 @@ private class StandInCamera : Instrumentation.ActivityMonitor() {
     @Volatile var takes = false
     /** Keeps its answer back, as the real one does while the person is still in it. */
     @Volatile var waits = false
+    /** The file cannot be read at first, as when storage gives out. [picture] is what it should have held. */
+    @Volatile var loses = false
+    @Volatile var picture: Pair<File, ByteArray>? = null
 
     override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
         if (intent.action != MediaStore.ACTION_IMAGE_CAPTURE) return null
@@ -185,6 +207,7 @@ private class StandInCamera : Instrumentation.ActivityMonitor() {
             @Suppress("DEPRECATION") val uri = intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
             val picture = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF557799.toInt() + opened) }
             InstrumentationRegistry.getInstrumentation().targetContext.contentResolver.openOutputStream(uri)!!.use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+            if (loses) File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "photo-captures/${uri.lastPathSegment}").let { this.picture = it to it.readBytes(); it.delete() }
         }
         // Another page of the app stands in front, as the camera would, until the test finishes it.
         if (waits) { intent.setClassName(InstrumentationRegistry.getInstrumentation().targetContext, HealthConnectRationaleActivity::class.java.name); return null }

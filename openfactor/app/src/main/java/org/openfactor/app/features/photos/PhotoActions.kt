@@ -18,13 +18,15 @@ internal class PhotoActions(
     private val snackbar: SnackbarHostState,
     private val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
 ) {
+    /** Stays until it is answered: the camera's file is the only copy there is. */
+    suspend fun askAgain(problem: String): Boolean =
+        snackbar.showSnackbar(problem, "Try again", withDismissAction = true, duration = SnackbarDuration.Indefinite) == SnackbarResult.ActionPerformed
+
     /** False asks the camera for the same picture again: it could not be saved, and the person wants another try. */
     suspend fun keep(position: PhotoPosition, reference: String, today: LocalDate = LocalDate.now()): Boolean {
         val before = vm.data.value.progressPhotos.of(today)
         val after = (before ?: ProgressPhotoRecord(date = today, photos = emptyMap())).let { it.copy(photos = it.photos + (position to reference)) }
-        if (runCatching { vm.commands.saveProgressPhotos(after) }.isFailure) return snackbar.showSnackbar(
-            "${position.label} photo isn’t saved. Free up storage and try again.", "Try again", withDismissAction = true, duration = SnackbarDuration.Indefinite,
-        ) != SnackbarResult.ActionPerformed
+        if (runCatching { vm.commands.saveProgressPhotos(after) }.isFailure) return !askAgain("${position.label} photo isn’t saved. Free up storage and try again.")
         feel.play(Touch.LOGGED)
         offerUndo("${position.label} photo saved", { data -> data.progressPhotos.any { it == after } }) {
             runPersistenceAction {

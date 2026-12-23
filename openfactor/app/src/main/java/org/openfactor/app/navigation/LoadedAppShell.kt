@@ -146,7 +146,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         }
     }
     val photos = PhotoActions(vm, LocalFeel.current, snackbar, ::offerUndo)
-    val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
+    val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }, photos::askAgain) { position, reference -> photos.keep(position, reference) }
     val ctx = AppShellContext(
         vm = vm,
         dataState = dataState,

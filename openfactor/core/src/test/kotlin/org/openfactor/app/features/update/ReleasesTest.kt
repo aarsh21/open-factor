@@ -29,6 +29,11 @@ class ReleasesTest {
         assertEquals("40 MB", 39874915L.megabytes())
     }
 
+    @Test fun aVersionListedTwiceIsShownOnce() {
+        val one = """{"version":"9.1.0","date":"2026-12-24","changes":[{"title":"First","text":""}]}"""
+        assertEquals(listOf("First"), ReleaseNotes.parse("[$one,${one.replace("First", "Second")}]").map { it.changes.single().title })
+    }
+
     @Test fun oneUnreadableVersionDoesNotLoseTheOthers() {
         val notes = ReleaseNotes.parse("""[{"version":"0.9.0","date":"2026-10-01","changes":[]},{"version":"x"},{"version":"0.10.0","date":"2026-11-01","changes":[{"title":"A","text":"b"}]}]""")
         assertEquals(listOf("0.10.0", "0.9.0"), notes.map { it.version.toString() })

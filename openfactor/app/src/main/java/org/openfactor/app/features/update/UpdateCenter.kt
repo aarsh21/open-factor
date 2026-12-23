@@ -50,7 +50,7 @@ internal sealed interface UpdateState {
 internal class UpdateCenter(
     private val context: Context,
     private val scope: CoroutineScope,
-    val installed: AppVersion = requireNotNull(AppVersion.parse(BuildConfig.VERSION_NAME)),
+    val installed: AppVersion = thisVersion,
     val possible: Boolean = InstalledApp(context).signedByUs(),
     private val source: UpdateSource = GitHubReleases,
     private val accepts: (File) -> Boolean = { InstalledApp(context).canBecome(it) },
@@ -102,7 +102,8 @@ internal class UpdateCenter(
 
     /** Called whenever the app comes to the front. */
     fun lookNowAndThen() {
-        if (possible && automatic.value && current.value !is UpdateState.Getting && now() - kept.getLong(LOOKED, 0) !in 0 until LOOK_EVERY) look(quietly = true)
+        if (possible && automatic.value && current.value !is UpdateState.Getting && now() - kept.getLong(LOOKED, 0) !in 0 until LOOK_EVERY &&
+            now() - kept.getLong(TRIED, 0) !in 0 until TRY_EVERY) look(quietly = true)
     }
 
     /** [quietly] says nothing when it fails: nobody asked. */
@@ -111,20 +112,23 @@ internal class UpdateCenter(
         if (!possible || job?.isActive == true) return
         if (!quietly && before.update == null) current.value = UpdateState.Looking
         job = scope.launch {
-            val answer = try {
-                withContext(work) {
-                    val newest = source.newest()
-                    if (newest <= installed) { folder.deleteRecursively(); null } else source.update(newest)
-                }
-            } catch (_: IOException) {
+            val answer = try { withContext(work) { newest() } } catch (_: IOException) {
+                kept.edit().putLong(TRIED, now()).apply()
                 if (before.update == null) current.value = if (quietly) before else UpdateState.Stuck(null, UpdateProblem.OFFLINE)
                 return@launch
             }
-            kept.edit().putLong(LOOKED, now()).putString(FOUND, answer?.encode()).apply()
             // A file already waiting to be installed is not thrown away because the same version was seen again.
             if (answer == null) current.value = UpdateState.Newest
             else if (before !is UpdateState.Ready || before.update.version != answer.version) current.value = UpdateState.Found(answer)
         }
+    }
+
+    /** What is out right now, noted for later starts. Null when this is the newest. */
+    private fun newest(): AppUpdate? {
+        val newest = source.newest()
+        val answer = if (newest <= installed) { folder.deleteRecursively(); null } else source.update(newest)
+        kept.edit().putLong(LOOKED, now()).putString(FOUND, answer?.encode()).apply()
+        return answer
     }
 
     /** True once per version and never twice within a few days, however often versions come out. */
@@ -136,15 +140,23 @@ internal class UpdateCenter(
         val update = current.value.update ?: return
         if (current.value is UpdateState.Getting || current.value is UpdateState.Ready) return
         val before = job
+        // After a failure what was known may be the reason: a release can be withdrawn or replaced.
+        val stale = current.value is UpdateState.Stuck
         current.value = UpdateState.Getting(update, File(folder, update.fileName).length().coerceAtMost(update.bytes))
         job = scope.launch {
             // Two of them would write into the same file.
             before?.cancelAndJoin()
             current.value = try {
                 // What was known about it did not fit the file, so the next start asks again instead of trusting it.
-                withContext(work) { download(update) }.also { if ((it as? UpdateState.Stuck)?.problem == UpdateProblem.DAMAGED) kept.edit().remove(FOUND).remove(LOOKED).apply() }
+                withContext(work) {
+                    val wanted = if (stale) newest() else update
+                    if (wanted == null) UpdateState.Newest else {
+                        if (wanted != update) current.update { if (it is UpdateState.Getting) UpdateState.Getting(wanted, 0) else it }
+                        download(wanted)
+                    }
+                }.also { if ((it as? UpdateState.Stuck)?.problem == UpdateProblem.DAMAGED) kept.edit().remove(FOUND).remove(LOOKED).apply() }
             } catch (_: IOException) {
-                UpdateState.Stuck(update, if (folder.usableSpace < SPARE) UpdateProblem.FULL else UpdateProblem.OFFLINE)
+                UpdateState.Stuck(current.value.update ?: update, if (folder.usableSpace < SPARE) UpdateProblem.FULL else UpdateProblem.OFFLINE)
             }
         }
     }
@@ -209,16 +221,22 @@ internal class UpdateCenter(
 
         private const val LOOKS = "looks"
         private const val LOOKED = "looked"
+        private const val TRIED = "tried"
         private const val FOUND = "found"
         private const val SEEN = "seen"
         private const val ASKED = "asked"
         private const val ASKED_AT = "asked-at"
         private const val DAY = 24 * 60 * 60_000L
         private const val LOOK_EVERY = 20 * 60 * 60_000L
+        /** After a look that failed, so an outage is not met with a question every time the app opens. */
+        private const val TRY_EVERY = 3 * 60 * 60_000L
         private const val ASK_EVERY = 3 * DAY
         private const val SPARE = 20_000_000L
     }
 }
+
+/** A build that installs beside the published app is called "0.19.0-verification", and is still 0.19.0. */
+internal val thisVersion: AppVersion = requireNotNull(AppVersion.parse(BuildConfig.VERSION_NAME.substringBefore('-')))
 
 internal fun File.sha256(): String {
     val digest = MessageDigest.getInstance("SHA-256")

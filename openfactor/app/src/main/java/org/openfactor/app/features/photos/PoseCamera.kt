@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,14 +30,16 @@ internal class PoseCamera(private val busyNow: () -> Boolean, private val open: 
 
 /**
  * Leaving the camera without a picture leaves nothing behind. A picture goes to [onTaken] once it is in private storage;
- * until that returns true the camera's own file is kept, so a restart or a failed save never loses it.
+ * until that returns true the camera's own file is kept, so a restart or a failed save never loses it. [onStuck] is asked
+ * when the picture could not be copied, such as on a full phone: true tries again, false lets it go.
  */
 @Composable
-internal fun rememberPoseCamera(store: ProgressPhotoStore, onError: (String) -> Unit, onTaken: suspend (PhotoPosition, String) -> Boolean): PoseCamera {
+internal fun rememberPoseCamera(store: ProgressPhotoStore, onError: (String) -> Unit, onStuck: suspend (String) -> Boolean, onTaken: suspend (PhotoPosition, String) -> Boolean): PoseCamera {
     var pose by rememberSaveable { mutableIntStateOf(0) }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     var ready by rememberSaveable { mutableStateOf(false) }
     val failed by rememberUpdatedState(onError)
+    val stuck by rememberUpdatedState(onStuck)
     val taken by rememberUpdatedState(onTaken)
     val context = LocalContext.current
     fun discard() {
@@ -50,11 +53,17 @@ internal fun rememberPoseCamera(store: ProgressPhotoStore, onError: (String) -> 
     LaunchedEffect(pending, ready) {
         val name = pending ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
-        try {
-            do { val reference = withContext(Dispatchers.IO) { store.importCapture(name) } } while (!taken(PhotoPosition.entries[pose], reference))
+        var settled = false
+        while (!settled) settled = try {
+            taken(PhotoPosition.entries[pose], withContext(Dispatchers.IO) { store.importCapture(name) })
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (_: IOException) {
+            !stuck("The photo isn’t saved. Free up storage and try again.")
         } catch (failure: Exception) {
-            if (failure is CancellationException) throw failure
-            failed(failure.message ?: "Could not save camera photo. Try again or choose from your library.")
+            // Not a picture at all: another try would end the same way.
+            failed(failure.message ?: "Could not save camera photo. Take it again or choose one from your library.")
+            true
         }
         discard()
     }

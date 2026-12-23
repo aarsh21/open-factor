@@ -24,7 +24,7 @@ object ReleaseNotes {
     /** Newest first. A version that cannot be read is left out rather than losing the others. */
     fun parse(text: String): List<Release> {
         val list = runCatching { JSONArray(text) }.getOrNull() ?: return emptyList()
-        return (0 until minOf(list.length(), 50)).mapNotNull { at -> runCatching { list.getJSONObject(at).release() }.getOrNull() }.sortedByDescending { it.version }
+        return (0 until minOf(list.length(), 50)).mapNotNull { at -> runCatching { list.getJSONObject(at).release() }.getOrNull() }.distinctBy { it.version }.sortedByDescending { it.version }
     }
 
     fun encode(notes: List<Release>): JSONArray = JSONArray(notes.map { release ->

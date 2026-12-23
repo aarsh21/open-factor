@@ -248,6 +248,25 @@ class FoodJourneyTest {
         }
     }
 
+    @Test fun aFoodCorrectedFromSearchCanBeUndoneRightThere() {
+        val paneer = Food("mine", "Paneer thali", Nutrients.of(100.0, 6.0, 12.0, 3.0), listOf(FoodMeasure("tray", 300.0)))
+        journey(tracking { it.copy(foods = listOf(paneer)) }) { store ->
+            tapText("Food"); tapText("Log ${meal.label.lowercase()}")
+            search("paneer thali")
+            await(hasText("Paneer thali") and hasClickAction())
+            compose.onNode(hasText("Paneer thali") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            tap("About this food")
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
+            await(hasText("Edit food"))
+            compose.onNode(hasSetTextAction() and hasText("Name")).performScrollTo().performTextReplacement("Paneer lunch")
+            compose.onNodeWithText("Save food").performClick()
+            await(hasText("Paneer lunch changed"))
+            assertFalse("nothing lies over Undo", exists(primary("Log")))
+            compose.onNodeWithText("Undo").performClick()
+            awaitSaved(store) { it.foods.single().name == "Paneer thali" }
+        }
+    }
+
     @Test fun aLabelIsCheckedAndABlankStaysUnknown() = journey(tracking()) { store ->
         tapText("Food"); tapText("Log ${meal.label.lowercase()}")
         search("zzqx bar")

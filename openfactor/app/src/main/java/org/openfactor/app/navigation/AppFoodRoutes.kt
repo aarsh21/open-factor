@@ -201,7 +201,8 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     fun save(food: Food) {
         val from = (screen.returnTo as? AppScreen.FoodSearch)?.day?.let(LocalDate::ofEpochDay) ?: page.log.entries.find { it.id == screen.entry }?.date
         val saved = page.actions.saveFood(food, setOfNotNull(from, LocalDate.now()), screen.entry) ?: return
-        if (screen.returnTo is AppScreen.FoodSearch) ctx.ui.foodToLog = saved.id
+        // A food that was only corrected leaves Undo in reach; how much of it is asked of a new one.
+        if (screen.returnTo is AppScreen.FoodSearch && base?.mine != true) ctx.ui.foodToLog = saved.id
         actions.back()
     }
     if (screen.recipe) { RecipeEditor(base, id, screen.name, page.log, page.library, page.finder, actions::back, ::save); return }

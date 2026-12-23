@@ -61,7 +61,7 @@ private fun AboutSource(food: Food) {
             FoodKind.MY_RECIPE -> "Worked out from the ingredients you entered."
             FoodKind.PACKAGED -> "Typed from the pack by Open Food Facts volunteers. Check it against the pack in your hand: recipes change."
             FoodKind.MAKER -> "Copied from the maker’s own label. Recipes change, so check the pack in your hand."
-            FoodKind.AI -> "The app has no numbers of its own for this food. AI${food.cite.takeIf(String::isNotEmpty)?.let { " ($it)" }.orEmpty()} gave these, and nobody has checked them."
+            FoodKind.AI -> "The app has no numbers of its own for this food. AI gave these, and nobody has checked them."
             FoodKind.CUSTOM -> if (food.source.isEmpty()) "The numbers you entered." else ""
             else -> ""
         }

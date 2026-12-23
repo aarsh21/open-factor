@@ -1,7 +1,7 @@
 [
   {"version": "0.19.0", "date": "2026-12-23", "changes": [
     {"title": "Updates, right here", "text": "You can now get new versions from inside the app."},
-    {"title": "Edits reach your day", "text": "Correct a food and today’s log follows. Earlier days stay as they were."},
+    {"title": "Edits reach your day", "text": "Correct a food, and today and the day you opened it from follow."},
     {"title": "Clearer amounts", "text": "“1 tray” and “2 × 100 g”, never two numbers in a row."},
     {"title": "A calmer dashboard", "text": "Progress photos are one quiet line. Tap a pose and it’s saved."},
     {"title": "Swipe through body data", "text": "Weight, measurements and photos sit side by side."},

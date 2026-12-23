@@ -126,7 +126,7 @@ class UpdateJourneyTest {
         releases.version = "0.0.1"
         journey { await("Start workout"); assertFalse(exists(hasTestTag("What’s new"))) }
         val newest = center().notes().first()
-        assertEquals("the notes know this version", BuildConfig.VERSION_NAME, newest.version.toString())
+        assertEquals("the notes know this version", thisVersion.toString(), newest.version.toString())
         kept.edit().putString("seen", center().notes()[1].version.toString()).commit()
         journey {
             await(hasTestTag("What’s new"))
@@ -160,7 +160,12 @@ class UpdateJourneyTest {
         assertTrue("nothing damaged is kept", File(context.cacheDir, "updates").listFiles().orEmpty().isEmpty())
         assertNull("and nothing can be installed", updates.installer())
 
-        releases.damaged = false
+        // The release behind it was withdrawn: trying again asks what there is now instead of the same file for ever.
+        releases.version = "0.0.1"
+        updates.fetch()
+        updates.reach(UpdateState.Newest::class.java)
+        releases.version = "9.1.0"; releases.damaged = false
+        kept.edit().clear().commit()
         val wary = center(accepts = false)
         assertEquals("a file that did not fit is asked about again", UpdateState.Quiet, wary.state.value)
         wary.look(); wary.reach(UpdateState.Found::class.java); wary.fetch()
@@ -171,6 +176,33 @@ class UpdateJourneyTest {
         assertFalse(own.possible)
         own.look(); own.lookNowAndThen()
         assertEquals(looked, releases.looked)
+    }
+
+    @Test fun anOutageIsNotMetWithAQuestionEveryTimeTheAppOpens() {
+        val updates = center()
+        releases.offline = true
+        updates.lookNowAndThen()
+        compose.waitUntil(10_000) { kept.contains("tried") }
+        compose.waitForIdle()
+        updates.lookNowAndThen(); center().lookNowAndThen()
+        compose.waitForIdle()
+        assertEquals(1, releases.looked)
+        releases.offline = false
+        updates.look()
+        compose.waitUntil(10_000) { updates.state.value is UpdateState.Found }
+    }
+
+    @Test fun onlyANewerCopySignedByTheSamePeopleIsAccepted() {
+        val installed = InstalledApp(context)
+        val own = installed.read(File(context.applicationInfo.sourceDir))!!
+        assertEquals("the certificate of a file can be read on this Android", 1, own.signers.size)
+        assertFalse("the same version", installed.canBecome(File(context.applicationInfo.sourceDir)))
+        assertTrue(own.canBecome(own.copy(code = own.code + 1)))
+        val other = installed.read(File("/system/framework/framework-res.apk"))!!
+        assertFalse("somebody else's", own.canBecome(own.copy(code = own.code + 1, signers = other.signers)))
+        assertFalse("nobody's", own.canBecome(own.copy(code = own.code + 1, signers = emptySet())))
+        assertFalse(own.canBecome(own.copy(name = other.name, code = own.code + 1)))
+        assertNull(installed.read(File(context.cacheDir, "nothing.apk")))
     }
 
     @Test fun lookingByItselfCanBeTurnedOff() {
