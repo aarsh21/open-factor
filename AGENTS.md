@@ -13,6 +13,7 @@ A free, offline-first Android app for training and food: Kotlin and Compose, in 
 - **No tip text**, hints or captions under titles. If a control needs explaining, redesign it.
 - **Plain words**, for someone who has never heard of a model, an API or a provider. A company's name belongs on the page where it is connected, never where food is logged.
 - **Easy to find is not in your face.** Something done now and then, like progress photos, is one quiet line that opens its own page. Backing out leaves nothing open: no sheet behind a camera, no draft to close.
+- **What a person changes, changes everywhere they can see it**, at once, with Undo. Never leave a page showing the old value.
 - **No guesses.** The food page shows only what was eaten. An unknown value is shown as missing, never as zero.
 - **No scolding, streaks or praise.** Sentence case. Dates are spoken: Today, Yesterday, Sun 20 Dec.
 - **Motion by frequency:** none for logging and typing, small for tabs and sheets, go wild only for rare moments such as the first run or a finished workout. Respect Remove animations.
@@ -30,4 +31,5 @@ A free, offline-first Android app for training and food: Kotlin and Compose, in 
 - Look at it in dark and light, at 320×640 and on a large phone, at 1× and 2× text, right to left, with the keyboard open, empty and full, and with animations on and off.
 - Test what the person does with a device journey, and run the [build checks](docs/open-factor/BUILDING.md), `tooling/verify_android_architecture.py` and `tooling/verify_source_size.py`.
 - Show screenshots or a video, and say what was not checked.
+- For a release, add its changes to the top of `app/src/main/assets/whats-new.json`: a title of a few words, one short sentence, nothing technical.
 - Update DESIGN.md when a rule changes. When the owner rejects something, add it here.

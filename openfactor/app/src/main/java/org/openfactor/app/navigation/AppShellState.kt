@@ -26,6 +26,7 @@ internal class AppShellUiState(
     bodyChartRangeState: androidx.compose.runtime.MutableState<BodyChartRange>,
     sessionInsetState: androidx.compose.runtime.MutableState<Dp>,
     foodGoalsState: androidx.compose.runtime.MutableState<Boolean>,
+    updatesState: androidx.compose.runtime.MutableState<Boolean>,
     foodToLogState: androidx.compose.runtime.MutableState<String>,
     mealWordsState: androidx.compose.runtime.MutableState<String>,
     /** Kept here so the dashboard is where it was left after a page opened from it. */
@@ -42,6 +43,7 @@ internal class AppShellUiState(
     var bodyChartRange by bodyChartRangeState
     var sessionInset by sessionInsetState
     var foodGoals by foodGoalsState
+    var updates by updatesState
     /** A food just created in the editor, whose amount the search page asks for next. */
     var foodToLog by foodToLogState
     /** The sentence a meal was read from, for the search it goes back to. */
@@ -61,6 +63,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val bodyChartRange = rememberSaveable { mutableStateOf(BodyChartRange.WEEK) }
     val sessionInset = remember { mutableStateOf(0.dp) }
     val foodGoals = rememberSaveable { mutableStateOf(false) }
+    val updates = rememberSaveable { mutableStateOf(false) }
     val foodToLog = rememberSaveable { mutableStateOf("") }
     val mealWords = rememberSaveable { mutableStateOf("") }
     val dashboardList = rememberLazyListState()
@@ -76,6 +79,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         bodyChartRange,
         sessionInset,
         foodGoals,
+        updates,
         foodToLog,
         mealWords,
         dashboardList,
@@ -83,7 +87,7 @@ internal fun rememberAppShellUiState(): AppShellUiState {
         AppShellUiState(
             exerciseInfo, shortcuts, quickWeight, configureShortcuts, workoutSettings,
             healthConnect, bodyDataTab, bodyChartMetric, bodyChartRange, sessionInset,
-            foodGoals, foodToLog, mealWords, dashboardList,
+            foodGoals, updates, foodToLog, mealWords, dashboardList,
         )
     }
 }

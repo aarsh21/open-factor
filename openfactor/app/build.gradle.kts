@@ -67,7 +67,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 33
-        versionName = "0.18.2"
+        versionName = "0.19.0"
         resValue("string", "app_name", "Open Factor")
         // Public builds never suggest sending credentials to an operator by default.
         val syncServer = providers.gradleProperty("openfactorSyncServer").getOrElse("")

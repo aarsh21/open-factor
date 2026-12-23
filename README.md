@@ -6,7 +6,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 
 > **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.18.2](docs/open-factor/releases/v0.18.2.md)
+[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.19.0](docs/open-factor/releases/v0.19.0.md)
 
 [![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
 
@@ -27,6 +27,7 @@ Open Factor helps you log your gym sessions without the clutter. Pick an exercis
 - **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
 - **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. If you turn it on, Open Factor also shares your finished workouts, and the food you log with its calories, protein, carbs, fat and the other nutrients it knows. Each has its own switch, and Open Factor only ever changes or removes records it wrote itself.
 - **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
+- **Updates itself when you say so.** Open Factor looks for a new version on GitHub once a day, shows what it brings and installs it when you tap. You can turn the looking off.
 - **Local by default.** Log offline without signing up. Export a full backup and restore it on another phone, or opt into syncing completed workouts with a server you control.
 
 > **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Reading a meal with AI needs a connection, too. Everything else (logging, photos, instructions and muscle maps) works without one.

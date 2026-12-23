@@ -75,6 +75,16 @@ class FoodAmountTest {
         assertEquals("2 rotis", FoodAmount(roti, count = 2.0).serving().amountLabel())
     }
 
+    @Test fun twoNumbersNeverStandSideBySide() {
+        fun said(label: String, count: Double) = FoodMeasure(label, 200.0).amount(count)
+        assertEquals(listOf("1 tray", "2 trays", "½ tray"), listOf(1.0, 2.0, .5).map { said("1 tray", it) })
+        assertEquals("1 Bottle", said("One Bottle", 1.0))
+        assertEquals(listOf("100 g", "2 × 100 g", "1½ × 100 g"), listOf(1.0, 2.0, 1.5).map { said("100 g", it) })
+        assertEquals(listOf("10 cashews", "3 × 10 cashews"), listOf(1.0, 3.0).map { said("10 cashews", it) })
+        assertEquals("a name that is only a number is kept", "2 × 1", said("1", 2.0))
+        assertEquals("150 g", gramMeasure(false).let { roti.serving(it, 150.0).amountLabel() })
+    }
+
     @Test fun anEntryIsEditedWithItsOwnNumbers() {
         val eaten = FoodAmount(dal, count = 2.0, fatChange = 1.0).serving()
         val today = dal.copy(per100g = Nutrients.of(500.0, 5.0, 12.0, 3.0), measures = dal.measures + FoodMeasure("ladle", 60.0))

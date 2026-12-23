@@ -68,7 +68,7 @@ fun Food.usualAmount(last: FoodServing?): FoodAmount {
     if (last.byVolume != byVolume) return FoodAmount(this)
     val change = addedFat?.let { last.extraFat / it.teaspoonGrams } ?: 0.0
     // Never carry over the gram weight of a measure whose own weight has since been corrected.
-    val current = if (measure.isPlainWeight) measure else measures.find { it.label == measure.label } ?: measure
+    val current = if (measure.isPlainWeight) measure else measures.find { it.called == measure.called } ?: measure
     return FoodAmount(this, current, last.count, change).to(last.count).takeIf { it.valid } ?: FoodAmount(this)
 }
 
@@ -96,20 +96,38 @@ fun typeAmount(text: String, key: Char): String = when {
 
 private val countNouns = setOf("piece", "slice", "egg", "bowl", "plate", "cup", "mug", "ladle", "can", "scoop", "roll", "tumbler", "peg", "square",
     "biscuit", "date", "fillet", "serving", "thigh", "cob", "sprig", "kebab", "roti", "paratha", "phulka", "bhakri", "naan", "kulcha", "puri", "idli",
-    "dosa", "vada", "samosa", "ladoo", "papad", "momo", "chilla", "uttapam", "tikki", "thepla", "cutlet", "handful", "fruit", "bottle", "packet", "cookie")
+    "dosa", "vada", "samosa", "ladoo", "papad", "momo", "chilla", "uttapam", "tikki", "thepla", "cutlet", "handful", "fruit", "bottle", "packet", "cookie",
+    "tray", "pack", "jar", "tub", "stick", "bar", "wrap", "burger", "portion", "tablet", "capsule", "cube", "sachet", "pouch", "box")
+
+private val oneOf = Regex("^(?:1|one|an?)\\s+(?=\\D)", RegexOption.IGNORE_CASE)
+
+/** What one of the measure is called. People type "1 tray" as readily as "tray", and both are a tray. */
+val FoodMeasure.called: String get() = label.trim().replace(oneOf, "").ifEmpty { label }
+
+/** "100 g" and "10 cashews" bring a number of their own, so how many of them needs a sign between the two. */
+val FoodMeasure.numbered: Boolean get() = !isPlainWeight && called.first().let { it.isDigit() || it in "¼½¾" }
+
+/** "2 rotis", "1 tray", "100 g", "2 × 100 g": never two numbers side by side. */
+fun FoodMeasure.amount(count: Double): String = when {
+    !numbered -> "${count.portionNumber()} ${spoken(count)}"
+    count.portionNumber() == "1" -> called
+    else -> "${count.portionNumber()} × $called"
+}
 
 /** "katori" stays as it is said; "2 rotis", "3 slices", "2 glasses (200 ml)". */
 fun FoodMeasure.spoken(count: Double): String {
     if (label.lowercase() in setOf("g", "ml") && !isPlainWeight) return if (count > 1) "servings" else "serving"
-    if (count <= 1.0) return label
-    val words = label.split(' ').toMutableList()
+    if (count <= 1.0 || numbered) return called
+    val words = called.split(' ').toMutableList()
     val end = words.indexOfFirst { it.startsWith("(") }.let { if (it < 0) words.size else it }
-    val at = (end - 1 downTo 0).firstOrNull { words[it] in countNouns || words[it] == "glass" || words[it] == "sandwich" || words[it] == "half" } ?: return label
+    val at = (end - 1 downTo 0).firstOrNull { words[it] in countNouns || words[it] == "glass" || words[it] == "sandwich" || words[it] == "half" } ?: return called
     words[at] = when (words[at]) {
         "glass" -> "glasses"
         "sandwich" -> "sandwiches"
         "half" -> "halves"
         "fruit" -> "fruit"
+        "pouch" -> "pouches"
+        "box" -> "boxes"
         else -> words[at] + "s"
     }
     return words.joinToString(" ")

@@ -118,7 +118,7 @@ private fun AmountNumber(text: String, amount: FoodAmount, typing: Boolean, modi
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Text(text, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        val name = amount.measure.spoken(amount.count)
+        val name = (if (amount.measure.numbered) "× " else "") + amount.measure.spoken(amount.count)
         Text(if (amount.measure.isPlainWeight) name else name + weightNote(amount), color = OF.muted, style = MaterialTheme.typography.bodySmall,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }

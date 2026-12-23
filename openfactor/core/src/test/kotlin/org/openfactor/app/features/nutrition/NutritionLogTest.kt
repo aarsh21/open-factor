@@ -52,6 +52,40 @@ class NutritionLogTest {
         assertEquals(200.0, commands.data.value.nutrition.foods.single().per100g.kcal, 0.0)
     }
 
+    @Test fun correctingAFoodCorrectsTheDayItWasEditedFromAndUndoPutsEverythingBack() {
+        val commands = FoodTestData.commands()
+        val mine = commands.saveOwnFood(Food("mine", "Thali", Nutrients.of(100.0, 5.0, 12.0, 2.5), listOf(FoodMeasure("1 tray", 300.0))))
+        commands.logFood(mine.serving(), today.minusDays(4), Meal.LUNCH)
+        commands.logFood(mine.serving(count = 2.0), today, Meal.LUNCH)
+        commands.logFood(mine.serving(gramMeasure(false), 150.0), today, Meal.DINNER)
+        commands.logFood(roti.serving(), today, Meal.DINNER)
+        val before = commands.data.value.nutrition
+        val edit = commands.saveFoodEdit(mine.copy(name = "Lunch thali", per100g = Nutrients.of(200.0, 5.0, 12.0, 2.5), measures = listOf(FoodMeasure("tray", 250.0))), setOf(today))
+        val log = commands.data.value.nutrition
+        assertEquals("earlier days keep what was eaten", before.day(today.minusDays(4)).totals.kcal, log.day(today.minusDays(4)).totals.kcal, 0.0)
+        val (lunch, weighed, bread) = log.day(today).entries.map { it.serving }
+        assertEquals(listOf("Lunch thali", "2 trays", "1000"), listOf(lunch.name, lunch.amountLabel(), lunch.nutrients.kcal.foodNumber(0)))
+        assertEquals("weighed food keeps its weight", 150.0 to 300.0, weighed.grams to weighed.nutrients.kcal)
+        assertEquals(roti.serving(), bread)
+        assertEquals(2, edit.entries.size)
+        commands.undoFoodEdit(edit)
+        val after = commands.data.value.nutrition
+        assertEquals(before.entries.map { it.serving }, after.entries.map { it.serving })
+        assertEquals(before.foods, after.foods)
+    }
+
+    @Test fun myOwnVersionTakesThePlaceOfTheEntryItWasMadeFrom() {
+        val commands = FoodTestData.commands()
+        val (one, two) = commands.logFood(listOf(dal.serving(count = 2.0), dal.serving()), today, Meal.LUNCH)
+        val edit = commands.saveFoodEdit(dal.copy(id = "my-dal", name = "My dal", recipe = null, per100g = Nutrients.of(50.0, 3.0, 6.0, 1.0)), setOf(today), one.id)
+        val log = commands.data.value.nutrition
+        assertEquals("my-dal" to 2.0, log.entries.first { it.id == one.id }.serving.let { it.foodId to it.count })
+        assertEquals(two, log.entries.first { it.id == two.id })
+        commands.undoFoodEdit(edit)
+        assertTrue(commands.data.value.nutrition.foods.isEmpty())
+        assertEquals(one.serving, commands.data.value.nutrition.entries.first { it.id == one.id }.serving)
+    }
+
     @Test fun aRecipeOfYourOwnFollowsItsIngredients() {
         val commands = FoodTestData.commands()
         val less = dal.recipe!!.copy(items = dal.recipe!!.items.map { if (it.foodId == "of:ghee") it.copy(grams = 5.0) else it })

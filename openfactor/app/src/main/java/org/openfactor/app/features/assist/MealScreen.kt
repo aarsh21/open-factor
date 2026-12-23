@@ -60,7 +60,7 @@ internal fun MealScreen(draft: MealDraft, picture: ImageBitmap?, connected: Bool
             item(key = "answer") { Answer(draft, notes, on.note) }
             items(draft.items, key = { it.id }) { item -> MealRow(item, Modifier.itemMotion(this).arrival(reading)) { on.open(item) } }
             if (!reading && draft.items.isNotEmpty()) item(key = "add") { FoodActionRow(Icons.Rounded.Add, "Add a food", "Something it missed", on.add) }
-            if (draft.phase == MealPhase.DONE && draft.photo) item(key = "note") { FoodActionRow(Icons.Rounded.EditNote, if (draft.words.isEmpty()) "Add a note" else "Change the note", if (connected) "The photo is read again" else "", on.note) }
+            if (draft.phase == MealPhase.DONE && draft.photo) item(key = "note") { FoodActionRow(Icons.Rounded.EditNote, if (draft.words.isEmpty()) "Add a note" else "Change the note", if (connected) "Reads your photo again" else "", on.note) }
         }
     }
     Foot(draft, connected, on)
@@ -104,10 +104,10 @@ private fun Answer(draft: MealDraft, notes: List<String>, onNote: () -> Unit) {
                     if (totals.missing(nutrient)) "$name not stated"
                     else "${totals[nutrient].wholeNumber()} g${if (totals.unknownIn(nutrient) > 0) "+" else ""} $name"
                 }, color = OF.muted, style = MaterialTheme.typography.bodyLarge)
-                if (draft.photo) Text("Amounts are judged from your photo", Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                if (draft.photo) Text("Amounts are estimated from your photo", Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
                 draft.problem?.let { Text("${it.title}. These are from before your note.", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium) }
                 val unsure = draft.items.count { it.doubtful }
-                if (!waiting && (unsure > 0 || draft.cut)) Text(listOfNotNull("${counted(unsure, "food")} to check".takeIf { unsure > 0 }, "The answer broke off, so a food may be missing".takeIf { draft.cut }).joinToString(". "),
+                if (!waiting && (unsure > 0 || draft.cut)) Text(listOfNotNull("${counted(unsure, "food")} to check".takeIf { unsure > 0 }, "A food may be missing".takeIf { draft.cut }).joinToString(". "),
                     Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium)
             }
             waiting -> Said("Reading", "")

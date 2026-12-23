@@ -50,7 +50,8 @@ data class LabelDraft(
     val ready: Boolean get() = name.isNotBlank() && name.length <= MAX_FOOD_NAME && !gramsWrong && !barcodeWrong && per100g != null && impossible == null
 
     fun build(id: String, base: Food?): Food = Food(id, name.trim(), requireNotNull(per100g),
-        measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty()).distinctBy { it.label },
+        // The first measure is the one this page shows, so what it says now replaces it: a renamed serving is not two.
+        measures = (listOfNotNull(grams?.let { FoodMeasure(servingName.trim().ifEmpty { "serving" }, it) }) + base?.measures.orEmpty().drop(1)).distinctBy { it.called },
         addedFat = base?.addedFat, addedFatPer100g = base?.addedFatPer100g ?: 0.0, byVolume = byVolume, brand = brand.trim(), barcode = Barcode.digits(barcode).orEmpty(),
         source = base?.takeIf { it.kind == FoodKind.CUSTOM }?.source.orEmpty())
 

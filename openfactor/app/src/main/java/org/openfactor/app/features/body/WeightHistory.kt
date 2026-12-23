@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +29,7 @@ private const val MONTHS_SHOWN = 3L
 
 /** Where the weight is, where it has been, then every reading with how far it moved. */
 @Composable
-internal fun WeightHistory(data: AppData, onWeight: (String) -> Unit, onCharts: () -> Unit) {
+internal fun WeightHistory(data: AppData, onWeight: (String) -> Unit) {
     val today = rememberToday()
     val pounds = data.preferences.pounds
     val unit = if (pounds) "lb" else "kg"
@@ -54,10 +53,7 @@ internal fun WeightHistory(data: AppData, onWeight: (String) -> Unit, onCharts: 
         }
         if (records.isNotEmpty()) {
             item(key = "actions") {
-                Row(Modifier.padding(top = 22.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryAction("Log weight", { onWeight("") }, Modifier.weight(1f), icon = Icons.Rounded.Add)
-                    QuietAction("View charts", Icons.Rounded.ShowChart, onCharts, Modifier.heightIn(min = 52.dp))
-                }
+                PrimaryAction("Log weight", { onWeight("") }, Modifier.padding(top = 22.dp, bottom = 10.dp), icon = Icons.Rounded.Add)
             }
             item(key = "title") { Text("Weigh-ins", Modifier.padding(top = 22.dp, bottom = 6.dp).semantics { heading() }, style = SectionStyle) }
         }
@@ -75,17 +71,14 @@ internal fun WeightHistory(data: AppData, onWeight: (String) -> Unit, onCharts: 
 }
 
 @Composable
-internal fun MeasurementHistory(data: AppData, onMeasurements: (String) -> Unit, onCharts: () -> Unit) {
+internal fun MeasurementHistory(data: AppData, onMeasurements: (String) -> Unit) {
     val today = rememberToday()
     val records = remember(data.bodyMeasurements) { data.bodyMeasurements.sortedByDescending { it.date } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 112.dp)) {
         if (records.isEmpty()) item {
             EmptyContent("No measurements yet", "Keep a tape measurement or two, or your own estimate of body fat.", "Log measurements", { onMeasurements("") }, loud = true)
         } else item(key = "actions") {
-            Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PrimaryAction("Log measurements", { onMeasurements("") }, Modifier.weight(1f), icon = Icons.Rounded.Add)
-                QuietAction("Charts", Icons.Rounded.ShowChart, onCharts, Modifier.heightIn(min = 52.dp))
-            }
+            PrimaryAction("Log measurements", { onMeasurements("") }, Modifier.padding(vertical = 18.dp), icon = Icons.Rounded.Add)
         }
         items(records, key = { it.id }) { record ->
             val values = listOfNotNull(record.visualBodyFatPercent?.let { "Body fat ${it.bodyNumber()}%" }) +

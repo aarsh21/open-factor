@@ -10,6 +10,13 @@ private fun NutritionLog.with(added: List<FoodEntry>): NutritionLog {
     return copy(entries = (entries.filterNot { it.id in ids } + added).sortedWith(entryOrder))
 }
 
+/** Changes entries where they stand: a corrected food does not move down its meal. */
+private fun NutritionLog.replacing(changed: List<FoodEntry>): NutritionLog {
+    if (changed.isEmpty()) return this
+    val byId = changed.associateBy { it.id }
+    return copy(entries = entries.map { byId[it.id] ?: it })
+}
+
 private fun WorkoutCommands.nutrition(block: (NutritionLog) -> NutritionLog) = update { it.copy(nutrition = block(it.nutrition)) }
 
 /** Logs [servings] in one durable save and returns the new records, so the caller can offer an undo. */
@@ -40,16 +47,55 @@ fun WorkoutCommands.restoreFoodEntries(removed: List<FoodEntry>) = nutrition { l
     log.with(removed.filterNot { it.id in present })
 }
 
-/** Creates or replaces a food of the person's own. A recipe's numbers always follow its ingredients. */
-fun WorkoutCommands.saveOwnFood(food: Food): Food {
-    val saved = food.copy(
+/** A saved food, what it replaced and the log entries it corrected, as they were. */
+class FoodEdit(val food: Food, val before: Food?, val entries: List<FoodEntry>)
+
+/**
+ * Creates or replaces a food of the person's own, and corrects what was logged of it on [days] in the same save.
+ * [entryId] is the entry it was edited from, which follows even when it was a bundled food until now.
+ */
+fun WorkoutCommands.saveFoodEdit(food: Food, days: Set<LocalDate> = emptySet(), entryId: String? = null): FoodEdit {
+    val saved = food.asOwn(nowMillis())
+    var edit = FoodEdit(saved, null, emptyList())
+    nutrition { log ->
+        val before = log.foods.find { it.id == saved.id }
+        val corrected = log.entries.filter { it.id == entryId || it.serving.foodId == saved.id && it.date in days }
+            .mapNotNull { entry -> saved.corrected(entry.serving, before).takeIf { it != entry.serving }?.let { entry to entry.copy(serving = it, updatedAt = saved.updatedAt) } }
+        edit = FoodEdit(saved, before, corrected.map { it.first })
+        log.copy(foods = log.foods.filterNot { it.id == saved.id } + saved).replacing(corrected.map { it.second })
+    }
+    return edit
+}
+
+/** Takes the whole edit back: the food as it was, or gone if it was new, and every entry it corrected. */
+fun WorkoutCommands.undoFoodEdit(edit: FoodEdit) = nutrition { log ->
+    log.copy(foods = log.foods.filterNot { it.id == edit.food.id } + listOfNotNull(edit.before))
+        .replacing(edit.entries.map { it.copy(updatedAt = nowMillis()) })
+}
+
+/** The same amount of the food as it is now. A serving that was renamed or weighed again is still that serving. */
+private fun Food.corrected(eaten: FoodServing, before: Food?): FoodServing {
+    val measure = eaten.measure ?: return eaten
+    val now = when {
+        measure.isPlainWeight -> gramMeasure(byVolume)
+        else -> measures.find { it.called == measure.called }
+            ?: measures.firstOrNull()?.takeIf { before == null || before.measures.firstOrNull()?.called == measure.called } ?: measure
+    }
+    val fat = addedFat?.let { eaten.extraFat / it.teaspoonGrams } ?: 0.0
+    return FoodAmount(this, now, eaten.count, fat).to(eaten.count).takeIf { it.valid }?.serving() ?: eaten
+}
+
+fun WorkoutCommands.saveOwnFood(food: Food): Food = saveFoodEdit(food).food
+
+/** A recipe's numbers always follow its ingredients. */
+private fun Food.asOwn(now: Long): Food {
+    val food = this
+    return food.copy(
         name = food.name.trim(), kind = if (food.recipe == null) FoodKind.CUSTOM else FoodKind.MY_RECIPE,
-        per100g = food.recipe?.per100g() ?: food.per100g, updatedAt = nowMillis(),
+        per100g = food.recipe?.per100g() ?: food.per100g, updatedAt = now,
         // What described the bundled food it may have started from no longer applies. A label copied from a photo cites nothing, and says so for good.
         cite = "", source = food.source.takeIf { food.recipe == null && food.cite.isEmpty() }.orEmpty(), note = "", hindi = "", aliases = "", category = "", region = "", state = "", prominence = 0,
     )
-    nutrition { log -> log.copy(foods = log.foods.filterNot { it.id == saved.id } + saved) }
-    return saved
 }
 
 /** Logged days keep their own frozen values, so deleting a food never changes the past. */

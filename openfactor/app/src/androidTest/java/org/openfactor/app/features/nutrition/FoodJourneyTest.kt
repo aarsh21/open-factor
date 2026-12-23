@@ -210,6 +210,44 @@ class FoodJourneyTest {
         await(hasText("Your foods"))
     }
 
+    @Test fun editingAFoodFromTheDayChangesTheDay() {
+        val paneer = Food("mine", "Paneer thali", Nutrients.of(100.0, 6.0, 12.0, 3.0), listOf(FoodMeasure("1 tray", 300.0)))
+        fun eaten(id: String, date: LocalDate) = FoodEntry(id, date, meal, paneer.serving(), date.toEpochDay() * 86_400_000)
+        journey(tracking(eaten("before", today.minusDays(1)), eaten("now", today)) { it.copy(foods = listOf(paneer)) }) { store ->
+            tapText("Food")
+            // One tray is one tray, however it was typed on the pack page.
+            reveal("Food day", hasText("1 tray"))
+            fun edit() {
+                compose.onNodeWithText("1 tray").performClick()
+                tap("About this food")
+                compose.onNodeWithText("Edit").performScrollTo().performClick()
+                await(hasText("Edit food"))
+            }
+            fun field(label: String, value: String) = compose.onNode(hasSetTextAction() and (hasText(label) or hasContentDescription("$label, ", substring = true))).performScrollTo().performTextReplacement(value)
+            edit()
+            field("Calories", "150"); field("Weighs", "200")
+            compose.onNodeWithText("Save food").performClick()
+            await(hasTestTag("Food day"))
+            awaitSaved(store) { log -> log.entries.last().serving.nutrients.kcal == 300.0 }
+            assertEquals("yesterday is what was eaten yesterday", 300.0, store.food().entries.first().serving.grams, 0.0)
+            assertEquals(200.0, store.food().entries.last().serving.grams, 0.0)
+            // The same entry opens on what it is now, not on what the page remembered.
+            reveal("Food day", hasText("1 tray"))
+            // The Undo bar can lie over the row, so the row itself is pressed.
+            compose.onNode(hasText("1 tray") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+            await(hasText("Save · 300 kcal"))
+            compose.onNodeWithText("tray · 200 g").assertExists()
+            tap("About this food")
+            compose.onNodeWithText("Edit").performScrollTo().performClick()
+            await(hasText("Edit food"))
+            field("Name", "Paneer lunch")
+            compose.onNodeWithText("Save food").performClick()
+            await(hasText("Paneer lunch changed"))
+            compose.onNodeWithText("Undo").performClick()
+            awaitSaved(store) { log -> log.foods.single().name == "Paneer thali" && log.entries.all { it.serving.name == "Paneer thali" } }
+        }
+    }
+
     @Test fun aLabelIsCheckedAndABlankStaysUnknown() = journey(tracking()) { store ->
         tapText("Food"); tapText("Log ${meal.label.lowercase()}")
         search("zzqx bar")

@@ -1,5 +1,7 @@
 package org.openfactor.app
 
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,7 +13,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
+
+private val BodyPages = listOf("Weight", "Measurements", "Photos")
 
 @Composable
 fun BodyDataScreen(
@@ -26,15 +31,22 @@ fun BodyDataScreen(
     photoStore: ProgressPhotoStore,
     onCharts: () -> Unit,
 ) {
+    val pages = rememberPagerState(tab) { BodyPages.size }
+    LaunchedEffect(tab) { if (pages.currentPage != tab) pages.scrollToPage(tab) }
+    LaunchedEffect(pages) { snapshotFlow { pages.settledPage }.drop(1).collect(onTab) }
     Column(Modifier.fillMaxSize()) {
         PageHeading("Body data", onBack) {
-            if (tab == 2 && data.preferences.photoPositions().isNotEmpty()) RoundAction(Icons.Rounded.AddPhotoAlternate, "Add photos from your library") { onPhotos("") }
+            val page = pages.currentPage
+            if (page == 2 && data.preferences.photoPositions().isNotEmpty()) RoundAction(Icons.Rounded.AddPhotoAlternate, "Add photos from your library") { onPhotos("") }
+            if (page == 0 && data.scaleWeights.isNotEmpty() || page == 1 && data.bodyMeasurements.isNotEmpty()) RoundAction(Icons.Rounded.ShowChart, "View charts", onCharts)
         }
-        SegmentedChoice(listOf(0 to "Weight", 1 to "Measurements", 2 to "Photos"), tab, onTab, Modifier.fillMaxWidth().padding(start = Gutter, end = Gutter, bottom = 8.dp))
-        when (tab) {
-            2 -> ProgressPhotoHistory(data.progressPhotos, data.preferences.photoPositions(), photoStore, onTakePhoto, onPhotos)
-            1 -> MeasurementHistory(data, onMeasurements, onCharts)
-            else -> WeightHistory(data, onWeight, onCharts)
+        PageTabs(BodyPages, pages)
+        HorizontalPager(pages, Modifier.weight(1f)) { page ->
+            when (page) {
+                2 -> ProgressPhotoHistory(data.progressPhotos, data.preferences.photoPositions(), photoStore, onTakePhoto, onPhotos)
+                1 -> MeasurementHistory(data, onMeasurements)
+                else -> WeightHistory(data, onWeight)
+            }
         }
     }
 }

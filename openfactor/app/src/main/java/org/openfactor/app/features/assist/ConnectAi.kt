@@ -19,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,7 +126,7 @@ private fun ProviderPage(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 ProviderPlane(connection?.label ?: provider.label, if (connection == null) "" else "Connected", connection != null, trying != null, Modifier.padding(top = 8.dp).height(plane))
                 if (connection != null) Column(Modifier.padding(top = 12.dp)) {
-                    SettingsRow(Icons.Rounded.Memory, "Model", connection.model.name, onClick = onModels)
+                    SettingsRow(Icons.Rounded.AutoAwesome, "AI", connection.model.name, onClick = onModels)
                     if (notes != null) SettingsRow(Icons.Rounded.EditNote, "Notes about your food", spokenNotes("", notes.all), onClick = { noting = true })
                     SettingsRow(Icons.Rounded.DeleteOutline, "Remove key", "", onClick = { removing = true })
                 } else Column(Modifier.padding(horizontal = Gutter).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -170,13 +170,13 @@ private fun ModelList(assistant: MealAssistant, connection: AiConnection, onBack
     val words = query.lowercase().split(' ').filter(String::isNotEmpty)
     val shown = models.filter { model -> words.all { it in model.name.lowercase() || it in model.id.lowercase() } }
     Column(Modifier.fillMaxSize().imePadding()) {
-        PageHeading("Model", onBack, displayTitle = true)
-        if (models.size > 12) InputField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 6.dp), label = { Text("Search models") }, singleLine = true,
+        PageHeading("Choose an AI", onBack, displayTitle = true)
+        if (models.size > 12) InputField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 6.dp), label = { Text("Search") }, singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search))
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)) {
             problem?.let { item { EmptyContent(it.title, it.detail(connection.label), "Try again", { tries++ }, modifier = Modifier.padding(horizontal = 12.dp)) } }
             items(shown, key = { it.id }) { model ->
-                PreferenceChoice(model.name, model.id == connection.model.id, if (model.id == model.name) "" else model.id) {
+                PreferenceChoice(model.name, model.id == connection.model.id, if (model.id == model.name || models.count { it.name == model.name } == 1) "" else model.id) {
                     scope.launch { problem = assistant.choose(model); if (problem == null) onBack() }
                 }
             }

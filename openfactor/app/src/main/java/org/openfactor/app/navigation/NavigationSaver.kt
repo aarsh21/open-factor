@@ -39,7 +39,7 @@ private fun MutableList<String>.writeDestination(destination: AppDestination) {
         is AppScreen.Root -> { add("root"); add(destination.savedName()) }
         is AppScreen.FoodSearch -> { add("food-search"); add(destination.day.toString()); add(destination.meal.name); add(destination.scan.toString()); child(destination.returnTo) }
         is AppScreen.FoodEditor -> {
-            add("food-editor"); add(destination.foodId); add(destination.recipe.toString()); add(destination.name); add(destination.barcode); child(destination.returnTo)
+            add("food-editor"); add(destination.foodId); add(destination.recipe.toString()); add(destination.name); add(destination.barcode); add(destination.entry); child(destination.returnTo)
         }
         is AppScreen.FoodMeal -> { add("food-meal"); child(destination.returnTo) }
         AppScreen.Profile -> add("profile")
@@ -91,7 +91,7 @@ private class NavigationReader(private val values: List<*>) {
         return when (next()) {
             "root" -> rootNamed(next())
             "food-search" -> { val day = next().toLong(); val meal = Meal.valueOf(next()); val scan = next().toBooleanStrict(); AppScreen.FoodSearch(day, meal, screen() as AppScreen.Root, scan) }
-            "food-editor" -> { val food = next(); val recipe = next().toBooleanStrict(); val name = next(); val barcode = next(); AppScreen.FoodEditor(food, recipe, screen(), name, barcode) }
+            "food-editor" -> { val food = next(); val recipe = next().toBooleanStrict(); val name = next(); val barcode = next(); val entry = next(); AppScreen.FoodEditor(food, recipe, screen(), name, barcode, entry) }
             "food-meal" -> AppScreen.FoodMeal(screen())
             "profile" -> AppScreen.Profile
             "body-data" -> AppScreen.BodyData

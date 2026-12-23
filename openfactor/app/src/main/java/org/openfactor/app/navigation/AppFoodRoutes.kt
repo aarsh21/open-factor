@@ -46,7 +46,7 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
         if (entry == null) editing = null
         else EntrySheet(entry, page, own = { food ->
             editing = null
-            actions.go(AppScreen.FoodEditor(food.id, food.recipe != null, screen))
+            actions.go(AppScreen.FoodEditor(food.id, food.recipe != null, screen, entry = entry.id))
         }) { editing = null }
     }
 }
@@ -190,6 +190,8 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     val ctx = actions.ctx
     val page = rememberFoodPage(ctx)
     val base = if (screen.foodId.isEmpty()) null else page.finder.find(screen.foodId)
+    // An Undo left over from the page before would lie over Save.
+    LaunchedEffect(Unit) { ctx.snackbar.currentSnackbarData?.dismiss() }
     if (screen.foodId.isNotEmpty() && base == null) {
         // Restored before the food list is back; a food deleted meanwhile has nothing left to edit.
         if (page.library?.packaged != null) LaunchedEffect(Unit) { actions.back() }
@@ -197,7 +199,8 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
     }
     val id = rememberSaveable { base?.takeIf { it.mine }?.id ?: newId() }
     fun save(food: Food) {
-        val saved = page.actions.saveFood(food) ?: return
+        val from = (screen.returnTo as? AppScreen.FoodSearch)?.day?.let(LocalDate::ofEpochDay) ?: page.log.entries.find { it.id == screen.entry }?.date
+        val saved = page.actions.saveFood(food, setOfNotNull(from, LocalDate.now()), screen.entry) ?: return
         if (screen.returnTo is AppScreen.FoodSearch) ctx.ui.foodToLog = saved.id
         actions.back()
     }

@@ -217,12 +217,16 @@ internal fun WeightTrendPlot(readings: List<WeightTrendReading>, pounds: Boolean
             } else drawCircle(accent, 6.dp.toPx(), point(readings.single().date, readings.single().averageKg))
             readings.forEach { value -> drawCircle(foreground.copy(alpha = .7f), 2.5.dp.toPx(), point(value.date, value.weightKg)) }
         }
+        val span = "${values.min().bodyNumber()} to ${values.max().bodyNumber()} $unit"
+        // Large type leaves no room for it between the two dates.
+        val large = LocalDensity.current.fontScale > 1.4f
         Row(Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(first.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
-            Text("${values.min().bodyNumber()} to ${values.max().bodyNumber()} $unit", color = OF.muted, style = MaterialTheme.typography.labelMedium)
+            if (!large) Text(span, color = OF.muted, style = MaterialTheme.typography.labelMedium)
             Text(last.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelMedium)
         }
-        Row(Modifier.padding(horizontal = Gutter).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        FlowRow(Modifier.padding(horizontal = Gutter).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (large) Text(span, color = OF.muted, style = MaterialTheme.typography.labelMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Canvas(Modifier.size(6.dp)) { drawCircle(foreground.copy(alpha = .7f)) }
                 Text("Readings", color = OF.muted, style = MaterialTheme.typography.labelMedium)

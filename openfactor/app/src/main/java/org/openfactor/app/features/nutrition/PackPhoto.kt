@@ -84,7 +84,7 @@ internal fun PackAnswer(scan: LabelScan, modifier: Modifier = Modifier) = Column
         else -> ""
     }
     Text(detail, Modifier.padding(top = 2.dp), color = OF.muted, style = MaterialTheme.typography.bodyLarge)
-    if (scan.cut && !scan.noTable) Text("The answer broke off, so a line may be missing", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium)
+    if (scan.cut && !scan.noTable) Text("A line may be missing", Modifier.padding(top = 2.dp), color = OF.foodMark, style = MaterialTheme.typography.bodyMedium)
 }
 
 /** The one thing to do next: stop, put it right, or nothing because the form itself is next. */

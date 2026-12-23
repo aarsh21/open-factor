@@ -198,7 +198,7 @@ class MealJourneyTest {
             tap("Not logged yet")
             await(log)
             compose.onNode(hasContentDescription("Your photo")).assertExists()
-            await(hasText("Amounts are judged from your photo"))
+            await(hasText("Amounts are estimated from your photo"))
             assertTrue("data:image/jpeg;base64," in fake.meals.single().body.replace("\\/", "/"))
             compose.waitUntil(5_000) { File(kept, "photo.jpg").exists() }
             // What the photo cannot show is said once, and remembered for the next meal.
