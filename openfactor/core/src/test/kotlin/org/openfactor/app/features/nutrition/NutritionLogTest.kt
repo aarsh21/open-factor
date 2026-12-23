@@ -108,10 +108,13 @@ class NutritionLogTest {
     @Test fun aRenamedServingOfMyOwnVersionBringsItsNewWeight() {
         val commands = FoodTestData.commands()
         val rice = Food("of:rice", "Rice", Nutrients.of(130.0, 2.7, 28.0, .3), listOf(FoodMeasure("katori", 100.0), FoodMeasure("plate", 250.0)))
-        val entry = commands.logFood(rice.serving(), today, Meal.LUNCH)
-        val mine = LabelDraft.from(rice).copy(servingName = "bowl", servingGrams = "150").build("mine", rice)
-        commands.saveFoodEdit(mine, setOf(today), entry.id, rice)
-        assertEquals("1 bowl" to 150.0, commands.data.value.nutrition.entries.single().serving.let { it.amountLabel() to it.grams })
+        // "plate" is the name of another serving it already had, at another weight.
+        for (name in listOf("bowl", "plate")) {
+            val entry = commands.logFood(rice.serving(), today, Meal.LUNCH)
+            val mine = LabelDraft.from(rice).copy(servingName = name, servingGrams = "150").build("mine-$name", rice)
+            commands.saveFoodEdit(mine, setOf(today), entry.id, rice)
+            assertEquals("1 $name" to 150.0, commands.data.value.nutrition.entries.first { it.id == entry.id }.serving.let { it.amountLabel() to it.grams })
+        }
     }
 
     @Test fun numbersThatWhatWasEatenCannotHoldAreNotSaved() {

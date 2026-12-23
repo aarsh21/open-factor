@@ -79,14 +79,14 @@ fun WorkoutCommands.undoFoodEdit(edit: FoodEdit) = nutrition { log ->
 
 /**
  * The same amount of the food as it is now. A serving that was renamed or weighed again is still that serving; one that
- * was taken off the food keeps the weight that was eaten.
+ * was taken off the food, which leaves the next one first just as it was, keeps the weight that was eaten.
  */
 private fun Food.corrected(eaten: FoodServing, before: Food?): FoodServing {
     val measure = eaten.measure ?: return eaten
     val now = when {
         measure.isPlainWeight -> gramMeasure(byVolume)
         else -> measures.find { it.called == measure.called }
-            ?: measures.firstOrNull()?.takeIf { new -> before != null && before.measures.firstOrNull()?.called == measure.called && before.measures.none { it.called == new.called } } ?: measure
+            ?: measures.firstOrNull()?.takeIf { new -> before != null && before.measures.firstOrNull()?.called == measure.called && before.measures.none { it.called == new.called && it.grams == new.grams } } ?: measure
     }
     val fat = addedFat?.let { eaten.extraFat / it.teaspoonGrams } ?: 0.0
     // A new weight can make a large amount impossible. What was eaten then stands in grams, with the new numbers.
