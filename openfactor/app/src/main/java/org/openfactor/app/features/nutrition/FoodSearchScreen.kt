@@ -165,7 +165,7 @@ internal fun FoodSearchField(query: String, onQuery: (String) -> Unit, focus: Fo
             placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, "Clear search") }
-                else if (onScan != null) IconButton(onScan) { Icon(ScanIcon, "Scan a barcode", tint = OF.foodMark) }
+                else if (onScan != null) IconButton(onScan) { ScanMark(long) }
             },
             singleLine = !long, maxLines = if (long) 4 else 1, shape = SearchShape, colors = searchFieldColors(),
             keyboardOptions = KeyboardOptions(imeAction = if (onRead != null) ImeAction.Go else ImeAction.Search),
