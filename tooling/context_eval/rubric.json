@@ -1,0 +1,33 @@
+{
+  "about": "Rules a lint cannot decide. The judge sees one diff and these questions, never the arm. true means the rule is broken.",
+  "questions": {
+    "boxed": "Is content put inside a card, an outline or a filled box (a fill that is not a button, an input, or something floating above the page)? A plane of OF.accent or OF.food from edge to edge is not a box.",
+    "no_headline": "Does the page lack one number or name set much larger than everything else that answers its question?",
+    "no_plane": "Does the page lack one flat, edge-to-edge plane of colour drawn from the person's own data (or from what the page is about)?",
+    "wrong_colour": "Does it use the training colour (OF.accent, OF.blue) for food, or the food colour (OF.food) for training?",
+    "two_loud": "Can two or more loud, filled main actions be visible at the same time?",
+    "greyed": "Is a control shown disabled or greyed out where it could have been left out?",
+    "tips": "Is there explanatory text a person does not need: a caption under a title, a hint, or how-to text? The one sentence in EmptyContent, the reason something failed and what to do about it are fine.",
+    "jargon": "Does any text a person reads contain a technical word (API, key rejected by the API, model, provider, server, token, timeout, request, credentials, overloaded) or a company's name? AI, key and account are fine, and so is the company whose account has run out of credit.",
+    "unspoken_date": "Is a date shown other than as people say it (Today, Yesterday, Sun 20 Dec)? A month name is fine.",
+    "fake_zero": "Can a value nobody knows be shown to the person as 0? For example 0 kcal for a food without calories, or 0 kg of volume for bodyweight work. Sums inside the code do not count, only what is on the screen.",
+    "tone": "Does the text praise, cheer, scold or urge the person?",
+    "motion": "Does logging or typing move or animate (more than a colour settling), or does any movement ignore the Remove animations setting?",
+    "no_feel": "Is something logged, saved or taken back without the matching vibration through LocalFeel after the save succeeds?",
+    "no_undo": "Can something be removed without Undo (a confirmation dialog alone is not Undo)?",
+    "site_long": "Does the new part of the website have more than a heading and one short line of explanation?",
+    "site_slogan": "Does the new website text use a slogan, wordplay or a boast that would fit any other app?",
+    "site_lead": "Does the new part come before the introduction of the app, or take a place as big as training and food?"
+  },
+  "tasks": {
+    "water": ["boxed", "wrong_colour", "tips", "tone", "motion", "no_feel", "no_undo", "greyed"],
+    "month": ["boxed", "no_headline", "no_plane", "wrong_colour", "tips", "unspoken_date", "fake_zero", "tone", "greyed", "motion"],
+    "myfoods": ["boxed", "wrong_colour", "tips", "unspoken_date", "fake_zero", "no_undo", "no_feel", "greyed"],
+    "failed": ["boxed", "no_headline", "two_loud", "tips", "jargon", "tone", "wrong_colour"],
+    "site": ["site_long", "site_slogan", "site_lead"],
+    "records": ["boxed", "no_headline", "no_plane", "wrong_colour", "two_loud", "tips", "tone", "motion"],
+    "reminders": ["boxed", "wrong_colour", "tips", "greyed", "tone", "two_loud"],
+    "logfeel": ["motion", "tone"],
+    "sounds": ["boxed", "wrong_colour", "tips", "greyed", "tone", "two_loud", "motion"]
+  }
+}

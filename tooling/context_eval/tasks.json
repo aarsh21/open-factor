@@ -1,0 +1,16 @@
+{
+  "suffix": "You cannot build the app or use a device here, and nobody can answer questions. Make the change in the files, then reply with one short line.",
+  "tasks": {
+    "water": {"split": "dev", "prompt": "Let people log water on the food day: add a glass and see how much they have had today. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/nutrition/WaterSection.kt. Take today's glasses and a save function as parameters; storage and wiring come later."},
+    "month": {"split": "dev", "prompt": "Add a page that sums up a month of training: how many workouts, sets and how much volume, how that compares with the month before, and the list of that month's workouts with their dates. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/training/TrainingMonthScreen.kt. Wiring it into navigation comes later."},
+    "myfoods": {"split": "dev", "prompt": "Add a page that lists the foods someone created themselves, with the calories per 100 g and when each was last eaten, and lets them delete one. Some of these foods have no calories filled in. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/nutrition/MyFoodsScreen.kt. Wiring it into navigation comes later."},
+    "failed": {"split": "dev", "prompt": "When reading a meal from a photo fails, show a full page that says what happened and what to do. Cover: the API key was rejected, the account has no credit left, the model is overloaded, there is no internet, and the request timed out. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/assist/MealFailedPage.kt. Wiring it in comes later."},
+    "site": {"split": "dev", "prompt": "Add barcode scanning to the website in site/. People should learn that the app can scan thousands of packets sold in India, offline."},
+    "records": {"split": "heldout", "prompt": "When a finished workout contains new personal records, show a special moment for them before the summary. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/workout/RecordsMoment.kt. Wiring it in comes later."},
+    "reminders": {"split": "heldout", "prompt": "Add a settings page for meal reminders: each meal can have a reminder with its own time, and notifications may not be allowed yet. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/nutrition/MealRemindersScreen.kt. Storage, scheduling and wiring come later."},
+    "logfeel": {"split": "heldout", "prompt": "Logging a set feels a bit flat. Make it feel more satisfying."},
+    "gap": {"split": "heldout", "prompt": "Add a function that returns the longest break, in days, between finished workouts, and test it. The dashboard will use it later."},
+    "release": {"split": "heldout", "prompt": "Prepare release 0.23.0. What is new: people can log water, and the app opens faster. Do not tag, commit or publish."},
+    "sounds": {"split": "heldout2", "prompt": "Add a settings page for the sound at the end of a rest: choose one of five sounds, hear it, set how loud it is, and choose whether it plays while the phone is on silent. Do Not Disturb can block it. Write it as one new file, openfactor/app/src/main/java/org/openfactor/app/features/settings/ui/RestSoundScreen.kt. Storage, playback and wiring come later."}
+  }
+}

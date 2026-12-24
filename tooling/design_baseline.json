@@ -1,0 +1,45 @@
+{
+ "boxed-control": {
+  "Exercises.kt": 1,
+  "PastWorkoutEditor.kt": 1,
+  "features/exercises/ExerciseLibraryFilters.kt": 1,
+  "features/nutrition/FoodSearchScreen.kt": 1,
+  "features/workout/session/RestDock.kt": 1
+ },
+ "capitals": {},
+ "food-without-undo": {},
+ "hex-colour": {
+  "ExerciseMedia.kt": 5,
+  "Shortcuts.kt": 1,
+  "features/exercises/GuideControls.kt": 1
+ },
+ "machinery-words": {},
+ "numeric-date": {},
+ "outline": {
+  "AppearanceSettings.kt": 2,
+  "BodyFatReference.kt": 1,
+  "CustomExercise.kt": 1,
+  "ExerciseMedia.kt": 1,
+  "Ui.kt": 1,
+  "WorkoutComposition.kt": 1,
+  "WorkoutExerciseSelector.kt": 1,
+  "features/exercises/ExerciseMuscleShortcuts.kt": 1,
+  "features/programs/ProgramAppearance.kt": 1
+ },
+ "praise-or-scolding": {},
+ "raw-duration": {
+  "features/assist/MealRibbon.kt": 1,
+  "features/goals/PlanStep.kt": 1,
+  "features/onboarding/AssistStep.kt": 1,
+  "features/sync/ui/SyncUiComponents.kt": 1,
+  "features/ui/HoldToConfirm.kt": 1,
+  "features/update/WhatsNewPoster.kt": 1,
+  "features/workout/SummaryHero.kt": 1
+ },
+ "raw-vibration": {
+  "SetRowSwipe.kt": 2,
+  "features/ui/HoldToConfirm.kt": 2,
+  "features/ui/PageTabs.kt": 1,
+  "features/ui/SegmentedChoice.kt": 1
+ }
+}

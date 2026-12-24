@@ -4,7 +4,7 @@ Open Factor is a native Android workout app. Its application and Gradle project 
 
 ## Before changing code
 
-- Read [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md), and the relevant feature documentation in `docs/open-factor/`.
+- Read [DESIGN.md](DESIGN.md) before UI work, and the document for your feature in `docs/open-factor/`. `releases/` and `reviews/` there are records of their day, not instructions.
 - Keep changes focused. Explain the problem, behavior changes, and known limitations.
 - Preserve users' saved training and backup compatibility. Never replace real data with synthetic records without explicit consent.
 - Keep imported reference media, signing credentials, private captures, and generated build output out of Git.
@@ -12,20 +12,20 @@ Open Factor is a native Android workout app. Its application and Gradle project 
 
 ## Organize by feature
 
-Keep implementation and tests close to their owners. Name files for a responsibility (`SyncLedger`, `ProgramTargetSetRow`, `push_store`), not an overflow bucket (`Utils2`, `PartB`). Prefer fewer than 300 lines. Above 450, extract a cohesive feature, state transition, or test fixture instead of compressing lines. Run `python3 -I tooling/verify_source_size.py` before review; it checks tracked and unignored new source files, not generated catalogs, API specifications, or prose.
+Keep implementation and tests close to their owners. Name files for a responsibility (`SyncLedger`, `ProgramTargetSetRow`, `push_store`), not an overflow bucket (`Utils2`, `PartB`). Prefer fewer than 300 lines. Above 450, extract a cohesive feature, state transition, or test fixture instead of compressing lines.
 
 ## Build and test
 
 Use JDK 17 and Android SDK Platform 36. From the repository root:
 
 ```sh
-python3 -I tooling/verify_android_architecture.py
+python3 tooling/check.py   # a second: design, wording, architecture, file size, release facts, agent text
 ./openfactor/gradlew -p openfactor :core:test :coreConsumer:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug -PopenfactorMediaMode=source
 ./openfactor/gradlew -p openfactor :app:connectedDebugAndroidTest -PopenfactorMediaMode=source
 python3 -m unittest discover -s tooling -p 'test_*.py'
 ```
 
-Keep reusable product behavior in the JVM `:core` module, without Android/Compose dependencies. New app source needs a feature or navigation owner; the remaining flat presentation files are a frozen migration baseline. See [native architecture and acceptance contracts](docs/open-factor/ARCHITECTURE.md).
+Keep reusable product behavior in the JVM `:core` module, without Android/Compose dependencies. See [native architecture and acceptance contracts](docs/open-factor/ARCHITECTURE.md).
 
 Source mode is reproducible without private media. Static-media packaging has separate checks described in [media packaging](docs/open-factor/MEDIA-PACKAGING.md). Backend commands are documented in [backend/media/README.md](backend/media/README.md).
 

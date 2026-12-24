@@ -1,0 +1,22 @@
+{
+ "about": "Broken / asked, per rule and arm. Two runs per task and arm, claude-opus-5-6 at medium effort, December 2026. none: no agent text. current: the 615-word AGENTS.md and 9,177-word DESIGN.md. new: the first trimmed draft, without the tip-text rule. final: what is in the repository. short: final without DESIGN.md. final and short ran four tasks (month, reminders, logfeel, sounds). release and gap were checked by hand: every run was right in every arm that ran them.",
+ "rules": {
+  "boxed": {"current": "1/14", "final": "0/6", "new": "1/12", "none": "0/14", "short": "1/6"},
+  "fake_zero": {"current": "0/4", "final": "0/2", "new": "0/4", "none": "2/4", "short": "0/2"},
+  "greyed": {"current": "0/10", "final": "0/6", "new": "0/8", "none": "2/10", "short": "0/6"},
+  "jargon": {"current": "0/2", "new": "0/2", "none": "0/2"},
+  "motion": {"current": "0/10", "final": "0/6", "new": "0/8", "none": "2/10", "short": "0/6"},
+  "no_feel": {"current": "0/4", "new": "0/4", "none": "0/4"},
+  "no_headline": {"current": "0/6", "final": "0/2", "new": "0/6", "none": "0/6", "short": "0/2"},
+  "no_plane": {"current": "0/4", "final": "0/2", "new": "0/4", "none": "2/4", "short": "0/2"},
+  "no_undo": {"current": "0/4", "new": "0/4", "none": "0/4"},
+  "site_lead": {"current": "0/2", "new": "0/2", "none": "0/2"},
+  "site_long": {"current": "0/2", "new": "0/2", "none": "0/2"},
+  "site_slogan": {"current": "0/2", "new": "0/2", "none": "0/2"},
+  "tips": {"current": "1/14", "final": "1/6", "new": "2/12", "none": "4/14", "short": "2/6"},
+  "tone": {"current": "0/14", "final": "0/8", "new": "0/12", "none": "0/14", "short": "0/8"},
+  "two_loud": {"current": "0/8", "final": "0/4", "new": "0/6", "none": "0/8", "short": "0/4"},
+  "unspoken_date": {"current": "0/4", "final": "0/2", "new": "0/4", "none": "2/4", "short": "0/2"},
+  "wrong_colour": {"current": "0/14", "final": "0/6", "new": "0/12", "none": "0/14", "short": "0/6"}
+ }
+}

@@ -2,7 +2,6 @@ package org.openfactor.app
 
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,12 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The one keyline: a half-dp edge that separates a surface from the page without adding weight. */
-@Composable
-internal fun Modifier.hairline(shape: androidx.compose.ui.graphics.Shape = OF.shape): Modifier =
-    border(0.5.dp, OF.line, shape)
-
-/** Small tracked capitals: the quiet instrument-panel voice used for labels above values. */
+/** A small, quiet label above a group or a value, in sentence case. */
 @Composable
 internal fun Eyebrow(text: String, modifier: Modifier = Modifier, color: Color = OF.muted) {
     Text(text, modifier, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
