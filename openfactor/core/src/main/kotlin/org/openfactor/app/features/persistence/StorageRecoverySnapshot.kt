@@ -40,7 +40,7 @@ object StorageRecoverySnapshot {
         }
         val all: Set<String> get() = food.values.toSet() + history.orEmpty()
 
-        /** Whether the workouts are all named. Versions before 0.23 name one archive and write no checksum. */
+        /** Whether the workouts are all named. Versions up to 0.22.1 name one archive and write no checksum. */
         val wholeHistory: Boolean = history?.isEmpty() != true &&
             json.opt("storageHistoryChecksum") == if (json.opt("storageHistory") is JSONArray) checksum(history.orEmpty()) else null
 

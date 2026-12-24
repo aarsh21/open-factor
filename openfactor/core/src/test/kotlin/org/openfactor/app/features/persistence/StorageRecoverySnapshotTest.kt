@@ -127,7 +127,7 @@ class StorageRecoverySnapshotTest {
         StorageRecoverySnapshot.read(raw, copy = { throw AssertionError("Not needed") }, archive = good)
     }
 
-    /** Versions before 0.23 name one archive and write no checksum. They never wrote a key without an archive. */
+    /** Versions up to 0.22.1 name one archive and write no checksum. They never wrote a key without an archive. */
     @Test fun snapshotsOfEarlierVersionsNeedNoChecksum() {
         val data = AppData(history = listOf(workout("Bench day", 2_000_000_000_000)))
         val (raw, archive) = snapshot(data)

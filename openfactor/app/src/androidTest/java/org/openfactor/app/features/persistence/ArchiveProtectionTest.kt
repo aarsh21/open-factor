@@ -26,7 +26,7 @@ class ArchiveProtectionTest {
         fun file(key: String) = File(directory, "$key.json")
         fun copy(key: String) = File(copiesOf(directory), "$key.json")
 
-        /** The way versions before 0.23 kept it: every workout in one file, which the startup checkpoint names as well. */
+        /** The way versions up to 0.22.1 kept it: every workout in one file, which the startup checkpoint names as well. */
         fun openedFrom0221(history: List<Workout>): String {
             val bytes = DataCodec.encodeHistory(history).toByteArray()
             val key = StorageRecoverySnapshot.digest(bytes)
@@ -110,6 +110,23 @@ class ArchiveProtectionTest {
         f.store().run { save(load().copy(history = history(67))) }
         assertTrue(f.workouts.size > 1)
         assertTrue(f.workouts.all { f.file(it).isFile && f.copy(it).isFile })
+    }
+
+    /** Divided the same way again, the history arrives at files of the same names: those that the checkpoint relies on. */
+    @Test fun aHistoryThatIsDividedAgainSharesNoFileWithTheCheckpointWithoutCopies() = withFixture { f ->
+        f.store().save(AppData(history = history(200)))
+        copiesOf(f.directory).run { deleteRecursively(); writeText("in the way") }
+        val store = f.store()
+        assertEquals(history(200), store.load().history)
+        val checkpoint = f.workouts.toSet()
+        store.save(AppData(history = history(201)))
+        assertEquals(emptySet<String>(), checkpoint intersect f.workouts.toSet())
+        val corrected = history(201).map { if (it.id == "w-60") it.copy(notes = "Corrected") else it }
+        store.save(AppData(history = corrected))
+        assertEquals(emptySet<String>(), checkpoint intersect f.workouts.toSet())
+        checkpoint.forEach { assertTrue(f.file(it).delete()) }
+        assertEquals(corrected, f.store().load().history)
+        assertNull(f.store().recovery())
     }
 
     @Test fun copiesLeaveTheRoomThatTheSnapshotNeeds() = withFixture { f ->

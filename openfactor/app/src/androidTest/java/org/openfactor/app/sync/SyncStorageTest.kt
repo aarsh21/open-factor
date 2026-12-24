@@ -39,7 +39,7 @@ class SyncStorageTest {
         context.deleteSharedPreferences(name)
         context.deleteSharedPreferences("${name}_recovery")
         val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray()).joinToString("") { "%02x".format(it) }
-        File(context.filesDir, "workout-history/$hash").deleteRecursively()
+        File(context.filesDir, "workout-history/$hash").let { listOf(it, copiesOf(it)) }.forEach { it.deleteRecursively() }
     }
 
     private fun result(batch: JSONArray, version: Long, status: String = "ok") = JSONArray().put(

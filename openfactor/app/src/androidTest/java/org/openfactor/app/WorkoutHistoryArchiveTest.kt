@@ -93,7 +93,7 @@ class WorkoutHistoryArchiveTest {
         assertEquals(edited, WorkoutStore(context, name).load().history)
     }
 
-    /** Versions before 0.23 kept every workout in one archive. */
+    /** Versions up to 0.22.1 kept every workout in one archive. */
     @Test fun aHistoryInOneFileOpensAsItIsAndIsDividedOnceItChanges() = withStore { context, name, directory, store ->
         val all = history(100).reversed()
         val bytes = DataCodec.encodeHistory(all).toByteArray()

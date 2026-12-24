@@ -111,24 +111,25 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
                 pieces.firstOrNull { it.second === own } ?: (write(DataCodec.encodeHistory(own)) to own)
             }
             uncopied = cachedPieces.map { it.first } - copied
-            kept = pieces.mapTo(HashSet()) { it.first }
+            // By name: a history that is divided again can arrive at the very files that the checkpoint names.
+            kept = cachedPieces.map { it.first }.filterTo(HashSet()) { stored.holds(it) }
             cachedHistory = history
         }
     }
 
     /**
      * Copies what has none yet. A file that was there before is also what the startup checkpoint relies on. Where such a
-     * file can have no copy, the whole history is written once more instead, as every version before 0.23 did: then one
+     * file can have no copy, the whole history is written once more instead, as every version up to 0.22.1 did: then one
      * damaged file never costs both. Returns whether the files that hold the history are still the same.
      */
     private fun protectHistory(history: List<Workout>, reserved: Long): Boolean {
         val bare = uncopied.filterNot { keepCopy(it, reserved) }
         uncopied = emptyList()
         if (bare.none { it in kept }) return true
-        val whole = DataCodec.encodeHistory(history).toByteArray(Charsets.UTF_8)
         // Too full for either: the workout is saved all the same, and the next change of the history tries again.
-        if (freeSpace(directory) <= whole.size + reserved) return true
-        return try { cachedPieces = listOf(write(whole) to history); false } catch (_: IOException) { true }
+        val size = cachedPieces.sumOf { File(directory, "${it.first}.json").length() }
+        if (freeSpace(directory) <= size + reserved) return true
+        return try { cachedPieces = listOf(write(DataCodec.encodeHistory(history)) to history); false } catch (_: IOException) { true }
     }
 
     private fun foodKeys(entries: List<FoodEntry>, stored: Set<String>): Map<YearMonth, String> {
@@ -153,8 +154,10 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     private fun Set<String>.holds(digest: String) = "$digest.json" in this
 
     /** Always rewrites when the records change: an existing archive may itself be damaged. */
-    private fun write(text: String): String = write(text.toByteArray(Charsets.UTF_8))
-    private fun write(bytes: ByteArray): String = StorageRecoverySnapshot.digest(bytes).also { write(directory, "$it.json", bytes) }
+    private fun write(text: String): String {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        return StorageRecoverySnapshot.digest(bytes).also { write(directory, "$it.json", bytes) }
+    }
 
     private fun write(folder: File, name: String, bytes: ByteArray) {
         check(folder.isDirectory || folder.mkdirs()) { "Could not create workout history archive" }

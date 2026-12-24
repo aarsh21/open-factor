@@ -11,7 +11,7 @@ Scrolling, typing and changing tabs were already quick and feel the same. These 
 
 ## How your history is kept
 
-Workouts are now kept on the phone in small files instead of one large one, so saving a workout no longer rewrites years of training. Your existing history opens as it is and moves over the first time a workout changes. Backups are the same as before, in both directions, and restoring one now writes every file afresh, so it also repairs files that were damaged.
+Workouts are now kept on the phone in small files instead of one large one, so saving a workout no longer rewrites years of training. Your existing history opens as it is and moves over the first time a workout changes. Each of these files is kept twice, so a damaged one is read from its copy and repaired. Backups are the same as before, in both directions, and restoring one now writes every file afresh, so it also repairs files that were damaged.
 
 ## Before you update
 

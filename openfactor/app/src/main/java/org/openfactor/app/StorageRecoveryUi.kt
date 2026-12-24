@@ -60,7 +60,7 @@ fun StorageRecoveryAlert(vm: WorkoutViewModel) {
         text = {
             Text(error ?: when {
                 state.restoredPreviousData ->
-                    "An earlier saved snapshot was recovered. Recent changes may be missing. The unreadable original is preserved. Export it for safekeeping, or restore your latest backup in Settings."
+                    "Some of your saved data could not be read, and an earlier version filled in for it. Recent changes may be missing. The unreadable original is preserved. Export it for safekeeping, or restore your latest backup in Settings."
                 state.historyUnavailable ->
                     "Some past workouts or food logs could not be read; your other data was loaded. The original is preserved. Export it for safekeeping, then restore your latest backup in Settings."
                 else -> "Your saved data could not be read. The original is preserved. Export it for safekeeping, then restore a backup in Settings. Recovery exports remain available there."
