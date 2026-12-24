@@ -30,8 +30,11 @@ class FoodJourneyTest {
     private fun exists(matcher: SemanticsMatcher) =
         runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     private fun await(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { exists(matcher) }
-    /** An offer such as Undo leaves after some seconds, which the test clock can pass at once. */
-    private fun awaitGone(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { !exists(matcher) || false.also { compose.mainClock.advanceTimeBy(500) } }
+    /** An offer such as Undo leaves after some seconds, which the test clock can pass at once. One that stays for half a minute fails. */
+    private fun awaitGone(matcher: SemanticsMatcher) {
+        val until = compose.mainClock.currentTime + 30_000
+        compose.waitUntil(20_000) { !exists(matcher) || false.also { if (compose.mainClock.currentTime < until) compose.mainClock.advanceTimeBy(500) } }
+    }
     private fun tap(description: String) { await(hasContentDescription(description)); compose.onAllNodesWithContentDescription(description).onFirst().performClick() }
     private fun tapText(text: String) { await(hasText(text) and hasClickAction()); compose.onNode(hasText(text) and hasClickAction()).performClick() }
     private fun search(text: String) { await(hasContentDescription("Search foods")); compose.onNode(hasSetTextAction()).performTextReplacement(text) }
