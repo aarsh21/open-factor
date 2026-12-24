@@ -36,6 +36,16 @@ The debug APK is `openfactor/app/build/outputs/apk/debug/app-debug.apk`, package
 
 `tooling/build_media_release.sh` builds and signs the intended original-static-media variant using the same external credentials. `tooling/verify_media_apk.py` checks the packaged file manifest, original hashes, media counts and exact video identities against the backend index. Pass `--reference /path/to/reference` to compare the APK against untouched imported source bytes as well. Signature and deployed-video checks are separate receipts.
 
+## The website
+
+`site/` is plain HTML, CSS and JavaScript. The build needs only Python and takes the colours, foods, exercises and version from the app. It stops if a food number on the page no longer matches the catalog.
+
+```sh
+python3 site/build.py --serve   # http://localhost:4173
+```
+
+`main` publishes it to GitHub Pages through `.github/workflows/site.yml`. The owner turns that on once, under **Settings → Pages → Source → GitHub Actions**. See [the film](../../promo/film/README.md) for how the video is made.
+
 ## Run it locally
 
 Use an emulator you can wipe: restoring a backup replaces the device's data. Install the SDK packages and create an API 35 virtual device once:
