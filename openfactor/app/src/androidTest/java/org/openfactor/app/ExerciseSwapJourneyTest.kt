@@ -21,7 +21,7 @@ class ExerciseSwapJourneyTest {
     // By default the tooling resumes an effect on the thread its background work ended on. The suggestions could then
     // arrive while the main thread was composing and the redraw was lost, so the sheet stayed empty about once in ten
     // times on Android 8. The app never does that: its effects return to the main thread, as queued ones do here.
-    // Not for every test: journeys that type into a field hung for ever with queued effects.
+    // Not for every test: journeys that type into a field, or scroll to something, hung for ever with queued effects.
     @get:Rule val compose = createEmptyComposeRule(StandardTestDispatcher())
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val bench = "19f5c6f170d8808bb424e98de4472a7e"

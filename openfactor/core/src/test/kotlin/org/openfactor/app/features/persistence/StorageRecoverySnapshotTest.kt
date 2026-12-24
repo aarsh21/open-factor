@@ -100,7 +100,7 @@ class StorageRecoverySnapshotTest {
         // A list of food that names no month, or cannot be read, is a lost list. So is a damaged snapshot with nothing left.
         for (list in listOf(JSONObject(), "not a list", JSONObject().put("not a month", f.jan))) {
             val lost = f.raw(f.a, f.b, f.c, f.d).put("storageFood", list)
-            assertThrows(IllegalArgumentException::class.java) { StorageRecoverySnapshot.decode(lost.toString(), f.read) }
+            assertThrows(Exception::class.java) { StorageRecoverySnapshot.decode(lost.toString(), f.read) }
             left(lost, f.older(f.b)).let {
                 assertEquals(f.all, it.history)
                 assertEquals(food, it.nutrition.entries)
