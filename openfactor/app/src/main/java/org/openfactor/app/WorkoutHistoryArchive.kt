@@ -27,6 +27,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     private var uncopied: List<String> = emptyList()
     /** The workouts changed, and what is there for safety was not looked after yet. */
     private var due = false
+    /** Copies were removed for room. */
+    private var stripped = false
     private var kept: Set<String> = emptySet()
     /** The whole history that the last [encode] wrote once more, and the files it stands in for. */
     private var whole: Pair<String, List<Pair<String, List<Workout>>>>? = null
@@ -76,8 +78,11 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         keepHistory(data.history, stored)
         val food = foodKeys(data.nutrition.entries, stored)
         // After everything that has to be written, and before the snapshot makes the files count. What does not fit is tried
-        // again with the next workout, when every file is checked anyway: food and settings never wait for it.
-        if (protect && due) protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
+        // again with the next workout, and what was removed for room with the first save that finds plenty of it.
+        if (protect && (due || stripped && freeSpace(directory) > PLENTY)) {
+            stripped = false
+            protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
+        }
         due = false
         val history = cachedPieces.map { it.first }
         val archives = LinkedHashMap<String, Any>()
@@ -154,6 +159,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         }
         val removed = unneeded.count { it.delete() } > 0
         uncopied = cachedPieces.map { it.first }
+        if (removed) stripped = true
         return removed
     }
 

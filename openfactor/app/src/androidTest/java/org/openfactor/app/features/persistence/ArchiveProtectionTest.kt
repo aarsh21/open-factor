@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ArchiveProtectionTest {
     private class Fixture(val context: Context, val name: String, val directory: File) {
+        var free = 0L
         val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
         val snapshot get() = JSONObject(prefs.getString("data", null)!!)
         val workouts get() = snapshot.get("storageHistory").let { if (it is JSONArray) List(it.length()) { at -> it.getString(at) } else listOf(it.toString()) }
@@ -132,7 +133,7 @@ class ArchiveProtectionTest {
     /** A full phone that refuses to save. With [relief], it has room again as soon as the store looks for some. */
     private fun Fixture.crowded(relief: Boolean = true, block: (WorkoutStore) -> Unit) {
         val inTheWay = listOf("xml", "xml.bak").map { File(context.dataDir, "shared_prefs/$name.$it") }
-        val store = WorkoutStore(context, name) { if (relief) inTheWay.forEach { it.deleteRecursively() }; 0L }
+        val store = WorkoutStore(context, name) { if (relief) inTheWay.forEach { it.deleteRecursively() }; free }
         store.load()
         inTheWay.forEach { it.delete(); check(File(it, "something").mkdirs()) }
         try { block(store) } finally { inTheWay.filter { it.isDirectory }.forEach { it.deleteRecursively() } }
@@ -181,6 +182,18 @@ class ArchiveProtectionTest {
         }
     }
 
+    @Test fun whatWasRemovedForRoomIsBackWithTheFirstSaveThatFindsPlenty() = withFixture { f ->
+        f.store().save(AppData(history = history(65)))
+        f.crowded { store ->
+            val known = store.load()
+            store.save(known.copy(preferences = Preferences(pounds = true)))
+            assertFalse(f.workouts.any { f.copy(it).exists() })
+            f.free = 1L shl 30
+            store.save(known)
+            assertTrue(f.workouts.size > 1 && f.workouts.all { f.copy(it).isFile })
+        }
+    }
+
     /** What makes room and what tries again never takes a damaged file for a good one. */
     @Test fun aRefusedSaveNeverCostsTheOnlyGoodCopy() = withFixture { f ->
         f.store().save(AppData(history = history(65)))
@@ -190,6 +203,7 @@ class ArchiveProtectionTest {
             f.file(damaged).writeText("damaged")
             store.save(known.copy(preferences = Preferences(pounds = true)))
             assertEquals("only the copy that is needed stays", listOf("$damaged.json"), copiesOf(f.directory).list()!!.toList())
+            f.free = 1L shl 30
             store.save(known)
             assertEquals(known, f.store().load())
             store.save(AppData(history = history(66)))
@@ -199,9 +213,9 @@ class ArchiveProtectionTest {
         }
     }
 
-    /** The food could not be written after the workout was: the next save still looks after both. */
-    @Test fun aSaveThatBrokeOffInTheMiddleIsStillProtectedByTheNext() = withFixture { f ->
-        f.openedFrom0221(history(64))
+    /** The food could not be written after the workout was: the next save still looks after both, whatever happened since. */
+    @Test fun aSaveThatBrokeOffInTheMiddleIsStillProtectedByTheNext() = listOf(false, true).forEach { damaged -> withFixture { f ->
+        val old = f.openedFrom0221(history(64))
         val store = f.store()
         store.load()
         val both = AppData(history = history(65), nutrition = NutritionLog(listOf(eaten("jan", 1))))
@@ -209,10 +223,11 @@ class ArchiveProtectionTest {
         val inTheWay = listOf("", ".bak", ".new").map { File(month.path + it) }.onEach { check(File(it, "something").mkdirs()) }
         assertThrows(IOException::class.java) { store.save(both) }
         inTheWay.forEach { it.deleteRecursively() }
+        if (damaged) f.file(old).writeText("damaged")
         store.save(both)
-        assertTrue(f.workouts.all { f.copy(it).isFile })
+        if (!damaged) assertTrue(f.workouts.all { f.copy(it).isFile })
         assertEquals(both, f.store().load())
-    }
+    } }
 
     /** A history in one file, written again because it was missing, is not one that is only there for safety. */
     @Test fun aRefusedSaveNeverRemovesTheOnlyFile() = withFixture { f ->
