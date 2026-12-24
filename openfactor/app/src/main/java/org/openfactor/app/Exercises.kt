@@ -45,17 +45,16 @@ fun ExerciseLibrary(
 ) {
     val guideLaunch = LocalGuideLaunch.current
     var gymId by rememberSaveable { mutableStateOf("") }
-    var gymMenu by remember { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf(LibraryPanel.NONE) }
     var type by rememberSaveable { mutableStateOf("All types") }
     var laterality by rememberSaveable { mutableStateOf("All lateralities") }
     val gym = gyms.find { it.id == gymId }
     var query by rememberSavedText { "" }
     var muscle by rememberSaveable { mutableStateOf("All muscles") }
     var resistanceId by rememberSaveable { mutableStateOf("") }
-    var resistanceSheet by rememberSaveable { mutableStateOf(false) }
     var onlyFavorites by rememberSaveable { mutableStateOf(false) }
     var filter by remember { mutableStateOf(false) }
-    var pickInFlight by remember { mutableStateOf(false) }
+    val selection = remember { PickerSelection() }
     var scope by rememberSaveable { mutableStateOf("All") }
     val listState = rememberLazyListState()
     val filters = listOf(query, muscle, resistanceId, gym?.id.orEmpty(), type, laterality, onlyFavorites.toString(), scope)
@@ -184,19 +183,19 @@ fun ExerciseLibrary(
                 if (!picking || filter) Box {
                     ChoiceChip(
                         gym != null,
-                        { gymMenu = true },
+                        { panel = LibraryPanel.GYM },
                         label = { Text(gym?.name ?: "All equipment") },
                         leadingIcon = { Icon(Icons.Rounded.Warehouse, null, Modifier.size(18.dp)) },
                         trailingIcon = { Icon(Icons.Rounded.ExpandMore, null) },
                     )
-                    DropdownMenu(gymMenu, { gymMenu = false }) {
-                        DropdownMenuItem({ Text("All equipment") }, { gymId = ""; gymMenu = false })
+                    DropdownMenu(panel == LibraryPanel.GYM, { panel = LibraryPanel.NONE }) {
+                        DropdownMenuItem({ Text("All equipment") }, { gymId = ""; panel = LibraryPanel.NONE })
                         gyms.forEach { g ->
                             DropdownMenuItem(
                                 text = { Text(g.name) },
                                 onClick = {
                                     gymId = g.id
-                                    gymMenu = false
+                                    panel = LibraryPanel.NONE
                                 },
                             )
                         }
@@ -208,7 +207,7 @@ fun ExerciseLibrary(
                 }
                 if (equipmentCatalog != null) ChoiceChip(
                     resistanceId.isNotEmpty(),
-                    { resistanceSheet = true },
+                    { panel = LibraryPanel.RESISTANCE },
                     label = { Text(resistanceItems.find { it.id == resistanceId }?.name ?: "Resistance") },
                     trailingIcon = { Icon(Icons.Rounded.ExpandMore, null) },
                     modifier = Modifier.semantics { contentDescription = "Resistance filter" },
@@ -278,10 +277,7 @@ fun ExerciseLibrary(
                         onAction = {
                             if (picking && onSelectionChange != null) runPersistenceAction { onSelectionChange(e.id) }
                             else if (picking && onPick != null) {
-                                if (!pickInFlight) {
-                                    pickInFlight = true
-                                    if (!runPersistenceAction { onPick(e.id) }) pickInFlight = false
-                                }
+                                selection.accept(e.id) { runPersistenceAction { onPick(it) } }
                             } else runPersistenceAction { onFavorite(e.id) }
                         },
                     )
@@ -289,7 +285,19 @@ fun ExerciseLibrary(
             }
         }
     }
-    if (resistanceSheet) ResistanceFilterSheet(
-        resistanceItems, resistanceId, { resistanceSheet = false },
-    ) { resistanceId = it; resistanceSheet = false }
+    if (panel == LibraryPanel.RESISTANCE) ResistanceFilterSheet(
+        resistanceItems, resistanceId, { panel = LibraryPanel.NONE },
+    ) { resistanceId = it; panel = LibraryPanel.NONE }
+}
+
+private enum class LibraryPanel { NONE, GYM, RESISTANCE }
+
+/** A picker owns at most one accepted result until navigation disposes it. */
+internal class PickerSelection {
+    private var selected: String? = null
+    fun accept(id: String, apply: (String) -> Boolean) {
+        if (selected != null) return
+        selected = id
+        if (!apply(id)) selected = null
+    }
 }

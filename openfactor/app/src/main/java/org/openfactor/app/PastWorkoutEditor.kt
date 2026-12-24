@@ -29,9 +29,7 @@ fun PastWorkoutEditor(
 ) {
     val workout = edit.edited
     val prefs = data.preferences
-    var discard by remember { mutableStateOf(false) }
-    var picker by rememberSaveable { mutableStateOf(false) }
-    var guide by rememberSaveable { mutableStateOf<String?>(null) }
+    var panel by rememberSaveable(workout.id) { mutableStateOf<PastPanel>(PastPanel.Edit) }
     var saveError by remember { mutableStateOf<String?>(null) }
     var invalidInputs by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var date by rememberSaveable(workout.id) { mutableStateOf(workout.localDate().toString()) }
@@ -42,8 +40,8 @@ fun PastWorkoutEditor(
         invalidInputs.any { it.key.substringBefore(':') in setIds && it.value } -> "Check the highlighted set values."
         else -> null
     }
-    fun leave() { if (edit.edited != edit.original) discard = true else onDiscard() }
-    BackHandler { if (guide != null) guide = null else if (picker) picker = false else leave() }
+    fun leave() { if (edit.edited != edit.original) panel = PastPanel.Discard else onDiscard() }
+    BackHandler { if (panel is PastPanel.Picker && (panel as PastPanel.Picker).guide != null) panel = PastPanel.Picker() else if (panel is PastPanel.Picker) panel = PastPanel.Edit else leave() }
     fun change(block: (Workout) -> Workout): Boolean {
         val saved = runPersistenceAction { saveError = null; onChange(block) }
         if (!saved) saveError = "Couldn't save the workout draft. Free up storage and try again."
@@ -76,16 +74,15 @@ fun PastWorkoutEditor(
                 val exercise = catalog.find { it.id == session.exerciseId }
                 val title = exercise?.title ?: session.exerciseName ?: "Exercise"
                 val metrics = (edit.original.exercises.find { it.id == session.id } ?: session).metrics(exercise)
-                var options by remember { mutableStateOf(false) }
-                var remove by remember { mutableStateOf(false) }
+                var exercisePanel by remember { mutableStateOf(PastExercisePanel.NONE) }
                 OpenRows(inset = 14.dp) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                             Box {
-                                IconButton({ options = true }) { Icon(Icons.Rounded.MoreVert, "Edit options for $title") }
-                                DropdownMenu(options, { options = false }) {
-                                    DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { options = false; remove = true })
+                                IconButton({ exercisePanel = PastExercisePanel.OPTIONS }) { Icon(Icons.Rounded.MoreVert, "Edit options for $title") }
+                                DropdownMenu(exercisePanel == PastExercisePanel.OPTIONS, { exercisePanel = PastExercisePanel.NONE }) {
+                                    DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { exercisePanel = PastExercisePanel.REMOVE })
                                 }
                             }
                         }
@@ -114,32 +111,31 @@ fun PastWorkoutEditor(
                         if (session.notes.isNotBlank()) Text(session.notes, color = OF.muted)
                     }
                 }
-                if (remove) ConfirmDialog("Remove exercise?", "This removes its sets from this edit. The saved workout changes only after Save.", "Remove", { remove = false }) {
+                if (exercisePanel == PastExercisePanel.REMOVE) ConfirmDialog("Remove exercise?", "This removes its sets from this edit. The saved workout changes only after Save.", "Remove", { exercisePanel = PastExercisePanel.NONE }) {
                     if (change { it.copy(exercises = it.exercises.filterNot { e -> e.id == session.id }).normalizeSupersets() })
-                        remove = false
+                        exercisePanel = PastExercisePanel.NONE
                 }
             }
-            item { QuietButton({ picker = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            item { QuietButton({ panel = PastPanel.Picker() }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercise")
             } }
             item { InputField(workout.notes, { notes -> change { it.copy(notes = notes) } }, Modifier.fillMaxWidth(), label = { Text("Workout notes") }) }
             if (saveError != null || error != null) item { Text(saveError ?: error.orEmpty(), color = MaterialTheme.colorScheme.error) }
         }
     }
-    if (discard) ConfirmDialog("Discard changes?", "Your saved workout will stay unchanged.", "Discard", { discard = false }, onDiscard)
-    if (picker) ModalBottomSheet(onDismissRequest = { picker = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.background) {
+    if (panel == PastPanel.Discard) ConfirmDialog("Discard changes?", "Your saved workout will stay unchanged.", "Discard", { panel = PastPanel.Edit }, onDiscard)
+    if (panel is PastPanel.Picker) ModalBottomSheet(onDismissRequest = { panel = PastPanel.Edit }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.background) {
         Box(Modifier.fillMaxHeight(.94f)) {
             val pick: (String) -> Unit = { id ->
                 // The library/detail owns this action boundary (and resets its in-flight latch).
                 saveError = null
                 onChange { it.copy(exercises = it.exercises + SessionExercise(exerciseId = id)) }
-                picker = false
-                guide = null
+                panel = PastPanel.Edit
             }
-            val exercise = catalog.find { it.id == guide }
-            if (exercise != null) ExerciseDetail(exercise, data, vm, { guide = null }, { pick(exercise.id) }, closeable = true)
-            else ExerciseLibrary(catalog, data.favorites, { id -> runPersistenceAction { vm.commands.favorite(id) } }, onDetail = { guide = it }, onPick = pick,
-                onBack = { picker = false }, onCustom = {}, picking = true, allowCustom = false)
+            val exercise = catalog.find { it.id == (panel as? PastPanel.Picker)?.guide }
+            if (exercise != null) ExerciseDetail(exercise, data, vm, { panel = PastPanel.Picker() }, { pick(exercise.id) }, closeable = true)
+            else ExerciseLibrary(catalog, data.favorites, { id -> runPersistenceAction { vm.commands.favorite(id) } }, onDetail = { panel = PastPanel.Picker(it) }, onPick = pick,
+                onBack = { panel = PastPanel.Edit }, onCustom = {}, picking = true, allowCustom = false)
         }
     }
 }
@@ -150,21 +146,20 @@ private fun PastSetEditor(
     onInvalid: (String, Boolean) -> Unit,
     onChange: (LoggedSet) -> Unit, onRemove: () -> Unit, onWarmup: () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
-    var confirmWarmup by remember(set.id) { mutableStateOf(false) }
+    var setPanel by remember(set.id) { mutableStateOf(PastSetPanel.NONE) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = OF.muted)
             Checkbox(set.completed, { checked -> onChange(set.copy(completed = checked)) },
                 Modifier.semantics { contentDescription = "$exercise $label completed" })
             Box {
-                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "Options for $exercise $label") }
-                DropdownMenu(menu, { menu = false }) {
+                IconButton({ setPanel = PastSetPanel.OPTIONS }) { Icon(Icons.Rounded.MoreVert, "Options for $exercise $label") }
+                DropdownMenu(setPanel == PastSetPanel.OPTIONS, { setPanel = PastSetPanel.NONE }) {
                     DropdownMenuItem(text = { Text(if (set.warmup) "Mark as working set" else "Mark as warmup") }, onClick = {
-                        menu = false
-                        if (hasExtras) confirmWarmup = true else onWarmup()
+                        setPanel = PastSetPanel.NONE
+                        if (hasExtras) setPanel = PastSetPanel.WARMUP else onWarmup()
                     })
-                    DropdownMenuItem(text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set group") }, onClick = { menu = false; onRemove() })
+                    DropdownMenuItem(text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set group") }, onClick = { setPanel = PastSetPanel.NONE; onRemove() })
                 }
             }
         }
@@ -198,8 +193,18 @@ private fun PastSetEditor(
         }
         HorizontalDivider(Modifier.padding(top = 8.dp), color = OF.line)
     }
-    if (confirmWarmup) ConfirmDialog(
+    if (setPanel == PastSetPanel.WARMUP) ConfirmDialog(
         "Remove Myo components?", "Marking this set as a warmup removes its additional component values on both sides. The main set is kept. Saved history changes only after Save.",
-        "Change set type", { confirmWarmup = false }, { confirmWarmup = false; onWarmup() },
+        "Change set type", { setPanel = PastSetPanel.NONE }, { setPanel = PastSetPanel.NONE; onWarmup() },
     )
 }
+
+private sealed interface PastPanel : java.io.Serializable {
+    data object Edit : PastPanel
+    data object Discard : PastPanel
+    data class Picker(val guide: String? = null) : PastPanel
+}
+
+private enum class PastExercisePanel { NONE, OPTIONS, REMOVE }
+
+private enum class PastSetPanel { NONE, OPTIONS, WARMUP }

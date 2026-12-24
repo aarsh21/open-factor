@@ -21,16 +21,35 @@ data class ShareLedger(
     val recovery: String? = null,
     val protected: Set<String> = emptySet(),
 ) {
+    enum class Delivery { NEW, PENDING, CHANGED, CURRENT, PROTECTED }
+
+    fun delivery(id: String, mark: String?): Delivery = when {
+        id !in shared -> Delivery.NEW
+        mark == null && id in protected -> Delivery.PROTECTED
+        shared[id] == PENDING -> Delivery.PENDING
+        shared[id] == mark -> Delivery.CURRENT
+        else -> Delivery.CHANGED
+    }
+
     /** Turning sharing on never reaches back by itself; [shareEarlier] does that when asked. */
     fun turnedOn(today: LocalDate) = copy(enabled = true, since = today)
     fun turnedOff() = copy(enabled = false)
     fun shareEarlier() = copy(since = null)
 
+    private enum class RecoveryChange { RELEASE, PROTECT_MISSING, RECONCILE }
+
     /** Only IDs missing at recovery are protected. Once seen again, ordinary edits and deletions apply. */
-    fun recovered(token: String?, present: Set<String>): ShareLedger = when {
-        token == null -> if (recovery == null) this else copy(recovery = null, protected = emptySet())
-        token != recovery -> copy(recovery = token, protected = shared.keys - present)
-        else -> copy(protected = protected - present)
+    fun recovered(token: String?, present: Set<String>): ShareLedger {
+        val transition = when {
+            token == null -> RecoveryChange.RELEASE
+            token != recovery -> RecoveryChange.PROTECT_MISSING
+            else -> RecoveryChange.RECONCILE
+        }
+        return when (transition) {
+            RecoveryChange.RELEASE -> if (recovery == null && protected.isEmpty()) this else copy(recovery = null, protected = emptySet())
+            RecoveryChange.PROTECT_MISSING -> copy(recovery = token, protected = shared.keys - present)
+            RecoveryChange.RECONCILE -> copy(protected = protected.intersect(shared.keys) - present)
+        }
     }
 
     fun encode(): String = JSONObject().put("enabled", enabled).put("since", since?.toString()).put("cleared", cleared)
@@ -82,8 +101,8 @@ fun <L, T> Shareable<L, T>.plan(log: L, ledger: ShareLedger, now: Instant, zone:
     }
     val kept = wanted.mapTo(HashSet(wanted.size), ::id)
     return SharePlan(
-        wanted.mapNotNull { item -> mark(item).let { if (ledger.shared[id(item)] == it) null else ShareItem(id(item), item, it) } },
-        ledger.shared.keys.filterNot { it in kept || it in ledger.protected },
+        wanted.mapNotNull { item -> mark(item).let { if (ledger.delivery(id(item), it) == ShareLedger.Delivery.CURRENT) null else ShareItem(id(item), item, it) } },
+        ledger.shared.keys.filterNot { it in kept || ledger.delivery(it, null) == ShareLedger.Delivery.PROTECTED },
     )
 }
 

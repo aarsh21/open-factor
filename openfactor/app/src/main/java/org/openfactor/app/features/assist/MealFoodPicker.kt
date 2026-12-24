@@ -45,10 +45,10 @@ internal fun MealFoodPicker(item: MealItem?, photo: Boolean, by: String, log: Nu
             items(foods, key = { it.id }) { food ->
                 // Swapped for the same helping, so the number shown is the one the row will have.
                 val amount = remember(food, item) { if (item == null) finder.usual(food) else food.portionOrNull(item.guess, photo)?.let { FoodAmount(food).like(it) } }
-                if (amount != null) FoodRow(food, amount, { onPick(food) }, if (item == null) "Choose amount of" else "Use") { onPick(food) }
+                if (amount != null) FoodRow(food, amount, { onPick(food) }, if (item == null) "Choose amount of" else "Use") { onPick(food); true }
             }
             // Their own words, with numbers nobody has checked, for when none of the foods is it.
-            if (query.isBlank()) estimate?.serving?.let { serving -> item(key = "estimate") { ServingRow(serving, "Use") { onEstimate(estimate) } } }
+            if (query.isBlank()) estimate?.serving?.let { serving -> item(key = "estimate") { ServingRow(serving, "Use") { onEstimate(estimate); true } } }
         }
     }
 }

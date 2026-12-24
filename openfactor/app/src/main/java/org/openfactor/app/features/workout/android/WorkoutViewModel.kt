@@ -22,9 +22,9 @@ import kotlinx.coroutines.runBlocking
 /**
  * Android composition root: owns capabilities and lifetime, not product mutations.
  *
- * Created on the main thread (the activity), stored data loads on a worker and [loaded] gates the UI; nothing can
+ * Created on the main thread (the activity), stored data loads on a worker and [startup] gates the UI; nothing can
  * save before then because [commands] does not exist yet, so defaults never overwrite stored data. Created off the
- * main thread (tests, workers), it loads synchronously as before. Touching [commands] or [data] before [loaded]
+ * main thread (tests, workers), it loads synchronously as before. Touching [commands] or [data] before [startup]
  * waits for the load instead of guessing.
  */
 class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
@@ -65,12 +65,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     private val createdOnMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
     private val initialLoad: Deferred<StoredState> =
         if (createdOnMain) saveScope.async { readStorage() } else CompletableDeferred(readStorage())
-    private val _loaded = MutableStateFlow(false)
-    /** True once stored data is in memory; the UI shows nothing that reads or edits data before then. */
-    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+    private val startupState = MutableStateFlow(StartupPhase.READING)
+    internal val startup = startupState.asStateFlow()
     private val _storageRecovery = MutableStateFlow<StorageRecovery?>(null)
     private val commandsHolder = lazy {
         val stored = runBlocking { initialLoad.await() }
+        startupState.value = StartupPhase.INITIALIZING
         _storageRecovery.value = stored.recovery
         createCommands(stored.data)
     }
@@ -123,13 +123,13 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             viewModelScope.launch {
                 initialLoad.await()
                 commands // Publishes the loaded snapshot; cheap now that loading is complete.
-                _loaded.value = true
+                startupState.value = StartupPhase.READY
                 refreshNotifications()
                 attachWallClock()
             }
         } else {
             commands
-            _loaded.value = true
+            startupState.value = StartupPhase.READY
             prepareLibrary(runBlocking { library.await() })
             refreshNotifications()
             attachWallClock()
@@ -186,6 +186,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         if (recoveryReferences != null) photoStore.clean(snapshot.photoReferences() + recoveryReferences + draft)
     }
 
+    internal fun releasePhotoReader(reader: java.io.Closeable) {
+        reader.close()
+        saveScope.launch {
+            commands.withSnapshot { snapshot ->
+                val recovery = store.recoveryPhotoReferences() ?: return@withSnapshot
+                photoStore.cleanReleased(snapshot.photoReferences() + recovery)
+            }
+        }
+    }
+
     fun restore(text: String) {
         photoStore.prepare(ByteArrayInputStream(text.toByteArray())).use { restore(it) }
     }
@@ -195,9 +205,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         val restored = if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
             GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
         )) else decoded
-        commands.replaceData(restored) {
-            historySync.beforeRestore()
-            backup.install()
+        commands.withSnapshot {
+            store.ledger.restore { commands.replaceData(restored, backup::install) }
+            historySync.afterRestore()
         }
         store.restoredForSharing()
         cleanPhotos()
@@ -205,8 +215,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun export(output: OutputStream) {
         val (snapshot, retained) = commands.withSnapshot { it to photoStore.retainForExport(it) }
-        retained.use { photoStore.export(snapshot, output) }
+        try { photoStore.export(snapshot, output) } finally { releasePhotoReader(retained) }
     }
 
     fun export(): String = ByteArrayOutputStream().also { export(it) }.toString("UTF-8")
 }
+
+internal enum class StartupPhase { READING, INITIALIZING, READY }

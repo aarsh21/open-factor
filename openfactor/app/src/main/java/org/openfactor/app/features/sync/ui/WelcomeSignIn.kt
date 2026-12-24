@@ -25,7 +25,7 @@ private const val DECIDED = "decided"
 internal fun Context.offerSignIn(data: AppData): Boolean {
     if (data.active != null || data.pastWorkoutEdit != null || data.workoutDraft != null ||
         data.programDraft != null || (!data.onboarding.deferred && data.onboarding.profileDraft != null) || SyncVault.exists(this)) return false
-    if (!data.onboarding.completed && !data.onboarding.deferred) return data.history.isEmpty()
+    if (data.onboarding.phase == SetupPhase.REQUIRED) return data.history.isEmpty()
     if (getSharedPreferences(WELCOME, Context.MODE_PRIVATE).getBoolean(DECIDED, false)) return false
     // Existing installations upgrading from a version without this choice get one invitation too.
     @Suppress("DEPRECATION")

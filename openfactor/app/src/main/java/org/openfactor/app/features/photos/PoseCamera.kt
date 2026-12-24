@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -15,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import java.io.IOException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,31 +34,27 @@ internal class PoseCamera(private val busyNow: () -> Boolean, private val open: 
  */
 @Composable
 internal fun rememberPoseCamera(store: ProgressPhotoStore, onError: (String) -> Unit, onTaken: suspend (PhotoPosition, String) -> Boolean): PoseCamera {
-    var pose by rememberSaveable { mutableIntStateOf(0) }
-    var pending by rememberSaveable { mutableStateOf<String?>(null) }
-    var ready by rememberSaveable { mutableStateOf(false) }
+    var capture by rememberSaveable { mutableStateOf<PoseCapture>(PoseCapture.Idle) }
     val failed by rememberUpdatedState(onError)
     val taken by rememberUpdatedState(onTaken)
-    var question by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     val context = LocalContext.current
     fun discard() {
-        pending?.let(store::discardCapture)
-        pending = null
-        ready = false
-    }
-    suspend fun tryAgain(): Boolean {
-        val answer = CompletableDeferred<Boolean>()
-        question = answer
-        return try { answer.await() } finally { question = null }
+        (capture as? PoseCapture.File)?.let { store.discardCapture(it.name) }
+        capture = PoseCapture.Idle
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
-        if (pending != null) { if (captured) ready = true else discard() }
+        val file = capture as? PoseCapture.File
+        if (file?.step == CaptureStep.CAMERA) {
+            if (captured) capture = file.copy(step = CaptureStep.SAVING) else discard()
+        }
     }
-    LaunchedEffect(pending, ready) {
-        val name = pending ?: return@LaunchedEffect
-        if (!ready) return@LaunchedEffect
-        suspend fun saved(): Boolean = try {
-            taken(PhotoPosition.entries[pose], withContext(Dispatchers.IO) { store.importCapture(name) })
+    LaunchedEffect(capture) {
+        val file = capture as? PoseCapture.File ?: return@LaunchedEffect
+        if (file.step != CaptureStep.SAVING) return@LaunchedEffect
+        val saved = try {
+            val reference = withContext(Dispatchers.IO) { store.importCapture(file.name) }
+            if (capture != file) return@LaunchedEffect
+            taken(file.pose, reference)
         } catch (_: IOException) {
             false
         } catch (failure: CancellationException) {
@@ -70,29 +64,47 @@ internal fun rememberPoseCamera(store: ProgressPhotoStore, onError: (String) -> 
             failed(failure.message ?: "Could not save camera photo. Take it again or choose one from your library.")
             true
         }
-        while (!saved()) if (!tryAgain()) break
-        discard()
+        if (capture == file) {
+            if (saved) discard() else capture = file.copy(step = CaptureStep.RETRY)
+        }
     }
-    fun open() {
+    fun open(pose: PhotoPosition) {
         runCatching {
             val name = store.createCapture()
-            ready = false
-            pending = name
+            capture = PoseCapture.File(pose, name, CaptureStep.CAMERA)
             camera.launch(store.captureUri(name))
         }.onFailure {
             discard()
             failed("No camera is available. Choose a photo from your library.")
         }
     }
-    // The scanner declares the camera permission, and Android then asks for it here too.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) open() else failed("The camera isn’t allowed. Choose a photo from your library, or allow it in your phone’s settings.")
+        (capture as? PoseCapture.Permission)?.let {
+            if (granted) open(it.pose) else {
+                discard()
+                failed("The camera isn’t allowed. Choose a photo from your library, or allow it in your phone’s settings.")
+            }
+        }
     }
-    question?.let { answer -> UnsavedPhotoDialog({ answer.complete(true) }) { answer.complete(false) } }
+    (capture as? PoseCapture.File)?.takeIf { it.step == CaptureStep.RETRY }?.let { file ->
+        UnsavedPhotoDialog({ capture = file.copy(step = CaptureStep.SAVING) }, ::discard)
+    }
     return remember(store, context) {
-        PoseCamera({ pending != null }, { position ->
-            pose = position.ordinal
-            if (context.cameraAllowed()) open() else permission.launch(Manifest.permission.CAMERA)
+        PoseCamera({ capture != PoseCapture.Idle }, { position ->
+            if (context.cameraAllowed()) open(position) else {
+                capture = PoseCapture.Permission(position)
+                runCatching { permission.launch(Manifest.permission.CAMERA) }.onFailure {
+                    discard()
+                    failed("The camera isn’t available.")
+                }
+            }
         }, ::discard)
     }
+}
+
+private enum class CaptureStep { CAMERA, SAVING, RETRY }
+private sealed interface PoseCapture : java.io.Serializable {
+    data object Idle : PoseCapture
+    data class Permission(val pose: PhotoPosition) : PoseCapture
+    data class File(val pose: PhotoPosition, val name: String, val step: CaptureStep) : PoseCapture
 }

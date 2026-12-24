@@ -12,10 +12,9 @@ internal class AiList(name: String, private val readHeader: Boolean = false) {
     private var at = 0
     /** Where the answer itself starts, past any thinking out loud. */
     private var from = 0
-    private var inside = false
-    /** The list was closed: nothing is missing from it. */
-    var complete = false
-        private set
+    private enum class Phase { SEARCHING, ITEMS, CLOSED }
+    private var phase = Phase.SEARCHING
+    val complete get() = phase == Phase.CLOSED
 
     /** Fields before the list while streaming, then all fields once the enclosing object closes. */
     var header: JSONObject? = null
@@ -26,17 +25,17 @@ internal class AiList(name: String, private val readHeader: Boolean = false) {
         if (words.isEmpty() || complete && !readHeader) return emptyList()
         if (text.length + words.length > MAX_LENGTH) throw AiException(AiProblem.UNREADABLE)
         text.append(words)
-        if (!inside) {
+        if (phase == Phase.SEARCHING) {
             at = start() ?: return emptyList()
-            inside = true
+            phase = Phase.ITEMS
             val open = text.indexOf("{", from)
             header = if (readHeader && open in 0 until at) runCatching { JSONObject(text.substring(open, at) + "]}") }.getOrNull() else null
         }
         val found = ArrayList<JSONObject>()
-        while (true) {
+        while (phase == Phase.ITEMS) {
             while (at < text.length && (text[at].isWhitespace() || text[at] == ',')) at++
             if (at >= text.length) break
-            if (text[at] == ']') { complete = true; break }
+            if (text[at] == ']') { phase = Phase.CLOSED; break }
             if (text[at] != '{') throw AiException(AiProblem.UNREADABLE)
             val end = objectEnd(at) ?: break
             found += runCatching { JSONObject(text.substring(at, end)) }.getOrNull() ?: throw AiException(AiProblem.UNREADABLE)

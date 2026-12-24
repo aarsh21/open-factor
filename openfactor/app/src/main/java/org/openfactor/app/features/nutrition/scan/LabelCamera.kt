@@ -49,11 +49,13 @@ private val ThumbShape = RoundedCornerShape(12.dp)
 internal fun LabelCamera(onClose: () -> Unit, onRead: (front: ByteArray?, table: ByteArray) -> Unit) {
     val access = rememberCameraAccess()
     val shutter = rememberShutter()
-    var front by remember { mutableStateOf<PackFront?>(null) }
-    var table by remember { mutableStateOf(false) }
-    var landed by remember { mutableStateOf(false) }
+    var capture by remember { mutableStateOf<PackCapture>(PackCapture.Front) }
+    val second = capture as? PackCapture.Table
+    val table = second != null
+    val front = second?.front
+    val landed = second?.landed == true
     var thumb by remember { mutableStateOf<Rect?>(null) }
-    fun back() { if (table) { table = false; front = null; thumb = null } else onClose() }
+    fun back() { if (table) { capture = PackCapture.Front; thumb = null } else onClose() }
     CameraPage("Pack camera", "Close camera", access, ::back, shutter, null) {
         Column(Modifier.align(Alignment.BottomCenter).cameraFoot(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             val motion = LocalAppMotionEnabled.current
@@ -64,25 +66,23 @@ internal fun LabelCamera(onClose: () -> Unit, onRead: (front: ByteArray?, table:
                 FitText(if (second) "Nutrition table" else "Front of the pack", PosterTitle.copy(fontSize = 44.sp), Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, Color.White)
             }
             if (!access.live) CameraNeeded(access, "Use the camera", "Both photos are sent to the AI you connected and are not kept.", "Choose photos you already have.")
-            ShutterRow(shutter.takeIf { access.live }, if (table) PRINT_EDGE else LONG_EDGE, { photo ->
+            ShutterRow(shutter, access.live, if (table) PRINT_EDGE else LONG_EDGE, { photo ->
                 if (table) onRead(front?.bytes, photo)
                 else {
-                    front = PackFront(photo, BitmapFactory.decodeByteArray(photo, 0, photo.size)?.asImageBitmap())
-                    landed = !motion
-                    table = true
-                    shutter.pressed = false
+                    val taken = PackFront(photo, BitmapFactory.decodeByteArray(photo, 0, photo.size)?.asImageBitmap())
+                    capture = PackCapture.Table(taken, !motion)
                 }
             }) {
                 Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                     val taken = front
-                    if (!table) TextButton({ table = true }, contentPadding = PaddingValues(0.dp)) { Text("Skip", color = Color.White, maxLines = 1, softWrap = false) }
+                    if (!table) TextButton({ capture = PackCapture.Table(null, true) }, contentPadding = PaddingValues(0.dp)) { Text("Skip", color = Color.White, maxLines = 1, softWrap = false) }
                     else if (taken?.picture != null) Image(taken.picture, null, Modifier.size(56.dp).onPlaced { thumb = it.boundsInRoot() }.graphicsLayer { alpha = if (landed) 1f else 0f }.clip(ThumbShape)
                         .semantics { contentDescription = "Take the front again" }.clickable(role = Role.Button, onClick = ::back), contentScale = ContentScale.Crop)
                 }
             }
         }
         val taken = front?.picture
-        if (taken != null && !landed) Landing(taken, { thumb }) { landed = true }
+        if (taken != null && !landed) Landing(taken, { thumb }) { if (capture === second) capture = second.copy(landed = true) }
     }
 }
 
@@ -99,4 +99,9 @@ private fun Landing(picture: ImageBitmap, to: () -> Rect?, onLanded: () -> Unit)
         val placed = measurable.measure(Constraints.fixed(width, height))
         layout(room.maxWidth, room.maxHeight) { placed.place(lerp(0f, end.left, at).roundToInt(), lerp(0f, end.top, at).roundToInt()) }
     }.graphicsLayer { shape = RoundedCornerShape((12 * way.value).dp); clip = true }, contentScale = ContentScale.Crop)
+}
+
+private sealed interface PackCapture {
+    data object Front : PackCapture
+    data class Table(val front: PackFront?, val landed: Boolean) : PackCapture
 }

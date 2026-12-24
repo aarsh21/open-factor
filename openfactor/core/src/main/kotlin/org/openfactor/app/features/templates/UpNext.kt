@@ -8,15 +8,20 @@ data class UpNext(val routine: Routine, val last: Workout?)
  * split supplies the order (and only its own days) when that template belongs to one. Workouts that
  * did not come from a template say nothing about the rotation, so they never move it.
  */
-fun AppData.upNext(): UpNext? {
+fun AppData.upNext(): UpNext? = rotation()?.next
+
+data class TemplateRotation(val order: List<String>, val previous: String?, val next: UpNext)
+
+fun AppData.rotation(): TemplateRotation? {
     val byId = routines.associateBy { it.id }
     if (byId.isEmpty()) return null
     val latest = history.filter { it.routineId in byId && it.completedSets() > 0 }.groupBy { it.routineId }
         .mapValues { (_, saved) -> saved.maxBy { it.startedAt } }
     val previous = latest.values.maxByOrNull { it.startedAt }?.routineId
-    val split = templateSplits.firstOrNull { previous in it.days } ?: templateSplits.firstOrNull().takeIf { previous == null }
+    // A rest day (null) must never count as a match for an empty history.
+    val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { previous in it.days }
     val order = split?.days?.filterNotNull()?.filter(byId::containsKey)?.distinct()?.takeIf { it.isNotEmpty() }
         ?: routines.map { it.id }
     val next = byId.getValue(order[(order.indexOf(previous) + 1) % order.size])
-    return UpNext(next, latest[next.id])
+    return TemplateRotation(order, previous, UpNext(next, latest[next.id]))
 }

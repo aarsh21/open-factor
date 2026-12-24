@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise scoped SAF exports, visibility, tutorial reset and offline help.
+"""Exercise scoped SAF exports, visibility, chart help and offline help.
 
 Use only an allocated disposable emulator with an installed debug APK. Restores
 the exact incoming preference XML, private photo bytes, font and network state.
@@ -143,7 +143,7 @@ def choose(filename):
 
 
 def open_chart():
-    settings(); tap('Body Data'); tap('View Charts')
+    settings(); tap('Body data'); tap('View charts', 'content-desc')
 
 
 def photo_fixture(color):
@@ -213,7 +213,7 @@ try:
     for reference, image in fixture_photos.items():
         write_private('no_backup/progress-photos/'+reference, image)
     # Normalize the fixture once through the public preference writer before
-    # checking that visibility and tutorials leave canonical records unchanged.
+    # checking that visibility and chart help leave canonical records unchanged.
     settings(); tap('Units'); tap('Kilograms (kg)'); tap('Back', 'content-desc')
     tap('Data Export'); target('Quick Export'); capture('quick-normal')
     before = state()
@@ -265,20 +265,15 @@ try:
     settings(); tap('Data Visibility'); tap('Period Visibility'); capture('period-unavailable-normal')
     assert all(n.get('enabled') == 'false' for n in nodes() if n.get('class') == 'android.widget.Switch')
     assert state() == hidden
-    open_chart(); target('About body charts'); capture('tutorial-first-normal'); tap('Got it')
-    dismissed = {**hidden, 'preferences': {**hidden['preferences'], 'dismissedTutorials': ['bodyCharts']}}
-    assert state() == dismissed
-    tap('Back', 'content-desc'); target('Body Data'); tap('View Charts'); target('Recorded values · kg')
-    assert not any(n.get('text') == 'About body charts' for n in nodes())
-    tap('About body charts', 'content-desc'); target('About body charts'); tap('Got it')
-    tap('Back', 'content-desc'); target('Body Data'); tap('Back', 'content-desc')
-    tap('Tutorials'); tap('Reset Tutorials'); target('Reset Tutorials?'); capture('reset-confirm-normal'); tap('Cancel')
-    assert state() == dismissed
-    tap('Reset Tutorials'); tap('Reset'); assert state() == hidden
+    open_chart(); target('Body charts')
+    assert not any(n.get('text') == 'Got it' for n in nodes())
+    tap('About body charts', 'content-desc'); target('About body charts'); capture('chart-help-normal'); tap('Got it')
+    assert state() == hidden
+    tap('Back', 'content-desc'); target('Body data'); tap('View charts', 'content-desc'); target('Body charts')
+    assert not any(n.get('text') == 'Got it' for n in nodes())
     unchanged_records(before)
-    tap('Back', 'content-desc'); tap('Body Data'); tap('View Charts'); target('About body charts'); tap('Got it')
     final = state()
-    assert final == dismissed
+    assert final == hidden
     settings(); tap('Export Backup'); tap('Choose file'); target('Save')
     name = tag+'-complete.json'; downloads.append(name); save_as(name); target('Export Backup')
     complete = json.loads(adb('shell', 'cat', '/sdcard/Download/'+name))
@@ -293,7 +288,7 @@ try:
     assert not set(fixture_photos).intersection(adb('shell', 'run-as', package, 'ls', 'no_backup/progress-photos').split())
     tap('Restore Backup'); choose(name); target('Restore Backup?'); tap('Restore'); target('Restore Backup')
     launch(); assert state() == final
-    open_chart(); target('Recorded values · kg'); unchanged_records(final)
+    open_chart(); target('Body charts'); unchanged_records(final)
     settings(); tap('Knowledge Base & Support'); capture('help-normal')
     enter_field(next(n for n in nodes() if n.get('class') == 'android.widget.EditText'), 'troubleshoot')
     target('Troubleshoot files and missing data'); capture('help-search-normal')
@@ -308,13 +303,13 @@ try:
         settings(); tap('Data Export'); capture('quick-font-130'); tap('Granular Export'); capture('granular-font-130')
         tap('Scale Weight'); capture('granular-selected-font-130')
         settings(); tap('Data Visibility'); tap('Body Metrics Visibility'); capture('visibility-font-130')
-        settings(); tap('Tutorials'); capture('tutorials-font-130'); tap('Reset Tutorials'); capture('reset-font-130'); tap('Cancel')
+        open_chart(); tap('About body charts', 'content-desc'); capture('chart-help-font-130'); tap('Got it')
         settings(); tap('Knowledge Base & Support'); tap('Restore on another device'); capture('help-font-130')
     result = {'status': 'passed', 'serial': args.serial, 'offline': True,
               'native_save_and_back_cancel': True, 'separate_native_cancel_control': False,
               'independent_quick_and_granular_contents': True,
               'scoped_document_rejected_by_restore': True, 'hidden_records_and_photo_bytes_retained': True,
-              'tutorial_first_dismiss_manual_reopen_reset': True, 'complete_backup_empty_store_restore_restart': True,
+              'chart_help_only_on_request': True, 'complete_backup_empty_store_restore_restart': True,
               'normal_and_130_percent_captures': True, 'source_executed_outcomes_claimed': False}
     (args.output/'result.json').write_text(json.dumps(result, indent=2)+'\n')
     print(json.dumps(result, indent=2), flush=True)

@@ -46,19 +46,23 @@ internal class FoodActions(
         feel.play(Touch.UNDONE)
     }
 
-    fun deleteWithUndo(entries: List<FoodEntry>) {
+    fun deleteWithUndo(entries: List<FoodEntry>): Boolean {
         var removed = emptyList<FoodEntry>()
-        if (!runPersistenceAction { removed = commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id }) } || removed.isEmpty()) return
+        if (!runPersistenceAction { removed = commands.deleteFoodEntries(entries.mapTo(HashSet()) { it.id }) } || removed.isEmpty()) return false
         offerUndo("${removed.singleOrNull()?.serving?.name ?: counted(removed.size, "food")} removed",
             { data -> data.nutrition.entries.none { entry -> removed.any { it.id == entry.id } } },
         ) { runPersistenceAction { commands.restoreFoodEntries(removed) } }
+        return true
     }
 
-    fun update(before: FoodEntry, after: FoodEntry) {
-        if (before.copy(updatedAt = 0) == after.copy(updatedAt = 0)) return
-        if (!runPersistenceAction { commands.updateFoodEntry(after) }) return
-        offerUndo("${after.serving.name} changed", { data -> data.nutrition.entries.any { it.id == after.id && it.serving == after.serving && it.meal == after.meal } },
-        ) { runPersistenceAction { commands.updateFoodEntry(before) } }
+    fun update(before: FoodEntry, after: FoodEntry): Boolean {
+        if (before.copy(updatedAt = 0) == after.copy(updatedAt = 0)) return true
+        var saved: FoodEntry? = null
+        if (!runPersistenceAction { saved = commands.changeFoodEntry(before, after) }) return false
+        val current = saved ?: return false
+        offerUndo("${after.serving.name} changed", { current in it.nutrition.entries },
+        ) { runPersistenceAction { commands.changeFoodEntry(current, before) } }
+        return true
     }
 
     /** The same food at another meal of the same day. False when it could not be moved: it stays where it was, or it is gone. */
@@ -73,16 +77,20 @@ internal class FoodActions(
         return true
     }
 
-    fun saveMeal(name: String, items: List<FoodServing>) {
+    fun saveMeal(name: String, items: List<FoodServing>): Boolean {
         var saved: SavedMeal? = null
         runPersistenceAction { saved = commands.saveMeal(name, items) }
-        val meal = saved ?: return
-        offerUndo("${meal.name} saved", { data -> data.nutrition.meals.any { it.id == meal.id } }) { runPersistenceAction { commands.deleteSavedMeal(meal.id) } }
+        val meal = saved ?: return false
+        offerUndo("${meal.name} saved", { data -> meal in data.nutrition.meals }) { runPersistenceAction { commands.deleteSavedMeal(meal.id) } }
+        return true
     }
 
-    fun deleteMeal(meal: SavedMeal) {
-        if (!runPersistenceAction { commands.deleteSavedMeal(meal.id) }) return
-        offerUndo("${meal.name} deleted", { data -> data.nutrition.meals.none { it.id == meal.id } }) { runPersistenceAction { commands.restoreSavedMeal(meal) } }
+    fun deleteMeal(meal: SavedMeal): Boolean {
+        var deleted: SavedMeal? = null
+        if (!runPersistenceAction { deleted = commands.deleteSavedMeal(meal.id) }) return false
+        val removed = deleted ?: return false
+        offerUndo("${removed.name} deleted", { data -> data.nutrition.meals.none { it.id == removed.id } }) { runPersistenceAction { commands.restoreSavedMeal(removed) } }
+        return true
     }
 
     /** What was logged of it on [days] follows, and one Undo takes back both. */
@@ -90,19 +98,22 @@ internal class FoodActions(
         var saved: FoodEdit? = null
         runPersistenceAction { saved = commands.saveFoodEdit(food, days, entryId.ifEmpty { null }, from) }
         val edit = saved ?: return null
-        if (edit.before != null || edit.entries.isNotEmpty()) offerUndo("${edit.food.name} changed", { data -> edit.food in data.nutrition.foods },
+        if (edit.before != null || edit.entries.isNotEmpty()) offerUndo("${edit.food.name} changed", { data -> data.nutrition.canUndoFoodEdit(edit) },
         ) { runPersistenceAction { commands.undoFoodEdit(edit) } }
         return edit.food
     }
 
-    fun deleteFood(food: Food) {
-        if (!runPersistenceAction { commands.deleteOwnFood(food.id) }) return
-        offerUndo("${food.name} deleted", { data -> data.nutrition.foods.none { it.id == food.id } }) { runPersistenceAction { commands.restoreOwnFood(food) } }
+    fun deleteFood(food: Food): Boolean {
+        var deleted: Food? = null
+        if (!runPersistenceAction { deleted = commands.deleteOwnFood(food.id) }) return false
+        val removed = deleted ?: return false
+        offerUndo("${removed.name} deleted", { data -> data.nutrition.foods.none { it.id == removed.id } }) { runPersistenceAction { commands.restoreOwnFood(removed) } }
+        return true
     }
 
     fun saveGoals(goals: NutritionGoals): Boolean = runPersistenceAction { commands.saveNutritionGoals(goals) }
 
-    private fun present(added: List<FoodEntry>): (AppData) -> Boolean = { data -> data.nutrition.entries.any { entry -> added.any { it.id == entry.id } } }
+    private fun present(added: List<FoodEntry>): (AppData) -> Boolean = { data -> data.nutrition.entries.containsAll(added) }
 }
 
 /** The person's foods first, then the bundled ones: what an id means right now. */

@@ -29,4 +29,13 @@ class FoodResultsTest {
         assertTrue(ask("8907003120464", whole)!!.isEmpty)
         assertTrue(ask("zzqx", whole)!!.isEmpty)
     }
+
+    @Test fun failureAfterEverydayFoodsIsTerminalAndKeepsThoseFoods() {
+        val loading = FoodLibraryLoad.LoadingPacks(early)
+        val failed = FoodLibraryLoad.Failed(loading.library)
+        assertTrue(!loading.settled && failed.settled)
+        assertEquals(rajma, failed.library?.find(rajma.id))
+        assertTrue(FoodLibraryLoad.Failed(null).settled)
+        assertTrue(FoodLibraryLoad.Ready(whole).settled)
+    }
 }

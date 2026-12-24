@@ -35,7 +35,6 @@ fun BodyChartScreen(
     onMetric: (String) -> Unit,
     onRange: (BodyChartRange) -> Unit,
     onBack: () -> Unit,
-    onDismissTutorial: () -> Unit = {},
     onLogWeight: (() -> Unit)? = null,
 ) {
     val today = rememberToday()
@@ -49,20 +48,14 @@ fun BodyChartScreen(
     val points = metric.inWindow(window).filter { metric.key != "weight" || !it.date.isAfter(today) }
     var selection by rememberSaveable(metricKey, range) { mutableStateOf<String?>(null) }
     val chosen = points.find { it.recordId == selection }
-    var choosingMetric by remember { mutableStateOf(false) }
-    var help by rememberSaveable {
-        mutableStateOf(false)
-    }
-    val dismissHelp = {
-        help = false
-        onDismissTutorial()
-    }
+    var panel by rememberSaveable { mutableStateOf(ChartPanel.NONE) }
+    val dismissHelp = { panel = ChartPanel.NONE }
     Column(Modifier.fillMaxSize()) {
         PageHeading(
             "Body charts",
             onBack,
             actions = {
-                IconButton({ help = true }) { Icon(Icons.Rounded.HelpOutline, "About body charts") }
+                IconButton({ panel = ChartPanel.HELP }) { Icon(Icons.Rounded.HelpOutline, "About body charts") }
             },
         )
         LazyColumn(
@@ -71,13 +64,13 @@ fun BodyChartScreen(
         ) {
             item {
                 Box {
-                    QuietButton({ choosingMetric = true }, Modifier.fillMaxWidth()) {
+                    QuietButton({ panel = ChartPanel.METRICS }, Modifier.fillMaxWidth()) {
                         Text(metric.label, Modifier.weight(1f))
                         Icon(Icons.Rounded.ExpandMore, null)
                     }
                     DropdownMenu(
-                        choosingMetric,
-                        { choosingMetric = false },
+                        panel == ChartPanel.METRICS,
+                        { panel = ChartPanel.NONE },
                         Modifier.heightIn(max = 360.dp),
                     ) {
                         series.forEach { option ->
@@ -85,7 +78,7 @@ fun BodyChartScreen(
                                 text = { Text(option.label) },
                                 onClick = {
                                     onMetric(option.key)
-                                    choosingMetric = false
+                                    panel = ChartPanel.NONE
                                 },
                                 trailingIcon =
                                     if (option.key == metricKey)
@@ -192,7 +185,7 @@ fun BodyChartScreen(
             }
         }
     }
-    if (help)
+    if (panel == ChartPanel.HELP)
         AlertDialog(
             onDismissRequest = dismissHelp,
             title = { Text("About body charts") },
@@ -286,3 +279,5 @@ private fun BodyValuePlot(
         )
     }
 }
+
+private enum class ChartPanel { NONE, METRICS, HELP }

@@ -67,8 +67,7 @@ fun ScaleWeightEditor(
         mutableStateOf(record?.weightKg?.bodyWeightNumber(inputPounds, 6) ?: "")
     }
     var fat by rememberSaveable { mutableStateOf(record?.bodyFatPercent?.bodyNumber(6) ?: "") }
-    var error by rememberSaveable { mutableStateOf("") }
-    var deleting by remember { mutableStateOf(false) }
+    var edit by rememberSaveable(id) { mutableStateOf<WeightEdit>(WeightEdit.Editing) }
     val parsedWeight = weight.bodyDecimal()?.let { if (inputPounds) it / 2.2046226218 else it }
     val weightValid = parsedWeight != null && parsedWeight > 0 && parsedWeight <= 5000
     val fatValid = fat.isBlank() || fat.bodyDecimal()?.let { it in 0.0..100.0 } == true
@@ -78,7 +77,7 @@ fun ScaleWeightEditor(
             onBack,
             actions = {
                 if (record != null)
-                    IconButton({ deleting = true }) {
+                    IconButton({ edit = WeightEdit.Delete }) {
                         Icon(Icons.Rounded.DeleteOutline, "Delete weight")
                     }
             },
@@ -88,20 +87,20 @@ fun ScaleWeightEditor(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigNumberField(weight, { weight = it; error = "" }, "Weight", Modifier.weight(1f), focusNow = record == null)
+                BigNumberField(weight, { weight = it; edit = WeightEdit.Editing }, "Weight", Modifier.weight(1f), focusNow = record == null)
                 SegmentedChoice(listOf(false to "kg", true to "lb"), inputPounds, { usePounds ->
                     if (parsedWeight != null) weight = parsedWeight.bodyWeightNumber(usePounds, 6)
                     inputPounds = usePounds
-                    error = ""
+                    edit = WeightEdit.Editing
                 }, Modifier.width(112.dp))
             }
             if (weight.isNotBlank() && !weightValid) Text("Enter a positive weight (at most 5000 kg).", color = MaterialTheme.colorScheme.error)
-            BodyDateField(date, { date = it; error = "" })
+            BodyDateField(date, { date = it; edit = WeightEdit.Editing })
             BodyNumberField(
                 fat,
                 {
                     fat = it
-                    error = ""
+                    edit = WeightEdit.Editing
                 },
                 "Body fat (optional)",
                 "%",
@@ -109,7 +108,7 @@ fun ScaleWeightEditor(
                 "Enter 0–100%, or leave blank.",
             )
         }
-        BodySaveFooter(error) {
+        BodySaveFooter((edit as? WeightEdit.Failed)?.message.orEmpty()) {
             runCatching {
                     require(weightValid) { "Enter a positive weight (at most 5000 kg)." }
                     require(fatValid) { "Body fat must be 0–100%, or blank." }
@@ -132,18 +131,23 @@ fun ScaleWeightEditor(
                     onSave(ScaleWeightRecord(id, LocalDate.parse(date), kg, percent))
                     feel.play(Touch.LOGGED)
                 }
-                .onFailure { error = it.message ?: "Could not save weight" }
+                .onFailure { edit = WeightEdit.Failed(it.message ?: "Could not save weight") }
         }
     }
-    if (deleting)
+    if (edit == WeightEdit.Delete)
         ConfirmDialog(
             "Delete weigh-in?",
             "This removes only this dated weight and its body fat value.",
             "Delete",
-            { deleting = false },
+            { edit = WeightEdit.Editing },
             {
-                runCatching(onDelete).onFailure { error = it.message ?: "Could not delete weight" }
-                deleting = false
+                edit = runCatching(onDelete).fold({ WeightEdit.Editing }, { WeightEdit.Failed(it.message ?: "Could not delete weight") })
             },
         )
+}
+
+private sealed interface WeightEdit : java.io.Serializable {
+    data object Editing : WeightEdit
+    data object Delete : WeightEdit
+    data class Failed(val message: String) : WeightEdit
 }

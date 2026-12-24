@@ -63,13 +63,17 @@ class HealthSharer<L, T>(
 
     fun earlier(log: L): Int = kind.earlier(log, current.value.ledger, now(), zone())
 
-    suspend fun sync(log: L) = turn.withLock {
+    suspend fun sync(log: L) = syncLatest { log }
+
+    /** Resolve a queued request after taking the lock so it cannot roll back a newer log. */
+    internal suspend fun syncLatest(latest: () -> L) = turn.withLock {
         if (!current.value.ledger.enabled) return@withLock
+        val log = latest()
         report(withContext(Dispatchers.IO) {
             transfers.withAccess(action) { connection ->
                 val recovery = store.recovery()
                 val ledger = current.value.ledger
-                if (recovery != null || ledger.recovery != null) {
+                if (recovery != null || ledger.recovery != null || ledger.protected.isNotEmpty()) {
                     val present = kind.ready(log, now(), zone()).mapTo(mutableSetOf(), kind::id)
                     val guarded = ledger.recovered(recovery, present)
                     if (guarded != ledger) keep(guarded)

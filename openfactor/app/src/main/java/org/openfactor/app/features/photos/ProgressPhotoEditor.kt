@@ -40,14 +40,10 @@ fun ProgressPhotoEditor(
         mutableStateOf(PhotoPosition.entries.map { record?.photos?.get(it) ?: "" })
     }
     var notes by rememberSaveable { mutableStateOf(record?.notes ?: "") }
-    var selected by rememberSaveable { mutableIntStateOf(0) }
     var error by rememberSaveable { mutableStateOf("") }
     var copying by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
-    var viewing by remember { mutableStateOf<PhotoPosition?>(null) }
-    var photoMenu by remember { mutableIntStateOf(-1) }
-    var choosingDate by rememberSaveable { mutableStateOf(false) }
-    var proposedDate by rememberSaveable { mutableStateOf(date) }
+    var panel by rememberSaveable(id) { mutableStateOf<PhotoPanel>(PhotoPanel.Edit) }
+    fun edit() { panel = PhotoPanel.Edit }
     val scope = rememberCoroutineScope()
     val entryFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -59,7 +55,7 @@ fun ProgressPhotoEditor(
         error = ""
     }
     val camera = rememberPoseCamera(vm.photoStore, { error = it }) { position, reference -> attach(position.ordinal, reference); true }
-    val busy = copying || camera.busy
+    val busy = copying || camera.busy || panel is PhotoPanel.Pick
     fun leave() {
         camera.discard()
         vm.cleanPhotos()
@@ -68,6 +64,8 @@ fun ProgressPhotoEditor(
     LaunchedEffect(id) { vm.cleanPhotos(references.filter { it.isNotEmpty() }) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val selected = (panel as? PhotoPanel.Pick)?.index ?: return@rememberLauncherForActivityResult
+            edit()
             if (uri != null) {
                 copying = true
                 scope.launch {
@@ -104,8 +102,7 @@ fun ProgressPhotoEditor(
                 IconButton({ leave() }, modifier = Modifier.focusProperties { canFocus = true }.focusRequester(entryFocus), enabled = !busy) { Icon(Icons.Rounded.Close, "Close photos") }
                 TextButton(
                     {
-                        proposedDate = date
-                        choosingDate = true
+                        panel = PhotoPanel.Date(date)
                     },
                     Modifier.weight(1f).semantics { contentDescription = "Change photo date" },
                     enabled = !busy,
@@ -122,7 +119,7 @@ fun ProgressPhotoEditor(
                     }
                 }
                 if (record != null)
-                    IconButton({ deleting = true }, enabled = !busy) {
+                    IconButton({ panel = PhotoPanel.Delete }, enabled = !busy) {
                         Icon(Icons.Rounded.DeleteOutline, "Delete photo record")
                     }
                 else Spacer(Modifier.width(48.dp))
@@ -145,15 +142,15 @@ fun ProgressPhotoEditor(
                             reference = reference,
                             store = vm.photoStore,
                             enabled = !busy,
-                            menuOpen = photoMenu == index,
+                            menuOpen = (panel as? PhotoPanel.Menu)?.index == index,
                             onTake = { camera.take(position) },
                             onPick = {
-                                selected = index
-                                picker.launch(arrayOf("image/*"))
+                                panel = PhotoPanel.Pick(index)
+                                runCatching { picker.launch(arrayOf("image/*")) }.onFailure { edit(); error = "Could not open photos" }
                             },
-                            onView = { viewing = position },
-                            onOpenMenu = { photoMenu = index },
-                            onDismissMenu = { photoMenu = -1 },
+                            onView = { panel = PhotoPanel.View(position) },
+                            onOpenMenu = { panel = PhotoPanel.Menu(index) },
+                            onDismissMenu = { if (panel is PhotoPanel.Menu) edit() },
                             onRemove = {
                                 references = references.mapIndexed { i, value -> if (i == index) "" else value }
                                 error = ""
@@ -202,32 +199,42 @@ fun ProgressPhotoEditor(
             }
         }
     }
-    if (choosingDate)
+    (panel as? PhotoPanel.Date)?.let { draft ->
         ProgressPhotoDateDialog(
-            proposedDate,
-            { proposedDate = it },
+            draft.value,
+            { panel = PhotoPanel.Date(it) },
             {
-                date = proposedDate
-                choosingDate = false
+                date = draft.value
+                edit()
                 error = ""
             },
-            { choosingDate = false },
+            { edit() },
         )
-    if (deleting)
-        ProgressPhotoDeleteDialog({ deleting = false }) {
+    }
+    if (panel == PhotoPanel.Delete)
+        ProgressPhotoDeleteDialog({ edit() }) {
             runCatching {
                     vm.commands.deleteProgressPhotos(id)
                     onSaved()
                 }
                 .onFailure { error = it.message ?: "Could not delete photos" }
-            deleting = false
+            edit()
         }
-    viewing?.let { position ->
+    (panel as? PhotoPanel.View)?.position?.let { position ->
         PhotoViewerDialog(
             "${position.label}, ${LocalDate.parse(date).dayTitle(rememberToday()).inSentence()}",
             vm.photoStore,
             references[position.ordinal],
             "${position.label} photo",
-        ) { viewing = null }
+        ) { edit() }
     }
+}
+
+private sealed interface PhotoPanel : java.io.Serializable {
+    data object Edit : PhotoPanel
+    data object Delete : PhotoPanel
+    data class View(val position: PhotoPosition) : PhotoPanel
+    data class Pick(val index: Int) : PhotoPanel
+    data class Menu(val index: Int) : PhotoPanel
+    data class Date(val value: String) : PhotoPanel
 }

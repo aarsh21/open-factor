@@ -89,8 +89,8 @@ internal class FoodSearchCallbacks(
     val back: () -> Unit,
     val done: () -> Unit,
     val open: (Food) -> Unit,
-    val add: (FoodAmount) -> Unit,
-    val addAll: (List<FoodServing>, String) -> Unit,
+    val add: (FoodAmount) -> Boolean,
+    val addAll: (List<FoodServing>, String) -> Boolean,
     val openMeal: (SavedMeal) -> Unit,
     val quickAdd: () -> Unit,
     val newFood: (String) -> Unit,
@@ -114,7 +114,7 @@ internal fun FoodSearchScreen(
     /** What was logged during this visit, newest last. */
     added: List<FoodEntry>, addedName: String, on: FoodSearchCallbacks,
 ) {
-    val library = (load as? FoodLibraryLoad.Ready)?.value
+    val library = load.library
     val results = rememberFoodResults(query, log, library, finder)
     val list = rememberLazyListState()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -132,10 +132,11 @@ internal fun FoodSearchScreen(
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("Food results"), list, contentPadding = PaddingValues(bottom = 24.dp)) {
             // It needs no food list to be offered, and what the list finds goes under it.
             if (meant) item(key = "meal") { ReadMeal(query, on) }
+            if (load is FoodLibraryLoad.Failed) item {
+                EmptyContent(if (library == null) "The food list didn’t load" else "Packaged foods didn’t load",
+                    "Your log is safe. Try reading the list again.", "Try again", on.retry, modifier = Modifier.padding(horizontal = 18.dp))
+            }
             when {
-                load == FoodLibraryLoad.Failed -> item {
-                    EmptyContent("The food list didn’t load", "Your log is safe. Try reading the list again.", "Try again", on.retry, modifier = Modifier.padding(horizontal = 18.dp))
-                }
                 query.isBlank() -> {
                     on.unlogged?.let { item(key = "unlogged") { UnloggedRow(it, on.openUnlogged) } }
                     startingPoints(log, finder, date, meal, on)

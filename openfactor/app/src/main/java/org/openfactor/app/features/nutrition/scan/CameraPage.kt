@@ -38,30 +38,47 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.ContextCompat
 
 /** Whether there is a picture, and the one way to ask for it. */
+internal enum class CameraState { NEW, REQUESTING, DENIED, SETTINGS, ALLOWED, BROKEN }
+
 @Stable
-internal class CameraAccess {
-    var allowed by mutableStateOf(false)
-    var broken by mutableStateOf(false)
-    var refused by mutableStateOf(false)
-    val live: Boolean get() = allowed && !broken
+internal class CameraAccess(private val status: androidx.compose.runtime.MutableState<CameraState>) {
+    var state by status
+    val live get() = state == CameraState.ALLOWED
+    val broken get() = state == CameraState.BROKEN
+    val refused get() = state == CameraState.DENIED
     var request: () -> Unit = {}
 }
 
 @Composable
 internal fun rememberCameraAccess(): CameraAccess {
     val context = LocalContext.current
-    val access = remember { CameraAccess().apply { allowed = context.cameraAllowed() } }
-    var asked by rememberSaveable { mutableStateOf(false) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { access.allowed = it; asked = true }
-    LaunchedEffect(Unit) { if (!access.allowed && !asked) ask.launch(Manifest.permission.CAMERA) }
-    // Back from the phone's settings with the answer changed.
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { access.allowed = context.cameraAllowed(); onPauseOrDispose { } }
-    access.refused = asked && !access.allowed
-    access.request = {
-        val again = (context.activity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) ?: true
-        if (!asked || again) ask.launch(Manifest.permission.CAMERA)
-        else context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+    val status = rememberSaveable { mutableStateOf(if (context.cameraAllowed()) CameraState.ALLOWED else CameraState.NEW) }
+    val access = remember { CameraAccess(status) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        access.state = if (it) CameraState.ALLOWED else CameraState.DENIED
     }
+    fun request() {
+        if (access.state == CameraState.REQUESTING || access.state == CameraState.SETTINGS) return
+        val again = context.activity()?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) ?: true
+        runCatching {
+            if (!access.refused || again) {
+                access.state = CameraState.REQUESTING
+                ask.launch(Manifest.permission.CAMERA)
+            } else {
+                access.state = CameraState.SETTINGS
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            }
+        }.onFailure { access.state = CameraState.BROKEN }
+    }
+    LaunchedEffect(Unit) { if (access.state == CameraState.NEW) request() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        when {
+            context.cameraAllowed() -> access.state = CameraState.ALLOWED
+            access.state == CameraState.SETTINGS || access.live -> access.state = CameraState.DENIED
+        }
+        onPauseOrDispose { }
+    }
+    access.request = ::request
     return access
 }
 
@@ -76,7 +93,7 @@ internal fun CameraPage(
     var hasTorch by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(Color.Black).testTag(tag)) {
         if (access.live) {
-            BarcodeCamera(torch, { hasTorch = it }, { access.broken = true }, onCode, Modifier.fillMaxSize(), shutter)
+            BarcodeCamera(torch, { hasTorch = it }, { access.state = CameraState.BROKEN }, onCode, Modifier.fillMaxSize(), shutter)
             over()
         }
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween) {

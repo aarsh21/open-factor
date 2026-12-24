@@ -17,6 +17,31 @@ class BodyTabsJourneyTest {
     private fun await(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { exists(matcher) }
     private fun tab(name: String) = hasText(name) and isSelectable()
 
+    @Test fun chartHelpOnlyOpensWhenAsked() {
+        val store = WorkoutStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val before = store.load()
+        try {
+            store.save(AppData(scaleWeights = listOf(ScaleWeightRecord(weightKg = 74.0)), onboarding = OnboardingState(completed = true)))
+            repeat(2) {
+                ActivityScenario.launch(MainActivity::class.java).use {
+                    await(hasText("Settings"))
+                    compose.onNodeWithText("Settings").performClick()
+                    await(hasText("Body data"))
+                    compose.onNodeWithText("Body data").performClick()
+                    await(hasContentDescription("View charts"))
+                    compose.onNodeWithContentDescription("View charts").performClick()
+                    await(hasText("Body charts"))
+                    compose.onNodeWithText("Got it").assertDoesNotExist()
+                    compose.onNodeWithContentDescription("About body charts").performClick()
+                    await(hasText("Got it"))
+                    compose.onNodeWithText("Got it").performClick()
+                    compose.onNodeWithText("Got it").assertDoesNotExist()
+                    check("bodyCharts" !in store.load().preferences.dismissedTutorials)
+                }
+            }
+        } finally { store.save(before) }
+    }
+
     @Test fun aTapAndASwipeMoveTheSamePage() {
         val store = WorkoutStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val before = store.load()

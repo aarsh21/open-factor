@@ -33,8 +33,18 @@ data class StarterTemplateDay(val name: String, val prescriptions: List<Template
 data class StarterTemplateSplit(val id: String, val name: String, val days: List<StarterTemplateDay?>)
 data class MaterializedTemplateSplit(val routines: List<Routine>, val split: TemplateSplit)
 
-fun Routine.effectivePrescriptions(): List<TemplateExercise> = if (prescriptions.isNotEmpty()) prescriptions
-else exerciseIds.map { TemplateExercise(it, sets = 1, repsMin = null, repsMax = null, restSeconds = null) }
+enum class PrescriptionSource { EXPLICIT, LEGACY, LEGACY_REPEATED }
+
+val Routine.prescriptionSource: PrescriptionSource get() = when {
+    prescriptions.isNotEmpty() -> PrescriptionSource.EXPLICIT
+    exerciseIds.distinct().size != exerciseIds.size -> PrescriptionSource.LEGACY_REPEATED
+    else -> PrescriptionSource.LEGACY
+}
+
+fun Routine.effectivePrescriptions(): List<TemplateExercise> = when (prescriptionSource) {
+    PrescriptionSource.EXPLICIT -> prescriptions
+    else -> exerciseIds.map { TemplateExercise(it, sets = 1, repsMin = null, repsMax = null, restSeconds = null) }
+}
 
 fun Routine.validationError(catalog: List<Exercise>? = null): String? = when {
     id.isBlank() -> "This template needs an identity."
@@ -91,7 +101,7 @@ fun AppData.withStarterSplit(preset: StarterTemplateSplit, catalog: List<Exercis
 fun AppData.withTemplateNote(routineId: String, exerciseId: String, note: String): AppData {
     val routine = routines.find { it.id == routineId } ?: throw IllegalArgumentException("This template is no longer available.")
     require(exerciseId in routine.exerciseIds) { "This exercise is not in ${routine.name}." }
-    require(routine.prescriptions.isNotEmpty() || routine.exerciseIds.distinct().size == routine.exerciseIds.size) {
+    require(routine.prescriptionSource != PrescriptionSource.LEGACY_REPEATED) {
         "Edit ${routine.name} to remove repeated exercises first."
     }
     val prescriptions = routine.effectivePrescriptions().map { if (it.exerciseId == exerciseId) it.copy(note = note.trim()) else it }

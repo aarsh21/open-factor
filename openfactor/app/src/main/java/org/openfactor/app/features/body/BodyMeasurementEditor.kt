@@ -34,10 +34,7 @@ fun BodyMeasurementEditor(
         mutableStateOf(record?.visualBodyFatPercent?.bodyNumber(6) ?: "")
     }
     var error by rememberSaveable { mutableStateOf("") }
-    var deleting by remember { mutableStateOf(false) }
-    var reference by rememberSaveable { mutableStateOf(false) }
-    var choosingDate by rememberSaveable { mutableStateOf(false) }
-    var proposedDate by rememberSaveable { mutableStateOf(date) }
+    var panel by rememberSaveable { mutableStateOf<MeasurementPanel>(MeasurementPanel.Edit) }
     val fatValid = visualFat.isBlank() || visualFat.bodyDecimal()?.let { it in 0.0..100.0 } == true
     val visibleFields = BodyMeasurement.entries.filter { visibility.isVisible(it.key) }
     ModalBottomSheet(
@@ -58,8 +55,7 @@ fun BodyMeasurementEditor(
                 IconButton(onBack) { Icon(Icons.Rounded.Close, "Close measurements") }
                 TextButton(
                     {
-                        proposedDate = date
-                        choosingDate = true
+                        panel = MeasurementPanel.Date(date)
                     },
                     Modifier.weight(1f).semantics { contentDescription = "Change measurement date" },
                 ) {
@@ -79,7 +75,7 @@ fun BodyMeasurementEditor(
                     }
                 }
                 if (record != null)
-                    IconButton({ deleting = true }) {
+                    IconButton({ panel = MeasurementPanel.Delete }) {
                         Icon(Icons.Rounded.DeleteOutline, "Delete measurements")
                     }
                 else Spacer(Modifier.width(48.dp))
@@ -103,7 +99,7 @@ fun BodyMeasurementEditor(
                         !fatValid,
                         "Enter 0–100%, or leave blank.",
                     )
-                    QuietAction("Compare with pictures", Icons.Rounded.GridView, { reference = true }, Modifier.padding(top = 8.dp))
+                    QuietAction("Compare with pictures", Icons.Rounded.GridView, { panel = MeasurementPanel.Reference }, Modifier.padding(top = 8.dp))
                 }
                 visibleFields.forEachIndexed { visibleIndex, field ->
                     if (visibleIndex == 0 || visibleFields[visibleIndex - 1].group != field.group)
@@ -185,37 +181,45 @@ fun BodyMeasurementEditor(
             }
         }
     }
-    if (reference) BodyFatReferenceSheet { reference = false }
-    if (choosingDate)
+    if (panel == MeasurementPanel.Reference) BodyFatReferenceSheet { panel = MeasurementPanel.Edit }
+    (panel as? MeasurementPanel.Date)?.let { draft ->
         AlertDialog(
-            onDismissRequest = { choosingDate = false },
+            onDismissRequest = { panel = MeasurementPanel.Edit },
             title = { Text("Record date") },
-            text = { BodyDateField(proposedDate) { proposedDate = it } },
+            text = { BodyDateField(draft.value) { panel = MeasurementPanel.Date(it) } },
             confirmButton = {
                 TextButton(
                     {
-                        date = proposedDate
-                        choosingDate = false
+                        date = draft.value
+                        panel = MeasurementPanel.Edit
                         error = ""
                     },
-                    enabled = runCatching { LocalDate.parse(proposedDate) }.isSuccess,
+                    enabled = runCatching { LocalDate.parse(draft.value) }.isSuccess,
                 ) {
                     Text("Apply date")
                 }
             },
-            dismissButton = { TextButton({ choosingDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton({ panel = MeasurementPanel.Edit }) { Text("Cancel") } },
         )
-    if (deleting)
+    }
+    if (panel == MeasurementPanel.Delete)
         ConfirmDialog(
             "Delete measurements?",
             "This removes only this dated full-body record.",
             "Delete",
-            { deleting = false },
+            { panel = MeasurementPanel.Edit },
             {
                 runCatching(onDelete).onFailure {
                     error = it.message ?: "Could not delete measurements"
                 }
-                deleting = false
+                panel = MeasurementPanel.Edit
             },
         )
+}
+
+private sealed interface MeasurementPanel : java.io.Serializable {
+    data object Edit : MeasurementPanel
+    data object Delete : MeasurementPanel
+    data object Reference : MeasurementPanel
+    data class Date(val value: String) : MeasurementPanel
 }

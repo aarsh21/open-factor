@@ -77,7 +77,7 @@ object WorkoutNotifications {
         val restState = workout.id to workout.restUntil
         // A new or cleared timer must never leave an old "Rest complete" alert behind.
         if (restState != lastRestState) {
-            if (workout.restUntil == 0L || workout.restUntil > System.currentTimeMillis()) manager.cancel(REST_NOTIFICATION)
+            if (workout.restPhase(System.currentTimeMillis()) != RestPhase.DUE) manager.cancel(REST_NOTIFICATION)
             lastRestState = restState
         }
         val notice = ActiveNotice(workout.id, workout.name, workout.completedSets(), workout.startedAt, workout.pausedAt, workout.pausedDurationMs)
@@ -131,7 +131,7 @@ object WorkoutNotifications {
 
     private fun scheduleRest(context: Context, workout: Workout?) {
         val alarms = context.getSystemService(AlarmManager::class.java)
-        val deadline = workout?.restUntil?.takeIf { it > System.currentTimeMillis() } ?: 0L
+        val deadline = workout?.takeIf { it.restPhase(System.currentTimeMillis()) == RestPhase.COUNTING }?.restUntil ?: 0L
         if (scheduledAlarm?.let { it.workoutId == workout?.id && it.deadline == deadline } == true) return
         val exact = preciseTimersAllowed(context)
         val plan = AlarmPlan(workout?.id, deadline, exact)
@@ -200,7 +200,7 @@ object WorkoutNotifications {
 
 /** Reject broadcasts from timers that were skipped, replaced, or belong to an ended workout. */
 internal fun restAlarmMatches(workout: Workout?, workoutId: String?, deadline: Long, now: Long): Boolean =
-    workout != null && workout.id == workoutId && deadline > 0 && workout.restUntil == deadline && now >= deadline
+    workout != null && workout.id == workoutId && deadline > 0 && workout.restUntil == deadline && workout.restPhase(now) == RestPhase.DUE
 
 class WorkoutRestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

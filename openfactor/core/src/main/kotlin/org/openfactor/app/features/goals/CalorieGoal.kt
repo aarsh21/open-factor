@@ -160,7 +160,21 @@ private const val WORTH_CHANGING_KG = 2.0
  * The goal for the weight someone has now, when it is no longer the one they set. Null while the old one still fits.
  * Staying the same weight is never asked again: a goal that went up with the weight would be the opposite of staying.
  */
-fun AppData.goalForNow(today: LocalDate = LocalDate.now()): NutritionGoals? {
+fun AppData.goalForNow(today: LocalDate = LocalDate.now()): NutritionGoals? = goalRevision(today)?.proposed
+
+data class GoalRevision(val original: NutritionGoals, val proposed: NutritionGoals, val day: LocalDate) {
+    val maintenance get() = proposed.plan?.aim == BodyAim.HOLD
+}
+
+/** Reject a stale offer if a new reading, manual override or changed plan superseded it. */
+fun WorkoutCommands.acceptGoalRevision(offer: GoalRevision, today: LocalDate = LocalDate.now()): Boolean = withSnapshot {
+    if (it.goalRevision(today) != offer) false else {
+        saveNutritionGoals(offer.proposed)
+        true
+    }
+}
+
+fun AppData.goalRevision(today: LocalDate): GoalRevision? {
     val plan = nutrition.goals.plan?.takeIf { it.aim != BodyAim.HOLD } ?: return null
     val now = scaleWeights.filter { it.date <= today }.maxWithOrNull(compareBy<ScaleWeightRecord> { it.date }.thenBy { it.healthConnectOrigin == null })?.weightKg ?: return null
     val there = plan.targetKg?.let { if (plan.aim == BodyAim.LOSE) now <= it else now >= it } == true
@@ -170,5 +184,6 @@ fun AppData.goalForNow(today: LocalDate = LocalDate.now()): NutritionGoals? {
     val aim = if (there || !planner.can(plan.aim, preferences.pounds)) BodyAim.HOLD else plan.aim
     val pace = planner.pace(aim, preferences.pounds, plan.paceKg)
     val goal = planner.goal(aim, pace)
-    return nutrition.goals.copy(kcal = goal.kcal, protein = if (nutrition.goals.proteinIsPlanned) goal.protein else nutrition.goals.protein, plan = plan.copy(aim = aim, fromKg = now, paceKg = pace, targetKg = plan.targetKg.takeIf { aim != BodyAim.HOLD }))
+    val proposed = nutrition.goals.copy(kcal = goal.kcal, protein = if (nutrition.goals.proteinIsPlanned) goal.protein else nutrition.goals.protein, plan = plan.copy(aim = aim, fromKg = now, paceKg = pace, targetKg = plan.targetKg.takeIf { aim != BodyAim.HOLD }))
+    return GoalRevision(nutrition.goals, proposed, today)
 }

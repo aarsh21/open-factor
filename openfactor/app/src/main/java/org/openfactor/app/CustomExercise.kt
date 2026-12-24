@@ -28,29 +28,27 @@ private enum class CustomChoice { METRIC1, METRIC2, TYPE, LATERALITY, JOINT1, JO
 @Composable
 fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit, initialDraft: CustomExerciseDraft? = null, onSave: (CustomExerciseDraft) -> Unit) {
     var draft by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(initialDraft ?: CustomExerciseDraft()) }
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    var choice by rememberSaveable { mutableStateOf<CustomChoice?>(null) }
-    var equipmentIndex by rememberSaveable { mutableIntStateOf(-1) }
-    var supportEdit by rememberSaveable { mutableStateOf(false) }
-    fun back() { if (step > 0) step-- else onBack() }
+    var step by rememberSaveable { mutableStateOf(CustomStep.BASICS) }
+    var panel by rememberSaveable { mutableStateOf<CustomPanel>(CustomPanel.None) }
+    fun back() { if (step != CustomStep.BASICS) step = CustomStep.entries[step.ordinal - 1] else onBack() }
     BackHandler { back() }
     val equipmentNames = remember(catalog) { catalog.items.associate { it.id to it.name } }
     fun groupName(group: Set<String>, empty: String = "Bodyweight Only") =
         group.map { equipmentNames[it] ?: it }.sorted().joinToString(" + ").ifEmpty { empty }
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading("New exercise", ::back)
-        StepBar(step, 5, Modifier.padding(horizontal = Gutter))
+        StepBar(step.ordinal, CustomStep.entries.size, Modifier.padding(horizontal = Gutter))
         key(step) {
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
-                    listOf("Name and type", "Muscles", "Equipment", "Details", "One last look")[step],
+                    step.title,
                     style = MaterialTheme.typography.displaySmall,
                 )
                 when (step) {
-                    0 -> {
+                    CustomStep.BASICS -> {
                         if (initialDraft != null) Text(
                             "Review the copied properties before creating a separate exercise. Choose any missing type or equipment. Demonstration media, history and exercise overrides are not copied.",
                             color = OF.muted,
@@ -59,15 +57,15 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                             label = { Text("Exercise name") }, supportingText = { Text("Required") }, singleLine = true)
                         Text("Trackable metric · required", style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ChoiceField("Trackable metric 1", draft.metric1?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC1 }
-                            ChoiceField("Trackable metric 2", draft.metric2?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { choice = CustomChoice.METRIC2 }
+                            ChoiceField("Trackable metric 1", draft.metric1?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { panel = CustomPanel.Choice(CustomChoice.METRIC1) }
+                            ChoiceField("Trackable metric 2", draft.metric2?.customLabel ?: "None", Modifier.weight(1f), showLabel = false) { panel = CustomPanel.Choice(CustomChoice.METRIC2) }
                         }
                         if (draft.metrics.isNotEmpty() && !draft.copy(name = "check", type = CustomExerciseType.COMPOUND_UPPER).validBasics)
                             Text("Choose different metric types for the two fields.", color = MaterialTheme.colorScheme.error)
-                        ChoiceField("Type", draft.type?.label ?: "Select type") { choice = CustomChoice.TYPE }
-                        ChoiceField("Laterality", draft.laterality) { choice = CustomChoice.LATERALITY }
+                        ChoiceField("Type", draft.type?.label ?: "Select type") { panel = CustomPanel.Choice(CustomChoice.TYPE) }
+                        ChoiceField("Laterality", draft.laterality) { panel = CustomPanel.Choice(CustomChoice.LATERALITY) }
                     }
-                    1 -> {
+                    CustomStep.MUSCLES -> {
                         Text("Tap a muscle to cycle through Primary, Secondary, and unselected.", color = OF.muted)
                         val upper = listOf("Chest", "Upper Back", "Lats", "Biceps", "Triceps", "Front Delts", "Side Delts", "Lower Back", "Abs", "Rear Delts", "Upper Traps", "Forearms", "Obliques", "Neck", "Serratus")
                         val lower = listOf("Quads", "Glutes", "Hamstrings", "Calves", "Adductors", "Abductors", "Hip flexors", "Tibs")
@@ -95,11 +93,11 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                             }
                         }
                     }
-                    2 -> {
+                    CustomStep.EQUIPMENT -> {
                         if (draft.resistance.isEmpty()) Text("Select resistance equipment or Bodyweight Only to continue.", color = MaterialTheme.colorScheme.error)
                         draft.resistance.forEachIndexed { index, group ->
                             EquipmentRequirementRow(if (index == 0) "Resistance" else "Alternate Resistance ${index + 1}", groupName(group),
-                                { equipmentIndex = index; supportEdit = false },
+                                { panel = CustomPanel.Equipment(index, support = false) },
                                 if (index == 0) null else ({ draft = draft.copy(resistance = draft.resistance.filterIndexed { i, _ -> i != index }) }))
                         }
                         HorizontalDivider(color = OF.line)
@@ -107,13 +105,13 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                         Text("Equipment that assists, stabilizes, or makes the movement possible, without adding resistance", color = OF.muted)
                         draft.support.forEachIndexed { index, group ->
                             EquipmentRequirementRow("Support ${index + 1}", groupName(group),
-                                { equipmentIndex = index; supportEdit = true },
+                                { panel = CustomPanel.Equipment(index, support = true) },
                                 { draft = draft.copy(support = draft.support.filterIndexed { i, _ -> i != index }) })
                         }
-                        QuietButton({ equipmentIndex = draft.support.size; supportEdit = true }) { Text(if (draft.support.isEmpty()) "Add support" else "Add alternate support") }
+                        QuietButton({ panel = CustomPanel.Equipment(draft.support.size, support = true) }) { Text(if (draft.support.isEmpty()) "Add support" else "Add alternate support") }
                         if (draft.support.isEmpty()) Text("Optional", color = OF.muted)
                     }
-                    3 -> {
+                    CustomStep.DETAILS -> {
                         RatingField("Range of motion", draft.rom) { draft = draft.copy(rom = it) }
                         RatingField("Stability", draft.stability) { draft = draft.copy(stability = it) }
                         InputField(
@@ -126,8 +124,8 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                         val weight = data.scaleWeights.filter { it.date <= LocalDate.now() }.maxByOrNull { it.date }
                         if (weight != null && draft.contribution != null)
                             Text("${(weight.weightKg * requireNotNull(draft.contribution) / 100).displayWeight(data.preferences.pounds)} ${if (data.preferences.pounds) "lb" else "kg"} at your current weight", color = OF.muted)
-                        ChoiceField("Primary joint action", draft.primaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT1 }
-                        ChoiceField("Secondary joint action", draft.secondaryJoint.ifBlank { "None" }) { choice = CustomChoice.JOINT2 }
+                        ChoiceField("Primary joint action", draft.primaryJoint.ifBlank { "None" }) { panel = CustomPanel.Choice(CustomChoice.JOINT1) }
+                        ChoiceField("Secondary joint action", draft.secondaryJoint.ifBlank { "None" }) { panel = CustomPanel.Choice(CustomChoice.JOINT2) }
                         InputField(
                             draft.alternateNames, { draft = draft.copy(alternateNames = it) }, Modifier.fillMaxWidth(),
                             minLines = 2, maxLines = 4,
@@ -135,7 +133,7 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                         )
                         InputField(draft.instructions, { draft = draft.copy(instructions = it) }, Modifier.fillMaxWidth(), label = { Text("Instructions and technique notes") }, minLines = 2, maxLines = 6)
                     }
-                    4 -> {
+                    CustomStep.REVIEW -> {
                         Surface(color = OF.palette.warning, contentColor = OF.palette.onWarning, shape = OF.shape) {
                             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Rounded.Warning, null)
@@ -164,18 +162,24 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
             }
         }
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (step == 1) Text("${draft.primary.size} primary, ${draft.secondary.size} secondary")
-            if (step == 2) QuietButton(
-                { equipmentIndex = draft.resistance.size; supportEdit = false }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            if (step == CustomStep.MUSCLES) Text("${draft.primary.size} primary, ${draft.secondary.size} secondary")
+            if (step == CustomStep.EQUIPMENT) QuietButton(
+                { panel = CustomPanel.Equipment(draft.resistance.size, support = false) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) { Text(if (draft.resistance.isEmpty()) "Add resistance" else "Add alternate resistance") }
             PrimaryAction(
-                if (step == 4) "Create" else if (step == 1 && draft.primary.isEmpty() && draft.secondary.isEmpty()) "Skip" else "Next",
-                { if (step == 4) runPersistenceAction { onSave(draft) } else step++ },
-                enabled = when (step) { 0 -> draft.validBasics; 2 -> draft.resistance.isNotEmpty(); 3 -> draft.validDetails; 4 -> draft.validBasics && draft.validDetails; else -> true },
+                if (step == CustomStep.REVIEW) "Create" else if (step == CustomStep.MUSCLES && draft.primary.isEmpty() && draft.secondary.isEmpty()) "Skip" else "Next",
+                { if (step == CustomStep.REVIEW) runPersistenceAction { onSave(draft) } else step = CustomStep.entries[step.ordinal + 1] },
+                enabled = when (step) {
+                    CustomStep.BASICS -> draft.validBasics
+                    CustomStep.MUSCLES -> true
+                    CustomStep.EQUIPMENT -> draft.resistance.isNotEmpty()
+                    CustomStep.DETAILS -> draft.validDetails
+                    CustomStep.REVIEW -> draft.validBasics && draft.validDetails
+                },
             )
         }
     }
-    choice?.let { selected ->
+    (panel as? CustomPanel.Choice)?.choice?.let { selected ->
         val title = when (selected) {
             CustomChoice.METRIC1 -> "Trackable metric 1"; CustomChoice.METRIC2 -> "Trackable metric 2"
             CustomChoice.TYPE -> "Type"; CustomChoice.LATERALITY -> "Laterality"
@@ -197,7 +201,7 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
         }
         val descriptions = if (selected in listOf(CustomChoice.METRIC1, CustomChoice.METRIC2))
             customMetricOrder.associate { it.customLabel to it.customDescription } else emptyMap()
-        ChoiceSheet(title, options, current, descriptions, { choice = null }) { value ->
+        ChoiceSheet(title, options, current, descriptions, { panel = CustomPanel.None }) { value ->
             draft = when (selected) {
                 CustomChoice.METRIC1 -> draft.copy(metric1 = customMetricOrder.find { it.customLabel == value })
                 CustomChoice.METRIC2 -> draft.copy(metric2 = customMetricOrder.find { it.customLabel == value })
@@ -206,20 +210,20 @@ fun CustomExercise(data: AppData, catalog: EquipmentCatalog, onBack: () -> Unit,
                 CustomChoice.JOINT1 -> draft.copy(primaryJoint = value.takeUnless { it == "None" }.orEmpty())
                 CustomChoice.JOINT2 -> draft.copy(secondaryJoint = value.takeUnless { it == "None" }.orEmpty())
             }
-            choice = null
+            panel = CustomPanel.None
         }
     }
-    if (equipmentIndex >= 0) {
+    (panel as? CustomPanel.Equipment)?.let { (equipmentIndex, supportEdit) ->
         val groups = if (supportEdit) draft.support else draft.resistance
         EquipmentChoiceSheet(
             if (supportEdit) "Support equipment" else "Resistance equipment", catalog.items,
-            groups.getOrNull(equipmentIndex).orEmpty(), !supportEdit, { equipmentIndex = -1 },
+            groups.getOrNull(equipmentIndex).orEmpty(), !supportEdit, { panel = CustomPanel.None },
         ) { selected ->
             val updated = groups.toMutableList().apply {
                 if (equipmentIndex == size) add(selected) else this[equipmentIndex] = selected
             }
             draft = if (supportEdit) draft.copy(support = updated) else draft.copy(resistance = updated)
-            equipmentIndex = -1
+            panel = CustomPanel.None
         }
     }
 }
@@ -338,4 +342,13 @@ private fun EquipmentChoiceSheet(title: String, equipment: List<EquipmentItem>, 
             }
         }
     }
+}
+
+private enum class CustomStep(val title: String) {
+    BASICS("Name and type"), MUSCLES("Muscles"), EQUIPMENT("Equipment"), DETAILS("Details"), REVIEW("One last look"),
+}
+private sealed interface CustomPanel : java.io.Serializable {
+    data object None : CustomPanel
+    data class Choice(val choice: CustomChoice) : CustomPanel
+    data class Equipment(val index: Int, val support: Boolean) : CustomPanel
 }

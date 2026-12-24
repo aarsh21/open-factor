@@ -9,6 +9,14 @@ enum class SetKind(val label: String) {
 
 enum class SetSide(val label: String) { LEFT("Left"), RIGHT("Right") }
 
+enum class SetRole { ROOT, RIGHT, COMPONENT, COMPONENT_RIGHT }
+
+val LoggedSet.role: SetRole get() = when {
+    segmentOf != null -> if (pairId == null) SetRole.COMPONENT else SetRole.COMPONENT_RIGHT
+    pairId != null -> SetRole.RIGHT
+    else -> SetRole.ROOT
+}
+
 val LoggedSet.logicalRootId: String get() = segmentOf ?: pairId ?: id
 val LoggedSet.componentId: String get() = pairId ?: id
 
@@ -19,8 +27,8 @@ data class LogicalSet(val root: LoggedSet, val components: List<List<LoggedSet>>
 }
 
 fun SessionExercise.logicalSets(): List<LogicalSet> =
-    sets.filter { it.segmentOf == null && it.pairId == null }.map { root ->
-        val components = listOf(root) + sets.filter { it.segmentOf == root.id && it.pairId == null }
+    sets.filter { it.role == SetRole.ROOT }.map { root ->
+        val components = listOf(root) + sets.filter { it.role == SetRole.COMPONENT && it.segmentOf == root.id }
         LogicalSet(root, components.map { component -> listOf(component) + sets.filter { it.pairId == component.id } })
     }
 
@@ -39,7 +47,7 @@ fun SessionExercise.validateSetLinks(): SessionExercise = apply {
         if (set.side == SetSide.LEFT) require(sets.count { it.pairId == set.id } == 1) { "Missing or duplicate right side" }
         set.segmentOf?.let { id ->
             val root = requireNotNull(byId[id]) { "Missing Myo root" }
-            require(root.id != set.id && root.segmentOf == null && root.pairId == null && root.kind == SetKind.MYO && !root.warmup) { "Invalid Myo root" }
+            require(root.id != set.id && root.role == SetRole.ROOT && root.kind == SetKind.MYO && !root.warmup) { "Invalid Myo root" }
             require(set.kind == SetKind.MYO && !set.warmup && (set.side == null) == (root.side == null)) { "Invalid Myo component" }
         }
     }
@@ -140,4 +148,25 @@ fun Workout.nextSupersetExercise(currentId: String): String? {
     val earliest = positions.minOfOrNull { it.second } ?: return null
     val eligible = positions.filter { it.second == earliest && it.first != current }.map { it.first }
     return (eligible.firstOrNull { it > current } ?: eligible.firstOrNull())?.let { exercises[it].id }
+}
+
+internal sealed interface NextExercise {
+    data object Stay : NextExercise
+    data class Superset(val id: String) : NextExercise
+    data class Unfinished(val id: String) : NextExercise
+}
+
+/** Called on the post-completion snapshot. A superset round takes priority over ordinary advancement. */
+internal fun Workout.nextAfterSet(index: Int, workingGroupDone: Boolean, prefs: Preferences): NextExercise {
+    val current = exercises[index]
+    if (workingGroupDone && prefs.supersetAutoNext) {
+        nextSupersetExercise(current.id)?.let { return NextExercise.Superset(it) }
+    }
+    if (prefs.exerciseAutoNext && current.sets.all { it.completed }) {
+        for (offset in 1 until exercises.size) {
+            val next = exercises[(index + offset) % exercises.size]
+            if (next.sets.any { !it.completed }) return NextExercise.Unfinished(next.id)
+        }
+    }
+    return NextExercise.Stay
 }

@@ -157,4 +157,15 @@ class HealthReadingTest {
         assertEquals(listOf(null, null, null, 1f, .5f, null, 0f), week.stepHistory(today, 7).days.againstTheBest())
         assertTrue(readings.state.stepHistory(today, 7).days.againstTheBest().isEmpty())
     }
+
+    @Test fun latePermissionCallbacksDoNotStartAnotherRead() {
+        val phone = Phone()
+        phone.reading.connect()
+        phone.answer(weight)
+        phone.full = true
+        phone.reading.answered(emptySet())
+        phone.reading.answered(setOf(weight))
+        assertTrue(phone.reading.synced)
+        assertNull(phone.reading.problem)
+    }
 }

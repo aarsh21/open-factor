@@ -141,22 +141,20 @@ class HealthConnectTransfers(
             first.minusDays(2).atStartOfDay(zone).toInstant(), last.plusDays(3).atStartOfDay(zone).toInstant(),
         )
         val weights = mutableListOf<WeightRecord>()
-        var token: String? = null
-        do {
+        readProviderPages { token ->
             val page = connection.readRecords(ReadRecordsRequest(WeightRecord::class,
                 timeRangeFilter = range, pageToken = token))
             weights += page.records
-            token = page.pageToken
-        } while (token != null)
+            page.pageToken
+        }
         val fat = mutableListOf<BodyFatRecord>()
         if (includeBodyFat) {
-            token = null
-            do {
+            readProviderPages { token ->
                 val page = connection.readRecords(ReadRecordsRequest(BodyFatRecord::class,
                     timeRangeFilter = range, pageToken = token))
                 fat += page.records
-                token = page.pageToken
-            } while (token != null)
+                page.pageToken
+            }
         }
         // Nothing is merged into local data until both paged reads finish successfully.
         return healthConnectScaleWeights(weights, fat, zone, ownPackage, first..last)
@@ -178,13 +176,12 @@ class HealthConnectTransfers(
         }
         if (days.isEmpty()) return days
         val overlaps = StepOverlapCheck(zone, first..last)
-        var token: String? = null
-        do {
+        readProviderPages { token ->
             val page = connection.readRecords(ReadRecordsRequest(StepsRecord::class,
                 timeRangeFilter = range, pageToken = token))
             page.records.forEach(overlaps::add)
-            token = page.pageToken
-        } while (token != null)
+            page.pageToken
+        }
         return days.map(overlaps::adjust)
     }
 
@@ -215,4 +212,14 @@ class HealthConnectVersions(context: Context) {
 fun nextHealthConnectVersion(previous: Long, clockMillis: Long): Long {
     require(previous >= 0 && previous < Long.MAX_VALUE) { "Export version exhausted" }
     return maxOf(previous + 1, clockMillis.coerceAtLeast(0))
+}
+
+/** A null token starts a read and terminates a response. A repeated token cannot complete a snapshot. */
+internal suspend fun readProviderPages(read: suspend (String?) -> String?) {
+    val seen = mutableSetOf<String>()
+    var token = read(null)
+    while (token != null) {
+        check(seen.add(token)) { "Health Connect returned a repeated page" }
+        token = read(token)
+    }
 }

@@ -27,6 +27,5 @@ fun AppData.canUndoSetRemoval(undo: SetRemovalUndo): Boolean = active?.sameWorkA
 fun AppData.withoutSetRemoval(undo: SetRemovalUndo): AppData =
     if (!canUndoSetRemoval(undo)) this
     else copy(active = active?.let { now ->
-        undo.before.copy(selectedExerciseId = now.selectedExerciseId, effortPrompts = now.effortPrompts,
-            restUntil = now.restUntil, pausedAt = now.pausedAt, pausedDurationMs = now.pausedDurationMs)
+        undo.before.withClockOf(now).copy(selectedExerciseId = now.selectedExerciseId, effortPrompts = now.effortPrompts)
     })

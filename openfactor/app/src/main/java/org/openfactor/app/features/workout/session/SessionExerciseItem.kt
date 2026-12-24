@@ -39,11 +39,8 @@ internal fun SessionExerciseItem(
             properties = mapOf("Metrics" to se.metrics(null).joinToString { it.catalogName }))
     }
     val metrics = remember(e) { e.loggingMetrics() }
-    var remove by rememberSaveable(se.id) { mutableStateOf(false) }
-    var exerciseMenu by remember { mutableStateOf(false) }
+    var panel by rememberSaveable(se.id) { mutableStateOf(ExercisePanel.NONE) }
     // Saveable, so a half-written note's dialog comes back after rotation or process death.
-    var exerciseNotes by rememberSaveable(se.id) { mutableStateOf(false) }
-    var templateNote by rememberSaveable(se.id) { mutableStateOf(false) }
     val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
     val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
     // Last time's logs, paired row by row: shown as hints in empty fields. Only the row's own ✓ accepts them.
@@ -54,12 +51,8 @@ internal fun SessionExerciseItem(
     }
     val previousBySet = remember(previous, se.sets) { se.previousValues(previous) }
     val moreLoadCue = remember(previous, previousBySet, se.sets) { se.showsMoreLoadCue(previous, previousBySet) }
-    var plateCalculator by rememberSaveable(se.id) { mutableStateOf(false) }
-    var superset by rememberSaveable(se.id) { mutableStateOf(false) }
-    var mergeSides by rememberSaveable(se.id) { mutableStateOf(false) }
     val logicalSets = remember(se) { se.logicalSets() }
     SideEffect { keypad?.order(logicalSets, metrics) }
-    var targets by rememberSaveable(se.id) { mutableStateOf(false) }
     val showTargets = se.sets.any { it.targetRepsMin != null || it.targetRepsMax != null || it.targetRir != null }
     Box(modifier) {
         Column {
@@ -74,27 +67,27 @@ internal fun SessionExerciseItem(
                     Text("Guide")
                 }
                 Box {
-                    IconButton({ exerciseMenu = true }) { Icon(Icons.Rounded.MoreVert, "Exercise options for ${e.title}") }
-                    DropdownMenu(exerciseMenu, { exerciseMenu = false }) {
-                        DropdownMenuItem(text = { Text("Exercise guide") }, onClick = { exerciseMenu = false; focus.clearFocus(); onOpenGuidance(e.id) })
-                        DropdownMenuItem(text = { Text("Swap exercise…") }, onClick = { exerciseMenu = false; focus.clearFocus(); onSwap(se.id) })
-                        DropdownMenuItem(text = { Text("Targets & rest") }, onClick = { exerciseMenu = false; targets = true })
-                        if (e.usesLoadedBar()) DropdownMenuItem(text = { Text("Plate calculator") }, onClick = { exerciseMenu = false; focus.clearFocus(); plateCalculator = true })
+                    IconButton({ panel = ExercisePanel.MENU }) { Icon(Icons.Rounded.MoreVert, "Exercise options for ${e.title}") }
+                    DropdownMenu(panel == ExercisePanel.MENU, { panel = ExercisePanel.NONE }) {
+                        DropdownMenuItem(text = { Text("Exercise guide") }, onClick = { panel = ExercisePanel.NONE; focus.clearFocus(); onOpenGuidance(e.id) })
+                        DropdownMenuItem(text = { Text("Swap exercise…") }, onClick = { panel = ExercisePanel.NONE; focus.clearFocus(); onSwap(se.id) })
+                        DropdownMenuItem(text = { Text("Targets & rest") }, onClick = { panel = ExercisePanel.TARGETS })
+                        if (e.usesLoadedBar()) DropdownMenuItem(text = { Text("Plate calculator") }, onClick = { panel = ExercisePanel.NONE; focus.clearFocus(); panel = ExercisePanel.PLATES })
                         if (metrics.any { it.isReps }) DropdownMenuItem(
                             text = { Text(if (data.preferences.rateEffortAfterExercise) "Turn off effort prompt" else "Ask effort after exercise") },
-                            onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.settings { it.copy(rateEffortAfterExercise = !it.rateEffortAfterExercise) } } },
+                            onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.settings { it.copy(rateEffortAfterExercise = !it.rateEffortAfterExercise) } } },
                         )
-                        DropdownMenuItem(text = { Text("Exercise notes") }, onClick = { exerciseMenu = false; exerciseNotes = true })
-                        if (sourceRoutine != null) DropdownMenuItem(text = { Text("Template note") }, onClick = { exerciseMenu = false; templateNote = true })
+                        DropdownMenuItem(text = { Text("Exercise notes") }, onClick = { panel = ExercisePanel.NOTES })
+                        if (sourceRoutine != null) DropdownMenuItem(text = { Text("Template note") }, onClick = { panel = ExercisePanel.TEMPLATE_NOTE })
                         DropdownMenuItem(text = { Text(if (se.sets.any { it.side != null }) "Use left logs only…" else "Log left and right separately") }, onClick = {
-                            exerciseMenu = false
-                            if (se.sets.any { it.side != null }) mergeSides = true else runPersistenceAction { vm.commands.splitSides(se.id) }
+                            panel = ExercisePanel.NONE
+                            if (se.sets.any { it.side != null }) panel = ExercisePanel.MERGE else runPersistenceAction { vm.commands.splitSides(se.id) }
                         }, enabled = se.sets.isNotEmpty())
-                        DropdownMenuItem(text = { Text("Create superset…") }, enabled = workout.exercises.size > 1, onClick = { exerciseMenu = false; superset = true })
-                        if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
-                        DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
-                        DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { exerciseMenu = false; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
-                        DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { exerciseMenu = false; remove = true })
+                        DropdownMenuItem(text = { Text("Create superset…") }, enabled = workout.exercises.size > 1, onClick = { panel = ExercisePanel.SUPERSET })
+                        if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
+                        DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
+                        DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
+                        DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { panel = ExercisePanel.REMOVE })
                     }
                 }
             }
@@ -106,7 +99,7 @@ internal fun SessionExerciseItem(
             ExerciseNotes(
                 se, pinned = data.exerciseDefaults[e.id]?.note.orEmpty(), templateName = sourceRoutine?.name,
                 templateNote = sourceRoutine?.prescriptions?.find { it.exerciseId == se.exerciseId }?.note.orEmpty(),
-                last = lastNote, onEditSession = { exerciseNotes = true }, onEditTemplate = { templateNote = true },
+                last = lastNote, onEditSession = { panel = ExercisePanel.NOTES }, onEditTemplate = { panel = ExercisePanel.TEMPLATE_NOTE },
                 onDismissLast = { runPersistenceAction { vm.commands.dismissLastNote(se.id) } },
             )
             if (moreLoadCue) Text(
@@ -114,10 +107,10 @@ internal fun SessionExerciseItem(
                 Modifier.padding(top = 8.dp).testTag("progression-cue-${se.id}"),
                 style = MaterialTheme.typography.bodySmall, color = OF.muted,
             )
-            if (targets)
-                WorkoutTargetsDialog(se, workout.targetRirLimit, { targets = false }) { values, rest ->
+            if (panel == ExercisePanel.TARGETS)
+                WorkoutTargetsDialog(se, workout.targetRirLimit, { panel = ExercisePanel.NONE }) { values, rest ->
                     vm.commands.saveExerciseTargets(se.id, values, rest)
-                    targets = false
+                    panel = ExercisePanel.NONE
                 }
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 6.dp),
@@ -158,18 +151,21 @@ internal fun SessionExerciseItem(
                             exerciseName = e.title + (s.side?.let { " ${it.label.lowercase()}" } ?: "") +
                                 (if (componentIndex > 0) " Myo component $componentIndex" else ""),
                             onChange = { changed -> runPersistenceAction { vm.commands.editSet(seId, setId) { changed } } },
-                            onComplete = { runPersistenceAction {
-                                if (keypad?.logging != true) focus.clearFocus()
-                                val before = vm.data.value.active?.takeIf { it.id == workoutId }
-                                    ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
-                                vm.commands.toggleSetCompletion(seId, setId, lastTime)
-                                val after = vm.data.value.active?.takeIf { it.id == workoutId }
-                                    ?.exercises?.find { it.id == seId }?.sets?.find { it.id == setId }
-                                // Acknowledge a committed log, never undo, validation or restoration.
-                                if (before?.completed == false && after?.completed == true)
-                                    feel.play(Touch.LOGGED)
-                            } },
-                            onDelete = { runPersistenceAction { vm.commands.removeSetWithUndo(seId, setId)?.let { onSetRemoved(it, removedLabel) } } },
+                            onComplete = {
+                                var result = SetCommit.REJECTED
+                                runPersistenceAction {
+                                    result = vm.commands.commitSet(workoutId, seId, setId, s.completed, lastTime)
+                                }
+                                if (result != SetCommit.REJECTED && keypad?.logging != true) focus.clearFocus()
+                                if (result == SetCommit.LOGGED) feel.play(Touch.LOGGED)
+                                result != SetCommit.REJECTED
+                            },
+                            onDelete = {
+                                var removed: SetRemovalUndo? = null
+                                runPersistenceAction { removed = vm.commands.removeSetWithUndo(seId, setId) }
+                                removed?.let { onSetRemoved(it, removedLabel) }
+                                removed != null
+                            },
                             onKind = { kind, isWarmup -> runPersistenceAction { vm.commands.setKind(seId, setId, kind, isWarmup) } },
                             hasExtras = group.components.size > 1,
                             showTargets = showTargets,
@@ -242,45 +238,47 @@ internal fun SessionExerciseItem(
         }
     }
     // Starts empty: last time's note is a reference, not today's words to re-save.
-    if (exerciseNotes) NoteDialog("Exercise notes", se.notes, { exerciseNotes = false }, {
+    if (panel == ExercisePanel.NOTES) NoteDialog("Exercise notes", se.notes, { panel = ExercisePanel.NONE }, {
         vm.commands.exerciseNotes(se.id, it)
-        exerciseNotes = false
+        panel = ExercisePanel.NONE
         null
     }, placeholder = lastNote?.takeIf { se.notes.isBlank() }?.text,
         supporting = lastNote?.takeIf { se.notes.isBlank() }?.let { "Starts empty. Last time's note stays with that workout." })
-    if (templateNote && sourceRoutine != null) NoteDialog("Template note",
-        sourceRoutine.prescriptions.find { it.exerciseId == se.exerciseId }?.note.orEmpty(), { templateNote = false }, {
-            vm.commands.saveTemplateNote(sourceRoutine.id, se.exerciseId, it).also { error -> if (error == null) templateNote = false }
+    if (panel == ExercisePanel.TEMPLATE_NOTE && sourceRoutine != null) NoteDialog("Template note",
+        sourceRoutine.prescriptions.find { it.exerciseId == se.exerciseId }?.note.orEmpty(), { panel = ExercisePanel.NONE }, {
+            vm.commands.saveTemplateNote(sourceRoutine.id, se.exerciseId, it).also { error -> if (error == null) panel = ExercisePanel.NONE }
         }, supporting = "Saved to ${sourceRoutine.name}; shows each time you start it.", limit = TEMPLATE_NOTE_LIMIT)
-    if (plateCalculator) PlateCalculatorSheet(
+    if (panel == ExercisePanel.PLATES) PlateCalculatorSheet(
         initialKg = se.sets.firstOrNull { !it.completed && !it.warmup && (it.weightKg ?: 0.0) > 0 }?.weightKg
             ?: se.sets.firstOrNull { !it.completed && !it.warmup }?.let { previousBySet[it.id]?.weightKg }
             ?: se.sets.lastOrNull { it.completed && !it.warmup }?.weightKg,
         pounds = data.preferences.pounds,
-        onDismiss = { plateCalculator = false },
+        onDismiss = { panel = ExercisePanel.NONE },
     )
-    if (superset) SupersetDialog(workout, se.id, exercises, { superset = false }) { ids ->
+    if (panel == ExercisePanel.SUPERSET) SupersetDialog(workout, se.id, exercises, { panel = ExercisePanel.NONE }) { ids ->
         vm.commands.groupSuperset(ids)
-        superset = false
+        panel = ExercisePanel.NONE
     }
-    if (mergeSides) ConfirmDialog("Use left logs only?", "Right-side values and completion will be removed. Left-side values stay unchanged.", "Keep left logs", { mergeSides = false }) {
+    if (panel == ExercisePanel.MERGE) ConfirmDialog("Use left logs only?", "Right-side values and completion will be removed. Left-side values stay unchanged.", "Keep left logs", { panel = ExercisePanel.NONE }) {
         runPersistenceAction {
             vm.commands.keepLeftSide(se.id)
-            mergeSides = false
+            panel = ExercisePanel.NONE
         }
     }
-    if (remove) {
+    if (panel == ExercisePanel.REMOVE) {
         ConfirmDialog(
             "Remove ${e.name}?",
             "Its sets will be removed from this workout.",
             "Remove",
-            { remove = false },
+            { panel = ExercisePanel.NONE },
             {
                 runPersistenceAction {
                     vm.commands.removeExercise(se.id)
-                    remove = false
+                    panel = ExercisePanel.NONE
                 }
             },
         )
     }
 }
+
+private enum class ExercisePanel { NONE, REMOVE, MENU, NOTES, TEMPLATE_NOTE, PLATES, SUPERSET, MERGE, TARGETS }

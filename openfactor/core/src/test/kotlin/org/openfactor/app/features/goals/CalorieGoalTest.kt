@@ -274,4 +274,19 @@ class CalorieGoalTest {
         assertNull("and then it leaves them alone", weighing(63.0, set.copy(nutrition = set.nutrition.copy(goals = there))).goalForNow(today))
         assertNull("a typed goal is never touched", weighing(60.0, set.copy(nutrition = set.nutrition.copy(goals = NutritionGoals(1800, 90)))).goalForNow(today))
     }
+
+    @Test fun aPreviousWeightOfferCannotReplaceANewerGoal() {
+        val plan = draft.copy(targetKg = 66.0)
+        val data = AppData().withProfileSetup(plan, today).withGoalPlan(plan, today).copy(
+            scaleWeights = listOf(ScaleWeightRecord(date = today, weightKg = 65.5)))
+        val offer = data.goalRevision(today)!!
+        assertTrue(offer.maintenance)
+        val commands = WorkoutCommands(data, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default), {})
+        assertFalse(commands.acceptGoalRevision(offer, today.plusDays(1)))
+        assertTrue(commands.acceptGoalRevision(offer, today))
+        assertFalse(commands.acceptGoalRevision(offer, today))
+        commands.saveNutritionGoals(NutritionGoals(2000, 95))
+        assertFalse(commands.acceptGoalRevision(offer, today))
+        assertEquals(2000, commands.data.value.nutrition.goals.kcal)
+    }
 }

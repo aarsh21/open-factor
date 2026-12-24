@@ -20,22 +20,22 @@ internal class AppNavigator(
     initialTab: AppTab = AppTab.WORKOUT,
     initialFrom: AppTab? = null,
 ) {
-    var destination by mutableStateOf(initialDestination)
-        private set
-    var rootTab by mutableStateOf((initialDestination as? AppScreen.Root)?.tab ?: initialTab)
-        private set
-    /** Where Settings was opened from, kept while its own pages are on top. */
-    private var rootFrom: AppTab? = (initialDestination as? AppScreen.Root)?.from ?: initialFrom
-    var programExitRequested by mutableStateOf(false)
-        private set
-
-    val root: AppScreen.Root get() = AppScreen.Root(rootTab, rootFrom)
+    private data class Location(
+        val destination: AppDestination,
+        val root: AppScreen.Root,
+        val confirmExit: Boolean = false,
+    )
+    private var location by mutableStateOf(Location(initialDestination,
+        initialDestination as? AppScreen.Root ?: AppScreen.Root(initialTab, initialFrom)))
+    val destination get() = location.destination
+    val root get() = location.root
+    val rootTab get() = root.tab
+    private val rootFrom get() = root.from
+    val programExitRequested get() = location.confirmExit
     val contentScreen: AppScreen get() = destination.contentScreen
 
     fun navigate(to: AppDestination) {
-        if (to is AppScreen.Root) { rootTab = to.tab; rootFrom = to.from }
-        programExitRequested = false
-        destination = to
+        location = Location(to, to as? AppScreen.Root ?: root)
     }
 
     /** Departing content cannot redirect the current screen (or replay a queued picker tap). */
@@ -57,9 +57,10 @@ internal class AppNavigator(
         }
         val tab = if (!shown && rootTab == AppTab.FOOD) AppTab.DASHBOARD else rootTab
         if (tab == rootTab && from == rootFrom) return
-        rootTab = tab
-        rootFrom = from
-        if (destination is AppScreen.Root || tab == AppTab.DASHBOARD && (contentScreen is AppScreen.FoodSearch || contentScreen is AppScreen.FoodMeal)) destination = root
+        val next = AppScreen.Root(tab, from)
+        val returnHome = destination is AppScreen.Root || tab == AppTab.DASHBOARD &&
+            (contentScreen is AppScreen.FoodSearch || contentScreen is AppScreen.FoodMeal || contentScreen is AppScreen.FoodEditor)
+        location = if (returnHome) Location(next, next) else location.copy(root = next)
     }
 
     /** Null means Back needs the program-draft confirmation before navigation can commit. */
@@ -95,11 +96,10 @@ internal class AppNavigator(
     }
 
     fun requestProgramExit() {
-        if (destination is AppScreen.ProgramEditor || destination == AppScreen.ProgramSetup) programExitRequested = true
+        if (destination is AppScreen.ProgramEditor || destination == AppScreen.ProgramSetup) location = location.copy(confirmExit = true)
     }
-    fun cancelProgramExit() { programExitRequested = false }
+    fun cancelProgramExit() { location = location.copy(confirmExit = false) }
     fun leaveProgramDraft() {
-        programExitRequested = false
         navigate(AppScreen.Programs)
     }
 
@@ -129,9 +129,7 @@ internal class AppNavigator(
 
     fun templateSaved(from: AppScreen.RoutineEditor) {
         if (destination != from) return
-        rootTab = AppTab.WORKOUT
-        rootFrom = null
-        navigate(AppScreen.Templates)
+        location = Location(AppScreen.Templates, AppScreen.Root(AppTab.WORKOUT))
     }
 
     /**

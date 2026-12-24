@@ -46,14 +46,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** One food on its way from one meal to another. The page keeps it, so it stays in the hand while the list scrolls under it. */
 @Stable
 internal class FoodCarry {
-    var entry by mutableStateOf<FoodEntry?>(null)
-        private set
-    /** The meal under the finger, when letting go there would change something. */
-    var over by mutableStateOf<Meal?>(null)
-        private set
-    /** Still in the hand, as opposed to on its way to its place. */
-    var held by mutableStateOf(false)
-        private set
+    private sealed interface Motion {
+        data object Idle : Motion
+        data class Held(val item: FoodEntry, val over: Meal? = null) : Motion
+        data class Settling(val item: FoodEntry) : Motion
+    }
+
+    private var motion by mutableStateOf<Motion>(Motion.Idle)
+    val entry get() = when (val state = motion) {
+        Motion.Idle -> null
+        is Motion.Held -> state.item
+        is Motion.Settling -> state.item
+    }
+    val over get() = (motion as? Motion.Held)?.over
+    val held get() = motion is Motion.Held
     var finger by mutableStateOf(Offset.Zero)
         private set
     /** Where the row was picked up, and where the finger took hold of it. */
@@ -71,23 +77,28 @@ internal class FoodCarry {
     fun lift(at: Offset, entries: List<FoodEntry>): Boolean {
         val taken = under(at, entries) ?: return false
         from = rows.getValue(taken.id); grip = at; finger = at
-        entry = taken; held = true
+        motion = Motion.Held(taken)
         return true
     }
 
     /** True when it came over another meal. */
-    fun move(by: Offset): Boolean { finger += by; return look() }
+    fun move(by: Offset): Boolean { if (!held) return false; finger += by; return look() }
 
     fun look(): Boolean {
         val taken = entry?.takeIf { held } ?: return false
         // The empty space under the last meal is still that meal.
         val under = meals.entries.filter { it.value.top <= finger.y }.maxByOrNull { it.value.top }?.key
         val next = under.takeIf { it != taken.meal }
-        return (next != over).also { over = next } && next != null
+        return (next != over).also { motion = Motion.Held(taken, next) } && next != null
     }
 
-    fun release(): Meal? { held = false; return over.also { over = null } }
-    fun settled() { entry = null }
+    fun release(): Meal? {
+        val held = motion as? Motion.Held ?: return null
+        motion = Motion.Settling(held.item)
+        return held.over
+    }
+
+    fun settled() { if (motion is Motion.Settling) motion = Motion.Idle }
 }
 
 /** Holds the page's list. Press a food until it lifts, and take it to the meal it belongs to. */
@@ -102,7 +113,7 @@ internal fun FoodCarrier(carry: FoodCarry, day: NutritionDay, list: LazyListStat
     val flight = remember { Animatable(0f) }
     var let by remember { mutableStateOf(Offset.Zero) }
     fun drop(kept: Boolean) {
-        val entry = carry.entry ?: return
+        val entry = carry.entry?.takeIf { carry.held } ?: return
         let = carry.place
         val meal = carry.release()
         val old = carry.rows[entry.id]

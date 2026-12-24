@@ -34,7 +34,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     val customExercises by remember(vm) { derivedStateOf { data.customExercises } }
     val healthConnectState by remember(vm) { derivedStateOf { data.healthConnect } }
     val activeId by remember(vm) { derivedStateOf { data.active?.id } }
-    val onboardingPending by remember(vm) { derivedStateOf { !data.onboarding.completed && !data.onboarding.deferred } }
+    val onboardingPending by remember(vm) { derivedStateOf { data.onboarding.phase == SetupPhase.REQUIRED } }
     TraceRecomposition("OpenFactorApp")
     // Initial values come from vm.data.value: subscribing the shell to all data here would
     // recompose it for every typed digit. The Saver restores the entire typed return chain.
@@ -52,7 +52,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     val scope = rememberCoroutineScope()
     val routeState = rememberSaveableStateHolder()
     val context = LocalContext.current
-    HealthConnectForegroundSync(healthConnectState, vm.commands, enabled = !ui.healthConnect)
+    HealthConnectForegroundSync(healthConnectState, vm.commands, enabled = ui.overlay != ShellOverlay.HEALTH)
     HealthSharing(vm.data) { vm.data.value }
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -63,7 +63,12 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     LaunchedEffect(activeId) {
         if (data.active != null && android.os.Build.VERSION.SDK_INT >= 33) {
             val prefs = context.getSharedPreferences("notification-permission", android.content.Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("requested", false) && !WorkoutNotifications.notificationsAllowed(context)) {
+            val access = when {
+                WorkoutNotifications.notificationsAllowed(context) -> NotificationAccess.ALLOWED
+                prefs.getBoolean("requested", false) -> NotificationAccess.ALREADY_ASKED
+                else -> NotificationAccess.ASK
+            }
+            if (access == NotificationAccess.ASK) {
                 prefs.edit().putBoolean("requested", true).apply()
                 notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -80,11 +85,16 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val keepAlive by remember(vm) { derivedStateOf { data.preferences.keepAlive && navigator.destination is AppScreen.Session && data.active != null &&
-        (data.onboarding.completed || data.onboarding.deferred) } }
+        data.onboarding.phase != SetupPhase.REQUIRED } }
     DisposableEffect(view, lifecycleOwner, keepAlive) {
         if (!keepAlive) return@DisposableEffect onDispose { }
         val original = view.keepScreenOn
-        fun update() { view.keepScreenOn = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
+        fun update() {
+            view.keepScreenOn = when (lifecycleOwner.lifecycle.currentState) {
+                Lifecycle.State.RESUMED -> true
+                else -> original
+            }
+        }
         val observer = LifecycleEventObserver { _, _ -> update() }
         lifecycleOwner.lifecycle.addObserver(observer)
         update()
@@ -93,19 +103,20 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
             view.keepScreenOn = original
         }
     }
-    if (ui.healthConnect) HealthConnectPanel(data, onClose = { ui.healthConnect = false }, onSync = vm.commands::importHealthConnectSync)
-    if (ui.quickWeight) QuickWeightSheet(
-        data.preferences.pounds,
-        onClose = { ui.quickWeight = false },
-        onSave = { vm.commands.saveScaleWeight(it); ui.quickWeight = false },
-    )
-    if (onboardingPending) {
+    val news by vm.updates.news.collectAsState()
+    val page = when {
+        onboardingPending -> LaunchPage.SETUP
+        !libraryReady -> LaunchPage.LIBRARY
+        news.isNotEmpty() && activeId == null && navigator.destination is AppScreen.Root && ui.overlay == ShellOverlay.NONE -> LaunchPage.NEWS
+        else -> LaunchPage.APP
+    }
+    if (page == LaunchPage.SETUP) {
         QuickStartScreen(data, vm.commands, poster, assistant = vm.meals) { food ->
             navigator.selectTab(if (food) AppTab.FOOD else AppTab.WORKOUT)
         }
         return
     }
-    if (!libraryReady) {
+    if (page == LaunchPage.LIBRARY) {
         Surface(Modifier.fillMaxSize(), color = OF.background) {
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -122,19 +133,27 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         }
         return
     }
-    val news by vm.updates.news.collectAsState()
-    if (news.isNotEmpty() && activeId == null && navigator.destination is AppScreen.Root) { WhatsNewPoster(news, vm.updates.cameFrom, vm.updates::newsRead); return }
-    fun offerUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean) {
-        scope.launch {
+    if (page == LaunchPage.NEWS) { WhatsNewPoster(news, vm.updates.cameFrom, vm.updates::newsRead); return }
+    if (ui.overlay == ShellOverlay.HEALTH) HealthConnectPanel(data, onClose = { ui.overlay = ShellOverlay.NONE }, onSync = vm.commands::importHealthConnectSync)
+    if (ui.overlay == ShellOverlay.WEIGHT) QuickWeightSheet(
+        data.preferences.pounds,
+        onClose = { ui.overlay = ShellOverlay.NONE },
+        onSave = { vm.commands.saveScaleWeight(it); ui.overlay = ShellOverlay.NONE },
+    )
+    val undoOwner = remember { UndoOwner() }
+    fun scheduleUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean): kotlinx.coroutines.Job {
+        undoOwner.job?.cancel()
+        return scope.launch {
             snackbar.currentSnackbarData?.dismiss()
             var retrying = false
             while (canUndo(vm.data.value)) {
+                val text = if (retrying) "$message. Undo wasn't saved. Free up storage and retry." else message
                 val offer = launch {
                     vm.data.first { !canUndo(it) }
-                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.currentSnackbarData?.takeIf { it.visuals.message == text }?.dismiss()
                 }
                 val result = snackbar.showSnackbar(
-                    if (retrying) "$message. Undo wasn't saved; free up storage and retry." else message,
+                    text,
                     if (retrying) "Retry undo" else "Undo",
                     withDismissAction = retrying,
                     duration = if (retrying) SnackbarDuration.Indefinite else SnackbarDuration.Long,
@@ -143,9 +162,12 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
                 if (result != SnackbarResult.ActionPerformed || !canUndo(vm.data.value) || undo()) break
                 retrying = true
             }
-        }
+        }.also { undoOwner.job = it }
     }
-    val photos = PhotoActions(vm, LocalFeel.current, ::offerUndo)
+    fun offerUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean) {
+        scheduleUndo(message, canUndo, undo)
+    }
+    val photos = PhotoActions(vm, LocalFeel.current, ::scheduleUndo)
     val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
     val ctx = AppShellContext(
         vm = vm,
@@ -167,3 +189,9 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         AppShellOverlays(ctx)
     }
 }
+
+private enum class LaunchPage { SETUP, LIBRARY, NEWS, APP }
+
+private class UndoOwner(var job: kotlinx.coroutines.Job? = null)
+
+private enum class NotificationAccess { ASK, ALREADY_ASKED, ALLOWED }

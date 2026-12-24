@@ -136,12 +136,9 @@ Dashboard choices, history, charts, and exports remain intact. Complete backups
 retain visibility preferences and original photo attachments.
 
 `Preferences.dismissedTutorials` defaults to an empty set in legacy backups.
-The only implemented topic is `bodyCharts`. On first chart entry, the existing
-About body charts dialog explains raw local readings. Dismissal is durable;
-the manual help icon remains available. Reset tutorials removes only that topic
-from the dismissal set, so the next chart entry shows the introduction again.
-This is a local raw-chart adaptation of the observed chart tutorial, not
-recovered source Weight Trend or tutorial sequencing. There are no root prompts.
+The dashboard uses this set for the food invitation. Older backups can still
+contain `bodyCharts`. Charts open directly, and their help icon opens About
+body charts on request. Viewing help does not change saved preferences.
 
 Knowledge Base & Support works offline. Searchable articles cover complete
 backup, replacement restore, scoped exports, visibility, raw charts, workout

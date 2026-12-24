@@ -28,9 +28,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock24Hour: Boolean) {
-    var comparing by rememberSaveable { mutableStateOf<String?>(null) }
-    var revoking by rememberSaveable { mutableStateOf<String?>(null) }
-    var disconnecting by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable(state.sessionId) { mutableStateOf<SyncPanel>(SyncPanel.None) }
     val now = rememberNow()
 
     Panel {
@@ -63,7 +61,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
                         else -> "Changed on this device and on the server"
                     },
                     last = index == state.conflicts.lastIndex,
-                    onClick = { comparing = conflict.id },
+                    onClick = { panel = SyncPanel.Compare(conflict.id) },
                 ) { Icon(Icons.Rounded.ChevronRight, null, tint = OF.muted) }
             }
         }
@@ -89,7 +87,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
                 last = index == devices.lastIndex,
             ) {
                 if (current) Tag("This device")
-                else TextButton({ revoking = device.id }, enabled = !state.busy) {
+                else TextButton({ panel = SyncPanel.Revoke(device.id) }, enabled = !state.busy) {
                     Text("Revoke", color = if (state.busy) Color.Unspecified else MaterialTheme.colorScheme.error)
                 }
             }
@@ -100,7 +98,7 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
     Panel {
         ListRow(
             Icons.Rounded.LinkOff, "Disconnect", "Workouts stay on this device",
-            last = true, tint = MaterialTheme.colorScheme.error, onClick = { disconnecting = true },
+            last = true, tint = MaterialTheme.colorScheme.error, onClick = { panel = SyncPanel.Disconnect },
         ) {}
     }
     Text(
@@ -108,22 +106,22 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
         Modifier.padding(horizontal = 4.dp), color = OF.muted, style = MaterialTheme.typography.bodySmall,
     )
 
-    state.conflicts.firstOrNull { it.id == comparing }?.let { conflict ->
-        ConflictSheet(conflict, clock24Hour, state.busy, onDismiss = { comparing = null }) { keepLocal ->
-            comparing = null
+    state.conflicts.firstOrNull { it.id == (panel as? SyncPanel.Compare)?.id }?.let { conflict ->
+        ConflictSheet(conflict, clock24Hour, state.busy, onDismiss = { panel = SyncPanel.None }) { keepLocal ->
+            panel = SyncPanel.None
             sync.resolve(conflict.id, keepLocal)
         }
     }
-    state.devices.firstOrNull { it.id == revoking }?.let { device ->
+    state.devices.firstOrNull { it.id == (panel as? SyncPanel.Revoke)?.id }?.let { device ->
         ConfirmDialog(
             "Revoke ${device.device.ifBlank { "this device" }}?",
             "It is signed out of the server and stops syncing. Workouts already on that device stay there.",
             "Revoke",
-            onDismiss = { revoking = null },
-            onConfirm = { revoking = null; sync.revoke(device.id) },
+            onDismiss = { panel = SyncPanel.None },
+            onConfirm = { panel = SyncPanel.None; sync.revoke(device.id) },
         )
     }
-    if (disconnecting) ConfirmDialog(
+    if (panel == SyncPanel.Disconnect) ConfirmDialog(
         "Disconnect from ${syncServerName(state.server)}?",
         buildString {
             append("Every workout stays on this device and new ones stay local. Data already on the server remains there.")
@@ -134,7 +132,14 @@ internal fun ColumnScope.Connected(state: SyncUiState, sync: SyncActions, clock2
             if (state.conflicts.isNotEmpty()) append("\n\nWorkouts waiting for review keep this device’s version.")
         },
         "Disconnect",
-        onDismiss = { disconnecting = false },
-        onConfirm = { disconnecting = false; sync.disconnect() },
+        onDismiss = { panel = SyncPanel.None },
+        onConfirm = { panel = SyncPanel.None; sync.disconnect() },
     )
+}
+
+private sealed interface SyncPanel : java.io.Serializable {
+    data object None : SyncPanel
+    data object Disconnect : SyncPanel
+    data class Compare(val id: String) : SyncPanel
+    data class Revoke(val id: String) : SyncPanel
 }

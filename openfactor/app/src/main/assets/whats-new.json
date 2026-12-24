@@ -1,4 +1,9 @@
 [
+  {"version": "0.22.1", "date": "2026-12-25", "changes": [
+    {"title": "Undo keeps your other edits", "text": "Move a food after editing it and Undo leaves it in the meal you chose."},
+    {"title": "Time to finish your note", "text": "If a meal photo arrives while you’re typing, the app waits for you to finish."},
+    {"title": "Back to your workout", "text": "Tap a workout notification and the exercise details close as you return."}
+  ]},
   {"version": "0.22.0", "date": "2026-12-23", "changes": [
     {"title": "It listens to your note", "text": "Say what your roti is made of or what each one weighs, and the meal follows."},
     {"title": "Goals for protein, carbs and fat", "text": "Set only the ones you want, under Food goals in Settings."}

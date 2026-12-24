@@ -50,15 +50,13 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
     var frameName by rememberSaveable { mutableStateOf(ExportTimeFrame.ALL_TIME.name) }
     var keys by rememberSaveable { mutableStateOf(ExportCategory.entries.map { it.key }) }
     /** The day the picker was opened on: a file asked for before midnight is about that day. */
-    var asked by rememberSaveable { mutableStateOf("") }
-    var saving by remember { mutableStateOf(false) }
+    val export = rememberDocumentExport()
+    val saving = export.busy
     val frame = ExportTimeFrame.valueOf(frameName)
     val selected = ExportCategory.entries.filter { it.key in keys }.toSet()
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val day = asked.ifEmpty { null }?.let(LocalDate::parse) ?: LocalDate.now()
-        asked = ""
-        if (uri != null) {
-            saving = true
+        val day = export.chosen(uri != null)
+        if (uri != null && day != null) {
             val request = ScopedExportRequest(frame, selected)
             val snapshot = vm.data.value
             scope.launch {
@@ -67,7 +65,7 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
                         out.bufferedWriter(Charsets.UTF_8).use { it.write(ScopedDataExport.document(snapshot, vm.catalog, request, day, ZoneId.systemDefault()).toString(2)) }
                     }
                 }
-                saving = false
+                export.done()
                 snackbar.showSnackbar(if (result.isSuccess) "Saved" else "Couldn’t save the file: ${result.exceptionOrNull()?.message}")
             }
         }
@@ -102,8 +100,7 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
             Text("For reading elsewhere. Only a full backup can be put back into the app.", Modifier.padding(top = 16.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
         }
         PrimaryAction(if (saving) "Saving…" else "Save to a file", {
-            asked = LocalDate.now().toString()
-            save.launch("open-factor-data-$asked.json")
+            export.ask { day -> save.launch("open-factor-data-$day.json") }
         }, Modifier.padding(horizontal = Gutter).padding(top = 10.dp, bottom = under), enabled = !saving && selected.isNotEmpty())
     }
 }

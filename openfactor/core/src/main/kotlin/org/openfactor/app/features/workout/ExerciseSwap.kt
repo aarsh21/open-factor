@@ -221,7 +221,7 @@ fun AppData.canUndoExerciseSwap(undo: ExerciseSwapUndo): Boolean = undo.after ==
 fun AppData.withoutExerciseSwap(undo: ExerciseSwapUndo): AppData = if (!canUndoExerciseSwap(undo)) this else copy(
     // The rest timer and pause keep running as they are now; only the swapped work is reverted.
     active = active?.takeIf { it.id == undo.workout.id }
-        ?.let { now -> undo.workout.copy(restUntil = now.restUntil, pausedAt = now.pausedAt, pausedDurationMs = now.pausedDurationMs) }
+        ?.let { now -> undo.workout.withClockOf(now) }
         ?: active,
     routines = undo.routine?.let { saved -> routines.map { if (it.id == saved.id) saved else it } } ?: routines,
     programs = undo.program?.let { saved -> programs.map { if (it.id == saved.id) saved else it } } ?: programs,

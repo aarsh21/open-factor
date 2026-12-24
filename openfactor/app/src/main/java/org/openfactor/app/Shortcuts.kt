@@ -60,8 +60,8 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
     var draft by rememberSaveable(stateSaver = saver) {
         mutableStateOf(initial.copy(order = initial.order.filter { it.availableInShortcuts }))
     }
-    var mode by rememberSaveable { mutableStateOf("Order") }
-    var colorKey by rememberSaveable { mutableStateOf("") }
+    var editor by rememberSaveable { mutableStateOf<ShortcutMode>(ShortcutMode.Order) }
+    val ordering = editor == ShortcutMode.Order
     BackHandler(onBack = onCancel)
     Column(Modifier.fillMaxSize().background(OF.background)) {
         PageHeading("Shortcuts", onCancel) {
@@ -69,15 +69,17 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SegmentedChoice(listOf("Order" to "Order", "Color" to "Color"), mode, { mode = it }, Modifier.fillMaxWidth())
-            Text(if (mode == "Order") "The first four are the easiest to reach." else "Tap one to give it a color.", color = OF.muted)
+            SegmentedChoice(listOf(true to "Order", false to "Color"), ordering, {
+                editor = if (it) ShortcutMode.Order else ShortcutMode.Color()
+            }, Modifier.fillMaxWidth())
+            Text(if (ordering) "The first four are the easiest to reach." else "Tap one to give it a color.", color = OF.muted)
             val visibleOrder = (draft.order + WorkoutShortcut.entries.filterNot { it in draft.order }).filter { it.availableInShortcuts }
             visibleOrder.forEach { shortcut ->
                 val index = draft.order.indexOf(shortcut)
                 OpenRows(inset = Gutter) {
                     val color = draft.colors[shortcut]
-                    val row = if (mode == "Color") Modifier
-                        .clickable(role = Role.Button) { colorKey = shortcut.name }
+                    val row = if (!ordering) Modifier
+                        .clickable(role = Role.Button) { editor = ShortcutMode.Color(shortcut) }
                         .semantics {
                             contentDescription = "${shortcut.label} color"
                             stateDescription = color?.label ?: "Default"
@@ -85,7 +87,7 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                     Row(row.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         ShortcutIcon(shortcut, color)
                         Text(shortcut.label, Modifier.weight(1f).padding(horizontal = 14.dp), color = if (index >= 0) MaterialTheme.colorScheme.onSurface else OF.muted)
-                        if (mode == "Order") {
+                        if (ordering) {
                             if (index > 0) IconButton({ draft = draft.moved(index, index - 1) }) { Icon(Icons.Rounded.ArrowUpward, "Move ${shortcut.label} up", tint = OF.muted) }
                             if (index >= 0 && index < draft.order.lastIndex) IconButton({ draft = draft.moved(index, index + 1) }) { Icon(Icons.Rounded.ArrowDownward, "Move ${shortcut.label} down", tint = OF.muted) }
                             else if (index >= 0) Spacer(Modifier.size(48.dp))
@@ -102,16 +104,15 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
             TextButton({ draft = ShortcutPreferences() }) { Text("Reset shortcuts") }
         }
     }
-    if (colorKey.isNotEmpty()) {
-        val shortcut = WorkoutShortcut.valueOf(colorKey)
-        AlertDialog(onDismissRequest = { colorKey = "" }, title = { Text("${shortcut.label} color") }, text = {
+    (editor as? ShortcutMode.Color)?.shortcut?.let { shortcut ->
+        AlertDialog(onDismissRequest = { editor = ShortcutMode.Color() }, title = { Text("${shortcut.label} color") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 (listOf<ShortcutColor?>(null) + ShortcutColor.entries).forEach { color ->
                     val selected = draft.colors[shortcut] == color
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .selectable(selected, role = Role.RadioButton, onClick = {
                             draft = draft.copy(colors = if (color == null) draft.colors - shortcut else draft.colors + (shortcut to color))
-                            colorKey = ""
+                            editor = ShortcutMode.Color()
                         }), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected, null)
                         Text(color?.label ?: "Default", Modifier.weight(1f))
@@ -119,7 +120,7 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                     }
                 }
             }
-        }, confirmButton = { TextButton({ colorKey = "" }) { Text("Cancel") } })
+        }, confirmButton = { TextButton({ editor = ShortcutMode.Color() }) { Text("Cancel") } })
     }
 }
 
@@ -169,4 +170,9 @@ internal fun ShortcutSheet(data: AppData, onClose: () -> Unit, onConfigure: () -
             Text("Arrange these", color = OF.muted, style = MaterialTheme.typography.bodyLarge)
         }
     }
+}
+
+private sealed interface ShortcutMode : java.io.Serializable {
+    data object Order : ShortcutMode
+    data class Color(val shortcut: WorkoutShortcut? = null) : ShortcutMode
 }

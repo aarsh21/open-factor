@@ -43,15 +43,20 @@ fun HealthSharing(data: Flow<AppData>, latest: () -> AppData) {
 private fun <L> KeepShared(sharer: HealthSharer<L, *>, data: Flow<AppData>, latest: () -> AppData, log: (AppData) -> L) {
     val status by sharer.status.collectAsState()
     val scope = rememberCoroutineScope()
+    val current by rememberUpdatedState(latest)
+    suspend fun schedule(trigger: ShareTrigger) {
+        if (!sharer.status.value.ledger.enabled) return
+        if (trigger == ShareTrigger.LOG_CHANGED) delay(1_500)
+        sharer.syncLatest { log(current()) }
+    }
     LaunchedEffect(sharer, status.ledger.enabled) {
         if (!status.ledger.enabled) return@LaunchedEffect
         data.map(log).distinctUntilChanged { old, new -> old === new }.conflate().collect {
             // Long enough to undo a slip or finish logging a plate before anything leaves the app.
-            delay(1_500)
-            sharer.sync(log(latest()))
+            schedule(ShareTrigger.LOG_CHANGED)
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { sharer.sync(log(latest())) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { schedule(ShareTrigger.RESUMED) } }
 }
 
 @Composable
@@ -62,7 +67,7 @@ internal fun healthSharers(): HealthSharers {
 
 /** The one place sharing is turned on or off. Reading, workouts and food are separate choices with separate access. */
 @Composable
-fun SharingSection(data: AppData, openAccess: () -> Unit) {
+fun SharingSection(data: AppData, openAccess: (() -> Unit)?) {
     val sharers = healthSharers()
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Share with Health Connect", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
@@ -73,7 +78,7 @@ fun SharingSection(data: AppData, openAccess: () -> Unit) {
 }
 
 @Composable
-private fun <L> SharingChoice(sharer: HealthSharer<L, *>, log: L, words: SharingWords, openAccess: () -> Unit) {
+private fun <L> SharingChoice(sharer: HealthSharer<L, *>, log: L, words: SharingWords, openAccess: (() -> Unit)?) {
     val latestLog by rememberUpdatedState(log)
     val scope = rememberCoroutineScope()
     val choice = rememberShareChoice(sharer, log)
@@ -83,7 +88,7 @@ private fun <L> SharingChoice(sharer: HealthSharer<L, *>, log: L, words: Sharing
         onShare = choice.choose,
         onEarlier = { scope.launch { sharer.shareEarlier(latestLog) } },
         onRemove = { scope.launch { sharer.removeAll() } },
-        onAllow = { if (choice.refused) openAccess() else choice.allow() },
+        onAllow = if (choice.refused) openAccess else choice.allow,
     )
     if (choice.unsaved) Note("This choice couldn’t be saved. Free up storage and try again.")
 }
@@ -129,7 +134,7 @@ internal fun SharingControls(
     onShare: (Boolean) -> Unit,
     onEarlier: () -> Unit,
     onRemove: () -> Unit,
-    onAllow: () -> Unit,
+    onAllow: (() -> Unit)?,
 ) {
     val ledger = status.ledger
     val shared = ledger.shared.size
@@ -139,7 +144,7 @@ internal fun SharingControls(
             refused || (ledger.enabled && status.problem == ShareProblem.ACCESS_OFF) -> {
                 Note(if (ledger.enabled) "Paused. Health Connect doesn’t let Open Factor write ${words.access}. ${words.safe}"
                     else "Health Connect needs your permission to accept ${words.access} from Open Factor. Nothing was shared.")
-                TextButton(onAllow) { Text(if (refused) "Open Health Connect access" else "Allow again") }
+                if (onAllow != null) TextButton(onAllow) { Text(if (refused) "Open Health Connect access" else "Allow again") }
             }
             ledger.enabled && status.problem != null ->
                 Note("Not everything is shared yet. Open Factor tries again ${words.retries}. ${words.safe}")
@@ -159,3 +164,5 @@ internal fun SharingControls(
 
 @Composable
 private fun Note(text: String) = Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+private enum class ShareTrigger { LOG_CHANGED, RESUMED }

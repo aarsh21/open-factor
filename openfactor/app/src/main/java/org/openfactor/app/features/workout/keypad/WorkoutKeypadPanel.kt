@@ -81,6 +81,11 @@ internal fun WorkoutKeypadPanel(keypad: WorkoutKeypad, onHide: () -> Unit) {
 private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () -> Unit) {
     val feel = LocalFeel.current
     val tick = { feel.play(Touch.KEY) }
+    fun stepField(key: KeypadKey) {
+        if (keypad.active() !== node) return
+        tick()
+        keypad.press(key)
+    }
     val metric = node.target.metric
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     // At most ~42% of the window (header and gaps included), so landscape and large text keep the list visible.
@@ -113,12 +118,12 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
                 KeyRow {
                     digit(1); digit(2); digit(3)
                     KeypadButton("Increase by $step $unit", keyHeight, tone = KeyTone.Function,
-                        repeat = { tick(); keypad.press(KeypadKey.Increase) }) { KeyLabel("+$step") }
+                        repeatOwner = RepeatOwner.Field(node), repeat = { stepField(KeypadKey.Increase) }) { KeyLabel("+$step") }
                 }
                 KeyRow {
                     digit(4); digit(5); digit(6)
                     KeypadButton("Decrease by $step $unit", keyHeight, tone = KeyTone.Function,
-                        repeat = { tick(); keypad.press(KeypadKey.Decrease) }) { KeyLabel("−$step") }
+                        repeatOwner = RepeatOwner.Field(node), repeat = { stepField(KeypadKey.Decrease) }) { KeyLabel("−$step") }
                 }
                 KeyRow {
                     digit(7); digit(8); digit(9)
@@ -176,6 +181,7 @@ internal fun RowScope.KeypadButton(
     tone: KeyTone = KeyTone.Digit,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
+    repeatOwner: RepeatOwner? = null,
     repeat: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -193,22 +199,24 @@ internal fun RowScope.KeypadButton(
     }
     val scope = rememberCoroutineScope()
     val repeatAction by rememberUpdatedState(repeat)
+    val owner by rememberUpdatedState(repeatOwner)
     // Keys are pressed 100+ times a session: an instant tint, not an expanding ripple that stacks.
     val pressed by source.collectIsPressedAsState()
     val input = if (repeat != null) Modifier
-        .pointerInput(enabled) {
+        .pointerInput(enabled, repeatOwner) {
             if (!enabled) return@pointerInput
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
                 val press = PressInteraction.Press(down.position)
                 source.tryEmit(press)
+                val pressedOwner = owner
                 repeatAction?.invoke()
                 // Gentle acceleration: 400ms hold, then 160ms easing down to 60ms between steps.
                 val job = scope.launch {
                     delay(400)
                     var interval = 160L
-                    while (isActive) {
+                    while (isActive && owner == pressedOwner) {
                         repeatAction?.invoke()
                         delay(interval)
                         interval = (interval * 85 / 100).coerceAtLeast(60)
@@ -242,4 +250,9 @@ internal fun RowScope.KeypadButton(
     ) {
         CompositionLocalProvider(LocalContentColor provides foreground) { content() }
     }
+}
+
+internal sealed interface RepeatOwner {
+    data class Field(val node: KeypadFieldNode) : RepeatOwner
+    data class Portion(val foodId: String) : RepeatOwner
 }

@@ -9,7 +9,7 @@ data class WorkoutDraft(
 
 fun AppData.startWorkoutDraft(now: Long): AppData {
     val draft = workoutDraft ?: return this
-    if (active != null) return this
+    if (draftPhase != DraftPhase.READY) return this
     return copy(
         active = Workout(
             name = draft.name,
@@ -21,4 +21,29 @@ fun AppData.startWorkoutDraft(now: Long): AppData {
         ),
         workoutDraft = null,
     )
+}
+
+enum class DraftPhase { ABSENT, READY, WAITING_FOR_SESSION }
+
+val AppData.draftPhase: DraftPhase get() = when {
+    workoutDraft == null -> DraftPhase.ABSENT
+    active != null -> DraftPhase.WAITING_FOR_SESSION
+    else -> DraftPhase.READY
+}
+
+enum class HistoryAction { UNAVAILABLE, RESUME, REPEAT }
+
+/** A stale summary cannot repeat a changed workout or open an empty logger. */
+fun AppData.historyAction(expected: Workout): HistoryAction = when {
+    expected !in history -> HistoryAction.UNAVAILABLE
+    active != null -> HistoryAction.RESUME
+    else -> HistoryAction.REPEAT
+}
+
+fun WorkoutCommands.openFromHistory(expected: Workout): Boolean = withSnapshot { data ->
+    when (data.historyAction(expected)) {
+        HistoryAction.UNAVAILABLE -> false
+        HistoryAction.RESUME -> true
+        HistoryAction.REPEAT -> { repeatWorkout(expected.id); true }
+    }
 }

@@ -34,7 +34,7 @@ fun WorkoutSummary(
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
     onDone: (() -> Unit)? = null,
 ) {
-    var delete by remember { mutableStateOf(false) }
+    var delete by remember(w) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }

@@ -144,10 +144,10 @@ def units(pounds):
 
 
 def open_charts(measurements=False):
-    settings(); tap('Body Data')
+    settings(); tap('Body data')
     if measurements:
         tap('Measurements')
-    tap('View Charts')
+    tap('View charts', 'content-desc')
 
 
 def number(value):
@@ -168,7 +168,6 @@ try:
     # Let the installed codec serialize legacy defaults before comparing stored shapes.
     units(baseline['preferences']['pounds'])
     baseline = state()
-    assert 'bodyCharts' not in baseline['preferences'].get('dismissedTutorials', []), 'Reset the body chart tutorial before this first-entry check'
     photos_before = photo_integrity(baseline)
     today = date.fromisoformat(adb('shell', 'date', '+%F').strip())
     monday = today-timedelta(days=today.weekday())
@@ -177,37 +176,36 @@ try:
     oldest_year = min([today.year]+[date.fromisoformat(r['date']).year for r in baseline.get('scaleWeights', [])])-2
     fixtures = [(date(oldest_year, 1, 1), '55.25', '18.5'),
                 (first-timedelta(days=1), '57', ''), (monday, '61.75', '0'), (monday, '64', '')]
-    tap('Body Data')
+    tap('Body data')
     for day, weight, fat in fixtures:
         tap('Log Weight'); enter('Date (YYYY-MM-DD)', day.isoformat())
         enter('Weight', weight)
         if fat:
             enter('Body Fat (optional)', fat)
         tap('Save')
-        target('View Charts')
+        target('View charts', 'content-desc')
     tap('Measurements'); tap('Log Measurements')
     tap('Change measurement date', 'content-desc')
     enter('Date (YYYY-MM-DD)', monday.isoformat())
     tap('Apply date')
     enter('Waist', '84.6'); enter('Left Bicep', '31.1'); enter('Right Bicep', '34.2')
-    tap('Save'); target('View Charts')
+    tap('Save'); target('View charts', 'content-desc')
     saved = state()
     assert len(saved['scaleWeights']) == len(baseline.get('scaleWeights', []))+4
     assert saved['scaleWeights'][4:] == baseline.get('scaleWeights', [])
     assert saved['bodyMeasurements'][1:] == baseline.get('bodyMeasurements', [])
     for key in set(baseline)-{'scaleWeights', 'bodyMeasurements', 'preferences'}:
         assert saved[key] == baseline[key], key
-    tap('Scale Weight'); tap('View Charts')
-    target('About body charts'); capture('chart-first-entry'); tap('Got it')
-    target('Body Charts', scroll=False)
-    expected_tutorials = sorted(set(baseline['preferences'].get('dismissedTutorials', [])) | {'bodyCharts'})
-    saved['preferences']['dismissedTutorials'] = expected_tutorials
+    tap('Weight'); tap('View charts', 'content-desc')
+    target('Body charts', scroll=False)
+    assert not any(n.get('text') == 'Got it' for n in nodes())
+    capture('chart-first-entry')
+    tap('About body charts', 'content-desc'); target('About body charts'); tap('Got it')
     assert state() == saved
-    baseline['preferences']['dismissedTutorials'] = expected_tutorials
-    adb('shell', 'input', 'keyevent', '4'); target('Body Data'); tap('View Charts')
-    assert not any(n.get('text') == 'Got it' for n in nodes()), 'Dismissed tutorial must not reopen on entry'
+    adb('shell', 'input', 'keyevent', '4'); target('Body data'); tap('View charts', 'content-desc')
+    assert not any(n.get('text') == 'Got it' for n in nodes()), 'Help must open only on request'
     tap('About body charts', 'content-desc'); target('Got it')
-    adb('shell', 'input', 'keyevent', '4'); target('Body Charts')
+    adb('shell', 'input', 'keyevent', '4'); target('Body charts')
     assert state() == saved
     for label, months in [('1W', None), ('1M', 1), ('3M', 3), ('6M', 6), ('1Y', 12), ('All', 0)]:
         tap(label)
@@ -267,7 +265,7 @@ try:
     for label in ('1W', '1M', '3M', '6M', '1Y', 'All'):
         tap(label)
         check_range_checked(label)
-    adb('shell', 'input', 'keyevent', '4'); target('Body Data'); tap('View Charts')
+    adb('shell', 'input', 'keyevent', '4'); target('Body data'); tap('View charts', 'content-desc')
     target('All', scroll=False)
     check_range_checked('All')
     units(baseline['preferences']['pounds'])
@@ -280,7 +278,7 @@ try:
     assert photo_integrity(final) == photos_before
     (args.output / 'final-state.json').write_text(json.dumps(final, indent=2))
     result = dict(status='passed', serial=args.serial, offline=True, all_six_ranges=True,
-                  first_entry_tutorial_dismissal_and_reentry=True, manual_help_back=True,
+                  chart_help_only_on_request=True, manual_help_back=True,
                   same_day_readings=True, missing_vs_zero=True, kg_lb_and_cm=True,
                   point_and_row_selection=True, font_recreation=True, range_reopen=True,
                   process_restart=True, unrelated_data_unchanged=True, photo_bytes_unchanged=True,

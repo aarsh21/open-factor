@@ -76,29 +76,33 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val data by vm.data.collectAsState()
-    var dialog by rememberSaveable { mutableStateOf("") }
-    var portabilityPage by rememberSaveable { mutableStateOf("") }
-    var restoreBackup by remember { mutableStateOf<PreparedPhotoBackup?>(null) }
-    var backupTask by remember { mutableStateOf(BackupTask.NONE) }
-    val backupBusy = backupTask != BackupTask.NONE
-    // A confirmed restore owns its prepared files until it finishes; leaving the dialog must not delete them.
-    val restoreHandoff = remember { java.util.concurrent.atomic.AtomicReference<PreparedPhotoBackup?>(null) }
-    DisposableEffect(restoreBackup) {
-        val prepared = restoreBackup
-        onDispose { if (prepared != null && !restoreHandoff.compareAndSet(prepared, null)) prepared.close() }
+    var dialog by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
+    // Android can return the picker result to a recreated activity. Prepared files belong to the old one.
+    var backupTask by rememberSaveable(
+        stateSaver = androidx.compose.runtime.saveable.Saver<BackupTask, Boolean>(
+            save = { if (it == BackupTask.Picking) true else null },
+            restore = { BackupTask.Picking },
+        ),
+    ) { mutableStateOf<BackupTask>(BackupTask.Idle) }
+    val backupBusy = backupTask != BackupTask.Idle
+    DisposableEffect(Unit) {
+        onDispose { (backupTask as? BackupTask.Confirm)?.prepared?.close() }
     }
     val import =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                backupTask = BackupTask.READING
+            if (backupTask != BackupTask.Picking) return@rememberLauncherForActivityResult
+            if (uri == null) backupTask = BackupTask.Idle else {
+                backupTask = BackupTask.Reading
                 scope.launch(Dispatchers.IO) {
                     var prepared: PreparedPhotoBackup? = null
                     try {
                         prepared = context.contentResolver.openInputStream(uri)?.use {
                             vm.photoStore.prepare(it)
                         } ?: error("Could not read backup")
-                        withContext(Dispatchers.Main) { restoreBackup = prepared }
-                        prepared = null
+                        withContext(Dispatchers.Main) {
+                            backupTask = BackupTask.Confirm(checkNotNull(prepared))
+                            prepared = null
+                        }
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
                         withContext(Dispatchers.Main) {
@@ -106,50 +110,50 @@ fun SettingsScreen(
                         }
                     } finally {
                         prepared?.close()
-                        withContext(Dispatchers.Main) { if (backupTask == BackupTask.READING) backupTask = BackupTask.NONE }
+                        withContext(Dispatchers.Main) { if (backupTask == BackupTask.Reading) backupTask = BackupTask.Idle }
                     }
                 }
             }
         }
-    if (portabilityPage.isNotEmpty()) {
-        PortabilityScreen(portabilityPage, p, vm, snackbar, under = if (onBack == null) 108.dp else 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), onOpen = { portabilityPage = it }, onClose = { portabilityPage = if (portabilityPage == "export") "backup" else "" })
+    if (dialog.portability) {
+        PortabilityScreen(dialog, p, vm, snackbar, under = if (onBack == null) 108.dp else 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), onOpen = { dialog = it }, onClose = { dialog = if (dialog == SettingsPage.EXPORT) SettingsPage.BACKUP else SettingsPage.ROOT })
         return
     }
-    if (dialog == "shortcuts") {
-        ShortcutEditor(p.shortcuts, { dialog = "" }) { changed ->
+    if (dialog == SettingsPage.SHORTCUTS) {
+        ShortcutEditor(p.shortcuts, { dialog = SettingsPage.ROOT }) { changed ->
             runPersistenceAction {
                 vm.commands.settings { it.copy(shortcuts = changed) }
-                dialog = ""
+                dialog = SettingsPage.ROOT
             }
         }
         return
     }
-    if (dialog == "profile") {
-        ProfileEditor(data, vm) { dialog = "" }
+    if (dialog == SettingsPage.PROFILE) {
+        ProfileEditor(data, vm) { dialog = SettingsPage.ROOT }
         return
     }
-    if (dialog == "units") {
-        UnitsSettings(p, vm) { dialog = "" }
+    if (dialog == SettingsPage.UNITS) {
+        UnitsSettings(p, vm) { dialog = SettingsPage.ROOT }
         return
     }
-    if (dialog == "theme") {
-        AppearanceSettings(p, vm) { dialog = "" }
+    if (dialog == SettingsPage.THEME) {
+        AppearanceSettings(p, vm) { dialog = SettingsPage.ROOT }
         return
     }
-    if (dialog == "sync") {
-        ServerSyncScreen(vm.sync, p.clock24Hour) { dialog = "" }
+    if (dialog == SettingsPage.SYNC) {
+        ServerSyncScreen(vm.sync, p.clock24Hour) { dialog = SettingsPage.ROOT }
         return
     }
-    if (dialog == "food") {
-        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }) { dialog = "" }
+    if (dialog == SettingsPage.FOOD) {
+        FoodSettingsScreen(p, { on -> runPersistenceAction { vm.commands.setFoodTracking(on) } }) { dialog = SettingsPage.ROOT }
         return
     }
-    if (dialog == "ai") {
-        ConnectAi(vm.meals, { dialog = "" }, FoodNotes(p.foodNotes) { kept -> runPersistenceAction { vm.commands.settings { it.copy(foodNotes = kept) } } })
+    if (dialog == SettingsPage.AI) {
+        ConnectAi(vm.meals, { dialog = SettingsPage.ROOT }, FoodNotes(p.foodNotes) { kept -> runPersistenceAction { vm.commands.settings { it.copy(foodNotes = kept) } } })
         return
     }
-    if (dialog == "media-credits") {
-        MediaCreditsScreen { dialog = "" }
+    if (dialog == SettingsPage.MEDIA_CREDITS) {
+        MediaCreditsScreen { dialog = SettingsPage.ROOT }
         return
     }
     Column(
@@ -170,55 +174,62 @@ fun SettingsScreen(
         if (update != null) OpenRows { SettingsRow(Icons.Rounded.NewReleases, "Update to ${update.version}", "", onClick = onUpdates) }
         SettingsSection("You") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {
-                if (onProfile != null) onProfile() else dialog = "profile"
+                if (onProfile != null) onProfile() else dialog = SettingsPage.PROFILE
             }
             SettingsRow(Icons.Rounded.MonitorWeight, "Body data", "", onClick = onBodyData)
             integrationSettings()
         }
         SettingsSection("Training") {
-            SettingsRow(Icons.Rounded.FitnessCenter, "Workout logging", "") { dialog = "workout" }
-            SettingsRow(Icons.Rounded.Timer, "Rest timer", "") { dialog = "rest" }
+            SettingsRow(Icons.Rounded.FitnessCenter, "Workout logging", "") { dialog = SettingsPage.WORKOUT }
+            SettingsRow(Icons.Rounded.Timer, "Rest timer", "") { dialog = SettingsPage.REST }
             SettingsRow(Icons.Rounded.Warehouse, "Gym equipment", "", onClick = onGyms)
             SettingsRow(Icons.Rounded.Search, "Exercise library", "", onClick = onExercises)
             SettingsRow(Icons.Rounded.History, "Workout history", "", onClick = onHistory)
         }
         SettingsSection("Food") {
-            SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = "food" }
+            SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = SettingsPage.FOOD }
             if (p.foodTracking) SettingsRow(Icons.Rounded.Flag, "Food goals", data.nutrition.goals.inWords(), onClick = onFoodGoals)
-            if (p.foodTracking) AiSettingsRow(vm.meals) { dialog = "ai" }
+            if (p.foodTracking) AiSettingsRow(vm.meals) { dialog = SettingsPage.AI }
         }
         SettingsSection("App") {
-            SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = "units" }
-            SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = "shortcuts" }
-            SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = "theme" }
-            SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = "video" }
+            SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = SettingsPage.UNITS }
+            SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = SettingsPage.SHORTCUTS }
+            SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = SettingsPage.THEME }
+            SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = SettingsPage.VIDEO }
         }
         SettingsSection("Data") {
-            SyncSettingsRow(vm.sync) { dialog = "sync" }
-            DataPortabilityRows(onOpen = { portabilityPage = it })
+            SyncSettingsRow(vm.sync) { dialog = SettingsPage.SYNC }
+            DataPortabilityRows(onOpen = { dialog = it })
             SettingsRow(
                 Icons.Rounded.FileDownload,
                 "Restore backup",
                 when (backupTask) {
-                    BackupTask.READING -> "Reading backup…"
-                    BackupTask.RESTORING -> "Restoring backup…"
+                    BackupTask.Reading -> "Reading backup…"
+                    BackupTask.Restoring -> "Restoring backup…"
                     else -> ""
                 },
                 enabled = !backupBusy,
-                busy = backupTask == BackupTask.READING || backupTask == BackupTask.RESTORING,
+                busy = backupTask == BackupTask.Reading || backupTask == BackupTask.Restoring,
             ) {
-                import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream"))
+                if (backupTask == BackupTask.Idle) {
+                    backupTask = BackupTask.Picking
+                    try { import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream")) }
+                    catch (_: android.content.ActivityNotFoundException) {
+                        backupTask = BackupTask.Idle
+                        scope.launch { snackbar.showSnackbar("Couldn’t open the file picker.") }
+                    }
+                }
             }
         }
         SettingsSection("About") {
             StorageRecoveryExportRow(vm, snackbar)
-            OfflineHelpRows(onOpen = { portabilityPage = it })
+            OfflineHelpRows(onOpen = { dialog = it })
             SettingsRow(Icons.Rounded.PhotoLibrary, "Exercise media credits", "") {
-                dialog = "media-credits"
+                dialog = SettingsPage.MEDIA_CREDITS
             }
             SettingsRow(Icons.Rounded.NewReleases, "What’s new", "Version ${BuildConfig.VERSION_NAME}", onClick = onUpdates)
             SettingsRow(Icons.Rounded.Info, "About", "") {
-                dialog = "about"
+                dialog = SettingsPage.ABOUT
             }
             SettingsRow(Icons.Rounded.Code, "Source code", "aarsh21/open-factor") {
                 runCatching {
@@ -231,7 +242,7 @@ fun SettingsScreen(
                 "Licenses & attribution",
                 "MIT license",
             ) {
-                dialog = "licenses"
+                dialog = SettingsPage.LICENSES
             }
         }
         Text(
@@ -242,33 +253,38 @@ fun SettingsScreen(
         )
     }
     when (dialog) {
-        "rest" -> RestTimerDialog(p, vm) { dialog = "" }
-        "workout" ->
-            WorkoutSettings(p, vm) { dialog = "" }
-        "video" ->
-            VideoStreamingSettings(p, vm) { dialog = "" }
-        "about" ->
-            AboutInfoDialog { dialog = "" }
-        "licenses" ->
-            LicensesInfoDialog { dialog = "" }
+        SettingsPage.REST -> RestTimerDialog(p, vm) { dialog = SettingsPage.ROOT }
+        SettingsPage.WORKOUT ->
+            WorkoutSettings(p, vm) { dialog = SettingsPage.ROOT }
+        SettingsPage.VIDEO ->
+            VideoStreamingSettings(p, vm) { dialog = SettingsPage.ROOT }
+        SettingsPage.ABOUT ->
+            AboutInfoDialog { dialog = SettingsPage.ROOT }
+        SettingsPage.LICENSES ->
+            LicensesInfoDialog { dialog = SettingsPage.ROOT }
+        else -> Unit
     }
-    restoreBackup?.let { prepared ->
+    (backupTask as? BackupTask.Confirm)?.prepared?.let { prepared ->
         ConfirmDialog(
             "Restore backup?",
             "The file has ${(prepared.data.whatIsSaved() + "your goals and settings").inWords()}.\n\nThey replace everything that is in the app now, food and photos too.",
             "Restore",
-            onDismiss = { restoreBackup = null },
+            onDismiss = {
+                if ((backupTask as? BackupTask.Confirm)?.prepared === prepared) {
+                    backupTask = BackupTask.Idle
+                    prepared.close()
+                }
+            },
             onConfirm = {
                 // Photo installation, the full-history write and recovery checks run off the main thread.
                 // vm.restore keeps its own serialization: replaceData is synchronized with every other edit.
-                restoreHandoff.set(prepared)
-                restoreBackup = null
-                backupTask = BackupTask.RESTORING
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        try { runCatching { vm.restore(prepared) } } finally { prepared.close() }
+                if ((backupTask as? BackupTask.Confirm)?.prepared !== prepared) return@ConfirmDialog
+                backupTask = BackupTask.Restoring
+                scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    val result = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
+                        runCatching { prepared.use { vm.restore(it) } }
                     }
-                    backupTask = BackupTask.NONE
+                    backupTask = BackupTask.Idle
                     snackbar.showSnackbar(
                         if (result.isSuccess) "Backup restored"
                         else "Restore failed: ${result.exceptionOrNull()?.message}"
@@ -277,5 +293,11 @@ fun SettingsScreen(
             },
         )
     }
-    if (backupTask == BackupTask.RESTORING) BusyDialog("Restoring backup…", "Keep Open Factor open until the restore finishes.")
+    if (backupTask == BackupTask.Restoring) BusyDialog("Restoring backup…", "Keep Open Factor open until the restore finishes.")
+}
+
+
+internal enum class SettingsPage(val portability: Boolean = false) {
+    ROOT, SHORTCUTS, PROFILE, UNITS, THEME, SYNC, FOOD, AI, MEDIA_CREDITS, WORKOUT, REST, VIDEO, ABOUT, LICENSES,
+    BACKUP(true), EXPORT(true), VISIBILITY(true), HELP(true),
 }

@@ -20,10 +20,9 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
     private var cachedMonths: Map<YearMonth, Pair<List<FoodEntry>, String>> = emptyMap()
     private var lastPruned: Set<String>? = null
     // Identity caches: avoid re-parsing the snapshot just encoded, or an unchanged checkpoint, per save.
-    private var encodedRaw: String? = null
-    private var encodedKeys: Set<String> = emptySet()
-    private var checkpointRaw: String? = null
-    private var checkpointKeys: Set<String> = emptySet()
+    private data class Snapshot(val raw: String, val keys: Set<String>)
+    private var encoded: Snapshot? = null
+    private var checkpointCache: Snapshot? = null
 
     fun read(digest: String): ByteArray? = File(directory, "$digest.json").takeIf { it.isFile }
         ?.let { file -> AtomicFile(file).openRead().use { it.readBytes() } }
@@ -44,7 +43,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
         val document = DataCodec.document(data.copy(history = emptyList(), nutrition = data.nutrition.copy(entries = emptyList())))
         if (history != null) document.put("storageHistory", history)
         if (food.isNotEmpty()) document.put("storageFood", JSONObject(food.mapKeys { it.key.toString() }))
-        return document.toString().also { encodedRaw = it; encodedKeys = food.values.toSet() + listOfNotNull(history) }
+        return document.toString().also { encoded = Snapshot(it, food.values.toSet() + listOfNotNull(history)) }
     }
 
     private fun historyKey(history: List<Workout>): String {
@@ -71,6 +70,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
         val hash = StorageRecoverySnapshot.digest(bytes)
         check(directory.isDirectory || directory.mkdirs()) { "Could not create workout history archive" }
         val atomic = AtomicFile(File(directory, "$hash.json"))
+        // Even a failed snapshot commit can leave new files behind.
+        lastPruned = null
         val output = atomic.startWrite()
         try {
             output.write(bytes)
@@ -85,16 +86,20 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
     /** Call only after the primary snapshot commits; the startup checkpoint remains recoverable. */
     fun prune(primary: String, checkpoint: String?, preserveOriginals: Boolean) {
         if (preserveOriginals) return
-        val primaryKeys = if (primary === encodedRaw) encodedKeys else references(primary)
-        if (checkpoint !== checkpointRaw) {
-            checkpointKeys = checkpoint?.let { runCatching { references(it) }.getOrNull() }.orEmpty()
-            checkpointRaw = checkpoint
+        val primaryKeys = encoded?.takeIf { it.raw === primary }?.keys ?: references(primary)
+        val backup = checkpoint?.let { raw ->
+            checkpointCache?.takeIf { it.raw === raw } ?: run {
+                // Unknown references protect every file until the checkpoint can be read or replaced.
+                val keys = runCatching { references(raw) }.getOrNull() ?: return
+                Snapshot(raw, keys)
+            }
         }
-        val keep = primaryKeys + checkpointKeys
+        checkpointCache = backup
+        val keep = primaryKeys + backup?.keys.orEmpty()
         if (lastPruned == keep) return
-        directory.listFiles()?.filter { it.name.endsWith(".json") && it.name.removeSuffix(".json") !in keep }
-            ?.forEach { it.delete() }
-        lastPruned = keep
+        val files = directory.listFiles() ?: return
+        val obsolete = files.filter { it.name.endsWith(".json") && it.name.removeSuffix(".json") !in keep }
+        lastPruned = if (obsolete.all { it.delete() || !it.exists() }) keep else null
     }
 
     fun exportRecovery(zip: ZipOutputStream) {

@@ -6,9 +6,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -16,7 +16,10 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.io.IOException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** One thing that may be shared. It is off until someone chooses it here and Android allows it, and it asks for nothing else. */
 internal class ShareChoice(
@@ -39,30 +42,79 @@ internal fun <L> rememberShareChoice(sharer: HealthSharer<L, *>, log: L): ShareC
     val latestLog by rememberUpdatedState(log)
     val scope = rememberCoroutineScope()
     var refusals by rememberSaveable { mutableIntStateOf(0) }
-    var inSettings by rememberSaveable { mutableStateOf(false) }
-    var unsaved by remember { mutableStateOf(false) }
-    fun keep(change: suspend () -> Unit) {
-        scope.launch {
-            unsaved = try { change(); false } catch (_: IOException) { true }
-        }
-    }
+    var step by rememberSaveable(stateSaver = consentSaver) { mutableStateOf(ConsentStep.IDLE) }
+
     fun turnOn() {
         refusals = 0
-        keep { if (sharer.status.value.ledger.enabled) sharer.sync(latestLog) else sharer.turnOn(latestLog) }
+        step = ConsentStep.SAVING
+        scope.launch {
+            val result = try {
+                if (sharer.status.value.ledger.enabled) sharer.sync(latestLog) else sharer.turnOn(latestLog)
+                ConsentStep.IDLE
+            } catch (_: IOException) { ConsentStep.UNSAVED }
+            if (step == ConsentStep.SAVING) step = result
+        }
     }
+    fun turnOff() {
+        if (step == ConsentStep.STOPPING) return
+        refusals = 0
+        step = ConsentStep.STOPPING
+        // Enqueue behind any in-flight write immediately. Leaving the page must not cancel an opt-out.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            step = try {
+                withContext(NonCancellable) { sharer.turnOff() }
+                ConsentStep.IDLE
+            } catch (_: IOException) { ConsentStep.UNSAVED }
+        }
+    }
+    fun refused() { step = ConsentStep.IDLE; refusals++ }
     val permission = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted ->
-        if (granted.containsAll(sharer.action.permissions)) turnOn() else refusals++
+        if (step == ConsentStep.ASKING) {
+            if (granted.containsAll(sharer.action.permissions)) turnOn() else refused()
+        }
+    }
+    fun checkAccess(openIfMissing: Boolean) {
+        step = ConsentStep.CHECKING
+        scope.launch {
+            val allowed = sharer.allowed()
+            if (step != ConsentStep.CHECKING) return@launch
+            // Access can change through the separate Manage access button, outside this request.
+            when {
+                allowed -> turnOn()
+                openIfMissing && context.openHealthConnectAccess() -> step = ConsentStep.SETTINGS
+                else -> step = ConsentStep.IDLE
+            }
+        }
     }
     fun ask() {
-        try { permission.launch(sharer.action.permissions) } catch (_: Exception) { refusals++ }
+        if (step != ConsentStep.IDLE && step != ConsentStep.UNSAVED) return
+        if (refusals >= 2) {
+            checkAccess(openIfMissing = true)
+        } else {
+            step = ConsentStep.ASKING
+            try { permission.launch(sharer.action.permissions) } catch (_: Exception) { refused() }
+        }
     }
-    // Allowed in Android's settings after being sent there from here: that is the same yes.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (inSettings) { inSettings = false; scope.launch { if (sharer.allowed()) turnOn() } }
+        if (step == ConsentStep.SETTINGS) checkAccess(openIfMissing = false)
     }
     return ShareChoice(
-        status, refusals > 0, unsaved,
-        choose = { on -> if (on) ask() else keep { refusals = 0; sharer.turnOff() } },
-        allow = { if (refusals < 2) ask() else inSettings = context.openHealthConnectAccess() },
+        status, refusals > 0, step == ConsentStep.UNSAVED,
+        choose = { on -> if (on) ask() else turnOff() },
+        allow = ::ask,
     )
 }
+
+private enum class ConsentStep { IDLE, ASKING, SETTINGS, CHECKING, SAVING, STOPPING, UNSAVED }
+
+// Restore before ON_RESUME can start a fresh check. A suspended permission check needs to run again.
+private val consentSaver = Saver<ConsentStep, ConsentStep>(
+    save = { it },
+    restore = {
+        when (it) {
+            ConsentStep.CHECKING -> ConsentStep.SETTINGS
+            ConsentStep.SAVING, ConsentStep.STOPPING -> ConsentStep.IDLE
+            else -> it
+        }
+    },
+)

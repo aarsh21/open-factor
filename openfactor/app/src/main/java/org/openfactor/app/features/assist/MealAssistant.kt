@@ -36,6 +36,14 @@ internal class MealAssistant(
     private val vault: AiVault = AiVault(context), private val keep: MealKeep = MealKeep(context),
     private val now: () -> Long = System::currentTimeMillis, private val matcher: suspend () -> MealMatcher,
 ) {
+    private val credentials = java.util.concurrent.atomic.AtomicLong()
+
+    private fun publishConnection(attempt: Long, next: AiState): Boolean = synchronized(credentials) {
+        if (credentials.get() != attempt) return@synchronized false
+        connected.value = next
+        true
+    }
+
     private val connected = MutableStateFlow<AiState>(AiState.Off)
     val state: StateFlow<AiState> = connected.asStateFlow()
     private val current = MutableStateFlow<MealDraft?>(null)
@@ -48,34 +56,41 @@ internal class MealAssistant(
     @Volatile private var photo: ByteArray? = null
     private var asking: Job? = null
     private var expiry: Job? = null
+    private enum class DraftOwner { OPENING, LIVE }
+    @Volatile private var draftOwner = DraftOwner.OPENING
 
     val opened: Job = scope.launch {
-        connected.value = when (val kept = withContext(disk) { vault.load() }) {
+        val restored = when (val kept = withContext(disk) { vault.load() }) {
             is AiKept.Whole -> AiState.On(kept.connection)
             is AiKept.Lost -> AiState.Lost(kept.connection)
             AiKept.Nothing -> AiState.Off
         }
+        publishConnection(0L, restored)
         val kept = withContext(disk) { keep.load(now()) }
-        if (kept != null && current.compareAndSet(null, kept.draft)) {
+        if (draftOwner == DraftOwner.OPENING && kept != null && current.compareAndSet(null, kept.draft)) {
             hold(kept.photo)
             checkExpiry()
         }
+        draftOwner = DraftOwner.LIVE
     }
 
     /** Recheck wall time on resume too: delay alone does not account for time asleep. */
     fun checkExpiry() {
         expiry?.cancel()
-        val remaining = current.value?.expiresIn(now()) ?: return
-        if (remaining == 0L) finish()
-        else expiry = scope.launch {
-            delay(remaining)
-            checkExpiry()
+        val draft = current.value ?: return
+        when (val retention = draft.retention(now())) {
+            MealRetention.Expired, MealRetention.InvalidTime -> finish()
+            is MealRetention.Available -> expiry = scope.launch {
+                delay(retention.remainingMs)
+                if (current.value?.startedAt == draft.startedAt) checkExpiry()
+            }
         }
     }
 
     /** Tries the key, picks a model and keeps both. Null when it worked; otherwise nothing was changed. */
     suspend fun connect(provider: AiProvider, server: String, typed: String, model: String = ""): AiProblem? {
         val key = aiKey(typed) ?: return AiProblem.KEY
+        val attempt = credentials.incrementAndGet()
         val asked = AiConnection(provider, AiModel(model), server)
         return try {
             val models = try { client.models(asked, key) } catch (failure: AiException) {
@@ -84,7 +99,7 @@ internal class MealAssistant(
                 listOf(AiModel(model))
             }
             val chosen = if (model.isBlank()) aiDefaultModel(provider, models) else models.find { it.id == model } ?: AiModel(model)
-            keep(asked.copy(model = chosen ?: return AiProblem.MODEL), key)
+            keep(asked.copy(model = chosen ?: return AiProblem.MODEL), key, attempt)
         } catch (failure: AiException) { failure.problem }
     }
 
@@ -94,19 +109,27 @@ internal class MealAssistant(
     }
 
     suspend fun choose(model: AiModel): AiProblem? {
+        val attempt = credentials.incrementAndGet()
         val kept = withContext(disk) { vault.load() } as? AiKept.Whole ?: return AiProblem.LOST_KEY.also { lost() }
-        return keep(kept.connection.copy(model = model), kept.key)
+        return keep(kept.connection.copy(model = model), kept.key, attempt)
     }
 
-    private suspend fun keep(connection: AiConnection, key: String): AiProblem? = withContext(disk) {
-        try { vault.save(connection, key); connected.value = AiState.On(connection); null }
+    private suspend fun keep(connection: AiConnection, key: String, attempt: Long): AiProblem? = withContext(disk) {
+        if (credentials.get() != attempt) return@withContext AiProblem.STOPPED
+        try {
+            vault.save(connection, key)
+            if (publishConnection(attempt, AiState.On(connection))) null else AiProblem.STOPPED
+        }
         catch (_: IOException) { AiProblem.LOST_KEY } catch (_: GeneralSecurityException) { AiProblem.LOST_KEY } catch (_: ProviderException) { AiProblem.LOST_KEY }
     }
 
     /** Whatever is being read stops too: it was using this key. */
     fun disconnect() {
         stop()
-        connected.value = AiState.Off
+        synchronized(credentials) {
+            credentials.incrementAndGet()
+            connected.value = AiState.Off
+        }
         scope.launch(disk) { vault.clear() }
     }
 
@@ -122,6 +145,7 @@ internal class MealAssistant(
     }
 
     fun read(day: Long, meal: Meal, words: String, photo: ByteArray?, always: List<String> = emptyList()) {
+        draftOwner = DraftOwner.LIVE
         asking?.cancel()
         hold(photo)
         current.value = MealDraft(newId(), day, meal, words.trim().take(MAX_MEAL_WORDS), photo != null, startedAt = now())
@@ -153,6 +177,7 @@ internal class MealAssistant(
 
     /** Logged or thrown away. The photo goes with it; what is handed back can still undo that. */
     fun finish(): MealKeep.Kept? {
+        draftOwner = DraftOwner.LIVE
         asking?.cancel()
         expiry?.cancel()
         val last = current.value?.takeIf { it.expiresIn(now()) > 0 }?.let { MealKeep.Kept(it.reopened(), photo) }
@@ -162,12 +187,16 @@ internal class MealAssistant(
         return last
     }
 
-    fun restore(kept: MealKeep.Kept) {
-        if (kept.draft.expiresIn(now()) == 0L || !current.compareAndSet(null, kept.draft)) return
+    fun canRestore(kept: MealKeep.Kept) = current.value == null && kept.draft.expiresIn(now()) > 0
+
+    fun restore(kept: MealKeep.Kept): Boolean {
+        if (!canRestore(kept) || !current.compareAndSet(null, kept.draft)) return false
+        draftOwner = DraftOwner.LIVE
         hold(kept.photo)
         checkExpiry()
         scope.launch(disk) { kept.photo?.let(keep::savePhoto) }
         save()
+        return current.value?.id == kept.draft.id
     }
 
     private fun hold(bytes: ByteArray?) {
