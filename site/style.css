@@ -51,7 +51,7 @@ main>section{padding-block:clamp(64px,8vw,112px)}
 .skip{position:absolute;inset:0 auto auto 0;z-index:9;padding:12px 20px;background:var(--ink);color:#000;transform:translateY(-110%)}
 .skip:focus{transform:none}
 .fine{font-size:.875rem;color:var(--soft)}
-.fine a,.split p a,.credit a{text-underline-offset:.2em}
+.fine a,.split p a,.credit a,.head p a{text-underline-offset:.2em}
 
 .button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border:1px solid #2c2c2f;border-radius:10px;color:var(--ink);font-size:.9375rem;font-weight:550;letter-spacing:-.01em;line-height:1.25;text-align:center;text-decoration:none;transition:transform .16s var(--ease-out),background-color .15s}
 .button.main{border-color:transparent;background:var(--blue);color:#fff;font-weight:600}
