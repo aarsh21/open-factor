@@ -1,6 +1,7 @@
 package org.openfactor.app
 
 import java.security.MessageDigest
+import java.time.DateTimeException
 import java.time.YearMonth
 import java.util.concurrent.Callable
 import java.util.concurrent.ForkJoinPool
@@ -32,8 +33,10 @@ object StorageRecoverySnapshot {
             (if (value is JSONArray) List(value.length()) { value.get(it).toString() } else listOf(value.toString())).filter(named)
                 .let { if (damaged) it.distinct() else it }
         }
-        val food: Map<YearMonth, String> = if (!json.has("storageFood")) emptyMap() else json.getJSONObject("storageFood").let { months ->
-            months.keys().asSequence().associate { YearMonth.parse(it) to months.getString(it) }.filterValues(named).toSortedMap()
+        val food: Map<YearMonth, String> = if (!json.has("storageFood")) emptyMap() else json.optJSONObject("storageFood").let { months ->
+            require(months != null || damaged) { "The list of saved months is damaged" }
+            months?.keys()?.asSequence().orEmpty().filter { !damaged || month(it) != null }.associate { YearMonth.parse(it) to months!!.get(it).toString() }
+                .filterValues(named).toSortedMap()
         }
         val all: Set<String> get() = food.values.toSet() + history.orEmpty()
 
@@ -80,8 +83,9 @@ object StorageRecoverySnapshot {
     }
 
     /**
-     * The settings and every record that can still be read, for when neither snapshot is complete. The older one fills in
-     * only where an archive of the newer one is lost: with the workouts, or that month of food, as it knows them.
+     * The settings and every record that can still be read, for when the newer snapshot is not complete. The older one
+     * fills in only where an archive of the newer one is lost: with the workouts, or that month of food, as it knows them.
+     * A damaged snapshot that is left with no workouts or no food at all has lost them too, whatever its lists say.
      */
     fun salvage(newer: String?, older: String?, copy: (String) -> ByteArray? = { null }, archive: (String) -> ByteArray?): AppData? {
         val left = listOfNotNull(newer, older).mapNotNull { try { Remains(JSONObject(it), copy, archive) } catch (_: Exception) { null } }
@@ -89,8 +93,8 @@ object StorageRecoverySnapshot {
         val second = left.getOrNull(1) ?: return first.data
         val known = first.data.history.mapTo(HashSet()) { it.id }
         val eaten = first.data.nutrition.entries.mapTo(HashSet()) { it.id }
-        val workouts = second.data.history.filter { first.lostWorkouts && it.id !in known }
-        val entries = second.data.nutrition.entries.filter { YearMonth.from(it.date) in first.lostMonths && it.id !in eaten }
+        val workouts = second.data.history.filter { (first.lostWorkouts || known.isEmpty()) && it.id !in known }
+        val entries = second.data.nutrition.entries.filter { (eaten.isEmpty() || YearMonth.from(it.date) in first.lostMonths) && it.id !in eaten }
         return first.data.copy(
             history = if (workouts.isEmpty()) first.data.history else (first.data.history + workouts).sortedByDescending { it.startedAt },
             nutrition = if (entries.isEmpty()) first.data.nutrition
@@ -103,12 +107,14 @@ object StorageRecoverySnapshot {
         private val workouts = references.history?.map { readable { history(it, copy, archive) } }
         private val months = references.food.mapValues { readable { food(it.value, archive) } }
         val lostWorkouts = !references.wholeHistory || workouts?.any { it == null } == true
-        val lostMonths: Set<YearMonth> = json.optJSONObject("storageFood")?.keys()?.asSequence().orEmpty().map(YearMonth::parse)
+        val lostMonths: Set<YearMonth> = json.optJSONObject("storageFood")?.keys()?.asSequence().orEmpty().mapNotNull(::month)
             .filter { months[it] == null }.toSet()
         val data = DataCodec.decode(json, workouts?.flatMap { it.orEmpty() }, if (json.has("storageFood")) months.values.flatMap { it.orEmpty() } else null)
 
         private fun <T> readable(read: () -> List<T>): List<T>? = try { read() } catch (_: Exception) { null }
     }
+
+    private fun month(text: String): YearMonth? = try { YearMonth.parse(text) } catch (_: DateTimeException) { null }
 
     private fun history(key: String, copy: (String) -> ByteArray?, archive: (String) -> ByteArray?): List<Workout> = DataCodec.decodeHistory(
         archive(key)?.takeIf { digest(it) == key } ?: copy(key)?.takeIf { digest(it) == key } ?: throw IllegalArgumentException("A saved archive is missing or damaged"))

@@ -38,6 +38,7 @@ class Report:
     tests: list[Test] = field(default_factory=list)
     code: int | None = None
     ending: list[str] = field(default_factory=list)
+    confused: list[str] = field(default_factory=list)
     _status: dict[str, str] = field(default_factory=dict)
     _key: str | None = None
     _since: float = 0
@@ -63,12 +64,22 @@ class Report:
     def _step(self, code: int, status: dict[str, str], now: float) -> Test | None:
         if 'test' not in status:
             return None
-        self.expected = int(status.get('numtests', self.expected))
+        name = status.get('class', ''), status['test']
+        expected = int(status.get('numtests', self.expected))
+        if self.expected not in (0, expected):
+            self.confused.append(f'Android first spoke of {self.expected} tests, then of {expected}')
+        self.expected = expected
+        running = self.tests[-1] if self.tests and self.tests[-1].outcome == 'unfinished' else None
         if code == STARTED:
-            self.tests.append(Test(status['class'], status['test']))
+            if any((test.owner, test.name) == name for test in self.tests):
+                self.confused.append(f'{".".join(name)} started twice')
+            self.tests.append(Test(*name))
             self._since = now
             return None
-        test = self.tests[-1]
+        if running is None or (running.owner, running.name) != name:
+            self.confused.append(f'{".".join(name)} ended without running')
+            return None
+        test = running
         test.seconds = now - self._since
         test.outcome = {PASSED: 'passed', IGNORED: 'skipped', ASSUMPTION: 'skipped'}.get(code, 'failed')
         test.trace = status.get('stack', '')
@@ -84,7 +95,9 @@ class Report:
             found.append('The run ended early: ' + (' '.join(self.ending)[:500] or 'no result was reported'))
         if not self.tests or len(self.tests) != self.expected:
             found.append(f'{len(self.tests)} of {self.expected} tests ran')
-        return found
+        elif not self.named('passed'):
+            found.append('Not one test passed')
+        return found + self.confused
 
     def write_junit(self, path: Path, suite: str) -> None:
         root = ET.Element('testsuite', name=suite, tests=str(len(self.tests)), skipped=str(len(self.named('skipped'))),

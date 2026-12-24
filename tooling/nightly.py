@@ -37,6 +37,10 @@ def output(*command: str) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True, cwd=ROOT).stdout
 
 
+def parts(tag: str) -> list[int]:
+    return [int(part) for part in tag.removeprefix('v').split('.')]
+
+
 def number(tag: str, version: str) -> int | None:
     found = re.fullmatch(re.escape(f'v{version}-nightly.') + r'([1-9]\d*)', tag)
     return int(found[1]) if found else None
@@ -46,8 +50,12 @@ def plan(version: str, releases: list[dict]) -> tuple[int | None, str]:
     """The nightly that the checked out commit is, or why there is none."""
     published = {release['tag_name'] for release in releases if not release['draft']}
     stable = f'v{version}'
-    if stable not in published:
-        return None, f'{stable} is not published yet, and a nightly follows a stable release.'
+    newest = max((tag for release in releases if not release['draft'] and not release['prerelease']
+                  and re.fullmatch(r'v\d+\.\d+\.\d+', tag := release['tag_name'])), key=parts, default='nothing')
+    if newest != stable:
+        return None, f'A nightly follows the newest stable release. That is {newest}, but main says {stable}.'
+    if subprocess.run(['git', 'merge-base', '--is-ancestor', stable, 'HEAD'], cwd=ROOT).returncode:
+        raise SystemExit(f'{stable} is not part of main. Its history was changed.')
     nightly = int(output('git', 'rev-list', '--count', '--first-parent', f'{stable}..HEAD'))
     earlier = max((n for tag in published if (n := number(tag, version))), default=0)
     if nightly < earlier:

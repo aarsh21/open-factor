@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.time.YearMonth
 import java.util.stream.Collectors
 import java.util.zip.ZipEntry
@@ -15,7 +16,7 @@ import org.json.JSONObject
  * Keep saved history out of the file synchronously rewritten for every logger edit: workouts in archives of a few weeks
  * each, food in one archive per month, so logging a chai rewrites this month and nothing else.
  */
-internal class WorkoutHistoryArchive(context: Context, name: String) {
+internal class WorkoutHistoryArchive(context: Context, name: String, private val freeSpace: (File) -> Long = File::getUsableSpace) {
     private val directory = File(context.filesDir, "workout-history/${StorageRecoverySnapshot.digest(name.toByteArray(Charsets.UTF_8))}")
     /**
      * Nothing rewrites the files of past years any more, so each file of workouts is kept twice: what damages one leaves
@@ -24,6 +25,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
     private val copies = File("${directory.path}-copies")
     @Volatile private var usedCopy = false
     private var uncopied: List<String> = emptyList()
+    private var kept: Set<String> = emptySet()
     // What is on disk. Records are only ever listed here with the archive that holds exactly them.
     private var cachedHistory: List<Workout>? = null
     private var cachedPieces: List<Pair<String, List<Workout>>> = emptyList()
@@ -38,9 +40,12 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
     private val text = SnapshotText()
     private var withoutEntries = NutritionLog()
 
-    /** A file that the phone cannot read is as good as missing. */
-    private fun bytes(folder: File, digest: String): ByteArray? = File(folder, "$digest.json").takeIf { it.isFile }
-        ?.let { try { AtomicFile(it).readFully() } catch (_: IOException) { null } }
+    /**
+     * A file that the phone cannot read is as good as missing. Before Android 11 a write that was cut short leaves only
+     * the backup of the file, which AtomicFile puts back when asked to read: looking for the file first would miss it.
+     */
+    private fun bytes(folder: File, digest: String): ByteArray? =
+        try { AtomicFile(File(folder, "$digest.json")).readFully() } catch (_: IOException) { null }
 
     fun read(digest: String): ByteArray? = bytes(directory, digest)
     fun copy(digest: String): ByteArray? { usedCopy = true; return bytes(copies, digest) }
@@ -62,11 +67,15 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
     fun encode(data: AppData): String {
         // Another store may have pruned since. One look at the folder answers for every archive.
         val stored = directory.list().orEmpty().toHashSet()
-        val history = historyKeys(data.history, stored)
+        keepHistory(data.history, stored)
         val food = foodKeys(data.nutrition.entries, stored)
-        // After everything that has to be written, and before the snapshot makes the files count.
-        uncopied.forEach(::keepCopy)
-        uncopied = emptyList()
+        val raw = snapshot(data, food)
+        // Only the snapshot and its checkpoint are still to be written, so the room they need is known.
+        return if (protectHistory(data.history, ROOM_TO_SAVE + raw.length * ROOM_PER_CHARACTER)) raw else snapshot(data, food)
+    }
+
+    private fun snapshot(data: AppData, food: Map<YearMonth, String>): String {
+        val history = cachedPieces.map { it.first }
         val archives = LinkedHashMap<String, Any>()
         // A history that fits one archive is written the way every version reads it.
         if (history.isNotEmpty()) archives["storageHistory"] = history.singleOrNull() ?: JSONArray(history)
@@ -92,7 +101,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
         return copy(history = emptyList(), nutrition = withoutEntries)
     }
 
-    private fun historyKeys(history: List<Workout>, stored: Set<String>): List<String> {
+    private fun keepHistory(history: List<Workout>, stored: Set<String>) {
         if (history !== cachedHistory || cachedPieces.any { !stored.holds(it.first) }) {
             // One big archive was written afresh with every change, which also repaired it. A piece that is kept has to
             // prove that it needs no repair: read on all cores, that is a fraction of writing years of workouts.
@@ -102,9 +111,24 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
                 pieces.firstOrNull { it.second === own } ?: (write(DataCodec.encodeHistory(own)) to own)
             }
             uncopied = cachedPieces.map { it.first } - copied
+            kept = pieces.mapTo(HashSet()) { it.first }
             cachedHistory = history
         }
-        return cachedPieces.map { it.first }
+    }
+
+    /**
+     * Copies what has none yet. A file that was there before is also what the startup checkpoint relies on. Where such a
+     * file can have no copy, the whole history is written once more instead, as every version before 0.23 did: then one
+     * damaged file never costs both. Returns whether the files that hold the history are still the same.
+     */
+    private fun protectHistory(history: List<Workout>, reserved: Long): Boolean {
+        val bare = uncopied.filterNot { keepCopy(it, reserved) }
+        uncopied = emptyList()
+        if (bare.none { it in kept }) return true
+        val whole = DataCodec.encodeHistory(history).toByteArray(Charsets.UTF_8)
+        // Too full for either: the workout is saved all the same, and the next change of the history tries again.
+        if (freeSpace(directory) <= whole.size + reserved) return true
+        return try { cachedPieces = listOf(write(whole) to history); false } catch (_: IOException) { true }
     }
 
     private fun foodKeys(entries: List<FoodEntry>, stored: Set<String>): Map<YearMonth, String> {
@@ -120,19 +144,17 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
 
     private fun intact(folder: File, digest: String): Boolean = bytes(folder, digest)?.let(StorageRecoverySnapshot::digest) == digest
 
-    /** A copy never takes the room that saving needs. Without one the workout is saved all the same, and the next change of the history tries again. */
-    private fun keepCopy(digest: String) {
-        val bytes = bytes(directory, digest)?.takeIf { directory.usableSpace > it.size + ROOM_TO_SAVE } ?: return
-        try { write(copies, "$digest.json", bytes) } catch (_: IOException) { } catch (_: IllegalStateException) { }
+    /** A copy never takes the room that saving needs. */
+    private fun keepCopy(digest: String, reserved: Long): Boolean {
+        val bytes = bytes(directory, digest)?.takeIf { freeSpace(directory) > it.size + reserved } ?: return false
+        return try { write(copies, "$digest.json", bytes); true } catch (_: IOException) { false } catch (_: IllegalStateException) { false }
     }
 
     private fun Set<String>.holds(digest: String) = "$digest.json" in this
 
     /** Always rewrites when the records change: an existing archive may itself be damaged. */
-    private fun write(text: String): String {
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        return StorageRecoverySnapshot.digest(bytes).also { write(directory, "$it.json", bytes) }
-    }
+    private fun write(text: String): String = write(text.toByteArray(Charsets.UTF_8))
+    private fun write(bytes: ByteArray): String = StorageRecoverySnapshot.digest(bytes).also { write(directory, "$it.json", bytes) }
 
     private fun write(folder: File, name: String, bytes: ByteArray) {
         check(folder.isDirectory || folder.mkdirs()) { "Could not create workout history archive" }
@@ -164,26 +186,36 @@ internal class WorkoutHistoryArchive(context: Context, name: String) {
         val keep = primaryKeys + backup?.keys.orEmpty()
         if (lastPruned == keep) return
         val files = directory.listFiles() ?: return
-        val obsolete = (files.asList() + copies.listFiles().orEmpty()).filter { it.name.endsWith(".json") && it.name.removeSuffix(".json") !in keep }
+        val obsolete = (files.asList() + copies.listFiles().orEmpty()).filter { ".json" in it.name && it.name.substringBefore(".json") !in keep }
         lastPruned = if (obsolete.all { it.delete() || !it.exists() }) keep else null
     }
 
     fun exportRecovery(zip: ZipOutputStream) {
-        listOf(directory, copies).flatMap { it.list().orEmpty().toList() }.distinct().sorted().forEach { name ->
-            val digest = name.removeSuffix(".json").takeIf(StorageRecoverySnapshot::isDigest) ?: return@forEach
-            // The one that can be restored, or else the damaged bytes as they are. An export that lacks a file must fail: once
-            // it succeeds, the originals and the files only they need are removed.
-            val files = listOf(directory, copies).filter { File(it, name).isFile }.map { bytes(it, digest) }
+        // An export that lacks a file must fail: once it succeeds, the originals and the files only they need are removed.
+        val listed = listOf(directory, copies).associateWith(::digests)
+        listed.values.flatten().distinct().sorted().forEach { digest ->
+            // The one that can be restored, or else the damaged bytes as they are.
+            val files = listed.filterValues { digest in it }.keys.map { bytes(it, digest) }
             val best = files.firstOrNull { it != null && StorageRecoverySnapshot.digest(it) == digest }
-                ?: if (null in files) throw IOException("A saved archive cannot be read") else files.firstOrNull() ?: return@forEach
-            zip.putNextEntry(ZipEntry("history/$name"))
+                ?: if (null in files) throw IOException("A saved archive cannot be read") else files.first()
+            zip.putNextEntry(ZipEntry("history/$digest.json"))
             zip.write(best)
             zip.closeEntry()
         }
     }
 
+    /** What a folder holds, as files or as the backups that a write leaves when it is cut short. */
+    private fun digests(folder: File): Set<String> {
+        val names = folder.list() ?: if (Files.notExists(folder.toPath())) return emptySet() else throw IOException("The saved archives cannot be listed")
+        return names.filter { it.endsWith(".json") || it.endsWith(".json.bak") }.map { it.substringBefore(".json") }.filterTo(HashSet(), StorageRecoverySnapshot::isDigest)
+    }
+
     private fun references(raw: String): Set<String> = StorageRecoverySnapshot.References(JSONObject(raw)).all
 }
 
-/** More than a snapshot and the food of a month take: 4 MB. */
-private const val ROOM_TO_SAVE = 4L shl 20
+/**
+ * What stays free for saving: Android writes the snapshot and its checkpoint each as a new file before it removes the
+ * old one, with every quotation mark spelled out.
+ */
+private const val ROOM_TO_SAVE = 256L shl 10
+private const val ROOM_PER_CHARACTER = 12L

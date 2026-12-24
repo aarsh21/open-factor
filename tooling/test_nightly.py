@@ -10,8 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nightly
 
 
-def release(tag, draft=False):
-    return {'tag_name': tag, 'draft': draft}
+def release(tag, draft=False, prerelease=None):
+    return {'tag_name': tag, 'draft': draft, 'prerelease': 'nightly' in tag if prerelease is None else prerelease}
 
 
 class NightlyTest(unittest.TestCase):
@@ -69,7 +69,24 @@ class NightlyTest(unittest.TestCase):
 
     def test_the_stable_release_comes_first(self):
         self.commit('app.kt', 'One')
-        self.assertIsNone(nightly.plan('1.3.0', [release('v1.2.0'), release('v1.3.0', draft=True)])[0])
+        self.git('tag', 'v1.3.0')
+        self.commit('app.kt', 'Two')
+        old = release('v1.2.0')
+        for unpublished in (release('v1.3.0', draft=True), release('v1.3.0', prerelease=True)):
+            self.assertIsNone(nightly.plan('1.3.0', [old, unpublished])[0])
+        self.assertEqual(1, nightly.plan('1.3.0', [old, release('v1.3.0')])[0])
+
+    def test_an_older_release_gets_no_more_nightlies(self):
+        self.commit('app.kt', 'One')
+        self.assertIsNone(self.plan('v1.10.0'))
+        self.assertIsNone(self.plan('v1.2.1'))
+        self.assertEqual(1, self.plan('v1.1.9', 'media-pack-7'))
+
+    def test_a_release_from_another_history_is_no_base(self):
+        self.git('checkout', '-q', '--orphan', 'other')
+        self.commit('app.kt', 'Rewritten')
+        with self.assertRaises(SystemExit):
+            self.plan()
 
     def test_a_shorter_main_is_never_published_as_newer(self):
         self.commit('app.kt', 'One')

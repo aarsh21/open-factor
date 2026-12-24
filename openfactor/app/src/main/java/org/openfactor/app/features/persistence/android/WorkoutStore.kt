@@ -8,7 +8,7 @@ import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
 /**
- * [restoredPreviousData]: the startup checkpoint replaced unreadable newer data.
+ * [restoredPreviousData]: the startup checkpoint replaced whatever newer data could not be read.
  * [historyUnavailable]: settings and other records loaded, but an archive of past workouts or of a month
  * of food could not be read, so those are missing until a backup or the recovery export is restored.
  */
@@ -69,9 +69,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         // Never interpret a recovered (possibly partial) archive as a list of deletions.
         if (authority == Authority.LEDGER) ledger.detach()
         val previous = decode(checkpoint)
-        // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
-        // keep the newest readable settings and every readable record of both, and flag the missing history.
-        val partial = if (previous != null) null else StorageRecoverySnapshot.salvage(raw, checkpoint, historyArchive::copy, historyArchive::read)
+        // A damaged history archive must not empty the app, nor may a complete but older checkpoint hide what was saved
+        // since: keep the newest readable settings and every readable record of both, and say what may be missing.
+        val partial = StorageRecoverySnapshot.salvage(raw, checkpoint, historyArchive::copy, historyArchive::read)
         fallback = when {
             previous != null -> Fallback.CHECKPOINT
             partial != null -> Fallback.PARTIAL
@@ -82,7 +82,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { previous == null && raw != null && it != raw })
         // If this commit fails, save() includes preservation in the same atomic commit as new data.
         if (preserveUnreadable(recoveryPrefs.edit().putString(SHARING_RECOVERY, recoveryId)).commit()) unreadable = emptyList()
-        return previous ?: partial ?: AppData()
+        return partial ?: previous ?: AppData()
     }
 
     /**

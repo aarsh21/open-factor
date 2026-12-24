@@ -1,0 +1,171 @@
+package org.openfactor.app
+
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.util.zip.ZipInputStream
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** What the released 0.22.1 brought back after damage, every later version has to bring back too. */
+@RunWith(AndroidJUnit4::class)
+class ArchiveProtectionTest {
+    private class Fixture(val context: Context, val name: String, val directory: File) {
+        val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val snapshot get() = JSONObject(prefs.getString("data", null)!!)
+        val workouts get() = snapshot.get("storageHistory").let { if (it is JSONArray) List(it.length()) { at -> it.getString(at) } else listOf(it.toString()) }
+        fun month(month: String): String = snapshot.getJSONObject("storageFood").getString(month)
+        fun store() = WorkoutStore(context, name)
+        fun file(key: String) = File(directory, "$key.json")
+        fun copy(key: String) = File(copiesOf(directory), "$key.json")
+
+        /** The way versions before 0.23 kept it: every workout in one file, which the startup checkpoint names as well. */
+        fun openedFrom0221(history: List<Workout>): String {
+            val bytes = DataCodec.encodeHistory(history).toByteArray()
+            val key = StorageRecoverySnapshot.digest(bytes)
+            check(directory.mkdirs())
+            file(key).writeBytes(bytes)
+            check(prefs.edit().putString("data", DataCodec.document(AppData()).put("storageHistory", key).toString()).commit())
+            return key
+        }
+    }
+
+    private fun withFixture(test: (Fixture) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "archive-protection-${newId()}"
+        val directory = File(context.filesDir, "workout-history/${StorageRecoverySnapshot.digest(name.toByteArray())}")
+        try { test(Fixture(context, name, directory)) }
+        finally {
+            context.deleteSharedPreferences(name)
+            context.deleteSharedPreferences("${name}_recovery")
+            listOf(directory, copiesOf(directory)).forEach { it.setExecutable(true); it.setReadable(true); it.deleteRecursively() }
+        }
+    }
+
+    private fun history(count: Int) = List(count) { index ->
+        Workout(id = "w-$index", name = "Workout $index", startedAt = 1_700_000_000_000L + index * 86_400_000L,
+            finishedAt = 1_700_003_600_000L + index * 86_400_000L)
+    }.reversed()
+
+    private fun eaten(id: String, month: Int) = FoodEntry(id, LocalDate.of(2026, month, 2), Meal.LUNCH,
+        FoodServing.quick("Dal", Nutrients.of(300.0, 12.0, 40.0, 9.0)), loggedAt = month * 1_000L)
+
+    private fun export(store: WorkoutStore): Map<String, ByteArray> {
+        val bytes = ByteArrayOutputStream().also { store.exportRecovery(it) }.toByteArray()
+        return buildMap { ZipInputStream(bytes.inputStream()).use { zip -> while (true) put((zip.nextEntry ?: break).name, zip.readBytes()) } }
+    }
+
+    @Test fun aCompleteButOlderCheckpointDoesNotHideWhatWasSavedSince() {
+        for (checkpointNeedsItsCopy in listOf(true, false)) withFixture { f ->
+            val first = history(1)
+            f.store().save(AppData(history = first))
+            assertEquals(first, f.store().load().history)
+            val old = f.workouts.single()
+            val (january, february) = eaten("jan", 1) to eaten("feb", 2)
+            f.store().save(AppData(history = history(2), nutrition = NutritionLog(listOf(january, february)), preferences = Preferences(pounds = true)))
+            f.file(f.month("2026-02")).writeText("damaged")
+            if (checkpointNeedsItsCopy) f.file(old).writeText("damaged")
+            val recovering = f.store()
+            val loaded = recovering.load()
+            assertEquals(AppData(history = history(2), nutrition = NutritionLog(listOf(january)), preferences = Preferences(pounds = true)), loaded)
+            assertNotNull("the person is told", recovering.recovery())
+            recovering.save(loaded.copy(preferences = Preferences()))
+            assertEquals(loaded.copy(preferences = Preferences()), f.store().load())
+        }
+    }
+
+    @Test fun aListOfFoodThatWasLostIsFilledFromTheCheckpoint() = withFixture { f ->
+        val known = AppData(history = history(2), nutrition = NutritionLog(listOf(eaten("jan", 1))))
+        f.store().save(known)
+        assertEquals(known, f.store().load())
+        f.store().save(known.copy(history = history(3)))
+        assertTrue(f.prefs.edit().putString("data", f.snapshot.put("storageFood", JSONObject()).toString()).commit())
+        assertEquals(known.copy(history = history(3)), f.store().load())
+    }
+
+    /** The saved history and its checkpoint share the files of past years. Without copies, one damaged file would cost both. */
+    @Test fun whereNoCopyCanBeKeptTheWholeHistoryIsWrittenOnceMore() = withFixture { f ->
+        val old = f.openedFrom0221(history(64))
+        copiesOf(f.directory).writeText("in the way")
+        val store = f.store()
+        assertEquals(history(64), store.load().history)
+        store.save(AppData(history = history(65)))
+        assertFalse(old in f.workouts)
+        assertTrue(f.file(old).delete())
+        assertEquals(history(65), f.store().load().history)
+        assertNull(f.store().recovery())
+        // The other way round, the checkpoint is what is left.
+        store.save(AppData(history = history(66)))
+        f.workouts.forEach { assertTrue(f.file(it).delete()) }
+        assertEquals(history(65), f.store().load().history)
+        // As soon as there can be copies again, only a few weeks are written.
+        assertTrue(copiesOf(f.directory).delete())
+        f.store().run { save(load().copy(history = history(67))) }
+        assertTrue(f.workouts.size > 1)
+        assertTrue(f.workouts.all { f.file(it).isFile && f.copy(it).isFile })
+    }
+
+    @Test fun copiesLeaveTheRoomThatTheSnapshotNeeds() = withFixture { f ->
+        val old = f.openedFrom0221(history(64))
+        val raw = f.prefs.getString("data", null)!!
+        val after = AppData(history = history(65))
+        fun archive(free: Long) = WorkoutHistoryArchive(f.context, f.name) { free }.also { assertEquals(history(64), it.decode(raw).history) }
+        val large = after.copy(active = Workout(name = "Live", notes = "x".repeat(200_000)))
+        assertEquals(large, archive(1_000_000).let { it.decode(it.encode(large)) })
+        assertFalse("its snapshot needs the room", copiesOf(f.directory).exists())
+        assertEquals("nor is the whole history written again", 2, f.directory.list()!!.size)
+        assertEquals(after, archive(1_000_000).let { it.decode(it.encode(after)) })
+        assertTrue("there is enough beside a small one", f.copy(old).isFile)
+        assertEquals(2, copiesOf(f.directory).list()!!.size)
+    }
+
+    /** Before Android 11, a file is renamed to its backup while it is written again. The phone can turn off right then. */
+    @Test fun aWriteThatWasCutShortLosesNothing() = withFixture { f ->
+        val known = AppData(history = history(40), nutrition = NutritionLog(listOf(eaten("jan", 1))))
+        f.store().save(known)
+        val keys = f.workouts + f.month("2026-01")
+        fun cutShort(folder: File) = folder.listFiles()!!.forEach { assertTrue(it.renameTo(File("${it.path}.bak"))) }
+        copiesOf(f.directory).deleteRecursively()
+        cutShort(f.directory)
+        val opened = f.store()
+        assertEquals(known, opened.load())
+        assertNull(opened.recovery())
+        assertEquals(keys.map { "$it.json" }.toSet(), f.directory.list()!!.toSet())
+        // An export takes them along as well.
+        f.file(f.month("2026-01")).writeText("damaged")
+        val recovering = f.store()
+        recovering.load()
+        cutShort(f.directory)
+        assertEquals(keys.map { "history/$it.json" }.toSet(), export(recovering).keys.filter { it.startsWith("history/") }.toSet())
+        // Leftovers of files that nothing needs any more are removed with them.
+        assertTrue(recovering.discardRecovery())
+        File(f.directory, "${"0".repeat(64)}.json.bak").writeText("old")
+        recovering.save(AppData(history = history(41)))
+        f.store().run { save(load().copy(preferences = Preferences(pounds = true))) }
+        assertEquals(f.workouts.map { "$it.json" }.toSet(), f.directory.list()!!.toSet())
+    }
+
+    /** Once an export succeeds, the originals and their files are removed. */
+    @Test fun anExportFailsWhenItCannotEvenLookAtAFile() = withFixture { f ->
+        f.store().save(AppData(history = history(2)))
+        assertTrue(f.prefs.edit().putString("data", "{\"schemaVersion\":99}").commit())
+        val recovering = f.store()
+        recovering.load()
+        val everything = export(recovering)
+        assertEquals(2, everything.size)
+        assertTrue(f.directory.setExecutable(false))
+        assertEquals("its copy is as good", everything.keys, export(recovering).keys)
+        assertTrue(copiesOf(f.directory).setExecutable(false))
+        assertThrows(IOException::class.java) { export(recovering) }
+        listOf(f.directory, copiesOf(f.directory)).forEach { assertTrue(it.setExecutable(true)); assertTrue(it.setReadable(false)) }
+        assertThrows(IOException::class.java) { export(recovering) }
+        assertTrue(recovering.hasRecoveryPayloads())
+    }
+}

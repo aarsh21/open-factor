@@ -97,6 +97,17 @@ class StorageRecoverySnapshotTest {
         }
         assertEquals(f.all.take(3), left(f.older(f.a, f.b, f.c).apply { getJSONObject("storageFood").put("2026-02", "not a digest") }, f.older(f.b, f.c, f.d)).history)
         assertEquals(f.february, left(f.raw(f.a).put("storageFood", JSONObject().put("2026-02", f.feb)), f.older(f.b)).nutrition.entries)
+        // A list of food that names no month, or cannot be read, is a lost list. So is a damaged snapshot with nothing left.
+        for (list in listOf(JSONObject(), "not a list", JSONObject().put("not a month", f.jan))) {
+            val lost = f.raw(f.a, f.b, f.c, f.d).put("storageFood", list)
+            assertThrows(IllegalArgumentException::class.java) { StorageRecoverySnapshot.decode(lost.toString(), f.read) }
+            left(lost, f.older(f.b)).let {
+                assertEquals(f.all, it.history)
+                assertEquals(food, it.nutrition.entries)
+            }
+        }
+        val noWorkouts = f.raw().apply { remove("storageHistory"); remove("storageHistoryChecksum"); getJSONObject("storageFood").put("2026-02", "0".repeat(64)) }
+        assertEquals(f.all.drop(1), left(noWorkouts, f.older(f.b, f.c, f.d)).history)
         // Neither can be read at all.
         assertNull(StorageRecoverySnapshot.salvage("{", null, archive = f.read))
         assertEquals(f.all.drop(1), StorageRecoverySnapshot.salvage("{", f.older(f.b, f.c, f.d).toString(), archive = f.read)!!.history)
