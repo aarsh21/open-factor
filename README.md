@@ -1,10 +1,10 @@
-<a href="https://aarsh21.github.io/open-factor/"><img src="docs/media/open-factor-poster.jpg" alt="Open Factor on a phone, beside the words: Open Factor. Your workouts and your food, in one free app."></a>
+<a href="https://aarsh21.github.io/open-factor/"><img src="docs/media/open-factor-poster.jpg" alt="Open Factor on a phone, beside the words: Open Factor. Track workouts and calories in one app."></a>
 
 # Open Factor
 
-**Your workouts and your food, in one free app.**
+**Track workouts and calories in one app.**
 
-Open Factor is an Android app for people who train. It replaces your gym notebook and your calorie counter: plan your week, log your workouts, track what you eat and see your progress. There are no ads, no subscription and no account, and it works offline.
+Open Factor is free for Android and works offline. No ads, no subscription, no account.
 
 [**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.22.0](docs/open-factor/releases/v0.22.0.md)
 
@@ -12,25 +12,25 @@ Open Factor is an Android app for people who train. It replaces your gym noteboo
 
 ## Train with a plan
 
-Pick the days you can train and get a ready-made week, or build your own templates and programs. Open Factor shows what’s next, and every set is filled in with what you did last time. Tap the tick or swipe to log it, or press +2.5 first. The rest timer starts by itself, and the plate calculator shows what goes on the bar.
+Choose your training days and get a weekly plan, or build your own. Every set is filled in with what you did last time. The rest timer starts by itself, and the plate calculator shows what goes on the bar.
 
-- **1,345 exercises,** with instructions and a map of the muscles they work. 619 have video.
+- **1,345 exercises,** with instructions and the muscles worked. 619 have video.
 - **Swap an exercise** for something similar when a machine is taken.
-- **Progress:** personal records, estimated one-rep max, sets per week and per muscle, body weight and progress photos.
+- **Track your progress:** personal records, estimated one-rep max, sets per week and per muscle, body weight and progress photos.
 
-## Track what you eat
+## Track Indian food
 
-1,861 everyday foods and dishes from every state and union territory of India, measured in rotis, katoris and glasses. Search by any name: *roti*, *phulka* and *રોટલી* find the same thing. The list is on your phone, along with thousands of packets sold in India that you can scan.
+1,861 foods and dishes, measured in rotis, katoris and glasses. Search in Indian languages: *roti*, *phulka* and *રોટલી* find the same thing. You can also scan thousands of packets sold in India.
 
-- **A calorie goal with a date on it.** Choose the weight you want and see when you would reach it, with the calories and protein for each day. [Every part of the sum is shown](docs/open-factor/CALORIE-GOALS.md). Or type your own, or have none.
-- **Log from a photo or a sentence,** with your own AI key. You check the list before it is logged.
-- **Sources for every number.** Estimates are marked, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
+- **Set your goal weight** and see when you could reach it, with the calories and protein for each day. [How it’s calculated](docs/open-factor/CALORIE-GOALS.md).
+- **Log a meal from a photo** or a sentence. Requires your own AI key.
+- **Sources for every number.** Estimates are marked. [Where the numbers come from](docs/open-factor/FOOD-DATA.md).
 
 You can leave the food log off.
 
 ## Your data
 
-There is no account. What you log stays on your phone unless you turn on one of these:
+Your log stays on your phone. You choose whether to share your data with one of these:
 
 - **Health Connect:** bring in weight and steps, share workouts and food. Each has its own switch.
 - **Your own sync server.** [It’s small](backend/server/README.md), and [the sync guide](docs/open-factor/SYNC.md) says what is shared and what never is.

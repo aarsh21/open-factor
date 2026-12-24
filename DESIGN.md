@@ -222,8 +222,9 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 
 `site/` and `promo/film/` sell the app; they are not a screen of it. The owner's reference is [t3.codes](https://t3.codes): black, one tight sans, the real app on tilted phones, and headings that say what a person gets.
 
-- **Introduce the app before any feature.** The first thing on the page and in the video is its name, what it is and who it is for. Then what a person gets: train with a plan, track what you eat, reach a weight, see progress. A small feature, such as logging a set in one tap, is a detail under one of these, never a heading.
+- **Introduce the app before any feature.** The first thing on the page and in the video is its name, what it is and who it is for. Then what a person gets: train with a plan, track Indian food, set a goal weight, track progress. A small feature, such as logging a set in one tap, is a detail under one of these, never a heading.
 - **Plain, confident copy.** No slogans, wordplay, one-word boasts or cartoon art, and no serif headings. If a line would fit any other app, rewrite it.
+- **The same words everywhere.** The page, the video, the README and the shared picture use the same line for the same thing, starting with “Track workouts and calories in one app.” Change one and change them all.
 - **Few words.** The owner found 650 words on the page too many; it has about 300. A section gets its heading and at most one short line, or none when the picture or panel already says it. Details belong in the README.
 - **Colour comes from the app:** blue for training, amber for food, green for done, on black. One coloured panel at a time.
 - **Show it or let people use it.** Logging a set, counting rotis, searching a name and pulling a goal work on the page. Everything else is a picture of the real app.

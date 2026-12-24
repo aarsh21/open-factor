@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Open Factor: free workout and food tracker for Android</title>
-<meta name="description" content="Open Factor is a free Android app for people who train. Plan your week, log your workouts, track Indian food and see your progress. No ads, no subscription, no account.">
+<title>Open Factor: Free workout and calorie tracker for Android</title>
+<meta name="description" content="Plan workouts, log sets and count calories in Indian food. Open Factor is free for Android and works offline. No ads, subscription or account.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#000000">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Open Factor">
-<meta property="og:title" content="Open Factor: free workout and food tracker for Android">
-<meta property="og:description" content="Plan your week, log your workouts, track what you eat and see your progress. Free, with no ads and no account.">
+<meta property="og:title" content="Open Factor: Free workout and calorie tracker for Android">
+<meta property="og:description" content="Plan workouts and track calories in {{foods}} Indian foods and dishes. Works offline, with no ads or account.">
 <meta property="og:url" content="https://aarsh21.github.io/open-factor/">
 <meta property="og:image" content="https://aarsh21.github.io/open-factor/media/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -38,8 +38,8 @@
 <main>
   <section class="hero wrap" aria-labelledby="title">
     <div class="pitch">
-      <h1 id="title">Your workouts and your food, in one free app.</h1>
-      <p><b>Open Factor</b> is a workout log and calorie counter for Android.</p>
+      <h1 id="title">Track workouts and calories in one app.</h1>
+      <p><b>Open Factor</b> is free for Android and works offline.</p>
       <div class="buttons">
         <a class="button main" href="https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download for Android</a>
         <a class="button" href="#video" data-watch><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M8 5.5v13l11-6.5z"/></svg>Watch video</a>
@@ -65,7 +65,7 @@
 
   <section class="wrap" id="training" aria-labelledby="training-title">
     <h2 class="giant" id="training-title"><span>Train</span> <span>with a plan.</span></h2>
-    <p class="lede">Pick your days and get a ready-made week.</p>
+    <p class="lede">Choose your training days and get a weekly plan.</p>
     <div class="panel logger">
       <div class="workout">
         <div class="head"><h3>Bent-over row</h3></div>
@@ -114,8 +114,8 @@
   </section>
 
   <section class="wrap" id="food" aria-labelledby="food-title">
-    <h2 id="food-title"><span>Track the food</span> <span>you actually eat.</span></h2>
-    <p class="lede"><b>{{foods}} Indian foods,</b> in rotis, katoris and glasses.</p>
+    <h2 id="food-title"><span>Track</span> <span>Indian food.</span></h2>
+    <p class="lede"><b>{{foods}} foods and dishes,</b> measured in rotis, katoris and glasses.</p>
     <div class="two">
       <div class="panel meal">
         <div class="head"><h3>Lunch</h3></div>
@@ -153,7 +153,7 @@
         <div class="band" aria-hidden="true"><i>Roti</i><i>Dal</i><i>Rice</i><i>Chaas</i><i></i></div>
       </div>
       <div class="panel names">
-        <div class="head"><h3>Search by any name</h3></div>
+        <div class="head"><h3>Search in Indian languages</h3></div>
         <input id="find" type="search" value="રોટલી" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search foods and exercises">
         <div class="try" role="group" aria-label="Examples">
           <button type="button" lang="gu" data-try="રોટલી" aria-pressed="true">રોટલી</button><button type="button" data-try="thayir" aria-pressed="false">thayir</button><button type="button" lang="ta" data-try="மசாலா தோசை" aria-pressed="false">மசாலா தோசை</button><button type="button" data-try="phulka" aria-pressed="false">phulka</button><button type="button" data-try="squat" aria-pressed="false">squat</button>
@@ -165,7 +165,7 @@
     <div class="panel snap">
       <img src="media/plate.webp" width="1100" height="986" loading="lazy" decoding="async" alt="A steel plate with bajra roti and butter, mashed aubergine and a bowl of kadhi">
       <div>
-        <div class="head"><h3>Or take a photo</h3><p>Uses your own AI key</p></div>
+        <div class="head"><h3>Log a meal from a photo</h3><p>Requires <a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/AI-LOGGING.md">your own AI key</a>.</p></div>
         <ul><li><span class="name">Bajra roti</span><span class="much">3 rotis</span><span class="kcal">454</span></li><li><span class="name">Ringan no olo</span><span class="much">1½ katori</span><span class="kcal">218</span></li><li><span class="name">Kadhi pakora</span><span class="much">1 katori</span><span class="kcal">114</span></li><li><span class="name">Butter</span><span class="much">45 g</span><span class="kcal">326</span></li></ul>
         <p class="sum"><b>1,112</b><span>kcal</span></p>
       </div>
@@ -173,7 +173,7 @@
   </section>
 
   <section class="wrap" aria-labelledby="goal-title">
-    <h2 id="goal-title"><span>Reach the weight</span> <span>you want.</span></h2>
+    <h2 id="goal-title"><span>Set your</span> <span>goal weight.</span></h2>
     <div class="panel goal">
       <div class="head"><h3 data-goal>76 kg in April</h3></div>
       <div class="slope">
@@ -183,34 +183,34 @@
         <p class="day" role="status"><b data-day>2,660</b><span>kcal a day, 115 g protein</span></p>
       </div>
     </div>
-    <p class="fine">Example: 28 years old, 174 cm, four workouts a week. <a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/CALORIE-GOALS.md">See the sum</a></p>
+    <p class="fine">Example: 28 years old, 174 cm, four workouts a week. <a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/CALORIE-GOALS.md">How it’s calculated</a></p>
   </section>
 
   <section class="screens" id="progress" aria-labelledby="progress-title">
-    <div class="wrap"><h2 id="progress-title"><span>See yourself</span> <span>get stronger.</span></h2></div>
+    <div class="wrap"><h2 id="progress-title"><span>Track your</span> <span>progress.</span></h2></div>
     <ul class="phones" tabindex="0" aria-label="Screens from the app">
-      <li class="p1"><figure><figcaption>Records</figcaption><div class="phone"><img src="media/records.webp" width="648" height="1440" alt="A finished workout: 51 minutes, 13 sets, 5,564 kilograms and three personal records" loading=lazy decoding=async></div></figure></li>
-      <li class="p2"><figure><figcaption>Muscles</figcaption><div class="phone"><img src="media/week.webp" width="648" height="1440" alt="40 sets this week, and a body map of the muscles worked" loading=lazy decoding=async></div></figure></li>
+      <li class="p1"><figure><figcaption>Personal records</figcaption><div class="phone"><img src="media/records.webp" width="648" height="1440" alt="A finished workout: 51 minutes, 13 sets, 5,564 kilograms and three personal records" loading=lazy decoding=async></div></figure></li>
+      <li class="p2"><figure><figcaption>Muscles worked</figcaption><div class="phone"><img src="media/week.webp" width="648" height="1440" alt="40 sets this week, and a body map of the muscles worked" loading=lazy decoding=async></div></figure></li>
       <li class="p3"><figure><figcaption>{{exercises}} exercises</figcaption><div class="phone"><img src="media/exercises.webp" width="648" height="1440" alt="The exercise library, with 1,345 exercises by muscle and equipment" loading=lazy decoding=async></div></figure></li>
       <li class="p4"><figure><figcaption>Number pad</figcaption><div class="phone"><img src="media/keypad.webp" width="648" height="1440" alt="A number pad with plus and minus 2.5 keys beside three sets of lat pulldown" loading=lazy decoding=async></div></figure></li>
     </ul>
   </section>
 
   <section class="wrap themes" aria-labelledby="themes-title">
-    <h2 id="themes-title"><span>Make it</span> <span>yours.</span></h2>
-    <p class="lede">Five themes, light and dark.</p>
+    <h2 id="themes-title"><span>Choose</span> <span>a theme.</span></h2>
+    <p class="lede">Five themes, each in light and dark.</p>
     <ul><li><div class="phone"><img src="media/moss-light.webp" width="648" height="1440" alt="The Moss theme, light" loading=lazy decoding=async></div></li><li><div class="phone"><img src="media/midnight-dark.webp" width="648" height="1440" alt="The Midnight theme, dark" loading=lazy decoding=async></div></li><li><div class="phone"><img src="media/charcoal-dark.webp" width="648" height="1440" alt="The Charcoal theme, dark" loading=lazy decoding=async></div></li><li><div class="phone"><img src="media/ember-dark.webp" width="648" height="1440" alt="The Ember theme, dark" loading=lazy decoding=async></div></li><li><div class="phone"><img src="media/mono-light.webp" width="648" height="1440" alt="The Mono theme, light" loading=lazy decoding=async></div></li></ul>
   </section>
 
   <section class="wrap split" id="privacy" aria-label="Privacy and source">
     <div>
-      <h2>Your data stays on your phone.</h2>
-      <p>No account. Nothing you log is sent anywhere unless you <a href="https://github.com/aarsh21/open-factor#your-data">turn it on</a>.</p>
+      <h2>Your log stays on your phone.</h2>
+      <p>No account. You choose whether to <a href="https://github.com/aarsh21/open-factor#your-data">share your data</a>.</p>
     </div>
     <div>
-      <h2>Free, and open source.</h2>
+      <h2>Free and open source.</h2>
       <p>No ads, no subscription.</p>
-      <a class="button" href="https://github.com/aarsh21/open-factor"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>View source</a>
+      <a class="button" href="https://github.com/aarsh21/open-factor"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>View on GitHub</a>
     </div>
   </section>
 
@@ -220,9 +220,9 @@
       <div class="buttons">
         <a class="button main" href="https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download for Android</a>
       </div>
-      <p>Open the file and tap Install. If Android asks, allow your browser to install apps.</p>
+      <p>Open the downloaded file. If asked, allow your browser to install apps. Tap Install.</p>
     </div>
-    <figure class="scan"><div class="qr" role="img" aria-label="QR code that downloads the app">{{qr}}</div><figcaption>Scan with your phone</figcaption></figure>
+    <figure class="scan"><div class="qr" role="img" aria-label="QR code that downloads the app">{{qr}}</div><figcaption>Scan to download</figcaption></figure>
   </section>
 </main>
 
@@ -231,7 +231,7 @@
   <nav aria-label="Footer">
     <a href="https://github.com/aarsh21/open-factor">GitHub</a><a href="https://github.com/aarsh21/open-factor/issues">Report a bug</a><a href="https://github.com/aarsh21/open-factor/releases">Releases</a><a href="https://github.com/aarsh21/open-factor#support-the-project">Donate</a><a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/BUILDING.md">Docs</a><a href="https://github.com/aarsh21/open-factor/blob/main/CREDITS.md">Credits</a>
   </nav>
-  <p class="credit">Exercise videos by <a href="https://www.youtube.com/@JeffNippard">Jeff Nippard</a>; exercise media belongs to its owners. Food data: <a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/FOOD-DATA.md">sources</a>, including Open Food Facts (Open Database Licence).</p>
+  <p class="credit">Exercise videos by <a href="https://www.youtube.com/@JeffNippard">Jeff Nippard</a>. Exercise media belongs to its owners. <a href="https://github.com/aarsh21/open-factor/blob/main/docs/open-factor/FOOD-DATA.md">Food data sources</a> include Open Food Facts (Open Database Licence).</p>
 </footer>
 </body>
 </html>
