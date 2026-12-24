@@ -2,7 +2,10 @@ package org.openfactor.app
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDiskIOException
+import android.database.sqlite.SQLiteFullException
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -130,8 +133,15 @@ class WorkoutStore internal constructor(private val context: Context, private va
             .putBoolean("recovery_history_unavailable", fallback == Fallback.PARTIAL)
     }
 
-    /** Opt-in migration. The standalone snapshot remains authoritative until the verified commit. */
+    /**
+     * Opt-in migration. The standalone snapshot remains authoritative until the verified commit.
+     * What the phone could not write is not mistaken for a server that could not be reached.
+     */
     internal fun connect(session: String, data: AppData) = locked {
+        try { fillLedger(session, data) } catch (full: IOException) { throw PersistenceWriteException(full) }
+    }
+
+    private fun fillLedger(session: String, data: AppData) {
         keepCheckpoint()
         check(!hasRecoveryPayloads() && recovery() == null)
         val raw = historyArchive.encode(data)
@@ -162,7 +172,7 @@ class WorkoutStore internal constructor(private val context: Context, private va
     private fun commitOrUndo(change: SharedPreferences.Editor, undo: SharedPreferences.Editor.() -> SharedPreferences.Editor) {
         if (change.commit()) return
         prefs.edit().undo().commit()
-        error("Could not save workout data")
+        throw IOException("Could not save workout data")
     }
 
     /** The ledger is filled before the switch to it is on disk. Until then it only repeats what the preferences hold. */
@@ -185,7 +195,8 @@ class WorkoutStore internal constructor(private val context: Context, private va
         replacing = false
         val raw = try { commit(data, protect = true) } catch (failure: Exception) {
             // Nothing that is only there for safety stands in the way of saving.
-            if (!historyArchive.makeRoom(refused = true)) throw failure
+            val full = failure is IOException || failure is SQLiteFullException || failure is SQLiteDiskIOException
+            if (!full || !historyArchive.makeRoom(refused = true)) throw failure
             commit(data, protect = false)
         }
         if (restoring) {

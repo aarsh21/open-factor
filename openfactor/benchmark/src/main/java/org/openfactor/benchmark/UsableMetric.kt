@@ -15,8 +15,8 @@ internal class UsableMetric : TraceMetric() {
     override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
         // The system's own mark. Perfetto's table of launches is sometimes empty for one that reuses the process.
         val start = traceSession.query("SELECT ts FROM slice WHERE name GLOB 'launchingActivity#*' AND name NOT GLOB '*:*' ORDER BY ts DESC LIMIT 1").map { it.long("ts") }.single()
-        val ready = traceSession.query("SELECT slice.ts AS ts FROM slice JOIN thread_track ON slice.track_id = thread_track.id JOIN thread USING (utid) JOIN process USING (upid) " +
-            "WHERE process.name = '$PACKAGE' AND slice.name GLOB 'reportFullyDrawn*' AND slice.ts > $start ORDER BY ts LIMIT 1").map { it.long("ts") }.single()
+        // The mark says whose it is. The table of processes often has no name for one that started during the trace.
+        val ready = traceSession.query("SELECT ts FROM slice WHERE name GLOB 'reportFullyDrawn() for {$PACKAGE/*' AND ts > $start ORDER BY ts LIMIT 1").map { it.long("ts") }.single()
         return listOf(Measurement("usableMs", (ready - start) / 1e6))
     }
 }

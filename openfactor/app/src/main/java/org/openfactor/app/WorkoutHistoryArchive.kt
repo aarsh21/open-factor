@@ -71,11 +71,12 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         // Another store may have pruned since. One look at the folder answers for every archive.
         val stored = directory.list().orEmpty().toHashSet()
         whole = null
-        keepHistory(data.history, stored)
+        val changed = keepHistory(data.history, stored)
         val food = foodKeys(data.nutrition.entries, stored)
-        // After everything that has to be written, and before the snapshot makes the files count.
-        if (protect && uncopied.isNotEmpty()) protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
-        uncopied = emptyList()
+        // After everything that has to be written, and before the snapshot makes the files count. What was refused before
+        // is tried again with the next workout, or as soon as there is plenty of room.
+        if (protect && uncopied.isNotEmpty() && (changed || freeSpace(directory) > PLENTY))
+            protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
         val history = cachedPieces.map { it.first }
         val archives = LinkedHashMap<String, Any>()
         // A history that fits one archive is written the way every version reads it.
@@ -102,19 +103,20 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         return copy(history = emptyList(), nutrition = withoutEntries)
     }
 
-    private fun keepHistory(history: List<Workout>, stored: Set<String>) {
-        if (history !== cachedHistory || cachedPieces.any { !stored.holds(it.first) }) {
-            // One big archive was written afresh with every change, which also repaired it. A piece that is kept has to
-            // prove that it needs no repair: read on all cores, that is a fraction of writing years of workouts.
-            val pieces = cachedPieces.parallelStream().filter { intact(directory, it.first) }.collect(Collectors.toList())
-            val copied = pieces.parallelStream().map { it.first }.filter { intact(copies, it) }.collect(Collectors.toSet())
-            cachedPieces = HistoryPieces.divide(history, pieces.map { it.second }).map { own ->
-                pieces.firstOrNull { it.second === own } ?: (write(DataCodec.encodeHistory(own)) to own)
-            }
-            uncopied = cachedPieces.map { it.first } - copied
-            kept = cachedPieces.map { it.first }.filterTo(HashSet()) { stored.holds(it) }
-            cachedHistory = history
+    /** Returns whether the workouts, or their files, changed. */
+    private fun keepHistory(history: List<Workout>, stored: Set<String>): Boolean {
+        if (history === cachedHistory && cachedPieces.all { stored.holds(it.first) }) return false
+        // One big archive was written afresh with every change, which also repaired it. A piece that is kept has to
+        // prove that it needs no repair: read on all cores, that is a fraction of writing years of workouts.
+        val pieces = cachedPieces.parallelStream().filter { intact(directory, it.first) }.collect(Collectors.toList())
+        cachedPieces = HistoryPieces.divide(history, pieces.map { it.second }).map { own ->
+            pieces.firstOrNull { it.second === own } ?: (write(DataCodec.encodeHistory(own)) to own)
         }
+        val names = cachedPieces.map { it.first }
+        uncopied = names - names.parallelStream().filter { intact(copies, it) }.collect(Collectors.toSet())
+        kept = names.filterTo(HashSet()) { stored.holds(it) }
+        cachedHistory = history
+        return true
     }
 
     /**
@@ -127,13 +129,18 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         val (shared, own) = uncopied.partition { it in kept || it in checkpoint }
         // One at a time: the first that fails says that the whole history is needed, which takes the room of the copies.
         val copied = shared.takeWhile(::keepCopy)
-        if (copied.size == shared.size) return own.forEach(::keepCopy)
+        if (copied.size == shared.size) {
+            uncopied = own.filterNot(::keepCopy)
+            return
+        }
         copied.forEach { File(copies, "$it.json").delete() }
         try {
             val digest = write(DataCodec.encodeHistory(history))
-            if (!stored.holds(digest)) whole = digest to cachedPieces
+            // One that was there before, or that is the only piece, is not there for safety alone.
+            if (!stored.holds(digest) && cachedPieces.none { it.first == digest }) whole = digest to cachedPieces
             cachedPieces = listOf(digest to history)
-        } catch (_: IOException) { copied.forEach(::keepCopy) }
+            uncopied = emptyList()
+        } catch (_: IOException) { uncopied = shared.filterNot { it in copied && keepCopy(it) } + own }
     }
 
     /**
@@ -148,7 +155,9 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
             cachedPieces = pieces
             unneeded += File(directory, "$digest.json")
         }
-        return unneeded.count { it.delete() } > 0
+        val removed = unneeded.count { it.delete() } > 0
+        uncopied = cachedPieces.map { it.first }
+        return removed
     }
 
     private fun foodKeys(entries: List<FoodEntry>, stored: Set<String>): Map<YearMonth, String> {
@@ -166,7 +175,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
 
     private fun keepCopy(digest: String): Boolean {
         val bytes = bytes(directory, digest) ?: return false
-        return try { write(copies, "$digest.json", bytes); true } catch (_: IOException) { false } catch (_: IllegalStateException) { false }
+        return try { write(copies, "$digest.json", bytes); true } catch (_: IOException) { false }
     }
 
     private fun Set<String>.holds(digest: String) = "$digest.json" in this
@@ -178,7 +187,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     }
 
     private fun write(folder: File, name: String, bytes: ByteArray) {
-        check(folder.isDirectory || folder.mkdirs()) { "Could not create workout history archive" }
+        if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Could not create workout history archive")
         val atomic = AtomicFile(File(folder, name))
         // Even a failed snapshot commit can leave new files behind.
         lastPruned = null
@@ -220,7 +229,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
 
     /** What a folder holds, as files or as the backups that a write leaves when it is cut short. */
     private fun digests(folder: File): Set<String> {
-        val names = folder.list() ?: if (Files.notExists(folder.toPath())) return emptySet() else throw IOException("The saved archives cannot be listed")
+        val names = folder.list() ?: if (folder.isFile || Files.notExists(folder.toPath())) return emptySet() else throw IOException("The saved archives cannot be listed")
         return names.filter { it.endsWith(".json") || it.endsWith(".json.bak") }.map { it.substringBefore(".json") }.filterTo(HashSet(), StorageRecoverySnapshot::isDigest)
     }
 

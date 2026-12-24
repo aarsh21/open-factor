@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 class ArchiveProtectionTest {
     private class Fixture(val context: Context, val name: String, val directory: File) {
         val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        var free = 0L
         val snapshot get() = JSONObject(prefs.getString("data", null)!!)
         val workouts get() = snapshot.get("storageHistory").let { if (it is JSONArray) List(it.length()) { at -> it.getString(at) } else listOf(it.toString()) }
         fun month(month: String): String = snapshot.getJSONObject("storageFood").getString(month)
@@ -129,10 +130,10 @@ class ArchiveProtectionTest {
         assertNull(f.store().recovery())
     }
 
-    /** A full phone that has room again as soon as the store looks for some. */
-    private fun Fixture.crowded(block: (WorkoutStore) -> Unit) {
+    /** A full phone that refuses to save. With [relief], it has room again as soon as the store looks for some. */
+    private fun Fixture.crowded(relief: Boolean = true, block: (WorkoutStore) -> Unit) {
         val inTheWay = listOf("xml", "xml.bak").map { File(context.dataDir, "shared_prefs/$name.$it") }
-        val store = WorkoutStore(context, name) { inTheWay.forEach { it.deleteRecursively() }; 0L }
+        val store = WorkoutStore(context, name) { if (relief) inTheWay.forEach { it.deleteRecursively() }; free }
         store.load()
         inTheWay.forEach { it.delete(); check(File(it, "something").mkdirs()) }
         try { block(store) } finally { inTheWay.filter { it.isDirectory }.forEach { it.deleteRecursively() } }
@@ -163,10 +164,53 @@ class ArchiveProtectionTest {
         store.save(AppData(history = history(65)))
         val copies = copiesOf(f.directory).list()!!.toSet()
         whileUnwritable(f.context, f.name) {
-            assertThrows(IllegalStateException::class.java) { store.save(AppData(history = history(65), preferences = Preferences(pounds = true))) }
+            assertThrows(IOException::class.java) { store.save(AppData(history = history(65), preferences = Preferences(pounds = true))) }
         }
         assertEquals(copies, copiesOf(f.directory).list()!!.toSet())
         assertEquals(history(65), f.store().load().history)
+    }
+
+    @Test fun whatWasRefusedIsKeptTwiceAsSoonAsThereIsRoom() = withFixture { f ->
+        f.openedFrom0221(history(64))
+        f.crowded { store ->
+            store.save(AppData(history = history(65)))
+            store.save(AppData(history = history(65), preferences = Preferences(pounds = true)))
+            assertFalse("still no room", f.workouts.any { f.copy(it).exists() })
+            f.free = 1L shl 30
+            val known = f.store().load()
+            store.save(known.copy(preferences = Preferences()))
+            store.save(known)
+            assertTrue(f.workouts.all { f.copy(it).isFile })
+        }
+    }
+
+    /** A history in one file, written again because it was missing, is not one that is only there for safety. */
+    @Test fun aRefusedSaveNeverRemovesTheOnlyFile() = withFixture { f ->
+        val old = f.openedFrom0221(history(32))
+        copiesOf(f.directory).writeText("in the way")
+        f.crowded(relief = false) { store ->
+            assertTrue(f.file(old).delete())
+            assertThrows(IOException::class.java) { store.save(AppData(history = history(32), preferences = Preferences(pounds = true))) }
+            assertTrue(f.file(old).isFile)
+            assertEquals(history(32), f.store().load().history)
+        }
+    }
+
+    @Test fun aSaveThatFailsForAnotherReasonThanRoomKeepsEveryCopy() = withFixture { f ->
+        val store = WorkoutStore(f.context, f.name) { 0L }
+        try {
+            store.save(AppData(history = history(65)))
+            val known = store.load()
+            store.connect("session", known)
+            val copies = copiesOf(f.directory).list()!!.toSet()
+            assertTrue(copies.isNotEmpty())
+            assertThrows(IllegalArgumentException::class.java) { store.save(known.copy(history = known.history + known.history.last())) }
+            assertTrue(copiesOf(f.directory).list()!!.toSet().containsAll(copies))
+            assertEquals(known, f.store().load())
+        } finally {
+            store.ledger.close()
+            f.context.deleteDatabase("${f.name}-sync.db")
+        }
     }
 
     /** The file is gone when the workout is finished, and written again under the name that the checkpoint knows. */

@@ -83,7 +83,7 @@ class SyncStorageTest {
             val opened = store.load()
             val file = File(context.dataDir, "shared_prefs/$name.xml")
             whileUnwritable(context, name) {
-                assertThrows(IllegalStateException::class.java) { store.connect(session, opened) }
+                assertThrows(PersistenceWriteException::class.java) { store.connect(session, opened) }
                 assertEquals("still readable meanwhile", data, WorkoutStore(context, name).load())
             }
             val changed = data.copy(active = active.copy(notes = "written after the refusal"))
@@ -93,7 +93,7 @@ class SyncStorageTest {
             assertFalse("sync_storage_v1" in saved)
 
             whileUnwritable(context, "${name}_recovery") {
-                assertThrows(IllegalStateException::class.java) { store.connect(session, changed) }
+                assertThrows(PersistenceWriteException::class.java) { store.connect(session, changed) }
                 val replaced = changed.copy(history = listOf(workout.copy(notes = "replaced")))
                 store.save(replaced)
                 store.save(changed)
