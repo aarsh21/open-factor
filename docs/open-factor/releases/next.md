@@ -1,5 +1,3 @@
-# Open Factor 0.23.0
-
 The app opens sooner and answers sooner. Nothing looks or works differently.
 
 ## What is faster
@@ -17,7 +15,7 @@ Workouts are now kept on the phone in small files instead of one large one, so s
 
 ## Before you update
 
-Version **0.23.0 / code 37**, package `org.openfactor.app`, Android 8.0 or newer. No new permissions.
+Package `org.openfactor.app`, Android 8.0 or newer. No new permissions.
 
 **Save a backup and keep it somewhere private before updating.** Install the new version over the old one. Don't uninstall first: that removes your workouts and photos.
 

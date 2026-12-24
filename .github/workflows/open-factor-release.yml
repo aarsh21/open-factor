@@ -4,8 +4,16 @@ on:
     workflows: ['Open Factor Android']
     types: [completed]
     branches: [main]
+  # 02:00 in India. Nothing is published when the app has not changed since the last release.
+  schedule:
+    - cron: '30 20 * * *'
   workflow_dispatch:
     inputs:
+      channel:
+        description: stable publishes the version in build.gradle.kts, nightly what main has on top of it
+        type: choice
+        options: [stable, nightly]
+        default: stable
       verify_only:
         description: Build and sign without publishing (also verifies an already released version)
         type: boolean
@@ -13,7 +21,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: open-factor-release
+  # A waiting nightly must never take the place of a waiting stable release.
+  group: open-factor-release-${{ (github.event_name == 'schedule' || inputs.channel == 'nightly') && 'nightly' || 'stable' }}
   cancel-in-progress: false
 jobs:
   release:
@@ -23,6 +32,7 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository) ||
+      github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -32,6 +42,7 @@ jobs:
     # GH_TOKEN is deliberately not job-wide: only the steps that call gh receive it.
     env:
       TRIGGER_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      CHANNEL: ${{ (github.event_name == 'schedule' || inputs.channel == 'nightly') && 'nightly' || 'stable' }}
       VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only || false }}
       MEDIA_BASELINE_TAG: v0.8.0
       MEDIA_BASELINE_SHA256: 2c804aebbe3877edc7a728348422e05890fa0a47389fa14760e8ce4f23fb941c
@@ -70,9 +81,9 @@ jobs:
           passed = next((run for run in runs if run['status'] == 'completed' and run['conclusion'] == 'success'), None)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               if passed is None:
-                  if os.environ['GITHUB_EVENT_NAME'] == 'workflow_run' and any(run['status'] != 'completed' for run in runs):
+                  if os.environ['GITHUB_EVENT_NAME'] in ('workflow_run', 'schedule') and any(run['status'] != 'completed' for run in runs):
                       output.write('build=false\n')
-                      print(f'Main is at {head}, whose Android CI is still running; its success starts the release run that owns publication.')
+                      print(f'Main is at {head}, whose Android CI is still running; a later run publishes it.')
                       raise SystemExit(0)
                   raise SystemExit(
                       f'Main commit {head} has no successful push-event Android CI run '
@@ -89,6 +100,8 @@ jobs:
         with:
           ref: ${{ steps.source.outputs.sha }}
           persist-credentials: false
+          # A nightly is counted in commits since the last stable release.
+          fetch-depth: ${{ env.CHANNEL == 'nightly' && '0' || '1' }}
       - name: Require a new documented version and an unclaimed tag
         id: gate
         if: steps.source.outputs.build == 'true'
@@ -98,6 +111,10 @@ jobs:
           CI_URL: ${{ steps.source.outputs.ci_url }}
         run: |
           set -euo pipefail
+          if [ "$CHANNEL" = nightly ]; then
+            python3 -I tooling/nightly.py --notes "$RUNNER_TEMP/release-notes.md"
+            exit
+          fi
           python3 -I - <<'PY'
           import base64, json, os, re, subprocess
           from pathlib import Path
@@ -213,10 +230,12 @@ jobs:
         if: steps.gate.outputs.build == 'true'
         shell: bash
         working-directory: openfactor
+        env:
+          NIGHTLY: ${{ env.CHANNEL == 'nightly' && format('{0}:{1}', steps.gate.outputs.version, steps.gate.outputs.code) || '' }}
         run: |
           set -euo pipefail
           ./gradlew :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease \
-            -PopenfactorMediaMode=static \
+            -PopenfactorMediaMode=static ${NIGHTLY:+"-PopenfactorNightly=$NIGHTLY"} \
             "-PopenfactorMediaPackApk=$RUNNER_TEMP/media-baseline/open-factor.apk" \
             "-PopenfactorMediaPackSha256=$MEDIA_BASELINE_SHA256"
           # Leave no build process running into the signing step.
@@ -250,10 +269,15 @@ jobs:
       - name: Verify the signed APK, its media and its certificate
         if: steps.gate.outputs.build == 'true'
         shell: bash
+        env:
+          VERSION: ${{ steps.gate.outputs.version }}
+          CODE: ${{ steps.gate.outputs.code }}
         run: |
           set -euo pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs \
             "$RELEASE_DIR/open-factor.apk" > "$RELEASE_DIR/signature.txt"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$RELEASE_DIR/open-factor.apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='org.openfactor.app' versionCode='$CODE' versionName='$VERSION'" "$RUNNER_TEMP/badging.txt"
           python3 tooling/verify_media_apk.py "$RELEASE_DIR/open-factor.apk" --output "$RELEASE_DIR/artifact.json"
           (cd "$RELEASE_DIR" && sha256sum open-factor.apk > SHA256SUMS)
           # The app reads this to say what the next version brings.
@@ -276,8 +300,10 @@ jobs:
               return subprocess.check_output(['gh', *args], text=True)
 
           repo, source, tag = os.environ['GITHUB_REPOSITORY'], os.environ['SOURCE_SHA'], os.environ['TAG']
+          nightly = os.environ['CHANNEL'] == 'nightly'
           head = json.loads(gh('api', f'repos/{repo}/git/ref/heads/main'))['object']['sha']
-          if head != source:
+          # A nightly stays what it is when main moves on; the next one brings the rest.
+          if head != source and not nightly:
               # Main advanced after this run resolved it, so the new commit's CI completes later and
               # starts a release run queued behind this one. Fail loudly if that CI cannot succeed.
               for _ in range(5):  # A just-pushed commit's run can take a moment to appear.
@@ -308,7 +334,9 @@ jobs:
           # Create the release with its attachments in one operation; never replace a published APK.
           subprocess.run(['gh', 'release', 'create', tag, '--repo', repo, '--target', source,
                           '--title', f'Open Factor {os.environ["VERSION"]}',
-                          '--notes-file', os.path.join(os.environ['RUNNER_TEMP'], 'release-notes.md'), '--latest',
+                          '--notes-file', os.path.join(os.environ['RUNNER_TEMP'], 'release-notes.md'),
+                          # The app and the download link follow "latest", which must stay the stable version.
+                          *(('--prerelease', '--latest=false') if nightly else ('--latest',)),
                           *(os.path.join(release_dir, name) for name in
                             ('open-factor.apk', 'SHA256SUMS', 'artifact.json', 'whats-new.json', 'signature.txt'))], check=True)
           subprocess.run(['gh', 'release', 'view', tag, '--repo', repo, '--json', 'url,assets',

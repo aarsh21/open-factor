@@ -152,7 +152,8 @@ class ProgressPhotoStore(private val context: Context) {
         // Document providers may perform an expensive write for every call. Keep punctuation
         // and the platform Base64 encoder's small writes off the destination until buffered.
         val bounded = BoundedBackupOutput(BufferedOutputStream(output))
-        val writer = JsonWriter(OutputStreamWriter(bounded, Charsets.UTF_8))
+        // The writer sends every bracket and comma on its own, which took most of the time of a large backup.
+        val writer = JsonWriter(BufferedWriter(OutputStreamWriter(bounded, Charsets.UTF_8)))
         val values = BackupMetadataWriter(writer)
         writer.beginObject()
         val metadata = DataCodec.document(data.copy(history = emptyList(), nutrition = NutritionLog()))

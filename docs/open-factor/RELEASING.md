@@ -8,8 +8,8 @@ A CI artifact is not a published app release. `.github/workflows/open-factor-rel
 
 ## Normal release
 
-1. Increase **both** `versionName` and `versionCode` in `openfactor/app/build.gradle.kts`. Stable names use `major.minor.patch`; never reuse an Android version code for a new release.
-2. Add reviewed changes, update/backup guidance and known limitations in `docs/open-factor/releases/v<version>.md`. Update the README's versioned release link. Add the same changes, shorter, at the top of `openfactor/app/src/main/assets/whats-new.json`; `python3 tooling/check.py` fails while any of these disagree. Do not invent artifact hashes or verification results before the build runs; attached CI-generated receipts identify the actual APK.
+1. Increase **both** `versionName` and `versionCode` in `openfactor/app/build.gradle.kts`. Stable names use `major.minor.patch`, and the code follows from the name: 0.23.0 is 2300000. The numbers after it are for its nightlies, and `python3 tooling/check.py` says which code belongs to a version.
+2. Add reviewed changes, update/backup guidance and known limitations in `docs/open-factor/releases/v<version>.md`. If `releases/next.md` exists, it already holds them: rename it. Update the README's versioned release link. Add the same changes, shorter, at the top of `openfactor/app/src/main/assets/whats-new.json`; `python3 tooling/check.py` fails while any of these disagree. Do not invent artifact hashes or verification results before the build runs; attached CI-generated receipts identify the actual APK.
 3. Merge the reviewed changes into `main`.
 4. The complete **Open Factor Android** push workflow must pass for the current main commit: build/unit/lint/public-APK checks and the API26/API35 device matrix. It runs on **every** push to main, including docs-only commits, so a later commit can never leave a version bump without a release run. When nothing but `docs/`, `site/`, `promo/` or a root Markdown file differs from the last main commit that passed, the app is the same one, so the run finishes without building and testing it again (`tooling/ci_app_unchanged.py`). Whenever that comparison is not possible, everything runs.
 5. Its successful completion starts **Open Factor Release**. The release workflow resolves the *current* main commit (not necessarily the one that triggered it) and requires that exact commit's successful push CI. It builds the original-media variant, runs release unit tests and lint, signs it, verifies the packaged assets and certificate, then creates `v<version>` targeting that main commit with a direct APK download in its notes.
@@ -21,6 +21,20 @@ If main has advanced past the triggering commit, the run releases the newer main
 Before publishing, the gate also requires that no tag `v<version>` exists unless it already points (after dereferencing annotated tags) at the commit being released, and it re-checks this immediately before `gh release create`, which would otherwise reuse a stray tag and ignore `--target`. Existing releases are looked up across every page, including drafts.
 
 The workflow never publishes from a PR or fork workflow run. Manual dispatch is restricted to `main` and requires successful full push CI for the same commit. No untrusted PR artifacts are consumed by the signing job. The release workflow itself must be merged into the default branch before GitHub can trigger it.
+
+## Nightly releases
+
+Every night at 02:00 in India the same workflow publishes what `main` has on top of the last stable release, as a GitHub **pre-release** such as `v0.22.1-nightly.4`: 0.22.1 with four commits. It has the same package and signature as the stable app, so it installs over it. To make one at once:
+
+```sh
+gh workflow run open-factor-release.yml --ref main -f channel=nightly -f verify_only=false
+```
+
+- It passes the same gates as a stable release: the full Android CI of that exact commit, release unit tests, lint, media, version and certificate checks.
+- Nothing is published when only words changed since the last stable or nightly release, or while a stable version is still waiting for its release.
+- It never becomes the *latest* release. The download link above, the website and the app keep offering the stable version. The app counts a nightly as the version it is built on, so it offers the next stable one, and never another nightly.
+- Android refuses to install an older version code over a newer one. Someone who wants to leave a nightly before the next stable release has to export a backup, remove the app and restore the backup in the stable one.
+- Write what is coming in `docs/open-factor/releases/next.md`. Nightlies show it above their list of commits. `tooling/nightly.py` decides and names them.
 
 ## Signing credentials
 

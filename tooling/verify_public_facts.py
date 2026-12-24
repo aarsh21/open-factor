@@ -4,6 +4,10 @@ import html
 import json
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nightly
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = "openfactor/app/src/main/assets"
@@ -21,9 +25,13 @@ def problems(root: Path = ROOT) -> list[str]:
         return (root / name).read_text(encoding="utf8")
 
     result = []
-    version = re.search(r'versionName = "([0-9.]+)"', read("openfactor/app/build.gradle.kts"))[1]
+    build = read("openfactor/app/build.gradle.kts")
+    version = re.search(r'versionName = "([0-9.]+)"', build)[1]
+    code = int(re.search(r"versionCode = (\d+)", build)[1])
     newest = json.loads(read(f"{APP}/whats-new.json"))[0]
     readme, page = read("README.md"), read("site/index.html")
+    if code != nightly.stable_code(version):
+        result.append(f"versionCode of {version} must be {nightly.stable_code(version)}: above every nightly before it")
     if newest["version"] != version:
         result.append(f"whats-new.json starts at {newest['version']}, the app is {version}")
     if not (root / f"docs/open-factor/releases/v{version}.md").is_file():

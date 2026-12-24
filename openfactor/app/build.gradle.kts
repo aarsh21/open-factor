@@ -68,6 +68,13 @@ android {
         targetSdk = 35
         versionCode = 37
         versionName = "0.22.1"
+        // Made by the release workflow, which gives both: see "Nightly releases" in docs/open-factor/RELEASING.md.
+        providers.gradleProperty("openfactorNightly").orNull?.let { nightly ->
+            val (name, code) = requireNotNull(Regex("""(\d+\.\d+\.\d+-nightly\.\d+):(\d+)""").matchEntire(nightly)) { "openfactorNightly must be name:code" }.destructured
+            require(name.startsWith("$versionName-") && code.toInt() > versionCode!!) { "A nightly follows the version it is built on" }
+            versionName = name
+            versionCode = code.toInt()
+        }
         resValue("string", "app_name", "Open Factor")
         // Public builds never suggest sending credentials to an operator by default.
         val syncServer = providers.gradleProperty("openfactorSyncServer").getOrElse("")
