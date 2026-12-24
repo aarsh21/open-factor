@@ -110,6 +110,26 @@ With 2 cores the gains are the same or a little smaller: 4.1× for finishing a w
 
 One hot path alone did reach the 20 times: finding an exercise by name went from 2.9 to 0.14 ms per query on the JVM. On the screen it changes nothing a person can see, because that search already ran beside the main thread and a letter was already answered within a frame. That is the difference between a fast function and a fast app.
 
+### Against the published 0.22.1, 2026-12-25
+
+The table above was measured before each file of workouts was kept twice and before the checkpoint was written while opening. So the final version was timed again against the 0.22.1 file from GitHub: the same emulator, data and order, 16 runs of each.
+
+| What a person does | Measured | 0.22.1 | Now | |
+| --- | --- | ---: | ---: | --- |
+| Open the app | until usable | 1,005 ms (974–1,060) | 393 ms (375–431) | 2.6× faster |
+| Open the app | first page on the screen | 1,593 ms (1,549–1,668) | 980 ms (948–994) | 1.6× faster |
+| Open it again while it is still in memory | until usable | 602 ms (528–617) | 195 ms (191–216) | 3.1× faster |
+| Finish a workout | screen stands still | 65 ms (55–155) | 15 ms (13–17) | 4.2× shorter |
+| Open a past workout | screen stands still | 59 ms (53–85) | 19 ms (16–38) | 3.1× shorter |
+| Start a workout | first response | 34 ms (31–40) | 15 ms (14–16) | 2.3× faster |
+| Log a set | first response | 34 ms (29–49) | 22 ms (19–29) | 1.5× faster |
+| Log a food | first response | 61 ms (55–70) | 38 ms (35–45) | 1.6× faster |
+| Open food search | screen stands still | 35 ms (31–48) | 27 ms (24–35) | 1.3× shorter |
+| Close food search after logging | screen stands still | 17.3 ms (16.3–19.7) | 18.5 ms (17.0–20.8) | 1.1× longer |
+| Type a set, open the keypad, type a search, change the food day, open and scroll history | all but one | | | same; scrolling history takes 7% less main-thread work |
+
+Heap after a launch: 197 → 109 MB. The code that keeps the copies got a few small corrections after these runs; none of them adds work to an ordinary save.
+
 ### What was slow, and what changed
 
 | Where | What it did | Now |

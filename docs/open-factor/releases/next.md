@@ -2,12 +2,12 @@ The app opens sooner and answers sooner. Nothing looks or works differently.
 
 ## What is faster
 
-- **Opening the app.** In our test with years of workouts and food, it was ready to use in about half the time, and its first page was on the screen about a third sooner. With less data you gain less.
+- **Opening the app.** In our test with years of workouts and food, it was ready to use in less than half the time, and its first page was on the screen more than a third sooner. With less data you gain less.
 - **Finishing a workout** and **opening a past one** hold up the screen for a much shorter moment, tested with 2,000 workouts.
 - **Starting a workout, logging a set and logging a food** respond sooner.
 - The app needs less memory, so Android can keep it ready for longer.
 
-Scrolling, typing and changing tabs were already quick and feel the same. These are measurements on an Android emulator; a phone will differ. The numbers, and how to repeat them, are in [Performance](../PERFORMANCE.md#across-the-app-2026-12-23).
+Scrolling, typing and changing tabs were already quick and feel the same. These are measurements on an Android emulator; a phone will differ. The numbers, and how to repeat them, are in [Performance](../PERFORMANCE.md#against-the-published-0221-2026-12-25).
 
 ## How your history is kept
 
