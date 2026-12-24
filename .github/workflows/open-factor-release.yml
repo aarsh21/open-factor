@@ -51,7 +51,7 @@ jobs:
     steps:
       # Publication always targets the current main commit, never a superseded trigger.
       # A run that finds main still waiting for CI skips because that CI's success
-      # starts a later release run; main without a viable CI run fails loudly instead
+      # starts a later stable run, and the next night brings the next nightly; main without a viable CI run fails loudly instead
       # of stranding an unpublished version.
       - name: Resolve current main commit and its successful push CI
         id: source
@@ -81,9 +81,12 @@ jobs:
           passed = next((run for run in runs if run['status'] == 'completed' and run['conclusion'] == 'success'), None)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               if passed is None:
-                  if os.environ['GITHUB_EVENT_NAME'] in ('workflow_run', 'schedule') and any(run['status'] != 'completed' for run in runs):
+                  if any(run['status'] != 'completed' for run in runs):
+                      if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+                          raise SystemExit(f'Main is at {head}, whose Android CI is still running. Start this again when it has passed.')
                       output.write('build=false\n')
-                      print(f'Main is at {head}, whose Android CI is still running; a later run publishes it.')
+                      later = "tomorrow's nightly" if os.environ['CHANNEL'] == 'nightly' else 'the run that its success starts'
+                      print(f'Main is at {head}, whose Android CI is still running; {later} publishes it.')
                       raise SystemExit(0)
                   raise SystemExit(
                       f'Main commit {head} has no successful push-event Android CI run '

@@ -9,7 +9,8 @@ import json
 import os
 import subprocess
 
-# Nothing the app, its tests or tooling/ reads. Anything not listed here counts as the app.
+# Nothing the app or its tests read. tooling/check.py does, and the workflow always runs it beside this. Anything not
+# listed here counts as the app.
 WORDS = ('docs/', 'site/', 'promo/')
 
 

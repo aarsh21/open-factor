@@ -32,6 +32,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tooling/ci_app_unchanged.py
+      # The words themselves are checked here, because a run that ends at once also lets a release through.
+      - run: python3 -I tooling/check.py
   # The one place the app is built for the device tests, which wait for it with their emulators running.
   build:
     needs: unchanged
