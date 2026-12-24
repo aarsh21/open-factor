@@ -245,16 +245,14 @@ const near = (element, margin, then) => {
     const still = holds(target), pace = target > WEIGHT ? .25 : .5;
     const kcal = NEED + (still ? 0 : tens(pace * 1100) * Math.sign(target - WEIGHT));
     const name = still ? `${WEIGHT} kg` : `${target} kg`;
-    let title = `Stay at ${name}`, when = "The same weight, week after week.";
+    let title = `Stay at ${name}`;
     if (!still) {
       const day = new Date(), today = new Date();
       day.setDate(day.getDate() + Math.ceil(Math.abs(WEIGHT - target) / pace * 7 - 1e-6));
       const far = (day - today) / 864e5 > 335, date = options => day.toLocaleDateString("en-GB", options);
       title = `${name} in ${far ? `${date({ month: "short" })} ${day.getFullYear()}` : date({ month: "long" })}`;
-      when = `About ${date({ day: "numeric", month: "long" })}${far ? ` ${day.getFullYear()}` : ""}, at ${pace} kg a week.`;
     }
     $("[data-goal]").textContent = title;
-    $("[data-when]").textContent = when;
     $("[data-target]").textContent = name;
     $("[data-day]").textContent = kcal.toLocaleString("en-IN");
     handle.setAttribute("aria-valuenow", still ? WEIGHT : target);
