@@ -17,6 +17,8 @@ internal object FoodTestData {
     val packaged: List<Food> get() = packs.foods
     val words by lazy { FoodWords(text("words.txt")) }
     val index by lazy { FoodSearchIndex(catalog, words) }
+    /** Shared, as [index] is: neither changes once built, and building this one takes longer than most tests. */
+    val packIndex by lazy { FoodSearchIndex(packaged, words) }
 
     fun food(key: String) = catalog.first { it.id == "of:$key" }
     val today: LocalDate = LocalDate.of(2026, 12, 22)

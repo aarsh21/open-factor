@@ -16,6 +16,16 @@ cd openfactor
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+To run the device tests the way CI does, build both APKs once and run them without Gradle. CI splits them into four parts per Android version; `--shard` runs one of them, and leaving it out runs them all:
+
+```sh
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PopenfactorMediaMode=source
+python3 -I ../tooling/run_device_tests.py --apks app/build/outputs/apk --output app/build/device-tests --shard 1/4
+# One class: add --argument class=org.openfactor.app.FoodJourneyTest
+```
+
+It uninstalls the app from that device first, so use an emulator you can wipe. A shard fails unless every one of its tests ran and passed. It is repeated once only when Android itself crashed and no test had failed.
+
 The default `auto` media mode includes the original static pack when a local `reference/catalog.json` is present. Otherwise it builds the source-only fallback. Source-only builds contain descriptive exercise/equipment data, bundled Geist Sans/Geist Serif and the limited licensed illustration pack; they do not contain recovered photos, anatomy, instructions or video identities. They are distinct from the intended original-media experience.
 
 ```sh

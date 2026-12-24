@@ -10,7 +10,7 @@ import org.junit.Test
 
 /** Names and numbers a model plausibly gives, against the bundled foods. The numbers are typical values, not any real answer. */
 class MealMatchTest {
-    private val packs = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+    private val packs = FoodTestData.packIndex
     private val matcher = MealMatcher(listOf(FoodTestData.index::search, packs::search), FoodTestData.words)
     private fun guess(name: String, amount: Double, unit: String, grams: Double, kcal: Double?, others: List<String> = emptyList(), sure: Boolean = true) =
         MealGuess(name, others, amount, unit, grams, kcal?.let { Nutrients.of(it, 1.0, 1.0, 1.0) }, sure)

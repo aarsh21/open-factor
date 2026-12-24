@@ -10,7 +10,7 @@ import org.junit.Test
 
 /** What someone writes about their own food holds, whatever the answer and the food list would rather say. All made up. */
 class MealRemarksTest {
-    private val packs = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+    private val packs = FoodTestData.packIndex
     private val matcher = MealMatcher(listOf(FoodTestData.index::search, packs::search), FoodTestData.words)
     private fun guess(name: String, amount: Double = 1.0, unit: String = "piece", grams: Double = 80.0, kcal: Double? = null, said: String = "", each: Double? = null, sure: Boolean = true, others: List<String> = emptyList()) =
         MealGuess(name, others, amount, unit, grams, kcal?.let { Nutrients.of(it, 5.0, 20.0, 3.0) }, sure, said, each)

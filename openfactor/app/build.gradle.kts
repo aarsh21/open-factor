@@ -114,6 +114,11 @@ if (providers.gradleProperty("openfactorComposeReports").orNull == "true") compo
     metricsDestination = layout.buildDirectory.dir("compose-reports")
 }
 tasks.named("preBuild").configure { dependsOn(bundledAssets) }
+// Tests open the app's own files by path. Undeclared, Gradle would keep reusing an old result after one of them changes.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/assets") { exclude("reference/**") }, "src/main/assets/reference/catalog.json")
+        .withPropertyName("shippedAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+}
 dependencies {
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))

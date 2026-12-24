@@ -5,6 +5,14 @@ plugins {
 
 kotlin { jvmToolchain(17) }
 
+// Tests open these by path. Undeclared, Gradle would keep reusing an old result after one of them changes.
+tasks.test {
+    inputs.dir("../app/src/main/assets/foods").withPropertyName("shippedFoods").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../foods/coverage").withPropertyName("foodCoverage").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("../../contracts/sync/v1/examples/workout.json").withPropertyName("syncContract").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(layout.buildDirectory.file("food-coverage.tsv")).withPropertyName("foodCoverageReport")
+}
+
 dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     // Android provides org.json in the framework. Compiling against it without exporting or packaging it keeps
