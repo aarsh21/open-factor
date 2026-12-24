@@ -33,13 +33,14 @@ class SharingControlsTest {
     private var status by mutableStateOf(ShareStatus(ShareLedger()))
     private var earlier by mutableIntStateOf(0)
     private var refused by mutableStateOf(false)
+    private var canOpenAccess by mutableStateOf(true)
     private val taps = mutableListOf<String>()
 
     private fun show() = compose.setContent {
         OpenFactorTheme(AppTheme.LIGHT) {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    SharingControls(words, status, earlier, refused, { taps += "share $it" }, { taps += "earlier" }, { taps += "remove" }, { taps += "allow" })
+                    SharingControls(words, status, earlier, refused, { taps += "share $it" }, { taps += "earlier" }, { taps += "remove" }, if (canOpenAccess) ({ taps += "allow" }) else null)
                 }
             }
         }
@@ -82,6 +83,16 @@ class SharingControlsTest {
         compose.runOnIdle { refused = true }
         tap("Open Health Connect access")
         assertEquals(listOf("allow", "allow"), taps)
+    }
+
+    @Test fun anUnavailableSettingsActionIsHiddenUntilTheCheckFinishes() {
+        refused = true
+        canOpenAccess = false
+        show()
+        text("Open Health Connect access").assertDoesNotExist()
+        compose.runOnIdle { canOpenAccess = true }
+        tap("Open Health Connect access")
+        assertEquals(listOf("allow"), taps)
     }
 
     @Test fun workoutsSayTheirOwnWords() {

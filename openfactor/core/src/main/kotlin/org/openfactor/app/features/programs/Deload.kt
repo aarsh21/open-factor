@@ -54,7 +54,17 @@ fun List<CycleTarget>.targetForDeload(
 
 /** Missing metric facts cannot be replaced by loggingMetrics' legacy Weight/Reps default. */
 fun PlannedExercise.targetForDeload(placement: ProgramDeload, exercise: Exercise?): CycleTarget? =
-    deloadTargets[placement] ?: run {
-        if (exercise?.properties?.get("Metrics") == null) return null
-        cycles.targetForDeload(placement, exercise.loggingMetrics().any { it.isReps })
-    }
+    deloadSelection(placement, exercise).target
+
+sealed interface DeloadSelection {
+    val target: CycleTarget?
+    data object MissingMetrics : DeloadSelection { override val target: CycleTarget? = null }
+    data class Derived(override val target: CycleTarget) : DeloadSelection
+    data class Override(override val target: CycleTarget) : DeloadSelection
+}
+
+fun PlannedExercise.deloadSelection(placement: ProgramDeload, exercise: Exercise?): DeloadSelection {
+    deloadTargets[placement]?.let { return DeloadSelection.Override(it) }
+    if (exercise?.properties?.get("Metrics") == null) return DeloadSelection.MissingMetrics
+    return DeloadSelection.Derived(cycles.targetForDeload(placement, exercise.loggingMetrics().any { it.isReps }))
+}

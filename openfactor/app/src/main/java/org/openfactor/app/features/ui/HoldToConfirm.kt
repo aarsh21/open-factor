@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val HoldMillis = 900
@@ -47,6 +46,7 @@ private const val HoldMillis = 900
 @Composable
 internal fun HoldToConfirm(text: String, spoken: String, onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     val fill = remember { Animatable(0f) }
+    val gesture = remember { DiscardHold() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val motion = LocalAppMotionEnabled.current
@@ -65,15 +65,22 @@ internal fun HoldToConfirm(text: String, spoken: String, onConfirm: () -> Unit, 
                 awaitEachGesture {
                     awaitFirstDown()
                     haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                    gesture.press()
                     val hold = scope.launch {
+                        fill.snapTo(0f)
                         // A clock, not decoration: it runs at real speed even with animations removed.
                         val started = withFrame()
-                        while (fill.value < 1f) fill.snapTo(((withFrame() - started) / 1_000_000f / HoldMillis).coerceIn(0f, 1f))
+                        while (gesture.phase == DiscardHold.Phase.PRESSING) {
+                            val elapsed = (withFrame() - started) / 1_000_000L
+                            fill.snapTo((elapsed.toFloat() / HoldMillis).coerceIn(0f, 1f))
+                            if (gesture.tick(elapsed)) break
+                        }
+                        if (gesture.phase != DiscardHold.Phase.CONFIRMED) return@launch
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         confirm()
                     }
-                    try { waitForUpOrCancellation() } catch (cancelled: CancellationException) { hold.cancel(); throw cancelled }
-                    if (hold.isActive) {
+                    try { waitForUpOrCancellation() } finally {
+                        gesture.release()
                         hold.cancel()
                         scope.launch { if (motion) fill.animateTo(0f, tween(200, easing = AppMotion.EaseOut)) else fill.snapTo(0f) }
                     }
@@ -94,3 +101,16 @@ internal fun HoldToConfirm(text: String, spoken: String, onConfirm: () -> Unit, 
 }
 
 private suspend fun withFrame(): Long = androidx.compose.runtime.withFrameNanos { it }
+
+internal class DiscardHold {
+    enum class Phase { IDLE, PRESSING, CONFIRMED }
+    var phase = Phase.IDLE
+        private set
+    fun press() { phase = Phase.PRESSING }
+    fun release() { phase = Phase.IDLE }
+    fun tick(elapsedMs: Long): Boolean {
+        if (phase != Phase.PRESSING || elapsedMs < HoldMillis) return false
+        phase = Phase.CONFIRMED
+        return true
+    }
+}

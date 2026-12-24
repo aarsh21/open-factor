@@ -25,19 +25,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
 /**
@@ -55,9 +59,10 @@ internal fun BarcodeCamera(
     val unavailable by rememberUpdatedState(onUnavailable)
     // A texture, not a surface: it sits under the dimmed edge and moves with the page on every phone.
     val view = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
-    val worker = remember { Executors.newSingleThreadExecutor() }
-    var camera by remember { mutableStateOf<Camera?>(null) }
-    var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    val scope = rememberCoroutineScope()
+    val analyzing = onCode != null
+    val aspect = remember { java.util.concurrent.atomic.AtomicReference(1f) }
+    var camera by remember(owner, shutter, analyzing) { mutableStateOf<Camera?>(null) }
     // The first picture fades up out of the black instead of snapping on.
     val streaming by produceState(false, view) {
         val observer = Observer<PreviewView.StreamState> { state -> if (state == PreviewView.StreamState.STREAMING) value = true }
@@ -65,36 +70,58 @@ internal fun BarcodeCamera(
         awaitDispose { view.previewStreamState.removeObserver(observer) }
     }
     val shown by animateFloatAsState(if (streaming) 1f else 0f, if (LocalAppMotionEnabled.current) tween(AppMotion.Enter) else snap(), label = "camera")
-    AndroidView({ view }, modifier.graphicsLayer { alpha = shown })
+    AndroidView({ view }, modifier.onSizeChanged {
+        aspect.set(it.width.toFloat() / it.height.coerceAtLeast(1))
+    }.graphicsLayer { alpha = shown })
     // The picture stands still the moment the shutter is pressed, while the camera is still busy with it.
     val still = shutter?.takeIf { it.pressed }?.let { remember { view.bitmap?.asImageBitmap() } }
     if (still != null) Image(still, null, modifier, contentScale = ContentScale.Crop)
-    LaunchedEffect(owner, shutter) {
-        try {
-            val cameras = ProcessCameraProvider.awaitInstance(context)
-            // Wide pictures suit tall screens, and full HD keeps the thin bars of a small pack apart.
-            val shape = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-            val preview = Preview.Builder().setResolutionSelector(shape.build()).build().apply { surfaceProvider = view.surfaceProvider }
-            val main = ContextCompat.getMainExecutor(context)
-            val analysis = ImageAnalysis.Builder()
-                .setResolutionSelector(shape.setResolutionStrategy(
-                    ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                .apply { setAnalyzer(worker, BarcodeAnalyzer({ view.width.toFloat() / view.height.coerceAtLeast(1) }) { found -> main.execute { code?.invoke(found) } }) }
-            val lens = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-            cameras.unbindAll()
-            provider = cameras
-            val uses = listOfNotNull(preview, analysis.takeIf { onCode != null }, shutter?.use)
-            val seen = if (shutter == null) null else view.awaitViewPort()
-            camera = cameras.bindToLifecycle(owner, lens, UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()).also { ready(it.cameraInfo.hasFlashUnit()); shutter?.open = true }
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (error: Exception) {
-            android.util.Log.w("OpenFactorFood", "The camera did not open", error)
-            unavailable()
+    DisposableEffect(owner, shutter, analyzing) {
+        val worker = Executors.newSingleThreadExecutor()
+        var release: (() -> Unit)? = null
+        // Both the provider continuation and every PreviewView access belong to the UI thread.
+        val bind = scope.launch(Dispatchers.Main) {
+            try {
+                val cameras = ProcessCameraProvider.awaitInstance(context)
+                val shape = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                val preview = Preview.Builder().setResolutionSelector(shape.build()).build().apply { surfaceProvider = view.surfaceProvider }
+                val main = ContextCompat.getMainExecutor(context)
+                val analysis = if (!analyzing) null else ImageAnalysis.Builder()
+                    .setResolutionSelector(shape.setResolutionStrategy(
+                        ResolutionStrategy(Size(1920, 1080), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER)).build())
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                analysis?.setAnalyzer(worker, BarcodeAnalyzer(aspect::get) { found ->
+                    main.execute { if (release != null) code?.invoke(found) }
+                })
+                val lens = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+                val uses = listOfNotNull(preview, analysis, shutter?.use)
+                val seen = if (shutter == null) null else view.awaitViewPort()
+                val group = UseCaseGroup.Builder().apply { uses.forEach(::addUseCase); seen?.let(::setViewPort) }.build()
+                val bound = cameras.bindToLifecycle(owner, lens, group)
+                release = {
+                    analysis?.clearAnalyzer()
+                    cameras.unbind(*uses.toTypedArray())
+                }
+                camera = bound
+                ready(bound.cameraInfo.hasFlashUnit())
+                shutter?.bound()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("OpenFactorFood", "The camera did not open", error)
+                unavailable()
+            }
+        }
+        onDispose {
+            bind.cancel()
+            val unbind = release
+            release = null
+            unbind?.invoke()
+            worker.shutdown()
+            shutter?.unbound()
         }
     }
     LaunchedEffect(camera, torch) { camera?.takeIf { it.cameraInfo.hasFlashUnit() }?.cameraControl?.enableTorch(torch) }
-    DisposableEffect(Unit) { onDispose { provider?.unbindAll(); worker.shutdown() } }
 }
 
 /** Known once the preview has been laid out. */
@@ -117,6 +144,6 @@ private class BarcodeAnalyzer(private val screen: () -> Float, private val onCod
         val found = decoder.read(frame, sideways, (screen() / picture).coerceIn(.2f, 1f))
         // Stay with the direction that works; otherwise try the other one next.
         if (found == null) sideways = !sideways
-        else if (votes.agreed(found, System.currentTimeMillis())) onCode(found)
+        else if (votes.agreed(found, android.os.SystemClock.elapsedRealtime())) onCode(found)
     }
 }

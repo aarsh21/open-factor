@@ -1,6 +1,7 @@
 package org.openfactor.app
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
@@ -56,12 +57,14 @@ class UpdateJourneyTest {
         await(button)
         compose.onAllNodes(button).onFirst().performSemanticsAction(SemanticsActions.OnClick)
     }
-    private fun journey(data: AppData = AppData(), test: () -> Unit) {
+    private fun journey(data: AppData = AppData(), intent: Intent? = null, test: (ActivityScenario<MainActivity>) -> Unit) {
         val store = WorkoutStore(context)
         val saved = store.load()
         try {
             store.save(data.copy(onboarding = OnboardingState(completed = true)))
-            ActivityScenario.launch(MainActivity::class.java).use { test() }
+            val activity = if (intent == null) ActivityScenario.launch(MainActivity::class.java)
+                else ActivityScenario.launch<MainActivity>(intent)
+            activity.use(test)
         } finally { store.save(saved) }
     }
 
@@ -119,6 +122,38 @@ class UpdateJourneyTest {
             compose.waitForIdle()
             assertFalse(exists(hasText("9.1.0 is out")))
             assertFalse(exists(hasTestTag("What’s new")))
+        }
+    }
+
+    @Test fun returningByNotificationClosesExerciseInfoAndAllowsNewsAndUpdatesAfterFinish() {
+        kept.edit().putString("seen", center().notes()[1].version.toString()).commit()
+        if (android.os.Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        val bench = SessionExercise(exerciseId = "19f5c6f170d8808bb424e98de4472a7e",
+            sets = listOf(LoggedSet(weightKg = 47.5, reps = 8, completed = true)))
+        val workout = Workout(name = "Upper", exercises = listOf(bench), selectedExerciseId = bench.id)
+        // ActivityScenario follows lifecycle events only while the activity's intent matches its launch.
+        val notification = Intent(context, MainActivity::class.java).setAction(WorkoutNotifications.OPEN_WORKOUT)
+        journey(AppData(active = workout, preferences = Preferences(rateEffortAfterExercise = false)), notification) { activity ->
+            tap("Minimize workout")
+            tap("Exercises")
+            await(hasSetTextAction())
+            compose.onNode(hasSetTextAction()).performTextReplacement("barbell bench press")
+            tap("Barbell Bench Press")
+            tap("Exercise settings")
+            tap("Info")
+            await(hasContentDescription("Close info"))
+            activity.onActivity { it.startActivity(Intent(notification).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+            await(hasContentDescription("Minimize workout"))
+            compose.onNodeWithContentDescription("Close info").assertDoesNotExist()
+            tap("Finish")
+            await("Finish workout?")
+            compose.onAllNodesWithText("Finish").onLast().performClick()
+            await("Workout complete")
+            tap("Done")
+            await(hasTestTag("What’s new"))
+            tap("Done")
+            await("9.1.0 is out")
         }
     }
 

@@ -40,7 +40,7 @@ class EmptySetCellTest {
                     Column {
                         sets.forEachIndexed { index, set ->
                             SetRow(index, set, Preferences(pounds = false), metrics, "Bench", { changed -> sets = sets.map { if (it.id == changed.id) changed else it } },
-                                {}, {}, onKind = { _, _ -> }, hasExtras = false, showTargets = false, displayNumber = index + 1, keypad = keypad)
+                                { true }, { true }, onKind = { _, _ -> true }, hasExtras = false, showTargets = false, displayNumber = index + 1, keypad = keypad)
                         }
                     }
                 }

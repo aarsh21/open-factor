@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,22 +34,26 @@ private suspend fun exportStorageRecovery(context: Context, uri: Uri, vm: Workou
     true
 }
 
+private enum class RecoveryStep { IDLE, PICKING, EXPORTING, CONFIRM_DISCARD, DISCARDING }
+
+@Composable
+private fun rememberRecoveryStep() = rememberSaveable(
+    stateSaver = androidx.compose.runtime.saveable.Saver<RecoveryStep, RecoveryStep>(
+        save = { it.takeIf { step -> step == RecoveryStep.PICKING || step == RecoveryStep.CONFIRM_DISCARD } },
+        restore = { it },
+    ),
+) { mutableStateOf(RecoveryStep.IDLE) }
+
 @Composable
 fun StorageRecoveryAlert(vm: WorkoutViewModel) {
     val recovery by vm.storageRecovery.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) scope.launch {
-            busy = true
-            val exported = exportStorageRecovery(context, uri, vm)
-            busy = false
-            if (exported) vm.dismissStorageRecovery() else error = "Could not export. Choose another location and try again."
-        }
+    val operation = rememberRecoveryStep()
+    val chooseFile = recoveryPicker(vm, operation) { exported ->
+        if (exported) vm.dismissStorageRecovery() else error = "Could not export. Choose another location and try again."
     }
     val state = recovery ?: return
+    val busy = operation.value != RecoveryStep.IDLE
     AlertDialog(
         onDismissRequest = {},
         title = { Text("Saved data needs attention") },
@@ -61,7 +66,7 @@ fun StorageRecoveryAlert(vm: WorkoutViewModel) {
                 else -> "Your saved data could not be read. The original is preserved. Export it for safekeeping, then restore a backup in Settings. Recovery exports remain available there."
             })
         },
-        confirmButton = { TextButton({ export.launch("open-factor-storage-recovery.zip") }, enabled = !busy) { Text(if (busy) "Exporting…" else "Export original") } },
+        confirmButton = { TextButton(chooseFile, enabled = !busy) { Text(if (busy) "Exporting…" else "Export original") } },
         dismissButton = { TextButton(vm::dismissStorageRecovery, enabled = !busy) { Text("Continue") } },
     )
 }
@@ -70,39 +75,61 @@ fun StorageRecoveryAlert(vm: WorkoutViewModel) {
 fun StorageRecoveryExportRow(vm: WorkoutViewModel, snackbar: SnackbarHostState) {
     var available by remember { mutableStateOf(vm.hasStorageRecovery) }
     if (!available) return
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var confirmDiscard by remember { mutableStateOf(false) }
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) scope.launch {
-            busy = true
-            val exported = exportStorageRecovery(context, uri, vm)
-            busy = false
-            available = vm.hasStorageRecovery
-            snackbar.showSnackbar(if (exported) "Recovery originals exported" else "Could not export. Choose another location and try again.")
-        }
+    val operation = rememberRecoveryStep()
+    var step by operation
+    val chooseFile = recoveryPicker(vm, operation) { exported ->
+        available = vm.hasStorageRecovery
+        snackbar.showSnackbar(if (exported) "Recovery originals exported" else "Could not export. Choose another location and try again.")
     }
     SettingsRow(Icons.Rounded.FileDownload, "Export recovery originals", "Restore backup accepts this export") {
-        if (!busy) export.launch("open-factor-storage-recovery.zip")
+        chooseFile()
     }
     SettingsRow(Icons.Rounded.DeleteOutline, "Discard recovery originals", "Storage cleanup is paused until they are exported or discarded") {
-        if (!busy) confirmDiscard = true
+        if (step == RecoveryStep.IDLE) step = RecoveryStep.CONFIRM_DISCARD
     }
-    if (confirmDiscard) ConfirmDialog(
+    if (step == RecoveryStep.CONFIRM_DISCARD) ConfirmDialog(
         "Discard recovery originals?",
         "The preserved unreadable data, its workout history archives and photos only it uses will be deleted from this device. Export them first if you may need them.",
         "Discard",
-        onDismiss = { confirmDiscard = false },
+        onDismiss = { step = RecoveryStep.IDLE },
         onConfirm = {
-            confirmDiscard = false
-            busy = true
+            if (step != RecoveryStep.CONFIRM_DISCARD) return@ConfirmDialog
+            step = RecoveryStep.DISCARDING
             scope.launch {
                 val discarded = withContext(Dispatchers.IO) { runCatching { vm.discardStorageRecovery() }.getOrDefault(false) }
-                busy = false
+                step = RecoveryStep.IDLE
                 available = vm.hasStorageRecovery
                 snackbar.showSnackbar(if (discarded) "Recovery originals discarded" else "Could not discard. Try again.")
             }
         },
     )
+}
+
+@Composable
+private fun recoveryPicker(
+    vm: WorkoutViewModel, operation: MutableState<RecoveryStep>, report: suspend (Boolean) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var step by operation
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (step != RecoveryStep.PICKING) return@rememberLauncherForActivityResult
+        step = if (uri == null) RecoveryStep.IDLE else RecoveryStep.EXPORTING
+        if (uri != null) scope.launch {
+            val exported = exportStorageRecovery(context, uri, vm)
+            step = RecoveryStep.IDLE
+            report(exported)
+        }
+    }
+    return {
+        if (step == RecoveryStep.IDLE) {
+            step = RecoveryStep.PICKING
+            try { picker.launch("open-factor-storage-recovery.zip") }
+            catch (_: android.content.ActivityNotFoundException) {
+                step = RecoveryStep.IDLE
+                scope.launch { report(false) }
+            }
+        }
+    }
 }

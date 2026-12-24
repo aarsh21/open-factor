@@ -29,15 +29,20 @@ object ExerciseVideoCache {
         directory, LeastRecentlyUsedCacheEvictor(maxBytes), StandaloneDatabaseProvider(context.applicationContext),
     )
 
-    /** Bundled, or every byte already in the stream cache: playing it downloads nothing. Call off the main thread. */
-    fun isAvailableOffline(context: Context, location: ExerciseVideoLocation): Boolean {
-        if (location.bundled) return true
-        return runCatching {
-            val cache = cache(context)
-            val length = ContentMetadata.getContentLength(cache.getContentMetadata(location.cacheKey))
-            length > 0 && cache.isCached(location.cacheKey, 0, length)
-        }.getOrDefault(false)
+    internal enum class LocalBytes { NONE, PARTIAL, COMPLETE }
+
+    internal fun localBytes(cache: SimpleCache, key: String): LocalBytes {
+        val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+        return when {
+            length > 0 && cache.isCached(key, 0, length) -> LocalBytes.COMPLETE
+            cache.getCachedSpans(key).isEmpty() -> LocalBytes.NONE
+            else -> LocalBytes.PARTIAL
+        }
     }
+
+    /** Bundled, or every byte already in the stream cache. Call off the main thread. */
+    fun isAvailableOffline(context: Context, location: ExerciseVideoLocation): Boolean = location.bundled ||
+        runCatching { localBytes(cache(context), location.cacheKey) == LocalBytes.COMPLETE }.getOrDefault(false)
 
     /** False when offline or the active network is metered (or its state is unknown). */
     fun onUnmeteredNetwork(context: Context): Boolean = runCatching {

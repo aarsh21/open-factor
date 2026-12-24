@@ -23,11 +23,17 @@ class ExerciseVideoCacheTest {
                 storeGuidePrefix(cache, "busy", bytes)
                 assertEquals(0L, cache.cacheSpace)
             } finally { cache.releaseHoleSpan(reading) }
+            assertEquals(ExerciseVideoCache.LocalBytes.NONE, ExerciseVideoCache.localBytes(cache, "guide"))
             storeGuidePrefix(cache, "guide", bytes)
+            assertEquals(ExerciseVideoCache.LocalBytes.PARTIAL, ExerciseVideoCache.localBytes(cache, "guide"))
             storeGuidePrefix(cache, "guide", ByteArray(GUIDE_PREFIX_BYTES))
             assertEquals(bytes.size.toLong(), cache.cacheSpace)
             assertFalse(cache.isCached("guide", 0, bytes.size + 1L))
             assertArrayEquals(bytes, checkNotNull(cache.getCachedSpans("guide").single().file).readBytes())
+            val metadata = androidx.media3.datasource.cache.ContentMetadataMutations()
+            androidx.media3.datasource.cache.ContentMetadataMutations.setContentLength(metadata, bytes.size.toLong())
+            cache.applyContentMetadataMutations("guide", metadata)
+            assertEquals(ExerciseVideoCache.LocalBytes.COMPLETE, ExerciseVideoCache.localBytes(cache, "guide"))
         } finally {
             cache.release()
             directory.deleteRecursively()

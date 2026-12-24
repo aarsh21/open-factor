@@ -42,7 +42,7 @@ internal fun FoodListTitle(text: String) = Eyebrow(text, Modifier.padding(horizo
 
 /** The plus logs what the row shows; the row itself opens the amount. */
 @Composable
-internal fun FoodRow(food: Food, amount: FoodAmount, onOpen: () -> Unit, addLabel: String = "Log", onAdd: () -> Unit) {
+internal fun FoodRow(food: Food, amount: FoodAmount, onOpen: () -> Unit, addLabel: String = "Log", onAdd: () -> Boolean) {
     val serving = remember(food, amount) { amount.serving() }
     FoodListRow(
         title = food.name, tag = food.brand.ifEmpty { if (food.state == "raw" && food.category !in eatenRaw) "raw" else "" },
@@ -60,18 +60,18 @@ internal fun weightNote(amount: FoodAmount): String =
     else " · ${amount.grams.foodNumber()} ${amount.food.unit}"
 
 @Composable
-internal fun ServingRow(serving: FoodServing, addLabel: String = "Log", onAdd: () -> Unit) = FoodListRow(serving.name, "", serving.amountNote(), serving.kcalShort,
-    serving.nutrients.kcal.kcalText(), "$addLabel ${serving.name}", onAdd, onAdd)
+internal fun ServingRow(serving: FoodServing, addLabel: String = "Log", onAdd: () -> Boolean) = FoodListRow(serving.name, "", serving.amountNote(), serving.kcalShort,
+    serving.nutrients.kcal.kcalText(), "$addLabel ${serving.name}", { onAdd() }, onAdd)
 
 @Composable
-internal fun SavedMealRow(meal: SavedMeal, onOpen: () -> Unit, onAdd: () -> Unit) {
+internal fun SavedMealRow(meal: SavedMeal, onOpen: () -> Unit, onAdd: () -> Boolean) {
     val total = meal.items.sumOf { it.nutrients.kcal }
     FoodListRow(meal.name, "", meal.items.joinToString { it.name }, total.wholeNumber(), total.kcalText(), "Log ${meal.name}", onOpen, onAdd)
 }
 
 @Composable
 private fun FoodListRow(
-    title: String, tag: String, detail: String, kcal: String, spoken: String, addLabel: String, onOpen: () -> Unit, onAdd: () -> Unit,
+    title: String, tag: String, detail: String, kcal: String, spoken: String, addLabel: String, onOpen: () -> Unit, onAdd: () -> Boolean,
 ) {
     Row(Modifier.fillMaxWidth().actionRow(onClick = onOpen).heightIn(min = 64.dp).padding(start = 18.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -90,13 +90,13 @@ private fun FoodListRow(
 
 /** A check answers the tap where the finger is, then the plus returns for another. */
 @Composable
-private fun AddButton(label: String, onAdd: () -> Unit) {
+private fun AddButton(label: String, onAdd: () -> Boolean) {
     var taps by remember { mutableIntStateOf(0) }
     var done by remember { mutableStateOf(false) }
     val motion = LocalAppMotionEnabled.current
     LaunchedEffect(taps) { if (taps > 0) { done = true; delay(1_100); done = false } }
     val press = remember { MutableInteractionSource() }
-    IconButton({ taps++; onAdd() }, Modifier.size(48.dp).pressFeedback(press).semantics { contentDescription = label }, interactionSource = press) {
+    IconButton({ if (onAdd()) taps++ }, Modifier.size(48.dp).pressFeedback(press).semantics { contentDescription = label }, interactionSource = press) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(OF.elevated), contentAlignment = Alignment.Center) {
             AnimatedContent(done, transitionSpec = {
                 if (!motion) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None

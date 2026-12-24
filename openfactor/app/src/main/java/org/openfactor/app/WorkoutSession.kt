@@ -64,42 +64,25 @@ fun WorkoutSession(
         }
         return
     }
-    var guidanceExerciseId by rememberSaveable { mutableStateOf<String?>(null) }
-    // Saveable: MainActivity is recreated on rotation, and an open dialog must survive it.
-    var confirm by rememberSaveable(workout.id) { mutableStateOf("") }
-    var rename by rememberSaveable(workout.id) { mutableStateOf(false) }
-    var workoutNotes by rememberSaveable(workout.id) { mutableStateOf(false) }
-    var restSettings by rememberSaveable { mutableStateOf(false) }
-    var rateExerciseId by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
-    // Finish leaves the current exercise too: ask what is owed first, then continue to the confirmation.
-    var finishAfterEffort by rememberSaveable(workout.id) { mutableStateOf(false) }
-    // A logged set emptied by a later edit: Finish explains which one instead of saving it.
-    var finishBlocked by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
-    var finishBlockedEntry by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
+    var panel by rememberSaveable(workout.id) { mutableStateOf<SessionPanel>(SessionPanel.None) }
+    val reviewing = panel == SessionPanel.ReviewForFinish
+    fun dismiss() { panel = SessionPanel.None }
+    fun reviewed() { if (panel is SessionPanel.Rate) dismiss() }
     val requestFinish = { runPersistenceAction {
-        val current = vm.data.value.active?.takeIf { it.id == workout.id }
-        val corrections = current?.setCorrections(
-            { entry -> entry.metrics(exercises.find { it.id == entry.exerciseId }) },
-            { entry -> exercises.find { it.id == entry.exerciseId }?.title ?: entry.exerciseName ?: "Exercise" },
-        ).orEmpty()
-        when {
-            corrections.isNotEmpty() -> {
-                finishBlocked = corrections.finishBlockedMessage()
-                finishBlockedEntry = corrections.first().entryId
-            }
-            vm.commands.askEffortBeforeFinish() -> finishAfterEffort = true
-            else -> confirm = "finish"
+        panel = when (val step = vm.commands.prepareFinish(workout.id)) {
+            FinishStep.Unavailable -> SessionPanel.None
+            is FinishStep.Correct -> SessionPanel.Correction(step.message, step.entryId)
+            FinishStep.Review -> SessionPanel.ReviewForFinish
+            FinishStep.Confirm -> SessionPanel.Finish()
         }
     }; Unit }
-    var swapEntryId by rememberSaveable(workout.id) { mutableStateOf<String?>(null) }
     val selected =
         workout.exercises.find { it.id == workout.selectedExerciseId }
             ?: workout.exercises.firstOrNull()
     val restUntil = workout.restUntil
     // Ticks recompose only the clock texts (and this scope once, when rest ends), never set rows.
     val clock = rememberSessionClock(workout.id, restUntil)
-    var saveTemplate by rememberSaveable { mutableStateOf(false) }
-    val resting by remember(clock, restUntil) { derivedStateOf { restUntil > clock.longValue } }
+    val resting by remember(clock, restUntil) { derivedStateOf { workout.restPhase(clock.longValue) == RestPhase.COUNTING } }
     // The route rebuilds this callback on every edit; one identity keeps untouched set rows skippable.
     val latestSetRemoved by rememberUpdatedState(onSetRemoved)
     val setRemoved = remember { { undo: SetRemovalUndo, label: String -> latestSetRemoved(undo, label) } }
@@ -116,9 +99,9 @@ fun WorkoutSession(
             onWorkoutSettings = onWorkoutSettings,
             onGymSettings = onGymSettings,
             onFinish = requestFinish,
-            onRename = { rename = true },
-            onNotes = { workoutNotes = true },
-            onDiscard = { confirm = "discard" },
+            onRename = { panel = SessionPanel.Rename },
+            onNotes = { panel = SessionPanel.Notes },
+            onDiscard = { panel = SessionPanel.Discard },
         )
         SessionRestBar(
             data = data,
@@ -127,7 +110,7 @@ fun WorkoutSession(
             resting = resting,
             compact = keypad?.open == true,
             vm = vm,
-            onRestSettings = { restSettings = true },
+            onRestSettings = { panel = SessionPanel.Rest },
         )
         WorkoutExerciseSelector(
             workout, exercises, selected,
@@ -163,9 +146,9 @@ fun WorkoutSession(
                         fadeInSpec = if (motion && fresh) tween(AppMotion.State, easing = AppMotion.EaseOut) else null,
                         placementSpec = null, fadeOutSpec = null,
                     ),
-                    onOpenGuidance = { guidanceExerciseId = it },
-                    onSwap = { swapEntryId = it },
-                    onRate = { rateExerciseId = it },
+                    onOpenGuidance = { panel = SessionPanel.Guide(it) },
+                    onSwap = { panel = SessionPanel.Swap(it) },
+                    onRate = { panel = SessionPanel.Rate(it) },
                     onFinish = requestFinish,
                     onSetRemoved = setRemoved,
                 )
@@ -174,7 +157,7 @@ fun WorkoutSession(
         val density = LocalDensity.current
         DisposableEffect(Unit) { onDispose { onBottomInset(0.dp) } }
         Column(Modifier.onSizeChanged { size -> onBottomInset(with(density) { size.height.toDp() }) }) {
-            RestDock(workout, clock, resting && keypad?.open != true, rest, vm) { restSettings = true }
+            RestDock(workout, clock, resting && keypad?.open != true, rest, vm) { panel = SessionPanel.Rest }
             keypad?.let { WorkoutKeypadPanel(it) { focus.clearFocus() } }
         }
     }
@@ -186,19 +169,21 @@ fun WorkoutSession(
     val promptedExercise = when {
         !data.preferences.rateEffortAfterExercise -> null
         // A modal sheet over a live Undo offer would end it (reviewing counts as an edit): wait it out.
-        undoOffered && !finishAfterEffort -> null
+        undoOffered && !reviewing -> null
+        panel != SessionPanel.None && !reviewing -> null
         data.preferences.effortPromptTiming == EffortPromptTiming.LAST_SET -> workout.exercises.firstOrNull(::owesEffort)
         // Owed for an exercise already left (recorded by the view model). Never stacked on another
         // session sheet or dialog; an automatic advance also waits out the running rest timer.
-        guidanceExerciseId != null || swapEntryId != null || restSettings || confirm.isNotEmpty() || rename || workoutNotes || finishBlocked != null -> null
         else -> workout.effortPrompts.firstNotNullOfOrNull { prompt ->
             workout.exercises.find { it.id == prompt.exerciseId }
                 // After rest, but never by yanking the keypad away from someone already typing the next set.
                 ?.takeIf { (!prompt.afterRest || (!resting && keypad?.open != true)) && it.exerciseId in catalogById && owesEffort(it) }
         }
     }
-    if (finishAfterEffort && promptedExercise == null) LaunchedEffect(Unit) { finishAfterEffort = false; confirm = "finish" }
-    val ratedExercise = rateExerciseId?.let { id -> workout.exercises.find { it.id == id } } ?: promptedExercise
+    if (reviewing && promptedExercise == null) LaunchedEffect(workout.id) {
+        if (panel == SessionPanel.ReviewForFinish) panel = SessionPanel.Finish()
+    }
+    val ratedExercise = (panel as? SessionPanel.Rate)?.id?.let { id -> workout.exercises.find { it.id == id } } ?: promptedExercise
     // The question takes precedence over the keypad: close it first so the two never stack.
     val keypadOpen = ratedExercise != null && keypad?.open == true
     if (keypadOpen) LaunchedEffect(ratedExercise?.id) { focus.clearFocus() }
@@ -207,20 +192,20 @@ fun WorkoutSession(
         val set = entry.lastEffortSet(entry.metrics(exercise))
         if (exercise != null && set != null) ExerciseEffortSheet(
             exercise, set,
-            onDismiss = { runPersistenceAction { vm.commands.reviewExerciseEffort(entry.id, set.id, set.rir); rateExerciseId = null } },
-            onSave = { value -> runPersistenceAction { vm.commands.reviewExerciseEffort(entry.id, set.id, value); rateExerciseId = null } },
+            onDismiss = { runPersistenceAction { vm.commands.reviewExerciseEffort(entry.id, set.id, set.rir); reviewed() } },
+            onSave = { value -> runPersistenceAction { vm.commands.reviewExerciseEffort(entry.id, set.id, value); reviewed() } },
         )
     }
     ExerciseSwapHost(
         data, workout, exercises, vm,
-        sheetEntryId = swapEntryId, onCloseSheet = { swapEntryId = null },
+        sheetEntryId = (panel as? SessionPanel.Swap)?.id, onCloseSheet = { if (panel is SessionPanel.Swap) dismiss() },
         searchPick = swapPick, onSearchPickHandled = onSwapPickHandled, onSearchAll = onSwapSearch,
         onSwapped = onExerciseSwapped,
     )
-    guidanceExerciseId?.let { id ->
+    (panel as? SessionPanel.Guide)?.id?.let { id ->
         exercises.firstOrNull { it.id == id }?.let { exercise ->
             ModalBottomSheet(
-                onDismissRequest = { guidanceExerciseId = null },
+                onDismissRequest = { dismiss() },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = OF.background,
                 dragHandle = null,
@@ -228,7 +213,7 @@ fun WorkoutSession(
                 Box(Modifier.fillMaxHeight(.95f)) {
                     ExerciseDetail(
                         exercise, data, vm,
-                        onBack = { guidanceExerciseId = null },
+                        onBack = { dismiss() },
                         onAdd = null,
                         closeable = true,
                         onOpenWorkout = onOpenWorkout,
@@ -237,57 +222,72 @@ fun WorkoutSession(
             }
         }
     }
-    if (restSettings) RestTimersDialog(
+    if (panel == SessionPanel.Rest) RestTimersDialog(
         data = data,
         vm = vm,
         timerSettingsError = timerSettingsError,
         onTimerSettingsError = { timerSettingsError = it },
-        onDismiss = { restSettings = false },
+        onDismiss = { dismiss() },
     )
-    if (workoutNotes) SessionNotesDialog("Workout notes", workout.notes, { workoutNotes = false }) {
+    if (panel == SessionPanel.Notes) SessionNotesDialog("Workout notes", workout.notes, { dismiss() }) {
         vm.commands.workoutNotes(it)
-        workoutNotes = false
+        dismiss()
     }
-    if (rename)
+    if (panel == SessionPanel.Rename)
         NameDialog(
             "Rename workout",
             workout.name,
-            { rename = false },
+            { dismiss() },
             {
                 runPersistenceAction {
                     vm.commands.renameActive(it)
-                    rename = false
+                    dismiss()
                 }
             },
         )
-    finishBlocked?.let { message ->
+    (panel as? SessionPanel.Correction)?.let { correction ->
         FinishBlockedDialog(
-            message = message,
-            entryId = finishBlockedEntry,
+            message = correction.message,
+            entryId = correction.entryId,
             onSelectExercise = { id -> runPersistenceAction { vm.commands.selectExercise(id) } },
-            onClose = { finishBlocked = null; finishBlockedEntry = null },
+            onClose = { dismiss() },
         )
     }
-    if (confirm == "discard")
+    if (panel == SessionPanel.Discard)
         DiscardWorkoutDialog(
             workout = workout,
-            onDismiss = { confirm = "" },
+            onDismiss = { dismiss() },
             onConfirm = {
                 runPersistenceAction {
-                    vm.commands.discard()
-                    confirm = ""
+                    vm.commands.discard(workout.id)
+                    dismiss()
                     onBack()
                 }
             },
         )
-    if (confirm == "finish")
+    (panel as? SessionPanel.Finish)?.let { finish ->
         FinishWorkoutDialog(
             workout = workout,
             finishing = finishing,
             finishError = finishError,
-            saveTemplate = saveTemplate,
-            onSaveTemplateChange = { saveTemplate = it },
-            onDismiss = { if (!finishing) confirm = "" },
-            onSubmit = { vm.finishWorkout.submit(workout.id, saveTemplate) },
+            saveTemplate = finish.saveTemplate,
+            onSaveTemplateChange = { panel = finish.copy(saveTemplate = it) },
+            onDismiss = { if (!finishing) dismiss() },
+            onSubmit = { vm.finishWorkout.submit(workout.id, finish.saveTemplate) },
         )
+    }
+}
+
+private sealed interface SessionPanel : java.io.Serializable {
+    data object None : SessionPanel
+    data object Rename : SessionPanel
+    data object Notes : SessionPanel
+    data object Rest : SessionPanel
+    data object Discard : SessionPanel
+    data object ReviewForFinish : SessionPanel
+    data class Finish(val saveTemplate: Boolean = false) : SessionPanel
+    data class Correction(val message: String, val entryId: String) : SessionPanel
+    data class Guide(val id: String) : SessionPanel
+    data class Swap(val id: String) : SessionPanel
+    data class Rate(val id: String) : SessionPanel
 }

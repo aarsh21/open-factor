@@ -59,29 +59,29 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 }
             },
         )
-    if (ui.foodGoals) FoodGoals(ctx) { ui.foodGoals = false }
-    if (ui.updates) UpdateScreen(vm.updates) { ui.updates = false }
-    else UpdateOffer(vm.updates, mayAsk = data.active == null && navigator.destination is AppScreen.Root) { ui.updates = true }
-    if (ui.workoutSettings)
-        WorkoutSettings(data.preferences, vm) { ui.workoutSettings = false }
-    if (ui.configureShortcuts)
-        ModalBottomSheet(onDismissRequest = { ui.configureShortcuts = false },
+    if (ui.overlay == ShellOverlay.GOALS) FoodGoals(ctx) { ui.overlay = ShellOverlay.NONE }
+    if (ui.overlay == ShellOverlay.UPDATES) UpdateScreen(vm.updates) { ui.overlay = ShellOverlay.NONE }
+    else UpdateOffer(vm.updates, mayAsk = ui.overlay == ShellOverlay.NONE && data.active == null && navigator.destination is AppScreen.Root) { ui.overlay = ShellOverlay.UPDATES }
+    if (ui.overlay == ShellOverlay.WORKOUT)
+        WorkoutSettings(data.preferences, vm) { ui.overlay = ShellOverlay.NONE }
+    if (ui.overlay == ShellOverlay.EDIT_SHORTCUTS)
+        ModalBottomSheet(onDismissRequest = { ui.overlay = ShellOverlay.NONE },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.background) {
-            ShortcutEditor(data.preferences.shortcuts, { ui.configureShortcuts = false }) { changed ->
+            ShortcutEditor(data.preferences.shortcuts, { ui.overlay = ShellOverlay.NONE }) { changed ->
                 runPersistenceAction {
                     vm.commands.settings { it.copy(shortcuts = changed) }
-                    ui.configureShortcuts = false
+                    ui.overlay = ShellOverlay.NONE
                 }
             }
         }
-    if (ui.shortcuts)
-        ShortcutSheet(data, { ui.shortcuts = false }, {
-            ui.shortcuts = false
-            ui.configureShortcuts = true
+    if (ui.overlay == ShellOverlay.SHORTCUTS)
+        ShortcutSheet(data, { ui.overlay = ShellOverlay.NONE }, {
+            ui.overlay = ShellOverlay.NONE
+            ui.overlay = ShellOverlay.EDIT_SHORTCUTS
         }) { shortcut ->
-            ui.shortcuts = false
+            ui.overlay = ShellOverlay.NONE
             when (shortcut) {
-                WorkoutShortcut.WEIGHT -> { ui.quickWeight = true }
+                WorkoutShortcut.WEIGHT -> { ui.overlay = ShellOverlay.WEIGHT }
                 WorkoutShortcut.MEASUREMENTS -> {
                     ui.bodyDataTab = 1; navigator.navigate(MeasurementEntry("", navigator.contentScreen))
                 }

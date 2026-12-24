@@ -104,7 +104,15 @@ class BackupExportJourneyTest {
         photos.clean(emptySet())
         assertFalse(photos.file(front).exists())
         ActivityScenario.launch(MainActivity::class.java).use {
-            tap("Settings"); tap("Restore backup")
+            tap("Settings")
+            picker.answers = false
+            val opened = picker.opened
+            tap("Restore backup")
+            compose.waitUntil(10_000) { picker.opened == opened + 1 }
+            compose.waitForIdle()
+            assertTrue(store.load().history.isEmpty())
+            picker.answers = true
+            tap("Restore backup")
             await("Restore backup?"); await("6 foods eaten")
             assertTrue("nothing is replaced before it is confirmed", store.load().history.isEmpty())
             tap("Restore"); await("Backup restored")

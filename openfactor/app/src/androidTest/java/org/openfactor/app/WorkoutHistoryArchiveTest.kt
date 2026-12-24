@@ -36,6 +36,20 @@ class WorkoutHistoryArchiveTest {
                 sets = List(4) { set -> LoggedSet(id = "s-$index-$exercise-$set", weightKg = 50.0, reps = 8, completed = true) }) })
     }
 
+    @Test fun uncommittedFilesArePrunedOnlyOnceAllSnapshotReferencesAreKnown() = withStore { context, name, directory, _ ->
+        val archive = WorkoutHistoryArchive(context, name)
+        val committed = archive.encode(AppData(history = history(1)))
+        archive.prune(committed, null, false)
+        archive.encode(AppData(history = history(2)))
+        fun files() = directory.listFiles().orEmpty().count { it.extension == "json" }
+        assertEquals(2, files())
+        archive.prune(committed, "unreadable", false)
+        assertEquals(2, files())
+        archive.prune(committed, null, false)
+        assertEquals(1, files())
+        assertEquals(1, archive.decode(committed).history.size)
+    }
+
     @Test fun largeHistoryIsNotRewrittenForLoggerEditsAndBackupStaysSelfContained() = withStore { context, name, directory, store ->
         var data = AppData(history = history(1_000), active = Workout(name = "Live workout"))
         val initial = System.nanoTime()

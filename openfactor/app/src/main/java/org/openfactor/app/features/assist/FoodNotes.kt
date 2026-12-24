@@ -40,7 +40,8 @@ internal fun spokenNotes(words: String, always: List<String>) = (listOf(words) +
 @Composable
 internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: String, onClose: () -> Unit, onDone: (words: String, remembered: List<String>) -> Unit) = FoodSheet(onClose) {
     var text by rememberSavedText { words.orEmpty() }
-    var keep by rememberSaveable { mutableStateOf(words == null) }
+    var scope by rememberSaveable { mutableStateOf(if (words == null) NoteScope.ALWAYS else NoteScope.THIS_MEAL) }
+    val keep = scope == NoteScope.ALWAYS
     var gone by rememberSaveable { mutableStateOf(listOf<String>()) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -52,7 +53,7 @@ internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: Str
         Text(if (words == null) "Your food" else "This meal", Modifier.padding(bottom = 14.dp).semantics { heading() }, style = PosterTitle.copy(fontSize = 40.sp))
         InputField(text, { text = it.replace('\n', ' ').take(if (keep) MAX_FOOD_NOTE else MAX_MEAL_WORDS) }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text("Note") }, placeholder = { Text(if (remembered.isEmpty()) "My rotis are millet" else "The paneer is tofu") }, maxLines = 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { done() })
-        if (words != null) Box(Modifier.padding(vertical = 6.dp)) { PreferenceSwitch("Remember for every meal", "", keep) { keep = it } }
+        if (words != null) Box(Modifier.padding(vertical = 6.dp)) { PreferenceSwitch("Remember for every meal", "", keep) { scope = if (it) NoteScope.ALWAYS else NoteScope.THIS_MEAL } }
         remembered.forEach { note ->
             val off = note in gone
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -65,3 +66,5 @@ internal fun FoodNoteSheet(words: String?, remembered: List<String>, action: Str
     }
     PrimaryAction(action, ::done, Modifier.padding(horizontal = Gutter))
 }
+
+private enum class NoteScope { THIS_MEAL, ALWAYS }

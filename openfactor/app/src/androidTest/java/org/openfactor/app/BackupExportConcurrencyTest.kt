@@ -11,6 +11,10 @@ import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.delay
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -38,6 +42,51 @@ class BackupExportConcurrencyTest {
             store.save(before)
             protection.close()
         }
+    }
+
+    @Test fun expiryCollectsOnlyTheReplacedPhotoAfterAllReadersFinish() = withPhoto { vm, record ->
+        val old = vm.photoStore.file(record.photos.values.single())
+        val export = vm.photoStore.retainForExport(vm.data.value)
+        val offer = Job()
+        val actions = PhotoActions(vm, Feel { }) { _, _, _ -> offer }
+        val replacement = attach(vm, android.graphics.Color.GREEN)
+        assertTrue(actions.keep(PhotoPosition.FRONT, replacement, record.date))
+        assertTrue(old.isFile)
+        val draft = attach(vm, android.graphics.Color.RED)
+        offer.complete()
+        assertTrue(old.isFile)
+        vm.releasePhotoReader(export)
+        runBlocking { withTimeout(5_000) { while (old.exists()) delay(10) } }
+        assertTrue(vm.photoStore.file(draft).isFile)
+        assertTrue(vm.photoStore.file(replacement).isFile)
+        vm.commands.deleteProgressPhotos(record.id)
+    }
+
+    @Test fun undoRestoresTheOriginalAndExpiryRemovesAnUnclaimedRetake() = withPhoto { vm, record ->
+        val old = vm.photoStore.file(record.photos.values.single())
+        lateinit var undo: () -> Boolean
+        var offer = Job()
+        val actions = PhotoActions(vm, Feel { }) { _, _, action -> undo = action; offer }
+        fun replace() = actions.keep(PhotoPosition.FRONT, attach(vm, android.graphics.Color.GREEN), record.date)
+        assertTrue(replace())
+        assertTrue(old.isFile)
+        assertTrue(undo())
+        offer.complete()
+        assertEquals(record, vm.data.value.progressPhotos.single())
+        assertTrue(old.isFile)
+        offer = Job()
+        assertTrue(replace())
+        assertTrue(old.isFile)
+        offer.complete()
+        runBlocking { withTimeout(5_000) { while (old.exists()) delay(10) } }
+        vm.commands.deleteProgressPhotos(record.id)
+    }
+
+    private fun attach(vm: WorkoutViewModel, color: Int): String {
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        val bytes = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        bitmap.recycle()
+        return vm.photoStore.attach(ByteArrayInputStream(bytes))
     }
 
     @Test fun slowDocumentProviderDoesNotBlockCommandsAndItsPhotoSnapshotRemainsComplete() = withPhoto { vm, record ->

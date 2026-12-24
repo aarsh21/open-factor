@@ -16,42 +16,39 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun DataPortabilityRows(onOpen: (String) -> Unit) {
-    SettingsRow(Icons.Rounded.IosShare, "Back up and export", "") { onOpen("backup") }
-    SettingsRow(Icons.Rounded.Visibility, "Data visibility", "Hide fields you don’t use. Nothing is deleted") { onOpen("visibility") }
+internal fun DataPortabilityRows(onOpen: (SettingsPage) -> Unit) {
+    SettingsRow(Icons.Rounded.IosShare, "Back up and export", "") { onOpen(SettingsPage.BACKUP) }
+    SettingsRow(Icons.Rounded.Visibility, "Data visibility", "Hide fields you don’t use. Nothing is deleted") { onOpen(SettingsPage.VISIBILITY) }
 }
 
 @Composable
-internal fun OfflineHelpRows(onOpen: (String) -> Unit) {
-    SettingsRow(Icons.Rounded.School, "Tutorials", "Review local guidance and reset tutorials") { onOpen("tutorials") }
-    SettingsRow(Icons.Rounded.MenuBook, "Help & support", "Offline answers, backup safety and troubleshooting") { onOpen("help") }
+internal fun OfflineHelpRows(onOpen: (SettingsPage) -> Unit) {
+    SettingsRow(Icons.Rounded.MenuBook, "Help & support", "Offline answers, backup safety and troubleshooting") { onOpen(SettingsPage.HELP) }
 }
 
 @Composable
 internal fun PortabilityScreen(
-    route: String,
+    route: SettingsPage,
     p: Preferences,
     vm: WorkoutViewModel,
     snackbar: SnackbarHostState,
     /** The room the tab bar takes, where there is one. */
     under: Dp,
-    onOpen: (String) -> Unit,
+    onOpen: (SettingsPage) -> Unit,
     onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
     Column(Modifier.fillMaxSize()) {
         PageHeading(when {
-            route == "backup" -> "Back up"
-            route == "export" -> "Choose what to include"
-            route == "visibility" -> "Metric visibility"
-            route == "tutorials" -> "Tutorials"
+            route == SettingsPage.BACKUP -> "Back up"
+            route == SettingsPage.EXPORT -> "Choose what to include"
+            route == SettingsPage.VISIBILITY -> "Metric visibility"
             else -> "Help & support"
         }, onClose)
         when (route) {
-            "backup" -> BackupScreen(vm, snackbar, under) { onOpen("export") }
-            "export" -> ChooseExportScreen(vm, snackbar, under)
-            "visibility" -> VisibilityScreen(p, vm)
-            "tutorials" -> TutorialsScreen(p, vm, snackbar)
+            SettingsPage.BACKUP -> BackupScreen(vm, snackbar, under) { onOpen(SettingsPage.EXPORT) }
+            SettingsPage.EXPORT -> ChooseExportScreen(vm, snackbar, under)
+            SettingsPage.VISIBILITY -> VisibilityScreen(p, vm)
             else -> OfflineHelpScreen()
         }
     }

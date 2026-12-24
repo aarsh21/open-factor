@@ -84,53 +84,66 @@ internal fun GuideSources.newPlayer(context: Context, selected: Int, position: L
 
 /** Main-thread handoff. Only the tapped guide can prepare during navigation, never a speculative row. */
 internal class GuideLaunch(private val context: Context, private val lifecycle: Lifecycle, private val scope: CoroutineScope) {
-    private class Ticket(val exercise: Exercise, val policy: VideoStreaming, val sources: Deferred<GuideSources>) {
-        var resolved: GuideSources? = null
-        var player: ExoPlayer? = null
+    private sealed interface Handoff {
+        val ticket: Ticket
+        data class Resolving(override val ticket: Ticket) : Handoff
+        data class Ready(override val ticket: Ticket, val sources: GuideSources, val player: ExoPlayer?) : Handoff
+    }
+
+    private class Ticket(val exercise: Exercise, val policy: VideoStreaming) {
+        val result = CompletableDeferred<GuideSources?>()
         var job: Job? = null
     }
-    private var pending: Ticket? = null
+
+    private var pending: Handoff? = null
 
     fun clear() {
-        val ticket = pending ?: return
+        val handoff = pending ?: return
         pending = null
-        ticket.job?.cancel()
-        ticket.player?.release()
+        handoff.ticket.result.complete(null)
+        handoff.ticket.job?.cancel()
+        (handoff as? Handoff.Ready)?.player?.release()
     }
 
     fun start(exercise: Exercise, policy: VideoStreaming) {
         clear()
         if (policy == VideoStreaming.TAP_TO_PLAY || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         if (exercise.clips.isEmpty() && exercise.video == null) return
-        val ticket = Ticket(exercise, policy, scope.async(Dispatchers.IO) { resolveGuide(context, exercise, policy) })
-        pending = ticket
+        val ticket = Ticket(exercise, policy)
+        pending = Handoff.Resolving(ticket)
         ticket.job = scope.launch(Dispatchers.Main.immediate) {
-            val sources = ticket.sources.await()
-            if (pending !== ticket) return@launch
-            ticket.resolved = sources
-            if (sources.autoplay && sources.cameras.firstOrNull()?.camera == 0 && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                val engine = sources.newPlayer(context, 0, 0)
-                ticket.player = engine
-                engine.prepare() // muted and paused, no surface until the destination owns it
+            try {
+                val sources = resolveGuide(context, exercise, policy)
+                if (pending?.ticket !== ticket) return@launch
+                val player = if (sources.autoplay && sources.cameras.firstOrNull()?.camera == 0 &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) sources.newPlayer(context, 0, 0) else null
+                pending = Handoff.Ready(ticket, sources, player)
+                player?.prepare()
+                // Publish only once the matching player can be claimed.
+                ticket.result.complete(sources)
+                delay(3_000)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A speculative failure falls back to normal resolution at the destination.
+            } finally {
+                if (pending?.ticket === ticket) clear()
             }
-            delay(3_000)
-            if (pending === ticket) clear()
         }
     }
 
     suspend fun sources(exercise: Exercise, policy: VideoStreaming): GuideSources? = withContext(Dispatchers.Main.immediate) {
-        val ticket = pending?.takeIf { it.exercise == exercise && it.policy == policy } ?: return@withContext null
-        val sources = ticket.sources.await()
-        sources.takeIf { pending === ticket }
+        val ticket = pending?.ticket?.takeIf { it.exercise == exercise && it.policy == policy } ?: return@withContext null
+        ticket.result.await()?.takeIf { pending?.ticket === ticket }
     }
 
     fun take(sources: GuideSources): ExoPlayer? {
-        val ticket = pending ?: return null
-        if (ticket.resolved !== sources) return null
-        if (ticket.player?.playerError != null) { clear(); return null }
+        val ready = pending as? Handoff.Ready ?: return null
+        if (ready.sources !== sources) return null
+        if (ready.player?.playerError != null) { clear(); return null }
         pending = null
-        ticket.job?.cancel()
-        return ticket.player
+        ready.ticket.job?.cancel()
+        return ready.player
     }
 }
 

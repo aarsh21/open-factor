@@ -33,10 +33,11 @@ import java.time.format.DateTimeFormatter
 @Composable
 internal fun StepsPanel(state: HealthConnectSyncState, goal: Int?, onHealthConnect: (() -> Unit)?) {
     val today = rememberToday()
-    var length by rememberSaveable { mutableIntStateOf(7) }
-    var selectedEpoch by rememberSaveable(today, length) { mutableLongStateOf(today.toEpochDay()) }
+    var window by rememberSaveable { mutableStateOf(StepWindow(today)) }
+    val current = window.on(today)
+    val length = current.days
     val history = remember(state.dailySteps, today, length) { state.stepHistory(today, length) }
-    val index = history.days.indexOfFirst { it.date.toEpochDay() == selectedEpoch }.coerceAtLeast(0)
+    val index = history.days.indexOfFirst { it.date == current.selected }.takeIf { it >= 0 } ?: history.days.lastIndex
     val selected = history.days[index]
     val formatter = remember { NumberFormat.getIntegerInstance() }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -49,20 +50,20 @@ internal fun StepsPanel(state: HealthConnectSyncState, goal: Int?, onHealthConne
             Text("See your steps next to your training.", color = OF.muted)
             if (onHealthConnect != null) QuietAction("Connect Health Connect", null, onHealthConnect, Modifier.fillMaxWidth())
         } else {
-            SegmentedChoice(listOf(7 to "7 days", 30 to "30 days"), length, { length = it }, Modifier.fillMaxWidth())
+            SegmentedChoice(listOf(7 to "7 days", 30 to "30 days"), length, { window = StepWindow(today, it) }, Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     BigNumber(selected.count?.let(formatter::format) ?: "—", if (selected.count == null) "" else "steps", size = 60.sp)
                     Text((if (selected.date == today) "Today" else selected.date.format(DateTimeFormatter.ofPattern("EEE, d MMM"))) + (goal?.let { ", goal ${formatter.format(it)}" } ?: ""), color = OF.muted)
                 }
-                IconButton({ selectedEpoch = history.days[index - 1].date.toEpochDay() }, enabled = index > 0) {
+                IconButton({ window = current.copy(selected = history.days[index - 1].date) }, enabled = index > 0) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Previous step day")
                 }
-                IconButton({ selectedEpoch = history.days[index + 1].date.toEpochDay() }, enabled = index < history.days.lastIndex) {
+                IconButton({ window = current.copy(selected = history.days[index + 1].date) }, enabled = index < history.days.lastIndex) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Next step day")
                 }
             }
-            StepBars(history, goal, selected.date) { selectedEpoch = it.toEpochDay() }
+            StepBars(history, goal, selected.date) { window = current.copy(selected = it) }
             if (selected.count == null) Text("No reading for this date", color = OF.muted, style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StepStat("Total", if (history.observedDays == 0) "—" else formatter.format(history.total), Modifier.weight(1f))
@@ -122,4 +123,8 @@ private fun StepBars(history: StepHistory, goal: Int?, selected: LocalDate, onSe
             Text(history.days.last().date.format(DateTimeFormatter.ofPattern("d MMM")), color = OF.muted, style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+internal data class StepWindow(val today: LocalDate, val days: Int = 7, val selected: LocalDate = today) : java.io.Serializable {
+    fun on(date: LocalDate) = if (date == today && selected in date.minusDays(days - 1L)..date) this else StepWindow(date, days)
 }

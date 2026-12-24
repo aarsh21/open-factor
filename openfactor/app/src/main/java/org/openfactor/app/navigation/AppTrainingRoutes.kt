@@ -84,10 +84,10 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                     onAdd = { actions.go(AppScreen.DraftPicker) },
                     onDetail = actions::openExercise,
                     onStart = {
-                        runPersistenceAction { if (ctx.vm.commands.startWorkoutDraft()) actions.go(AppScreen.Session()) }
+                        runPersistenceAction { if (ctx.vm.commands.startWorkoutDraft(draft)) actions.go(AppScreen.Session()) }
                     },
-                    onDiscard = { runPersistenceAction { ctx.vm.commands.discardWorkoutDraft(); actions.go(ctx.navigator.root) } },
-                    canStart = ctx.data.active == null,
+                    onDiscard = { runPersistenceAction { ctx.vm.commands.discardWorkoutDraft(draft); actions.go(ctx.navigator.root) } },
+                    canStart = ctx.data.draftPhase == DraftPhase.READY,
                 )
             } ?: run { LaunchedEffect(Unit) { actions.go(ctx.navigator.root) } }
         is AppScreen.Session ->
@@ -98,7 +98,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onBack = { actions.go(ctx.navigator.root) },
                 onAdd = { actions.go(AppScreen.SessionPicker) },
                 onExercise = actions::openExercise,
-                onWorkoutSettings = { ctx.ui.workoutSettings = true },
+                onWorkoutSettings = { ctx.ui.overlay = ShellOverlay.WORKOUT },
                 onGymSettings = {
                     actions.go(AppScreen.Gyms(screen))
                 },
@@ -143,17 +143,16 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                         actions::back,
                         {
                             runPersistenceAction {
-                                ctx.vm.commands.repeatWorkout(w.id)
-                                actions.go(AppScreen.Session())
+                                if (ctx.vm.commands.openFromHistory(w)) actions.go(AppScreen.Session())
                             }
                         },
                         {
                             runPersistenceAction {
-                                ctx.vm.commands.deleteWorkout(w.id)
+                                ctx.vm.commands.deleteWorkout(w.id, w)
                                 actions.go(AppScreen.History)
                             }
                         },
-                        repeatLabel = if (ctx.data.active != null) "Resume active workout" else "Repeat workout",
+                        repeatLabel = if (ctx.data.historyAction(w) == HistoryAction.RESUME) "Resume active workout" else "Repeat workout",
                         onEdit = { runPersistenceAction { ctx.vm.commands.beginPastWorkoutEdit(w.id); actions.go(AppScreen.HistoryEdit(screen)) } },
                         history = ctx.data.history,
                         onDone = if (rememberJustFinished(w)) ({ actions.go(AppScreen.Root(AppTab.WORKOUT)) }) else null,
@@ -172,7 +171,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onCreate = { actions.editTemplate() },
                 onEdit = { actions.editTemplate(it) },
                 onStart = { routine -> ctx.vm.commands.startRoutine(routine.id).also { if (it == null) actions.go(AppScreen.Session()) } },
-                onInstall = ctx.vm.commands::installStarterSplit, onDelete = ctx.vm.commands::deleteRoutine)
+                onInstall = ctx.vm.commands::installSplit, onDelete = ctx.vm.commands::deleteRoutine)
         }
         is AppScreen.RoutineEditor -> key(screen.draftKey) {
             TemplateEditor(ctx.data.routines.find { it.id == screen.routineId }, ctx.exercises,

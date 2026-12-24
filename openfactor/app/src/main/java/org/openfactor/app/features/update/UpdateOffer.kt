@@ -53,6 +53,7 @@ internal fun UpdateOffer(center: UpdateCenter, mayAsk: Boolean, onUpdate: () -> 
     LaunchedEffect(found, mayAsk) {
         if (found != null && mayAsk && offering.isEmpty() && center.shouldAsk(found.update)) { center.asked(found.update); offering = found.update.version.toString() }
     }
+    if (!mayAsk) return
     val update = found?.update?.takeIf { it.version.toString() == offering } ?: return
     FoodSheet({ offering = "" }) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {

@@ -25,16 +25,28 @@ fun WorkoutCommands.saveRoutine(routine: Routine): String? {
     return error
 }
 
-fun WorkoutCommands.installStarterSplit(presetId: String): String? {
-    var error: String? = null
+sealed interface SplitInstallation {
+    data class Installed(val id: String) : SplitInstallation
+    data class Rejected(val reason: String) : SplitInstallation
+}
+
+fun WorkoutCommands.installStarterSplit(presetId: String): String? =
+    (installSplit(presetId) as? SplitInstallation.Rejected)?.reason
+
+fun WorkoutCommands.installSplit(presetId: String): SplitInstallation {
+    var result: SplitInstallation = SplitInstallation.Rejected("This split has unavailable exercises. Reload the library and try again.")
     update { data ->
         val catalog = exercises(data)
         val preset = starterTemplateSplits(catalog).find { it.id == presetId }
-        if (preset == null) { error = "This split has unavailable exercises. Reload the library and try again."; data }
-        else try { data.withStarterSplit(preset, catalog) }
-        catch (failure: IllegalArgumentException) { error = failure.message; data }
+        if (preset == null) data
+        else try {
+            data.withStarterSplit(preset, catalog).also { result = SplitInstallation.Installed(it.templateSplits.last().id) }
+        } catch (failure: IllegalArgumentException) {
+            result = SplitInstallation.Rejected(failure.message ?: "Couldn’t add this split.")
+            data
+        }
     }
-    return error
+    return result
 }
 
 fun WorkoutCommands.startRoutine(routineId: String): String? {

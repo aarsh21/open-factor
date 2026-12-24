@@ -9,35 +9,51 @@ import org.json.JSONObject
 class AiStream(private val format: AiFormat) {
     private val event = StringBuilder()
     private val plain = StringBuilder()
-    private var events = false
+    private enum class Framing { BODY, EVENTS, CLOSED }
+    private enum class Result { READING, COMPLETE, TRUNCATED, FAILED }
+    private var framing = Framing.BODY
+    private var result = Result.READING
+    val finished get() = result == Result.COMPLETE || result == Result.TRUNCATED
+    val cut get() = result == Result.TRUNCATED
 
-    /** The provider said the answer is complete. Without it the connection broke off. */
-    var finished = false
-        private set
-    /** The answer ran into its length limit. */
-    var cut = false
-        private set
-
-    /** The words this line adds to the answer. */
-    fun line(line: String): String = when {
-        line.startsWith("data:") -> { events = true; if (event.isNotEmpty()) event.append('\n'); event.append(line, 5, line.length); "" }
-        line.isEmpty() -> flush()
-        events || line.startsWith("event:") || line.startsWith(":") || line.startsWith("id:") || line.startsWith("retry:") -> ""
-        else -> { plain.append(line).append('\n'); "" }
+    private inline fun decode(read: () -> String): String {
+        if (framing == Framing.CLOSED) return ""
+        return try { read() } catch (error: AiException) {
+            framing = Framing.CLOSED
+            result = Result.FAILED
+            throw error
+        }
     }
 
-    /** Call once when the connection ends. */
-    fun end(): String {
-        val rest = flush()
-        if (events || plain.isBlank()) return rest
-        return whole(json(plain.toString()))
+    /** The words this line adds to the answer. */
+    fun line(line: String): String = decode {
+        when {
+            finished -> ""
+            line.startsWith("data:") -> {
+                framing = Framing.EVENTS
+                if (event.isNotEmpty()) event.append('\n')
+                event.append(line, 5, line.length)
+                ""
+            }
+            line.isEmpty() -> flush()
+            framing == Framing.EVENTS || line.startsWith("event:") || line.startsWith(":") ||
+                line.startsWith("id:") || line.startsWith("retry:") -> ""
+            else -> { plain.append(line).append('\n'); "" }
+        }
+    }
+
+    /** The buffered tail is consumed exactly once, even if EOF is reported twice. */
+    fun end(): String = decode {
+        val tail = if (framing == Framing.EVENTS || plain.isBlank()) flush() else whole(json(plain.toString()))
+        framing = Framing.CLOSED
+        tail
     }
 
     private fun flush(): String {
         val data = event.toString().trim()
         event.setLength(0)
         if (data.isEmpty()) return ""
-        if (data == "[DONE]") { finished = true; return "" }
+        if (data == "[DONE]") { result = Result.COMPLETE; return "" }
         return part(json(data))
     }
 
@@ -54,7 +70,7 @@ class AiStream(private val format: AiFormat) {
             }
             AiFormat.RESPONSES -> when (data.string("type")) {
                 "response.output_text.delta" -> data.string("delta").orEmpty()
-                "response.completed" -> { finished = true; "" }
+                "response.completed" -> { result = Result.COMPLETE; "" }
                 "response.incomplete" -> { stopped(data.optJSONObject("response")?.optJSONObject("incomplete_details")?.string("reason") ?: "length"); "" }
                 "response.refusal.delta", "response.refusal.done" -> refused()
                 else -> ""
@@ -62,7 +78,7 @@ class AiStream(private val format: AiFormat) {
             AiFormat.MESSAGES -> when (data.string("type")) {
                 "content_block_delta" -> data.optJSONObject("delta")?.string("text").orEmpty()
                 "message_delta" -> { data.optJSONObject("delta")?.string("stop_reason")?.let(::stopped); "" }
-                "message_stop" -> { finished = true; "" }
+                "message_stop" -> { result = Result.COMPLETE; "" }
                 else -> ""
             }
             AiFormat.GEMINI -> {
@@ -77,7 +93,7 @@ class AiStream(private val format: AiFormat) {
 
     private fun whole(data: JSONObject): String {
         data.failure()
-        finished = true
+        result = Result.COMPLETE
         return when (format) {
             AiFormat.CHAT -> data.optJSONArray("choices")?.optJSONObject(0)?.let { choice ->
                 choice.string("finish_reason")?.let(::stopped)
@@ -98,10 +114,10 @@ class AiStream(private val format: AiFormat) {
     }.orEmpty()
 
     private fun stopped(reason: String) = when (reason.lowercase()) {
-        "length", "max_tokens", "max_output_tokens", "model_length" -> { finished = true; cut = true }
+        "length", "max_tokens", "max_output_tokens", "model_length" -> { result = Result.TRUNCATED }
         "content_filter", "refusal", "safety", "prohibited_content", "blocklist", "recitation", "spii", "image_safety" -> refused()
         "error" -> throw AiException(AiProblem.BUSY)
-        else -> finished = true
+        else -> result = Result.COMPLETE
     }
 
     private fun refused(): Nothing = throw AiException(AiProblem.REFUSED)

@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 /** Local product guidance. No network, account, or source-app support service is required. */
 private val helpArticles = linkedMapOf(
@@ -26,7 +25,7 @@ private val helpArticles = linkedMapOf(
     "Hide a metric without losing it" to
         "Open Settings → Data visibility. Turn off an unused measurement or photo position. Visibility changes the Dashboard and new-entry editors, not history, charts, exports or original photo files. Editing an existing record preserves hidden values. Turn the field on again to use it in new entries.\n\nScale weight and visual body fat remain available by default.",
     "Read body charts" to
-        "Open Body data, then Body charts. Choose a metric and a calendar range. Tap a saved entry or a dot to inspect its exact date and value. Each reading remains separate, including readings on the same date. Blank fields are omitted, not plotted as zero. A recorded 0% body-fat value is retained.\n\nCharts keep the original readings. Weight trend adds a trailing seven-day mean of available readings; missing dates are not zero-filled. Body-fat values are recorded, never estimated here. Use the help icon on Body charts at any time. Settings → Tutorials → Reset tutorials makes the chart introduction appear on the next chart visit.",
+        "Open Body data, then Body charts. Choose a metric and a calendar range. Tap a saved entry or a dot to inspect its exact date and value. Each reading remains separate, including readings on the same date. Blank fields are omitted, not plotted as zero. A recorded 0% body-fat value is retained.\n\nCharts keep the original readings. Weight trend adds a trailing seven-day mean of available readings; missing dates are not zero-filled. Body-fat values are recorded, never estimated here. Use the help icon on Body charts at any time.",
     "Log a workout offline" to
         "Start an empty workout or start a saved routine from Workouts. Add exercises, enter the actual values for each set and mark completed sets. Target values are separate from performed values. You can pause a session and continue later. Finish the workout to add it to history.\n\nMachine taken? Open the exercise's menu → Swap exercise… and pick a suggested alternative or Search all. Sets you already completed stay with the original exercise. Workouts started from a template or program day ask whether to swap just for today or also update the plan; Undo on the confirmation restores everything.\n\nTapping a weight or reps field opens the workout keypad. The first key replaces the value; −/+ step it (hold to repeat), Next moves to the following field or unfinished set and Log set completes the set. Back or Hide keypad closes it. Turn it off in Workout settings → Workout keypad to use the system keyboard.\n\nSwipe a set row right (left in right-to-left languages) to log it, or the other way to delete it; Undo on the message brings the set back exactly as it was until you change something else. Sets with missing values spring back instead of logging, and swiping a logged set never unlogs it — use its check button.\n\nProgress photos imported through Android's picker are copied into private app storage. The app keeps the original bytes; it does not upload them. Reference exercise media is separate from your private photos.",
     "Log what you eat" to
@@ -71,32 +70,4 @@ internal fun OfflineHelpScreen() {
             }
         }
     }
-}
-
-@Composable
-internal fun TutorialsScreen(p: Preferences, vm: WorkoutViewModel, snackbar: SnackbarHostState) {
-    var reset by remember { mutableStateOf(false) }
-    var reading by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp).padding(bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Review the body-chart introduction here or use the help icon on Body charts. Reset makes it appear again on the next chart visit.")
-        Text(if ("bodyCharts" in p.dismissedTutorials) "Body charts introduction: already dismissed" else "Body charts introduction: appears on the next visit", color = OF.muted)
-        QuietButton({ reading = !reading }, Modifier.fillMaxWidth()) { Text(if (reading) "Close introduction" else "Read body charts introduction") }
-        if (reading) Text(helpArticles.getValue("Read body charts"))
-        Button({ reset = true }, Modifier.fillMaxWidth()) { Text("Reset tutorials") }
-        Text("Reset changes only tutorial dismissal. It does not reset workouts, onboarding, preferences, visibility or body records. This introduction explains reading and inspecting your saved body data.", color = OF.muted)
-    }
-    if (reset) ConfirmDialog(
-        "Reset tutorials?", "The body-chart introduction will appear on your next chart visit. Your saved data and other preferences will not change.",
-        "Reset", { reset = false }, {
-            runPersistenceAction {
-                vm.commands.settings { it.copy(dismissedTutorials = it.dismissedTutorials - "bodyCharts") }
-                reset = false
-                scope.launch { snackbar.showSnackbar("Tutorials reset · open Body charts to see the introduction") }
-            }
-        },
-    )
 }

@@ -21,6 +21,7 @@ private fun WorkoutCommands.nutrition(block: (NutritionLog) -> NutritionLog) = u
 
 /** Logs [servings] in one durable save and returns the new records, so the caller can offer an undo. */
 fun WorkoutCommands.logFood(servings: List<FoodServing>, date: LocalDate, meal: Meal): List<FoodEntry> {
+    if (servings.isEmpty()) return emptyList()
     val now = nowMillis()
     val added = servings.mapIndexed { index, serving -> FoodEntry(date = date, meal = meal, serving = serving, loggedAt = now + index) }
     // Logging is also the opt-in: whoever logs a food wants to find it again.
@@ -35,6 +36,17 @@ fun WorkoutCommands.updateFoodEntry(entry: FoodEntry) = nutrition { log ->
     if (log.entries.none { it.id == entry.id }) log else log.with(listOf(entry.copy(updatedAt = nowMillis())))
 }
 
+/** Compare and change in the same command. Stale sheets and late Undo cannot replace newer entries. */
+fun WorkoutCommands.changeFoodEntry(before: FoodEntry, after: FoodEntry): FoodEntry? {
+    require(before.id == after.id)
+    var saved: FoodEntry? = null
+    nutrition { log ->
+        if (before !in log.entries) log
+        else after.copy(updatedAt = nowMillis()).let { saved = it; log.with(listOf(it)) }
+    }
+    return saved
+}
+
 /** Only the meal changes, on the entry as it is now. Null when it is gone or no longer at [from]. */
 fun WorkoutCommands.moveFoodEntry(id: String, from: Meal, to: Meal): FoodEntry? {
     var moved: FoodEntry? = null
@@ -46,8 +58,12 @@ fun WorkoutCommands.moveFoodEntry(id: String, from: Meal, to: Meal): FoodEntry? 
 }
 
 fun WorkoutCommands.deleteFoodEntries(ids: Set<String>): List<FoodEntry> {
-    val removed = data.value.nutrition.entries.filter { it.id in ids }
-    nutrition { log -> log.copy(entries = log.entries.filterNot { it.id in ids }) }
+    var removed = emptyList<FoodEntry>()
+    nutrition { log ->
+        val (selected, kept) = log.entries.partition { it.id in ids }
+        removed = selected
+        log.copy(entries = kept)
+    }
     return removed
 }
 
@@ -61,7 +77,14 @@ fun WorkoutCommands.restoreFoodEntries(removed: List<FoodEntry>) = nutrition { l
 class FoodTooDense : IllegalArgumentException("What you logged of this would be more than fits. Check the numbers and the serving weight.")
 
 /** A saved food, what it replaced and the log entries it corrected, as they were. */
-class FoodEdit(val food: Food, val before: Food?, val entries: List<FoodEntry>)
+class FoodEdit(
+    val food: Food, val before: Food?, val entries: List<FoodEntry>,
+    internal val applied: Map<String, FoodServing> = emptyMap(),
+)
+
+fun NutritionLog.canUndoFoodEdit(edit: FoodEdit): Boolean =
+    edit.food in foods && edit.entries.size == edit.applied.size &&
+        entries.all { entry -> edit.applied[entry.id]?.let { it == entry.serving } != false }
 
 /**
  * Creates or replaces a food of the person's own, and corrects what was logged of it on [days] in the same save.
@@ -75,7 +98,7 @@ fun WorkoutCommands.saveFoodEdit(food: Food, days: Set<LocalDate> = emptySet(), 
         val before = log.foods.find { it.id == saved.id }
         val corrected = log.entries.filter { it.id == entryId || it.serving.foodId == saved.id && it.date in days }
             .mapNotNull { entry -> saved.corrected(entry.serving, before ?: from).takeIf { it != entry.serving }?.let { entry to entry.copy(serving = it, updatedAt = saved.updatedAt) } }
-        edit = FoodEdit(saved, before, corrected.map { it.first })
+        edit = FoodEdit(saved, before, corrected.map { it.first }, corrected.associate { it.second.id to it.second.serving })
         log.copy(foods = log.foods.filterNot { it.id == saved.id } + saved).replacing(corrected.map { it.second })
     }
     return edit
@@ -83,8 +106,15 @@ fun WorkoutCommands.saveFoodEdit(food: Food, days: Set<LocalDate> = emptySet(), 
 
 /** Takes the whole edit back: the food as it was, or gone if it was new, and every entry it corrected. */
 fun WorkoutCommands.undoFoodEdit(edit: FoodEdit) = nutrition { log ->
-    log.copy(foods = log.foods.filterNot { it.id == edit.food.id } + listOfNotNull(edit.before))
-        .replacing(edit.entries.map { it.copy(updatedAt = nowMillis()) })
+    if (!log.canUndoFoodEdit(edit)) return@nutrition log
+    val originals = edit.entries.associate { it.id to it.serving }
+    val now = nowMillis()
+    log.copy(
+        foods = log.foods.filterNot { it.id == edit.food.id } + listOfNotNull(edit.before),
+        entries = log.entries.map { entry ->
+            originals[entry.id]?.let { entry.copy(serving = it, updatedAt = now) } ?: entry
+        },
+    )
 }
 
 /**
@@ -119,8 +149,11 @@ private fun Food.asOwn(now: Long): Food {
 
 /** Logged days keep their own frozen values, so deleting a food never changes the past. */
 fun WorkoutCommands.deleteOwnFood(id: String): Food? {
-    val removed = data.value.nutrition.foods.find { it.id == id }
-    nutrition { log -> log.copy(foods = log.foods.filterNot { it.id == id }) }
+    var removed: Food? = null
+    nutrition { log ->
+        removed = log.foods.find { it.id == id }
+        log.copy(foods = log.foods.filterNot { it.id == id })
+    }
     return removed
 }
 
@@ -135,8 +168,11 @@ fun WorkoutCommands.saveMeal(name: String, items: List<FoodServing>, id: String 
 }
 
 fun WorkoutCommands.deleteSavedMeal(id: String): SavedMeal? {
-    val removed = data.value.nutrition.meals.find { it.id == id }
-    nutrition { log -> log.copy(meals = log.meals.filterNot { it.id == id }) }
+    var removed: SavedMeal? = null
+    nutrition { log ->
+        removed = log.meals.find { it.id == id }
+        log.copy(meals = log.meals.filterNot { it.id == id })
+    }
     return removed
 }
 

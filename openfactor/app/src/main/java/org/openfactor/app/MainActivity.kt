@@ -22,7 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
     private var workoutOpenRequest by mutableIntStateOf(0)
-    private var windowRevealed by mutableStateOf(android.os.Build.VERSION.SDK_INT < 31)
+    private var entrance by mutableStateOf(Entrance.WAITING)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -49,12 +49,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val model = androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
-        windowRevealed = savedInstanceState != null || android.os.Build.VERSION.SDK_INT < 31
+        entrance = if (savedInstanceState != null || android.os.Build.VERSION.SDK_INT < 31) Entrance.VISIBLE else Entrance.WAITING
         if (android.os.Build.VERSION.SDK_INT >= 31 && savedInstanceState == null) {
             // Start the welcome after the system's starting surface is gone, not underneath it.
             splashScreen.setOnExitAnimationListener { splash ->
                 splash.remove()
-                windowRevealed = true
+                entrance = Entrance.VISIBLE
             }
         }
         holdFirstFrameUntilLoaded(model)
@@ -79,11 +79,11 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val vm: WorkoutViewModel = viewModel()
-            val loaded by vm.loaded.collectAsState()
+            val startup by vm.startup.collectAsState()
             val libraryReady by vm.libraryReady.collectAsState()
-            ReportDrawnWhen { loaded && libraryReady }
+            ReportDrawnWhen { startup == StartupPhase.READY && libraryReady }
             // Stored data (and with it the theme) loads off the main thread; nothing reads data before then.
-            if (!loaded) OpenFactorTheme { StartupLoading() }
+            if (startup != StartupPhase.READY) OpenFactorTheme { StartupLoading() }
             else AppWindow(vm)
         }
     }
@@ -97,11 +97,16 @@ class MainActivity : ComponentActivity() {
         val started = android.os.SystemClock.uptimeMillis()
         content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!vm.loaded.value && android.os.SystemClock.uptimeMillis() - started < FIRST_FRAME_HOLD_MS) return false
+                if (vm.startup.value != StartupPhase.READY && android.os.SystemClock.uptimeMillis() - started < FIRST_FRAME_HOLD_MS) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
                 // The exit-animation callback is not guaranteed (no starting surface, some launchers and test
                 // harnesses); never leave the entrance waiting on it once the app is actually drawing.
-                content.postDelayed({ windowRevealed = true }, REVEAL_FALLBACK_MS)
+                if (entrance == Entrance.WAITING) {
+                    entrance = Entrance.DRAWING
+                    content.postDelayed({
+                        if (entrance == Entrance.DRAWING && !isDestroyed) entrance = Entrance.VISIBLE
+                    }, REVEAL_FALLBACK_MS)
+                }
                 return true
             }
         })
@@ -126,7 +131,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            CompositionLocalProvider(LocalAppWindowRevealed provides windowRevealed) {
+            CompositionLocalProvider(LocalAppWindowRevealed provides (entrance == Entrance.VISIBLE)) {
                 OpenFactorApp(vm, workoutOpenRequest)
             }
         }
@@ -152,6 +157,8 @@ private fun StartupLoading() {
 
 @Composable
 fun OpenFactorApp(vm: WorkoutViewModel = viewModel(), workoutOpenRequest: Int = 0) {
-    val loaded by vm.loaded.collectAsState()
-    if (loaded) LoadedOpenFactorApp(vm, workoutOpenRequest) else StartupLoading()
+    val startup by vm.startup.collectAsState()
+    if (startup == StartupPhase.READY) LoadedOpenFactorApp(vm, workoutOpenRequest) else StartupLoading()
 }
+
+private enum class Entrance { WAITING, DRAWING, VISIBLE }

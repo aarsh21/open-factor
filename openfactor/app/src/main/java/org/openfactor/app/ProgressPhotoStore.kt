@@ -90,7 +90,10 @@ class ProgressPhotoStore(private val context: Context) {
                 it.fd.sync()
             }
             // Storage trouble, not a bad picture: whoever asked can try again.
-            if (!temporary.renameTo(file(reference))) throw IOException("Could not store photo")
+            synchronized(readers) {
+                if (!temporary.renameTo(file(reference))) throw IOException("Could not store photo")
+                readers.deferred.remove(reference) // A new draft may now own the same bytes.
+            }
         } finally {
             temporary.delete()
             synchronized(inFlight) { inFlight -= temporary.absolutePath }
@@ -105,8 +108,9 @@ class ProgressPhotoStore(private val context: Context) {
     }
 
     /** Pin an immutable export's originals without holding the command monitor during provider I/O. */
-    fun retainForExport(data: AppData): Closeable {
-        val references = data.photoReferences()
+    fun retainForExport(data: AppData): Closeable = retain(data.photoReferences())
+
+    internal fun retain(references: Set<String>): Closeable {
         references.forEach { file(it) }
         val token = Any()
         synchronized(readers) { readers.references[token] = references }
@@ -114,9 +118,20 @@ class ProgressPhotoStore(private val context: Context) {
     }
 
     fun clean(retained: Set<String>) = synchronized(readers) {
-        val live = retained + readers.references.values.flatten()
+        val pinned = readers.references.values.flatten().toSet()
+        readers.deferred.clear()
+        readers.deferred.addAll(pinned - retained)
+        val live = retained + pinned
         directory.listFiles()?.filter { it.name !in live && !it.isTemporaryImport() }?.forEach { it.delete() }
         Unit
+    }
+
+    /** Never sweep a different, still unsaved attachment when a reader finishes. */
+    internal fun cleanReleased(retained: Set<String>) = synchronized(readers) {
+        val pinned = readers.references.values.flatten().toSet()
+        readers.deferred.removeAll { reference ->
+            reference in retained || (reference !in pinned && file(reference).delete())
+        }
     }
 
     /**

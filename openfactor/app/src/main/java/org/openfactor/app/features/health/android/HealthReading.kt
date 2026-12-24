@@ -33,10 +33,17 @@ internal enum class ReadingProblem { NOT_ALLOWED, ACCESS_CHANGED, UNAVAILABLE, F
 /** The screens Android owns. Each answers whether it could be opened. */
 internal class HealthScreens(val ask: (Set<String>) -> Boolean, val settings: () -> Boolean, val store: () -> Boolean)
 
+internal sealed interface ReadingStatus : java.io.Serializable {
+    data object Idle : ReadingStatus
+    data object Asking : ReadingStatus
+    data object Reading : ReadingStatus
+    data object Saved : ReadingStatus
+    data class Failed(val why: ReadingProblem) : ReadingStatus
+}
+
 /** What has to outlive the process while Android's own screens are in front. */
 internal class HealthVisit(
-    val waiting: MutableState<Boolean> = mutableStateOf(false),
-    val problem: MutableState<ReadingProblem?> = mutableStateOf(null),
+    val status: MutableState<ReadingStatus> = mutableStateOf(ReadingStatus.Idle),
     val asked: MutableState<Int> = mutableStateOf(0),
 )
 
@@ -59,17 +66,17 @@ internal class HealthReading(
     /** Null until Android has said what is allowed. */
     var grants by mutableStateOf<Set<String>?>(null)
         private set
-    var busy by mutableStateOf(false)
-        private set
-    var waiting by visit.waiting
-        private set
-    var problem by visit.problem
-        private set
-    /** Android stops showing its question after two refusals, so from then on the way in is its settings. */
+    private var status by visit.status
+    private var checkId = 0
+    init {
+        // Only Android's permission request can still be running in a recreated screen.
+        if (status == ReadingStatus.Reading || status == ReadingStatus.Saved) status = ReadingStatus.Idle
+    }
+    val busy get() = status == ReadingStatus.Reading
+    val waiting get() = status == ReadingStatus.Asking
+    val problem get() = (status as? ReadingStatus.Failed)?.why
+    val synced get() = status == ReadingStatus.Saved
     private var asked by visit.asked
-    /** The last read of this visit was saved. */
-    var synced by mutableStateOf(false)
-        private set
 
     val checking get() = grants == null
     val canRead get() = canSyncHealthConnect(grants.orEmpty())
@@ -79,10 +86,12 @@ internal class HealthReading(
     fun resume() {
         val had = availability
         availability = provider()
-        if (availability != had) problem = null
+        if (availability != had && !waiting && !busy) status = ReadingStatus.Idle
+        val check = ++checkId
         scope.launch {
             val before = grants
             val now = (allowed() as? HealthConnectResult.Success)?.value.orEmpty()
+            if (check != checkId) return@launch
             grants = now
             if (before != null && (now - before).isNotEmpty() && canRead && !busy && !waiting) sync()
         }
@@ -91,7 +100,7 @@ internal class HealthReading(
     fun connect() {
         if (pending) return
         when {
-            availability == HealthConnectAvailability.UPDATE_REQUIRED -> problem = if (screens.store()) null else ReadingProblem.NO_STORE
+            availability == HealthConnectAvailability.UPDATE_REQUIRED -> status = if (screens.store()) ReadingStatus.Idle else ReadingStatus.Failed(ReadingProblem.NO_STORE)
             availability != HealthConnectAvailability.AVAILABLE -> Unit
             canRead -> sync()
             else -> ask()
@@ -101,43 +110,47 @@ internal class HealthReading(
     /** Weight, body fat and steps are one question. Someone who allowed a part of it can be asked for the rest. */
     fun ask() {
         if (pending) return
-        problem = null
+        status = ReadingStatus.Idle
         if (asked >= 2) return openAccess()
         asked++
-        waiting = true
+        status = ReadingStatus.Asking
         if (!screens.ask(healthConnectReadPermissions)) {
-            waiting = false
             availability = provider()
-            problem = ReadingProblem.NO_ACCESS_SCREEN
+            status = ReadingStatus.Failed(ReadingProblem.NO_ACCESS_SCREEN)
         }
     }
 
     fun answered(granted: Set<String>) {
-        waiting = false
+        if (!waiting) return
+        checkId++
+        status = ReadingStatus.Idle
         grants = granted.intersect(healthConnectReadPermissions)
-        if (canRead) sync() else problem = ReadingProblem.NOT_ALLOWED
+        if (canRead) sync() else status = ReadingStatus.Failed(ReadingProblem.NOT_ALLOWED)
     }
 
     fun openAccess() {
-        problem = if (screens.settings()) null else ReadingProblem.NO_SETTINGS
+        if (pending) return
+        status = if (screens.settings()) ReadingStatus.Idle else ReadingStatus.Failed(ReadingProblem.NO_SETTINGS)
     }
 
     private fun sync() {
-        if (busy) return
-        busy = true
-        problem = null
-        synced = false
-        scope.launch {
+        if (busy || waiting) return
+        status = ReadingStatus.Reading
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             try {
-                when (val result = read()) {
-                    is HealthConnectResult.Success -> if (saved(result.value)) synced = true else problem = ReadingProblem.NOT_SAVED
-                    is HealthConnectResult.PermissionRequired -> { grants = emptySet(); problem = ReadingProblem.NOT_ALLOWED }
-                    is HealthConnectResult.ProviderUnavailable -> { availability = result.availability; grants = emptySet(); problem = ReadingProblem.UNAVAILABLE }
-                    HealthConnectResult.PermissionRevoked -> { grants = emptySet(); problem = ReadingProblem.ACCESS_CHANGED }
-                    HealthConnectResult.Failed -> problem = ReadingProblem.FAILED
+                status = when (val result = read()) {
+                    is HealthConnectResult.Success -> if (saved(result.value)) ReadingStatus.Saved else ReadingStatus.Failed(ReadingProblem.NOT_SAVED)
+                    is HealthConnectResult.PermissionRequired -> { grants = emptySet(); ReadingStatus.Failed(ReadingProblem.NOT_ALLOWED) }
+                    is HealthConnectResult.ProviderUnavailable -> {
+                        availability = result.availability
+                        grants = emptySet()
+                        ReadingStatus.Failed(ReadingProblem.UNAVAILABLE)
+                    }
+                    HealthConnectResult.PermissionRevoked -> { grants = emptySet(); ReadingStatus.Failed(ReadingProblem.ACCESS_CHANGED) }
+                    HealthConnectResult.Failed -> ReadingStatus.Failed(ReadingProblem.FAILED)
                 }
             } finally {
-                busy = false
+                if (busy) status = ReadingStatus.Idle
             }
         }
     }
@@ -157,8 +170,7 @@ internal fun rememberHealthReading(save: (HealthConnectSyncData) -> Unit): Healt
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latestSave by rememberUpdatedState(save)
-    val waiting = rememberSaveable { mutableStateOf(false) }
-    val problem = rememberSaveable { mutableStateOf<ReadingProblem?>(null) }
+    val status = rememberSaveable { mutableStateOf<ReadingStatus>(ReadingStatus.Idle) }
     val asked = rememberSaveable { mutableStateOf(0) }
     val answer = remember { mutableStateOf<(Set<String>) -> Unit>({ }) }
     val question = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { answer.value(it) }
@@ -173,7 +185,7 @@ internal fun rememberHealthReading(save: (HealthConnectSyncData) -> Unit): Healt
             },
             save = { latestSave(it) },
             screens = HealthScreens(ask = { opened { question.launch(it) } }, settings = { context.openHealthConnectAccess() }, store = { context.openHealthConnectStore() }),
-            visit = HealthVisit(waiting, problem, asked),
+            visit = HealthVisit(status, asked),
         )
     }
     answer.value = reading::answered

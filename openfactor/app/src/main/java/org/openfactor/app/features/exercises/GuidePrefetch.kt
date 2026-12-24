@@ -29,15 +29,18 @@ internal fun PrefetchVisibleGuides(list: LazyListState, exercises: List<Exercise
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             snapshotFlow {
                 val layout = list.layoutInfo
-                if (list.isScrollInProgress) emptyList() else layout.visibleItemsInfo.mapNotNull { item ->
+                if (list.isScrollInProgress) return@snapshotFlow Prefetch.Paused
+                val rows = layout.visibleItemsInfo.mapNotNull { item ->
                     val visible = minOf(item.offset + item.size, layout.viewportEndOffset - layout.afterContentPadding) -
                         maxOf(item.offset, layout.viewportStartOffset)
                     exercises.getOrNull(item.index)?.takeIf { it.id == item.key && visible >= item.size / 2 }
                 }.take(2)
-            }.collectLatest { rows ->
+                if (rows.isEmpty()) Prefetch.Paused else Prefetch.Candidates(rows)
+            }.collectLatest { state ->
+                if (state !is Prefetch.Candidates) return@collectLatest
                 delay(280)
                 coroutineScope {
-                    rows.forEach { exercise -> launch(Dispatchers.IO) { warmGuide(context, exercise) } }
+                    state.rows.forEach { exercise -> launch(Dispatchers.IO) { warmGuide(context, exercise) } }
                 }
             }
         }
@@ -82,7 +85,7 @@ private suspend fun warmGuide(context: Context, exercise: Exercise) {
                 }
             }
             currentCoroutineContext().ensureActive()
-            storeGuidePrefix(cache, source.cacheKey, bytes)
+            if (allowed()) storeGuidePrefix(cache, source.cacheKey, bytes)
         } finally { connection.disconnect() }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -109,4 +112,9 @@ internal fun storeGuidePrefix(cache: SimpleCache, key: String, bytes: ByteArray)
             throw failure
         }
     } finally { cache.releaseHoleSpan(span) }
+}
+
+private sealed interface Prefetch {
+    data object Paused : Prefetch
+    data class Candidates(val rows: List<Exercise>) : Prefetch
 }

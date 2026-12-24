@@ -85,8 +85,7 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
     val change by rememberUpdatedState(onChange)
     val ink = OF.onFood
     val density = LocalDensity.current
-    var receipt by rememberSaveable { mutableStateOf(false) }
-    var typing by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf(GoalPanel.NONE) }
     /** Between two whole kilograms while a finger holds the edge. */
     var held by remember { mutableStateOf<Double?>(null) }
     var words by remember { mutableIntStateOf(0) }
@@ -113,7 +112,12 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
         Box(Modifier.fillMaxSize().then(if (range == null || target == null) Modifier else Modifier
             .draggable(rememberDraggableState { by -> aimAt(((held ?: target) - by * perPx).coerceIn(range)) }, Orientation.Vertical,
                 onDragStarted = { held = target; stage.held = true },
-                onDragStopped = { stage.held = false; held = null; change(now.copy(targetKg = now.plannedTarget(planner))) })
+                onDragStopped = {
+                    val released = now.copy(targetKg = held ?: now.targetKg)
+                    stage.held = false
+                    held = null
+                    change(released.copy(targetKg = released.plannedTarget(planner)))
+                })
             .semantics {
                 contentDescription = "Weight to aim for"; stateDescription = target.said(draft.pounds)
                 progressBarRangeInfo = ProgressBarRangeInfo(target.toFloat(), range.start.toFloat()..range.endInclusive.toFloat(),
@@ -125,14 +129,14 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
             if (target != null) EdgeLabel(stage, target.said(draft.pounds), true)
             if (target != null) Grip(stage, ink)
             Row(Modifier.align(Alignment.BottomStart).onSizeChanged { words = it.height }.padding(start = 28.dp, end = 12.dp, bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null) { typing = true }
+                Column(Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null) { panel = GoalPanel.OWN }
                     .clearAndSetSemantics { contentDescription = "${goal.kcal} kilocalories and ${goal.protein} grams of protein a day"; liveRegion = LiveRegionMode.Polite }) {
                     FitText(rolling(goal.kcal, goal.need.total).toDouble().wholeNumber(), bigFigure(if (roomy()) 104.sp else 80.sp), color = ink)
                     Text("kcal a day, ${goal.protein} g protein", color = ink, style = MaterialTheme.typography.titleMedium)
                 }
                 Column {
-                    IconButton({ typing = true }) { Icon(Icons.Outlined.Edit, "Type your own calories", tint = ink) }
-                    IconButton({ receipt = true }) { Icon(Icons.Outlined.Info, "How it adds up", tint = ink) }
+                    IconButton({ panel = GoalPanel.OWN }) { Icon(Icons.Outlined.Edit, "Type your own calories", tint = ink) }
+                    IconButton({ panel = GoalPanel.RECEIPT }) { Icon(Icons.Outlined.Info, "How it adds up", tint = ink) }
                 }
             }
         }
@@ -140,9 +144,9 @@ internal fun PlanStep(stage: SetupStage, draft: ProfileSetupDraft, onPreview: (P
     // Someone's own number has no pace of its own here, and choosing one is the way back.
     if (paces.size > 1) SegmentedChoice(paces.map { it to paceSaid(it, draft.pounds) }, pace.takeIf { draft.ownKcal == null }, { change(now.copy(paceKg = it, ownKcal = null)) },
         Modifier.padding(horizontal = Gutter).padding(top = 14.dp).fillMaxWidth(), description = { "$it a week" })
-    if (receipt) GoalReceipt(draft, goal, pace) { receipt = false }
-    if (typing) OwnCaloriesSheet(goal.kcal, planner.need.total, planner.least, worked = now.copy(ownKcal = null).calorieGoal()?.kcal.takeIf { draft.ownKcal != null }, { typing = false }) { own ->
-        typing = false
+    if (panel == GoalPanel.RECEIPT) GoalReceipt(draft, goal, pace) { panel = GoalPanel.NONE }
+    if (panel == GoalPanel.OWN) OwnCaloriesSheet(goal.kcal, planner.need.total, planner.least, worked = now.copy(ownKcal = null).calorieGoal()?.kcal.takeIf { draft.ownKcal != null }, { panel = GoalPanel.NONE }) { own ->
+        panel = GoalPanel.NONE
         change(now.copy(ownKcal = own))
     }
 }
@@ -209,3 +213,5 @@ private fun GoalReceipt(draft: ProfileSetupDraft, goal: CalorieGoal, pace: Doubl
             Modifier.padding(top = 12.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+private enum class GoalPanel { NONE, OWN, RECEIPT }

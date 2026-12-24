@@ -56,8 +56,7 @@ internal fun NewGymDialog(
     var name by rememberSavedText { "New gym" }
     var icon by rememberSaveable { mutableStateOf("gym") }
     var preset by rememberSaveable { mutableStateOf("everything") }
-    var expanded by remember { mutableStateOf(false) }
-    var chooseIcon by rememberSaveable { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf(NewGymPanel.NONE) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("New gym profile") },
@@ -66,20 +65,20 @@ internal fun NewGymDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                FilledIconButton({ chooseIcon = true }) {
+                FilledIconButton({ panel = NewGymPanel.ICON }) {
                     Icon(gymIcons[icon] ?: Icons.Rounded.Warehouse, "Choose gym icon")
                 }
                 InputField(name, { name = it }, label = { Text("Name") }, singleLine = true)
                 Text("Pre-fill equipment?", style = MaterialTheme.typography.titleMedium)
                 Box {
-                    QuietButton({ expanded = true }) {
+                    QuietButton({ panel = NewGymPanel.PRESET }) {
                         Text(
                             EquipmentCatalog.presetLabels[preset]
                                 ?: if (preset == "everything") "Everything gym" else "Blank gym"
                         )
                         Icon(Icons.Rounded.ExpandMore, null)
                     }
-                    DropdownMenu(expanded, { expanded = false }) {
+                    DropdownMenu(panel == NewGymPanel.PRESET, { panel = NewGymPanel.NONE }) {
                         (linkedMapOf("everything" to "Everything gym") +
                                 EquipmentCatalog.presetLabels +
                                 ("blank" to "Blank gym"))
@@ -88,7 +87,7 @@ internal fun NewGymDialog(
                                     text = { Text("$label · ${catalog.prefill(key).size}") },
                                     onClick = {
                                         preset = key
-                                        expanded = false
+                                        panel = NewGymPanel.NONE
                                     },
                                 )
                             }
@@ -106,10 +105,10 @@ internal fun NewGymDialog(
         },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
-    if (chooseIcon) AlertDialog(
-        onDismissRequest = { chooseIcon = false }, title = { Text("Gym icon") },
-        text = { GymIconChoices(icon) { icon = it; chooseIcon = false } },
-        confirmButton = { TextButton({ chooseIcon = false }) { Text("Cancel") } },
+    if (panel == NewGymPanel.ICON) AlertDialog(
+        onDismissRequest = { panel = NewGymPanel.NONE }, title = { Text("Gym icon") },
+        text = { GymIconChoices(icon) { icon = it; panel = NewGymPanel.NONE } },
+        confirmButton = { TextButton({ panel = NewGymPanel.NONE }) { Text("Cancel") } },
     )
 }
 
@@ -225,3 +224,5 @@ internal fun WeightSelectionDialog(
         }
     }
 }
+
+private enum class NewGymPanel { NONE, PRESET, ICON }

@@ -24,14 +24,14 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 ctx.vm,
                 onWorkout = { actions.go(AppScreen.Root(AppTab.WORKOUT)) },
                 onHistory = { actions.go(AppScreen.History) },
-                onStart = { ctx.ui.shortcuts = true },
+                onStart = { ctx.ui.overlay = ShellOverlay.SHORTCUTS },
                 onResume = { actions.go(AppScreen.Session()) },
                 onBodyData = {
                     ctx.ui.bodyDataTab = 0
                     actions.go(AppScreen.BodyData)
                 },
-                onLogWeight = { ctx.ui.quickWeight = true },
-                onHealthConnect = { ctx.ui.healthConnect = true },
+                onLogWeight = { ctx.ui.overlay = ShellOverlay.WEIGHT },
+                onHealthConnect = { ctx.ui.overlay = ShellOverlay.HEALTH },
                 onLogFood = { ctx.navigator.logFood(screen) },
                 onPhotos = { ctx.ui.bodyDataTab = 2; actions.go(AppScreen.BodyData) },
                 list = ctx.ui.dashboardList,
@@ -86,8 +86,8 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 ctx.vm,
                 ctx.snackbar,
                 onBack = if (screen.showsBar) null else actions::back,
-                onFoodGoals = { ctx.ui.foodGoals = true },
-                onUpdates = { ctx.ui.updates = true },
+                onFoodGoals = { ctx.ui.overlay = ShellOverlay.GOALS },
+                onUpdates = { ctx.ui.overlay = ShellOverlay.UPDATES },
                 onProfile = { actions.go(AppScreen.Profile) },
                 onExercises = { actions.go(AppScreen.Root(AppTab.EXERCISES)) },
                 onHistory = { actions.go(AppScreen.History) },
@@ -97,7 +97,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 },
                 integrationSettings = {
                     if (healthConnectAvailability(ctx.context) != HealthConnectAvailability.UNAVAILABLE)
-                        HealthConnectSettingsRow { ctx.ui.healthConnect = true }
+                        HealthConnectSettingsRow { ctx.ui.overlay = ShellOverlay.HEALTH }
                 },
             )
         }

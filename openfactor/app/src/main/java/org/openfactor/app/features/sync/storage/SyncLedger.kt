@@ -50,7 +50,9 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         queue(emptyList(), history, names)
     }
 
-    fun detach() = transaction {
+    fun detach() = transaction { clearSession() }
+
+    private fun SQLiteDatabase.clearSession() {
         execSQL("UPDATE state SET session=NULL,cursor=0,synced=NULL")
         execSQL("DELETE FROM records")
     }
@@ -79,18 +81,33 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     }
 
     // Only the synchronous commands writer consuming this page sees the download marker.
-    private val installing = ThreadLocal<SyncPage>()
-    val applyingRemote: Boolean get() = installing.get() != null
+    private sealed interface Source {
+        data class Remote(val page: SyncPage) : Source
+        data object Restore : Source
+    }
 
-    fun install(page: SyncPage, commit: () -> Unit) {
-        installing.set(page)
+    // The saver may also flush a deferred local edit on another thread.
+    private val installing = ThreadLocal<Source>()
+    val applyingReplacement: Boolean get() = installing.get() != null
+
+    fun install(page: SyncPage, commit: () -> Unit) = install(Source.Remote(page), commit)
+    fun restore(commit: () -> Unit) = install(Source.Restore, commit)
+
+    private fun install(source: Source, commit: () -> Unit) {
+        check(installing.get() == null)
+        installing.set(source)
         try { commit() } finally { installing.remove() }
     }
 
     fun save(raw: String, before: List<Workout>, data: AppData, names: () -> Map<String, String>) = transaction {
-        val page = installing.get()
-        if (page != null) {
+        val source = installing.get()
+        if (source == Source.Restore) {
+            // The restored snapshot must never enter the previous account's outbox.
+            clearSession()
+        } else if (source is Source.Remote) {
+            val page = source.page
             check(matches(page.session))
+            if (page.fromCursor != null) check(cursor(page.session) == page.fromCursor)
             page.changes.forEach { change ->
                 execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(change.id))
                 val args = arrayOf<Any>(change.version, change.id)
@@ -142,6 +159,13 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             arrayOf(operation.get("workout").toString(), operation.getString("id"), operation.toString()))
     }
 
+    fun uploadState(session: String): UploadState = when {
+        !connected(session) -> UploadState.DETACHED
+        readableDatabase.rawQuery("SELECT 1 FROM records WHERE conflict IS NULL AND oversized=0 AND (flight IS NOT NULL OR dirty IS NOT NULL) LIMIT 1", null)
+            .use { it.moveToFirst() } -> UploadState.PENDING
+        else -> UploadState.IDLE
+    }
+
     fun oversized(): Boolean = readableDatabase.rawQuery("SELECT 1 FROM records WHERE oversized=1 LIMIT 1", null).use { it.moveToFirst() }
 
     fun acknowledge(session: String, batch: JSONArray, results: JSONArray) = transaction {
@@ -152,6 +176,11 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             val id = op.getString("id")
             val version = result.getLong("version")
             check(op.getString("opId") == result.getString("opId") && version > 0)
+            // A retried response can arrive after a newer edit has already taken flight.
+            // Validate ownership before either accepting the upload or creating a conflict.
+            val ownsFlight = rawQuery("SELECT 1 FROM records WHERE id=? AND flight=?", arrayOf(id, op.toString()))
+                .use { it.moveToFirst() }
+            if (!ownsFlight) return@repeat
             val attempted = op.get("workout").toString()
             when (result.getString("status")) {
                 "ok" -> execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
@@ -171,6 +200,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     /** Nothing to install for our own echoed uploads. Do not rewrite the snapshot on these pages. */
     fun advanceUnchanged(page: SyncPage) = transaction {
         check(page.changes.isEmpty() && matches(page.session))
+        check(page.fromCursor == cursor(page.session))
         execSQL("UPDATE state SET cursor=?", arrayOf(checkNotNull(page.cursor)))
     }
 
@@ -204,10 +234,11 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         return SyncPage(session, listOf(change), null)
     }
 
-    fun page(session: String, json: JSONObject): SyncPage {
+    fun page(session: String, json: JSONObject, requested: Long = cursor(session)): SyncPage {
         val rows = json.getJSONArray("changes")
         val cursor = json.getLong("cursor")
         val previous = cursor(session)
+        check(previous == requested)
         require(cursor >= previous && (rows.length() == 0 || cursor > previous))
         val changes = buildList {
             repeat(rows.length()) { i ->
@@ -226,13 +257,13 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 }
             }
         }
-        return SyncPage(session, changes, cursor)
+        return SyncPage(session, changes, cursor, previous)
     }
 }
 
 internal enum class Decision { ACCEPT, KEEP, REVIEW }
 internal data class RecordChange(val id: String, val version: Long, val body: String, val decision: Decision)
-internal data class SyncPage(val session: String, val changes: List<RecordChange>, val cursor: Long?) {
+internal data class SyncPage(val session: String, val changes: List<RecordChange>, val cursor: Long?, val fromCursor: Long? = null) {
     fun merged(data: AppData): List<Workout> {
         val accepted = changes.filter { it.decision == Decision.ACCEPT }
         if (accepted.isEmpty()) return data.history
@@ -250,3 +281,5 @@ internal fun decodeSyncedWorkout(body: String, id: String): Workout? {
     if (body == "null") return null
     return DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
 }
+
+internal enum class UploadState { DETACHED, IDLE, PENDING }

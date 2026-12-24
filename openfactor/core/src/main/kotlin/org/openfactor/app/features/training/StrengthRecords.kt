@@ -200,10 +200,16 @@ fun readyForMoreLoad(previous: List<LoggedSet>): Boolean {
  * Whether to show the add-weight cue for [entry] now: last time qualified ([readyForMoreLoad]), no
  * working set is logged yet, and the next working set isn't already heavier than its match.
  */
-fun SessionExercise.showsMoreLoadCue(previous: List<LoggedSet>, paired: Map<String, LoggedSet>): Boolean {
-    if (!readyForMoreLoad(previous) || sets.any { it.completed && !it.warmup }) return false
-    val next = sets.firstOrNull { !it.warmup && it.segmentOf == null } ?: return true
-    val planned = next.weightKg ?: return true
-    val before = paired[next.id]?.weightKg ?: return true
-    return planned <= before + RECORD_EPSILON
+fun SessionExercise.showsMoreLoadCue(previous: List<LoggedSet>, paired: Map<String, LoggedSet>): Boolean =
+    loadCue(previous, paired) == LoadCue.AVAILABLE
+
+enum class LoadCue { UNQUALIFIED, AVAILABLE, ALREADY_HEAVIER, LOGGED }
+
+fun SessionExercise.loadCue(previous: List<LoggedSet>, paired: Map<String, LoggedSet>): LoadCue {
+    if (!readyForMoreLoad(previous)) return LoadCue.UNQUALIFIED
+    if (sets.any { it.completed && !it.warmup }) return LoadCue.LOGGED
+    val next = sets.firstOrNull { !it.warmup && it.segmentOf == null } ?: return LoadCue.AVAILABLE
+    val planned = next.weightKg ?: return LoadCue.AVAILABLE
+    val before = paired[next.id]?.weightKg ?: return LoadCue.AVAILABLE
+    return if (planned > before + RECORD_EPSILON) LoadCue.ALREADY_HEAVIER else LoadCue.AVAILABLE
 }

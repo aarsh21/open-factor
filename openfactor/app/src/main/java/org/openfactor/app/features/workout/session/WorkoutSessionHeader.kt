@@ -67,12 +67,12 @@ internal fun WorkoutSessionHeader(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            if (workout.pausedAt == null) "Pause workout" else "Resume workout"
+                            if (workout.phase == WorkoutPhase.ACTIVE) "Pause workout" else "Resume workout"
                         )
                     },
                     onClick = {
                         menu = false
-                        runPersistenceAction { vm.commands.pauseWorkout(workout.pausedAt == null) }
+                        runPersistenceAction { vm.commands.pauseWorkout(workout.phase == WorkoutPhase.ACTIVE) }
                     },
                 )
                 DropdownMenuItem(

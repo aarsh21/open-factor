@@ -3,6 +3,8 @@ package org.openfactor.app
 import org.json.JSONArray
 import org.json.JSONObject
 
+enum class MealReview { READING, RETRYING, FAILED, FALLBACK, EMPTY, PARTIAL, COMPLETE }
+
 enum class MealPhase { READING, DONE, FAILED }
 
 /**
@@ -21,12 +23,28 @@ data class MealDraft(
     val before: List<MealItem> = emptyList(),
     val beforeBy: String? = null,
 ) {
-    fun expiresIn(now: Long): Long {
+    fun retention(now: Long): MealRetention {
         val age = now - startedAt
-        val day = 24 * 60 * 60 * 1000L
-        return if (age in 0 until day) day - age else 0
+        return when {
+            now < startedAt || age < 0 -> MealRetention.InvalidTime
+            age >= 86_400_000L -> MealRetention.Expired
+            else -> MealRetention.Available(86_400_000L - age)
+        }
     }
 
+    fun expiresIn(now: Long): Long = (retention(now) as? MealRetention.Available)?.remainingMs ?: 0L
+
+    val review: MealReview get() = when (phase) {
+        MealPhase.READING -> if (before.isEmpty()) MealReview.READING else MealReview.RETRYING
+        MealPhase.FAILED -> MealReview.FAILED
+        MealPhase.DONE -> when {
+            items.isEmpty() -> MealReview.EMPTY
+            problem != null -> MealReview.FALLBACK
+            cut -> MealReview.PARTIAL
+            else -> MealReview.COMPLETE
+        }
+    }
+    val canLog get() = phase == MealPhase.DONE && items.any { it.serving != null }
     val ready: List<FoodServing> get() = items.mapNotNull { it.serving }
     val kcal: Double get() = ready.sumOf { it.nutrients.kcal }
 
@@ -90,3 +108,9 @@ data class MealDraft(
 
 /** What someone picked by hand to add beside the foods that were read. */
 fun Food.pickedItem(id: String, amount: FoodAmount) = MealItem(id, MealGuess(name.take(MAX_FOOD_NAME), emptyList(), 1.0, "g", amount.grams, per100g, true), amount.serving(), added = true)
+
+sealed interface MealRetention {
+    data object InvalidTime : MealRetention
+    data object Expired : MealRetention
+    data class Available(val remainingMs: Long) : MealRetention
+}

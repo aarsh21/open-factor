@@ -37,9 +37,9 @@ internal fun SetRow(
     metrics: List<SetMetric>,
     exerciseName: String,
     onChange: (LoggedSet) -> Unit,
-    onComplete: () -> Unit,
-    onDelete: () -> Unit,
-    onKind: (SetKind, Boolean) -> Unit,
+    onComplete: () -> Boolean,
+    onDelete: () -> Boolean,
+    onKind: (SetKind, Boolean) -> Boolean,
     hasExtras: Boolean,
     showTargets: Boolean,
     displayNumber: Int,
@@ -52,9 +52,7 @@ internal fun SetRow(
     val latestComplete by rememberUpdatedState(onComplete)
     val stableComplete = remember { { latestComplete() } }
     val focus = LocalFocusManager.current
-    var remove by rememberSaveable(set.id) { mutableStateOf(false) }
-    var options by remember { mutableStateOf(false) }
-    var pendingKind by rememberSaveable(set.id) { mutableStateOf<Pair<SetKind, Boolean>?>(null) }
+    var panel by rememberSaveable(set.id) { mutableStateOf<SetPanel>(SetPanel.Closed) }
     // Held for the whole row: whether it can be logged depends on what every field shows.
     val typed = metrics.associateWith { metric ->
         key(metric) {
@@ -100,14 +98,14 @@ internal fun SetRow(
     )
     val canLog = !set.completed && ready
     // With the keypad on this row, a swipe logs exactly like its Log set key; otherwise like the check button.
-    val logFromRow = {
+    val logFromRow: () -> Unit = {
         if (keypad != null && keypad.target?.setId == set.id) { if (!keypad.log()) focus.clearFocus() } else onComplete()
     }
     // Clearing focus closes the keypad, so the Undo snackbar never covers its keys.
     val swipe = rememberSetRowSwipe(canLog, logFromRow) { focus.clearFocus(); onDelete() }
     // Swipe is never the only way: TalkBack offers both actions on every control in the row.
     val rowActions = listOfNotNull(
-        if (set.completed) CustomAccessibilityAction("Mark set incomplete") { onComplete(); true }
+        if (set.completed) CustomAccessibilityAction("Mark set incomplete") { onComplete() }
         else if (canLog) CustomAccessibilityAction("Log set") { logFromRow(); true } else null,
         CustomAccessibilityAction("Delete set") { swipe.delete(); true },
     )
@@ -123,7 +121,7 @@ internal fun SetRow(
     ) {
         Box {
             TextButton(
-                { options = true },
+                { panel = SetPanel.Menu },
                 Modifier.width(40.dp).semantics {
                     contentDescription = "${spokenKind.replaceFirstChar { it.uppercase() }} $displayNumber options for $exerciseName"
                     customActions = rowActions
@@ -132,27 +130,27 @@ internal fun SetRow(
             ) {
                 Text(set.side?.label?.take(1) ?: if (set.warmup) "W" else "$displayNumber", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
-            DropdownMenu(options, { options = false }) {
+            DropdownMenu(panel == SetPanel.Menu, { panel = SetPanel.Closed }) {
                 SetKind.entries.forEach { kind -> DropdownMenuItem(
                     text = { Text(kind.label) },
                     trailingIcon = if (set.kind == kind && !set.warmup) { { Icon(Icons.Rounded.Check, null) } } else null,
                     onClick = {
-                        options = false
-                        if (hasExtras && kind != SetKind.MYO) pendingKind = kind to false else onKind(kind, false)
+                        panel = SetPanel.Closed
+                        if (hasExtras && kind != SetKind.MYO) panel = SetPanel.Kind(kind, false) else onKind(kind, false)
                     },
                 ) }
                 DropdownMenuItem(
                     text = { Text(if (set.warmup) "Mark as working set" else "Mark as warm-up") },
                     onClick = {
-                        options = false
-                        if (hasExtras) pendingKind = SetKind.STANDARD to !set.warmup else onKind(SetKind.STANDARD, !set.warmup)
+                        panel = SetPanel.Closed
+                        if (hasExtras) panel = SetPanel.Kind(SetKind.STANDARD, !set.warmup) else onKind(SetKind.STANDARD, !set.warmup)
                     },
                 )
                 DropdownMenuItem(
                     text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set") },
                     onClick = {
-                        options = false
-                        remove = true
+                        panel = SetPanel.Closed
+                        panel = SetPanel.Remove
                     },
                 )
             }
@@ -200,7 +198,7 @@ internal fun SetRow(
             }
         }
         IconButton(
-            onComplete,
+            { onComplete() },
             Modifier.size(48.dp)
                 .pressFeedback(completionSource, enabled = set.completed || ready)
                 .padding(2.dp).background(completionColor, CircleShape)
@@ -220,12 +218,19 @@ internal fun SetRow(
             )
         }
     }
-    if (remove) ConfirmDialog(
+    if (panel == SetPanel.Remove) ConfirmDialog(
         "Remove set?", "This removes the set and its logged values.", "Remove",
-        { remove = false }, { remove = false; focus.clearFocus(); onDelete() },
+        { panel = SetPanel.Closed }, { focus.clearFocus(); if (onDelete()) panel = SetPanel.Closed },
     )
-    pendingKind?.let { (kind, warmup) -> ConfirmDialog(
+    (panel as? SetPanel.Kind)?.let { (kind, warmup) -> ConfirmDialog(
         "Remove Myo components?", "Changing this set type removes its additional component values on both sides. The main set is kept.",
-        "Change set type", { pendingKind = null }, { onKind(kind, warmup); pendingKind = null },
+        "Change set type", { panel = SetPanel.Closed }, { if (onKind(kind, warmup)) panel = SetPanel.Closed },
     ) }
+}
+
+private sealed interface SetPanel : java.io.Serializable {
+    data object Closed : SetPanel
+    data object Menu : SetPanel
+    data object Remove : SetPanel
+    data class Kind(val kind: SetKind, val warmup: Boolean) : SetPanel
 }

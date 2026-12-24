@@ -100,15 +100,14 @@ internal class BarcodeDecoder {
 
 /** A blurred frame can read as a wrong number that still adds up, so a number counts once it is seen again. */
 internal class ScanVotes {
-    private var code = ""
-    private var seen = 0
-    private var last = 0L
+    private data class Candidate(val code: String, val count: Int, val last: Long)
+    private var candidate: Candidate? = null
 
     fun agreed(read: String, now: Long): Boolean {
-        seen = if (read == code && now - last < 1_200) seen + 1 else 1
-        code = read
-        last = now
-        // Short codes carry less to check themselves by.
-        return seen >= if (read.length <= 8) 3 else 2
+        val prior = candidate?.takeIf { it.code == read && now >= it.last && now - it.last in 0L until 1_200L }
+        val count = (prior?.count ?: 0) + 1
+        val needed = if (read.length <= 8) 3 else 2
+        candidate = if (count == needed) null else Candidate(read, count, now)
+        return count == needed
     }
 }

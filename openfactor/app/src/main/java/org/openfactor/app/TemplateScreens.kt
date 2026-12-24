@@ -32,10 +32,9 @@ fun TemplateEditor(
     var raw by rememberSaveable(initial?.id) { mutableStateOf(baseline) }
     val draft = remember(raw) { TemplateEditorInput.decode(raw) }
     val byId = remember(exercises) { exercises.associateBy { it.id } }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var inspecting by rememberSaveable { mutableStateOf("") }
+    var page by rememberSaveable(initial?.id) { mutableStateOf<TemplatePage>(TemplatePage.Editor) }
+    fun closePreview() { page = (page as? TemplatePage.Preview)?.from ?: TemplatePage.Editor }
     var expanded by rememberSaveable { mutableStateOf("") }
-    var discard by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val pickerState = rememberSaveableStateHolder()
     fun change(value: TemplateEditorInput) { raw = value.json(); error = null }
@@ -44,22 +43,22 @@ fun TemplateEditor(
         if (draft.targets.none { it.exerciseId == id }) change(draft.copy(targets = draft.targets + TemplateTargetInput.from(
             TemplateExercise(id, repsMin = 8.takeIf { hasReps(id) }, repsMax = 12.takeIf { hasReps(id) }))))
     }
-    fun leave() { if (raw != baseline) discard = true else onBack() }
+    fun leave() { if (raw != baseline) page = TemplatePage.Discard else onBack() }
     BackHandler {
-        when { inspecting.isNotEmpty() -> inspecting = ""; picking -> picking = false; else -> leave() }
+        when { page is TemplatePage.Preview -> closePreview(); page == TemplatePage.Picker -> page = TemplatePage.Editor; else -> leave() }
     }
-    val inspected = byId[inspecting]
+    val inspected = (page as? TemplatePage.Preview)?.let { byId[it.id] }
     if (inspected != null && preview != null) {
-        key(inspected.id) { preview(inspected, { inspecting = "" }, { add(inspected.id); inspecting = "" }) }
+        key(inspected.id) { preview(inspected, { closePreview() }, { add(inspected.id); closePreview() }) }
         return
     }
-    if (picking) {
+    if (page == TemplatePage.Picker) {
         pickerState.SaveableStateProvider("template-picker") {
             ExerciseLibrary(exercises, favorites, onFavorite,
-                onDetail = { id -> if (preview != null) inspecting = id else {
+                onDetail = { id -> if (preview != null) page = TemplatePage.Preview(id, TemplatePage.Picker) else {
                     if (draft.targets.any { it.exerciseId == id }) change(draft.copy(targets = draft.targets.filterNot { it.exerciseId == id })) else add(id)
                 } },
-                onBack = { picking = false }, onCustom = {}, picking = true, gyms = gyms,
+                onBack = { page = TemplatePage.Editor }, onCustom = {}, picking = true, gyms = gyms,
                 equipmentCatalog = equipmentCatalog, allowCustom = false,
                 selectedIds = draft.targets.mapTo(mutableSetOf()) { it.exerciseId },
                 onSelectionChange = { id ->
@@ -86,7 +85,7 @@ fun TemplateEditor(
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(draft.targets.size.let { "$it ${if (it == 1) "exercise" else "exercises"}" }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    FilledTonalIconButton({ picking = true }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "Add exercises") }
+                    FilledTonalIconButton({ page = TemplatePage.Picker }, Modifier.size(48.dp)) { Icon(Icons.Rounded.Add, "Add exercises") }
                 }
             }
             if (draft.targets.isEmpty()) item {
@@ -94,7 +93,7 @@ fun TemplateEditor(
                     verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     Icon(Icons.Rounded.FitnessCenter, null, Modifier.size(40.dp), tint = OF.muted)
                     Text("Choose your first exercise", style = MaterialTheme.typography.titleMedium)
-                    QuietButton({ picking = true }, Modifier.heightIn(min = 48.dp)) { Text("Add exercises") }
+                    QuietButton({ page = TemplatePage.Picker }, Modifier.heightIn(min = 48.dp)) { Text("Add exercises") }
                 }
             }
             items(draft.targets, key = { it.rowId }) { input ->
@@ -112,7 +111,7 @@ fun TemplateEditor(
                     hasReps = hasReps(input.exerciseId),
                     expanded = expanded == input.rowId,
                     previewable = preview != null && exercise != null,
-                    onPreview = { inspecting = input.exerciseId },
+                    onPreview = { page = TemplatePage.Preview(input.exerciseId, TemplatePage.Editor) },
                     onToggleExpanded = { expanded = if (expanded == input.rowId) "" else input.rowId },
                     onMove = { delta ->
                         change(draft.copy(targets = draft.targets.toMutableList().apply { java.util.Collections.swap(this, index, index + delta) }))
@@ -121,7 +120,7 @@ fun TemplateEditor(
                     onEdit = { edit(it) },
                 )
             }
-            item { if (draft.targets.isNotEmpty()) QuietButton({ picking = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises") } }
+            item { if (draft.targets.isNotEmpty()) QuietButton({ page = TemplatePage.Picker }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Add exercises") } }
             if (draft.targets.size > 100) item { Text("Use at most 100 exercises in a template.", color = MaterialTheme.colorScheme.error) }
             if (draft.targets.any { it.exerciseId !in byId }) item { Text("An exercise is unavailable. Remove it before saving.", color = MaterialTheme.colorScheme.error) }
             if (duplicates) item { Text("Each exercise can appear once. Remove duplicate entries to save.", color = MaterialTheme.colorScheme.error) }
@@ -137,13 +136,13 @@ fun TemplateEditor(
             }, enabled = valid)
         }
     }
-    if (discard) ConfirmDialog("Discard template changes?", "Your saved templates stay as they are.", "Discard", { discard = false }, { discard = false; onBack() })
+    if (page == TemplatePage.Discard) ConfirmDialog("Discard template changes?", "Your saved templates stay as they are.", "Discard", { page = TemplatePage.Editor }, { page = TemplatePage.Editor; onBack() })
 }
 
 @Composable
 fun TemplateLibraryScreen(
     data: AppData, exercises: List<Exercise>, onBack: () -> Unit, onCreate: () -> Unit,
-    onEdit: (Routine) -> Unit, onStart: (Routine) -> String?, onInstall: (String) -> String?, onDelete: (String) -> Unit,
+    onEdit: (Routine) -> Unit, onStart: (Routine) -> String?, onInstall: (String) -> SplitInstallation, onDelete: (String) -> Unit,
 ) {
     val starters = remember(exercises) { starterTemplateSplits(exercises) }
     val byId = remember(data.routines) { data.routines.associateBy { it.id } }
@@ -152,26 +151,21 @@ fun TemplateLibraryScreen(
     var seenCount by rememberSaveable { mutableIntStateOf(data.routines.size) }
     var selectedDay by rememberSaveable { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
-    var starterId by rememberSaveable { mutableStateOf("") }
-    var splitId by rememberSaveable { mutableStateOf("") }
-    var pendingName by rememberSaveable { mutableStateOf("") }
-    var installing by remember { mutableStateOf(false) }
+    var selection by rememberSaveable { mutableStateOf<SplitSelection>(SplitSelection.Library) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var delete by remember { mutableStateOf<Routine?>(null) }
     LaunchedEffect(data.routines.size) {
         if (data.routines.size > seenCount) showStarters = false
         seenCount = data.routines.size
     }
-    LaunchedEffect(data.templateSplits, pendingName) {
-        if (pendingName.isNotEmpty()) data.templateSplits.lastOrNull { it.name == pendingName }?.let {
-            splitId = it.id; starterId = ""; pendingName = ""; installing = false; showStarters = false
-        }
-    }
-    val starter = starters.find { it.id == starterId }
-    val split = data.templateSplits.find { it.id == splitId }
+    val starter = starters.find { it.id == (selection as? SplitSelection.Starter)?.id }
+    val split = data.templateSplits.find { it.id == (selection as? SplitSelection.Saved)?.id }
     val selectedRoutine = split?.days?.getOrNull(selectedDay)?.let(byId::get)
-    LaunchedEffect(starterId, splitId, selectedDay, showStarters) { listState.scrollToItem(0) }
-    fun back() { if (starterId.isNotEmpty() || splitId.isNotEmpty()) { starterId = ""; splitId = ""; selectedDay = 0; error = null } else onBack() }
+    LaunchedEffect(selection, selectedDay, showStarters) { listState.scrollToItem(0) }
+    fun back() {
+        if (selection == SplitSelection.Library) onBack()
+        else { selection = SplitSelection.Library; selectedDay = 0; error = null }
+    }
     BackHandler { back() }
     Column(Modifier.fillMaxSize()) {
         PageHeading(starter?.name ?: split?.name ?: "Templates", ::back,
@@ -223,7 +217,7 @@ fun TemplateLibraryScreen(
                 if (!showStarters && data.templateSplits.isNotEmpty()) {
                     item { SectionTitle("Your splits") }
                     items(data.templateSplits, key = { "split-${it.id}" }) { saved ->
-                        TemplateSplitRow(saved.name, saved.days.map { byId[it]?.name }, { selectedDay = 0; splitId = saved.id })
+                        TemplateSplitRow(saved.name, saved.days.map { byId[it]?.name }, { selectedDay = 0; selection = SplitSelection.Saved(saved.id) })
                     }
                 }
                 if (!showStarters && data.routines.isNotEmpty()) {
@@ -241,7 +235,7 @@ fun TemplateLibraryScreen(
                     }
                 }
                 if (showStarters) items(starters, key = { "starter-${it.id}" }) { preset ->
-                    TemplateSplitRow(preset.name, preset.days.map { it?.name }, { selectedDay = 0; starterId = preset.id })
+                    TemplateSplitRow(preset.name, preset.days.map { it?.name }, { selectedDay = 0; selection = SplitSelection.Starter(preset.id) })
                 }
                 if (!showStarters && data.routines.isEmpty()) item {
                     Text("No templates yet", style = MaterialTheme.typography.titleLarge)
@@ -258,22 +252,35 @@ fun TemplateLibraryScreen(
             }, enabled = data.active == null)
         }
         if (starter != null) Box(Modifier.padding(18.dp)) {
-            PrimaryAction(if (installing) "Adding templates" else "Use split", {
-                if (!installing) {
-                    installing = true
-                    if (!runPersistenceAction {
-                        error = onInstall(starter.id)
-                        if (error == null) pendingName = starter.name else installing = false
-                    }) {
-                        error = "Couldn't add the templates. Free up storage and try again."
-                        installing = false
+            PrimaryAction("Use split", {
+                if (selection is SplitSelection.Starter && !runPersistenceAction {
+                    when (val result = onInstall(starter.id)) {
+                        is SplitInstallation.Installed -> {
+                            selection = SplitSelection.Saved(result.id)
+                            showStarters = false
+                            error = null
+                        }
+                        is SplitInstallation.Rejected -> error = result.reason
                     }
-                }
-            }, enabled = !installing)
+                }) error = "Couldn't add the templates. Free up storage and try again."
+            })
         }
     }
     delete?.let { routine -> ConfirmDialog("Delete ${routine.name}?", "Your saved workouts stay in History.", "Delete", { delete = null }, {
         if (!runPersistenceAction { onDelete(routine.id); delete = null })
             error = "Couldn't delete the template. Free up storage and try again."
     }) }
+}
+
+private sealed interface TemplatePage : java.io.Serializable {
+    data object Editor : TemplatePage
+    data object Picker : TemplatePage
+    data object Discard : TemplatePage
+    data class Preview(val id: String, val from: TemplatePage) : TemplatePage
+}
+
+private sealed interface SplitSelection : java.io.Serializable {
+    data object Library : SplitSelection
+    data class Starter(val id: String) : SplitSelection
+    data class Saved(val id: String) : SplitSelection
 }

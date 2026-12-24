@@ -45,14 +45,13 @@ internal fun QuickStartScreen(
     val motion = LocalAppMotionEnabled.current
     val feel = LocalFeel.current
     val scope = rememberCoroutineScope()
-    var saveError by remember { mutableStateOf<String?>(null) }
-    var leaving by remember { mutableStateOf(false) }
-    /** The half whose colour takes the page on the way out. */
-    var toFood by remember { mutableStateOf(false) }
+    var setup by remember { mutableStateOf<SetupStatus>(SetupStatus.Editing) }
+    val leaving = setup is SetupStatus.Leaving
+    val toFood = (setup as? SetupStatus.Leaving)?.food == true
     fun persist(action: () -> Unit): Boolean {
-        saveError = null
+        if (setup is SetupStatus.Failed) setup = SetupStatus.Editing
         return runPersistenceAction(action).also { saved ->
-            if (!saved) saveError = "Couldn't save setup. Free up storage and try again."
+            if (!saved) setup = SetupStatus.Failed("Couldn't save setup. Free up storage and try again.")
         }
     }
     LaunchedEffect(Unit) { persist { commands.ensureProfileSetup() } }
@@ -60,25 +59,26 @@ internal fun QuickStartScreen(
         if (data.healthConnect.lastSyncedAtMillis != null) persist { commands.editProfileSetup { it.refreshWeight(data.scaleWeights) } }
     }
     fun edit(changed: ProfileSetupDraft) {
-        if (leaving) return
+        if (setup is SetupStatus.Leaving) return
         stage.live = changed
         if (!persist { commands.editProfileSetup { changed } }) stage.live = null
     }
     fun settle() { focus.clearFocus(); keyboard?.hide() }
-    fun skip() { settle(); persist { commands.skipProfileSetup(); onReady(data.preferences.foodTracking && !draft.trains) } }
+    fun skip() { if (setup is SetupStatus.Leaving) return; settle(); persist { commands.skipProfileSetup(); onReady(data.preferences.foodTracking && !draft.trains) } }
     fun back() { settle(); draft.moved(-1, health.offered)?.let(::edit) ?: skip() }
     fun finish(food: Boolean = !draft.trains) {
         settle()
-        if (leaving) return
-        toFood = food
-        leaving = true
+        if (setup is SetupStatus.Leaving) return
+        setup = SetupStatus.Leaving(food)
         stage.scrolls = false
-        feel.play(Touch.FINISHED)
         scope.launch {
             // The colour takes the whole window, and the first page is found underneath it.
             if (motion) delay(AppMotion.Surface.toLong())
-            persist { saveError = commands.completeProfileSetup() }
-            if (saveError == null) onReady(food) else leaving = false
+            persist { commands.completeProfileSetup()?.let { setup = SetupStatus.Failed(it) } }
+            if (setup is SetupStatus.Leaving) {
+                feel.play(Touch.FINISHED)
+                onReady(food)
+            } else stage.scrolls = true
         }
     }
     // A lambda, not ::back: a reference to a local function equals the one before it, and Back would keep the first answers.
@@ -104,7 +104,7 @@ internal fun QuickStartScreen(
     fun onward() { if (next == null) finish() else { settle(); edit(next) } }
     SetupFrame(stage, draft, draft.steps(health.offered).let { it.indexOf(draft.step) to it.size }, leaving, ::back, ::skip,
         page = { step -> SetupPage(step, step == draft.step, stage, draft, data, health, reader, { connecting = true }, { stage.live = it }, ::edit, ::finish) }) {
-        saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+        (setup as? SetupStatus.Failed)?.message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         // Passed with one touch of its own, so nobody has to connect anything, or name a goal, to get on.
         if (draft.step == SetupStep.ASSIST && reader == null && assistant != null) {
             PrimaryAction("Connect", { connecting = true })
@@ -161,3 +161,10 @@ private fun ProfileSetupSwitch(label: String, checked: Boolean, onChange: (Boole
 }
 
 private val QuietIconColors @Composable get() = IconButtonDefaults.filledIconButtonColors(containerColor = OF.card, contentColor = MaterialTheme.colorScheme.onSurface, disabledContainerColor = OF.card.copy(alpha = .4f))
+
+
+private sealed interface SetupStatus {
+    data object Editing : SetupStatus
+    data class Leaving(val food: Boolean) : SetupStatus
+    data class Failed(val message: String) : SetupStatus
+}

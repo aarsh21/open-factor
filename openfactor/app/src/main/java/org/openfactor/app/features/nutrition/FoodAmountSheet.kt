@@ -43,25 +43,22 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
         )
     }
     var amount by rememberSaveable(food.id, stateSaver = saver) { mutableStateOf(initial) }
-    var typing by rememberSaveable(food.id) { mutableStateOf<String?>(null) }
+    var input by rememberSaveable(food.id) { mutableStateOf<AmountInput>(AmountInput.Ready) }
+    val pending = (input as? AmountInput.Typing)?.text
     var about by rememberSaveable(food.id) { mutableStateOf(false) }
     val tick = LocalFeel.current.let { feel -> { feel.play(Touch.KEY) } }
-    var invalid by rememberSaveable(food.id) { mutableStateOf(false) }
     fun change(next: FoodAmount) {
-        typing = null
-        invalid = !next.valid
-        if (!invalid) amount = next
+        input = if (next.valid) AmountInput.Ready else AmountInput.Invalid
+        if (next.valid) amount = next
     }
     fun type(key: Char) {
-        val before = typing.orEmpty().ifEmpty { if (key == '<') amount.count.foodNumber(2) else "" }
+        val before = (input as? AmountInput.Typing)?.text.orEmpty().ifEmpty { if (key == '<') amount.count.foodNumber(2) else "" }
         val text = typeAmount(before, key)
-        typing = text
-        invalid = false
+        input = AmountInput.Typing(text)
         // An unfinished number keeps the last good amount for the totals but cannot be logged.
         text.toDoubleOrNull()?.let { value -> amount.to(value).takeIf { it.valid }?.let { amount = it } }
     }
-    val pending = typing
-    val ready = !invalid && (pending.isNullOrEmpty() || pending.toDoubleOrNull()?.let { amount.to(it).valid } == true)
+    val ready = input != AmountInput.Invalid && (pending.isNullOrEmpty() || pending.toDoubleOrNull()?.let { amount.to(it).valid } == true)
     FoodSheet(onClose) {
         if (about) {
             FoodAbout(food, amount, own) { about = false }
@@ -71,21 +68,21 @@ internal fun FoodAmountSheet(initial: FoodAmount, action: FoodAmountAction, own:
             AmountHeading(food, action.onDelete) { about = true }
             instead?.invoke()
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                KeypadButton("Less", 60.dp, repeat = { tick(); change(amount.less()) }) { Icon(Icons.Rounded.Remove, null) }
+                KeypadButton("Less", 60.dp, repeatOwner = RepeatOwner.Portion(food.id), repeat = { tick(); change(amount.less()) }) { Icon(Icons.Rounded.Remove, null) }
                 AmountNumber(pending?.ifEmpty { null } ?: amount.count.portionNumber(), amount, pending != null, Modifier.weight(1.7f)) {
-                    tick(); typing = if (pending == null) "" else null
+                    tick(); input = if (pending == null) AmountInput.Typing("") else AmountInput.Ready
                 }
-                KeypadButton("More", 60.dp, repeat = { tick(); change(amount.more()) }) { Icon(Icons.Rounded.Add, null) }
+                KeypadButton("More", 60.dp, repeatOwner = RepeatOwner.Portion(food.id), repeat = { tick(); change(amount.more()) }) { Icon(Icons.Rounded.Add, null) }
             }
             MeasureChips(food, amount) { measure ->
                 change(amount.measuredIn(measure))
                 // Grams are read off a scale, so the keys are wanted at once.
-                if (measure.isPlainWeight) typing = ""
+                if (measure.isPlainWeight && input != AmountInput.Invalid) input = AmountInput.Typing("")
             }
             if (ready) AmountTotals(amount.serving().nutrients)
             else Text("Check the amount", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error)
             if (pending == null) FatStepper(amount) { tick(); change(amount.changeFat(it)) }
-            else AmountKeys(amount.measure.isPlainWeight, { tick(); type(it) }, { tick(); change(amount.to(it)) }) { tick(); typing = null }
+            else AmountKeys(amount.measure.isPlainWeight, { tick(); type(it) }, { tick(); change(amount.to(it)) }) { tick(); input = AmountInput.Ready }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             action.meal?.let { MealMenu(it, action.onMeal, Modifier.padding(end = 6.dp)) }
@@ -192,4 +189,10 @@ private fun AmountKeys(weight: Boolean, onKey: (Char) -> Unit, onPreset: (Double
             KeypadButton("Hide keypad", height, tone = KeyTone.Function, onClick = onDone) { KeyLabel("OK") }
         }
     }
+}
+
+private sealed interface AmountInput : java.io.Serializable {
+    data object Ready : AmountInput
+    data object Invalid : AmountInput
+    data class Typing(val text: String) : AmountInput
 }

@@ -21,14 +21,13 @@ class CoalescedSaver<T : Any>(
     private val write: (T) -> Unit,
 ) {
     private val lock = Any()
-    private var latest: T? = null
-    private var version = 0L
-    private var savedVersion = 0L
-    private var pending: Job? = null
+    // The draft owns its wake-up. Replacing or flushing it invalidates the old timer.
+    private class Draft<T>(var value: T, var timer: Job? = null)
+    private var draft: Draft<T>? = null
     private val _state = MutableStateFlow<PersistenceState>(PersistenceState.Saved)
     val state = _state.asStateFlow()
 
-    val hasPendingWrite: Boolean get() = synchronized(lock) { savedVersion != version }
+    val hasPendingWrite: Boolean get() = synchronized(lock) { draft != null }
 
     /** A failed write leaves state unchanged and propagates, exactly like a direct save. */
     fun saveNow(value: T) {
@@ -37,27 +36,31 @@ class CoalescedSaver<T : Any>(
                 write(value)
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
-                _state.value = PersistenceState.Failed(savedVersion != version)
+                _state.value = PersistenceState.Failed(draft != null)
                 throw (failure as? PersistenceWriteException ?: PersistenceWriteException(failure))
             }
-            latest = value
-            savedVersion = ++version
+            draft?.timer?.cancel()
+            draft = null
             _state.value = PersistenceState.Saved
         }
     }
 
     fun saveLater(value: T) {
         synchronized(lock) {
-            latest = value
-            version++
+            val queued = draft ?: Draft(value).also { draft = it }
+            queued.value = value
             _state.value = if (_state.value is PersistenceState.Failed) PersistenceState.Failed(true) else PersistenceState.Pending
-            if (pending?.isActive == true) return
-            pending = scope.launch {
+            if (queued.timer?.isActive == true) return
+            queued.timer = scope.launch {
                 delay(delayMillis)
-                // Edits arriving during this write schedule their own follow-up.
-                synchronized(lock) { pending = null }
-                // A failure stays pending; the next save or lifecycle flush retries with newer data.
-                runCatching { flush() }.onFailure(onDeferredFailure)
+                runCatching {
+                    synchronized(lock) {
+                        if (draft === queued) {
+                            queued.timer = null
+                            flush()
+                        }
+                    }
+                }.onFailure(onDeferredFailure)
             }
         }
     }
@@ -74,16 +77,16 @@ class CoalescedSaver<T : Any>(
 
     fun flush() {
         synchronized(lock) {
-            if (savedVersion == version) return
-            val target = version
+            val target = draft ?: return
             try {
-                write(requireNotNull(latest))
+                write(target.value)
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 _state.value = PersistenceState.Failed(true)
                 throw (failure as? PersistenceWriteException ?: PersistenceWriteException(failure))
             }
-            savedVersion = target
+            target.timer?.cancel()
+            draft = null
             _state.value = PersistenceState.Saved
         }
     }

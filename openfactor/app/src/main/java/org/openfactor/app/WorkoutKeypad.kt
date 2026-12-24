@@ -17,13 +17,15 @@ import androidx.compose.ui.layout.boundsInRoot
 @Stable
 internal class WorkoutKeypad {
     private val fields = HashMap<KeypadTarget, KeypadFieldNode>()
-    var target by mutableStateOf<KeypadTarget?>(null)
-        private set
-    /** Last focused field, kept so the exit transition still shows its keys. */
-    var shown by mutableStateOf<KeypadFieldNode?>(null)
-        private set
-    var replace by mutableStateOf(true)
-        private set
+    private sealed interface Focus {
+        data class Hidden(val last: KeypadFieldNode? = null) : Focus
+        data class Editing(val node: KeypadFieldNode, val replace: Boolean = true) : Focus
+    }
+    private var focus by mutableStateOf<Focus>(Focus.Hidden())
+    private val editing get() = focus as? Focus.Editing
+    val target get() = editing?.node?.target
+    val shown get() = editing?.node ?: (focus as? Focus.Hidden)?.last
+    val replace get() = editing?.replace ?: true
     private var rows by mutableStateOf(emptyList<LoggedSet>())
     private var metrics by mutableStateOf(emptyList<SetMetric>())
 
@@ -39,23 +41,23 @@ internal class WorkoutKeypad {
 
     internal fun unregister(node: KeypadFieldNode) {
         if (fields[node.target] === node) fields.remove(node.target)
-        if (target == node.target) target = null
+        blurred(node)
     }
 
     internal fun focused(node: KeypadFieldNode) {
-        if (target != node.target) replace = true
-        target = node.target
-        shown = node
+        if (editing?.node !== node) focus = Focus.Editing(node)
     }
 
-    internal fun blurred(node: KeypadFieldNode) { if (target == node.target) target = null }
+    internal fun blurred(node: KeypadFieldNode) {
+        if (editing?.node === node) focus = Focus.Hidden(node)
+    }
 
-    internal fun active() = target?.let(fields::get)
+    internal fun active() = editing?.node?.takeIf { fields[it.target] === it }
 
     fun press(key: KeypadKey) {
         val node = active() ?: return
         val edit = keypadEdit(KeypadEdit(node.text, replace), key, node.target.metric, node.pounds, node.distanceImperial, node.hint)
-        replace = edit.replace
+        focus = Focus.Editing(node, edit.replace)
         if (edit.text != node.text) {
             node.text = edit.text
             node.onText(edit.text)
@@ -78,7 +80,7 @@ internal class WorkoutKeypad {
         val node = active()?.takeIf { !it.completed && it.canLog } ?: return true
         val following = nextUnfinishedSet(rows, metrics, node.target)
         logging = true
-        try { node.onLog() } finally { logging = false }
+        try { if (!node.onLog()) return true } finally { logging = false }
         return following?.let(fields::get)?.let { runCatching { it.focus.requestFocus() }.isSuccess } == true
     }
 
@@ -93,7 +95,7 @@ internal class KeypadFieldNode(val target: KeypadTarget) {
     var coordinates: LayoutCoordinates? = null
     var text = ""
     var onText: (String) -> Unit = {}
-    var onLog: () -> Unit = {}
+    var onLog: () -> Boolean = { false }
     var hint: String? = null
     var pounds = false
     var distanceImperial = false
@@ -110,5 +112,5 @@ internal data class KeypadField(
     val prefs: Preferences,
     val completed: Boolean,
     val canLog: Boolean,
-    val onLog: () -> Unit,
+    val onLog: () -> Boolean,
 )

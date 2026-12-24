@@ -81,9 +81,14 @@ class HealthConnectForegroundSyncController(
     private val status = MutableStateFlow(HealthConnectForegroundSyncStatus(initialState, enabled = enabled))
     val state: StateFlow<HealthConnectForegroundSyncStatus> = status.asStateFlow()
 
-    private var pendingRead: Job? = null
-    private var activeRequest: Any? = null
-    private var closed = false
+    private sealed interface Transfer {
+        data object Idle : Transfer
+        class Reading(var job: Job? = null) : Transfer
+        data object Closed : Transfer
+    }
+
+    private var transfer: Transfer = Transfer.Idle
+    private val closed get() = transfer == Transfer.Closed
 
     /**
      * Updating inputs never starts a transfer. In particular, closing an explicit Sync panel must
@@ -116,26 +121,23 @@ class HealthConnectForegroundSyncController(
 
     override fun close() {
         if (closed) return
-        closed = true
-        cancelPendingRead()
+        cancelPendingRead(Transfer.Closed)
         status.value = status.value.copy(foreground = false)
     }
 
-    private fun cancelPendingRead() {
-        // Invalidate before cancelling: an uncooperative provider may still return after cancellation.
-        activeRequest = null
-        val previous = pendingRead
-        pendingRead = null
+    private fun cancelPendingRead(next: Transfer = Transfer.Idle) {
+        val previous = (transfer as? Transfer.Reading)?.job
+        transfer = next
         status.value = status.value.copy(isSyncing = false)
         previous?.cancel()
     }
 
-    private fun isCurrent(request: Any): Boolean =
-        !closed && activeRequest === request && status.value.foreground && status.value.enabled
+    private fun isCurrent(request: Transfer.Reading): Boolean =
+        transfer === request && status.value.foreground && status.value.enabled
 
     private fun startRead() {
-        val requestId = Any()
-        activeRequest = requestId
+        val requestId = Transfer.Reading()
+        transfer = requestId
         status.value = status.value.copy(isSyncing = true)
         // Enter on the owner context so even an already-cancelled scope clears its pending state.
         val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -162,13 +164,12 @@ class HealthConnectForegroundSyncController(
                 // Keep the previous dated snapshot; an explicit Sync action provides recovery.
             } finally {
                 // An older cancelled read must not clear the next foreground visit's pending read.
-                if (activeRequest === requestId) {
-                    activeRequest = null
-                    pendingRead = null
+                if (transfer === requestId) {
+                    transfer = Transfer.Idle
                     status.value = status.value.copy(isSyncing = false)
                 }
             }
         }
-        if (activeRequest === requestId) pendingRead = job
+        if (transfer === requestId) requestId.job = job else job.cancel()
     }
 }

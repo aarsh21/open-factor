@@ -77,10 +77,9 @@ fun GymEditorScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
 ) {
-    var dialog by rememberSaveable { mutableStateOf("") }
+    var dialog by rememberSaveable(gym.id) { mutableStateOf<GymPanel>(GymPanel.None) }
     var query by rememberSavedText { "" }
     var selectedOnly by rememberSaveable { mutableStateOf(true) }
-    var weightItemId by rememberSaveable(gym.id) { mutableStateOf<String?>(null) }
     val catalog = vm.equipmentCatalog
     val filtered =
         catalog.items.filter {
@@ -91,7 +90,7 @@ fun GymEditorScreen(
             gym.name,
             onBack,
             actions = {
-                IconButton({ dialog = "delete" }, enabled = data.gyms.size > 1) {
+                IconButton({ dialog = GymPanel.Delete }, enabled = data.gyms.size > 1) {
                     Icon(Icons.Rounded.DeleteOutline, "Delete gym profile")
                 }
             },
@@ -106,11 +105,11 @@ fun GymEditorScreen(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    QuietButton({ dialog = "icon" }) {
+                    QuietButton({ dialog = GymPanel.Icon }) {
                         Icon(gymIcons[gym.icon] ?: Icons.Rounded.Warehouse, null)
                         Text("Edit icon")
                     }
-                    QuietButton({ dialog = "name" }) { Text("Rename") }
+                    QuietButton({ dialog = GymPanel.Name }) { Text("Rename") }
                     QuietButton({
                         runPersistenceAction {
                             onEdit(vm.commands.saveGym(gym.copy(id = newId(), name = "${gym.name} copy")))
@@ -199,7 +198,7 @@ fun GymEditorScreen(
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
                                 TextButton(
-                                    { weightItemId = item.id },
+                                    { dialog = GymPanel.Weight(item.id) },
                                     contentPadding = PaddingValues(0.dp),
                                 ) {
                                     Text("Edit weights")
@@ -212,23 +211,23 @@ fun GymEditorScreen(
         }
     }
     when (dialog) {
-        "name" ->
-            NameDialog("Rename gym profile", gym.name, { dialog = "" }) {
+        GymPanel.Name ->
+            NameDialog("Rename gym profile", gym.name, { dialog = GymPanel.None }) {
                 runPersistenceAction {
                     vm.commands.saveGym(gym.copy(name = it))
-                    dialog = ""
+                    dialog = GymPanel.None
                 }
             }
-        "icon" ->
+        GymPanel.Icon ->
             AlertDialog(
-                onDismissRequest = { dialog = "" },
+                onDismissRequest = { dialog = GymPanel.None },
                 title = { Text("Gym icon") },
                 text = { GymIconChoices(gym.icon) { runPersistenceAction { vm.commands.saveGym(gym.copy(icon = it)) } } },
-                confirmButton = { TextButton({ dialog = "" }) { Text("Done") } },
+                confirmButton = { TextButton({ dialog = GymPanel.None }) { Text("Done") } },
             )
-        "delete" ->
+        GymPanel.Delete ->
             AlertDialog(
-                onDismissRequest = { dialog = "" },
+                onDismissRequest = { dialog = GymPanel.None },
                 title = { Text("Delete ${gym.name}?") },
                 text = { Text("This removes the gym profile and its equipment selections.") },
                 confirmButton = {
@@ -241,13 +240,14 @@ fun GymEditorScreen(
                         Text("Delete")
                     }
                 },
-                dismissButton = { TextButton({ dialog = "" }) { Text("Cancel") } },
+                dismissButton = { TextButton({ dialog = GymPanel.None }) { Text("Cancel") } },
             )
+        else -> Unit
     }
-    catalog.items.find { it.id == weightItemId }?.let { item ->
+    catalog.items.find { it.id == (dialog as? GymPanel.Weight)?.id }?.let { item ->
         WeightSelectionDialog(
             item.name, gym.weights(item, false), gym.weights(item, true),
-            data.preferences.pounds, { weightItemId = null },
+            data.preferences.pounds, { dialog = GymPanel.None },
         ) { kg, lb ->
             runPersistenceAction {
                 vm.commands.saveGym(
@@ -256,8 +256,16 @@ fun GymEditorScreen(
                         weightSelectionsLb = gym.weightSelectionsLb + (item.id to lb),
                     )
                 )
-                weightItemId = null
+                dialog = GymPanel.None
             }
         }
     }
+}
+
+private sealed interface GymPanel : java.io.Serializable {
+    data object None : GymPanel
+    data object Name : GymPanel
+    data object Delete : GymPanel
+    data object Icon : GymPanel
+    data class Weight(val id: String) : GymPanel
 }

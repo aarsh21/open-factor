@@ -27,14 +27,15 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
     private val recoveryPrefs = context.getSharedPreferences("${preferencesName}_recovery", Context.MODE_PRIVATE)
     // Originals whose preservation has not committed yet; save() commits them with the new data.
     internal val ledger by lazy { SyncLedger(context.applicationContext, preferencesName) }
-    private val migrated get() = prefs.getBoolean("sync_storage_v1", false)
-    private fun primary(): String? = if (migrated) ledger.snapshot() else prefs.getString("data", null)
+    private enum class Authority { PREFERENCES, LEDGER }
+    private val authority get() = if (prefs.getBoolean("sync_storage_v1", false)) Authority.LEDGER else Authority.PREFERENCES
+    private fun primary(): String? = if (authority == Authority.LEDGER) ledger.snapshot() else prefs.getString("data", null)
     private var savedHistory: List<Workout>? = null
     internal var catalogNames: () -> Map<String, String> = { emptyMap() }
     private fun names(data: AppData) = catalogNames() + data.customExercises.associate { it.id to it.name }
     private var unreadable: List<String> = emptyList()
-    private var restoredPreviousData = false
-    private var historyUnavailable = false
+    private enum class Fallback { CHECKPOINT, PARTIAL, EMPTY }
+    private var fallback = Fallback.EMPTY
 
     private fun decode(raw: String?): AppData? = raw?.let {
         try { historyArchive.decode(it) } catch (_: Exception) { null }
@@ -66,13 +67,16 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         // replacement restore makes missing records authoritative for Health Connect again.
         val recoveryId = newId()
         // Never interpret a recovered (possibly partial) archive as a list of deletions.
-        if (migrated) ledger.detach()
+        if (authority == Authority.LEDGER) ledger.detach()
         val previous = decode(checkpoint)
         // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
         // keep the newest readable settings and records, and flag the missing history.
         val partial = if (previous == null) decodeAvailable(raw) ?: decodeAvailable(checkpoint) else null
-        restoredPreviousData = previous != null
-        historyUnavailable = partial != null
+        fallback = when {
+            previous != null -> Fallback.CHECKPOINT
+            partial != null -> Fallback.PARTIAL
+            else -> Fallback.EMPTY
+        }
         // Missing primary preferences are not a fresh install when a checkpoint still exists. Keep the
         // original, and an unreadable checkpoint that differs, before initialization can replace them.
         unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { previous == null && raw != null && it != raw })
@@ -100,8 +104,8 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         if (unreadable.isEmpty()) return editor
         unreadable.forEach { raw -> editor.putString("recovery_raw_${StorageRecoverySnapshot.digest(raw.toByteArray(Charsets.UTF_8))}", raw) }
         return editor.putBoolean("recovery_pending", true)
-            .putBoolean("recovery_restored_previous", restoredPreviousData)
-            .putBoolean("recovery_history_unavailable", historyUnavailable)
+            .putBoolean("recovery_restored_previous", fallback == Fallback.CHECKPOINT)
+            .putBoolean("recovery_history_unavailable", fallback == Fallback.PARTIAL)
     }
 
     /** Opt-in migration. The standalone snapshot remains authoritative until the verified commit. */
@@ -109,20 +113,31 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         check(!hasRecoveryPayloads() && recovery() == null)
         val raw = historyArchive.encode(data)
         check(WorkoutHistoryArchive(context, preferencesName).decode(raw) == data)
+        val migrating = authority == Authority.PREFERENCES
+        val previous = if (migrating) prefs.getString("data", null) else null
         ledger.attach(raw, session, data.history, names(data))
-        check(ledger.snapshot() == raw)
-        if (!migrated) {
-            check(recoveryPrefs.edit().putString("data_last_good", raw).commit())
-            check(prefs.edit().putBoolean("sync_storage_v1", true).remove("data").commit())
+        try {
+            check(ledger.snapshot() == raw)
+            if (migrating) {
+                check(recoveryPrefs.edit().putString("data_last_good", raw).commit())
+                if (!prefs.edit().putBoolean("sync_storage_v1", true).remove("data").commit()) {
+                    // SharedPreferences mutates its in-memory map even on failed disk writes.
+                    prefs.edit().remove("sync_storage_v1").putString("data", previous).commit()
+                    error("Could not switch workout storage")
+                }
+            }
+        } catch (failure: Exception) {
+            if (migrating) runCatching { ledger.detach() }
+            throw failure
         }
         savedHistory = data.history
     }
 
-    internal fun pauseSync() = locked { if (migrated) ledger.detach() }
+    internal fun pauseSync() = locked { if (authority == Authority.LEDGER) ledger.detach() }
 
     fun save(data: AppData) = locked {
         val raw = historyArchive.encode(data)
-        if (migrated) {
+        if (authority == Authority.LEDGER) {
             if (unreadable.isNotEmpty()) check(preserveUnreadable(recoveryPrefs.edit()).commit())
             val before = savedHistory ?: checkNotNull(decode(primary())).history
             ledger.save(raw, before, data) { names(data) }

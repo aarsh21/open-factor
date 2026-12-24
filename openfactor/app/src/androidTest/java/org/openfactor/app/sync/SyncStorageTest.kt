@@ -3,6 +3,9 @@ package org.openfactor.app
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
@@ -40,6 +43,26 @@ class SyncStorageTest {
     private fun result(batch: JSONArray, version: Long, status: String = "ok") = JSONArray().put(
         JSONObject().put("opId", batch.getJSONObject(0).getString("opId")).put("status", status).put("version", version),
     )
+
+    @Test fun aDetachedLedgerWithSavedCredentialsAsksForReconnection() = fixture { store, _ ->
+        val directory = File(context.cacheDir, "vault-${newId()}").apply { check(mkdirs()) }
+        val isolated = object : android.content.ContextWrapper(context) {
+            override fun getApplicationContext() = this
+            override fun getNoBackupFilesDir() = directory
+        }
+        try {
+            SyncVault(isolated).save(SyncSession("https://sync.example.com", "user", "server", "account", session, "token", "gen"))
+            store.ledger.detach()
+            runBlocking {
+                val commands = WorkoutCommands(data, this, store::save)
+                val sync = HistorySync(isolated, this, store) { commands }
+                sync.foreground()
+                val result = withTimeout(5_000) { sync.state.first { it.error != null && !it.busy } }
+                assertFalse(result.connected)
+                assertEquals("Saved session changed. Sign in again to review history.", result.error)
+            }
+        } finally { directory.deleteRecursively() }
+    }
 
     @Test fun aSetKindDifferenceIsVisibleBeforeChoosingAVersion() {
         val entry = workout.exercises.single()
@@ -163,5 +186,56 @@ class SyncStorageTest {
         assertEquals(21L, db.cursor(session))
         assertEquals(updated, store.load())
         assertEquals(0, db.pending())
+    }
+
+    @Test fun aLateReceiptCannotClearANewerFlight() = fixture { store, _ ->
+        val ledger = store.ledger
+        val original = ledger.batch(session)
+        ledger.acknowledge(session, original, result(original, 1))
+        store.save(data.copy(history = listOf(workout.copy(notes = "New edit"))))
+        val newer = ledger.batch(session)
+        assertNotEquals(original.toString(), newer.toString())
+        ledger.acknowledge(session, original, result(original, 1))
+        assertEquals(newer.toString(), ledger.batch(session).toString())
+    }
+
+    @Test fun restorationCommitsTheSnapshotAndDisconnectTogether() = fixture { store, _ ->
+        val ledger = store.ledger
+        val before = ledger.snapshot()
+        val pending = ledger.pending()
+        assertTrue(pending > 0)
+        val replacement = AppData(active = Workout(name = "Restored"))
+        ledger.writableDatabase.execSQL("CREATE TRIGGER reject_restore BEFORE UPDATE OF snapshot ON state BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+        try {
+            ledger.restore { store.save(replacement) }
+            fail("The snapshot update should have failed")
+        } catch (_: android.database.sqlite.SQLiteException) {
+            assertEquals(before, ledger.snapshot())
+            assertTrue(ledger.connected(session))
+            assertEquals(pending, ledger.pending())
+            assertFalse(ledger.applyingReplacement)
+        } finally {
+            ledger.writableDatabase.execSQL("DROP TRIGGER reject_restore")
+        }
+        ledger.restore { store.save(replacement) }
+        assertFalse(ledger.connected(session))
+        assertEquals(0, ledger.pending())
+        assertEquals(replacement.active, store.load().active)
+    }
+
+    @Test fun aDelayedPageCannotRollBackTheDownloadedPosition() = fixture { store, _ ->
+        val db = store.ledger
+        fun response(at: Long) = JSONObject().put("cursor", at).put("changes", JSONArray())
+        assertEquals(UploadState.PENDING, db.uploadState(session))
+        val batch = db.batch(session)
+        db.acknowledge(session, batch, result(batch, 1))
+        assertEquals(UploadState.IDLE, db.uploadState(session))
+        val obsolete = db.page(session, response(4))
+        db.advanceUnchanged(db.page(session, response(6)))
+        assertThrows(IllegalStateException::class.java) { db.advanceUnchanged(obsolete) }
+        assertThrows(IllegalStateException::class.java) { db.page(session, response(9), requested = 0) }
+        assertEquals(6L, db.cursor(session))
+        store.pauseSync()
+        assertEquals(UploadState.DETACHED, db.uploadState(session))
     }
 }

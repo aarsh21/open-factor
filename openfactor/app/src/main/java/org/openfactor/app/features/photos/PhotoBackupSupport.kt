@@ -14,21 +14,31 @@ internal fun File.isTemporaryImport() = name.startsWith("import-") && name.endsW
 
 internal class PhotoReadRetentions {
     val references = mutableMapOf<Any, Set<String>>()
+    // Files that the last cleanup would have deleted except for an Undo or export reader.
+    val deferred = mutableSetOf<String>()
 }
 
 class PreparedPhotoBackup
 internal constructor(val data: AppData, private val staging: File, private val destination: File) :
     Closeable {
-    fun install() {
+    private enum class Stage { PREPARED, INSTALLED, CLOSED }
+    private var stage = Stage.PREPARED
+
+    @Synchronized fun install() {
+        check(stage != Stage.CLOSED) { "Backup preparation expired; select the file again" }
+        if (stage == Stage.INSTALLED) return
         data.photoReferences().forEach { reference ->
             val source = File(staging, reference)
             val target = File(destination, reference)
             if (source.isFile) check(source.renameTo(target)) { "Could not restore photo" }
             else require(target.isFile) { "Backup preparation expired; select the file again" }
         }
+        stage = Stage.INSTALLED
     }
 
-    override fun close() {
+    @Synchronized override fun close() {
+        if (stage == Stage.CLOSED) return
+        stage = Stage.CLOSED
         staging.deleteRecursively()
         synchronized(inFlight) { inFlight -= staging.absolutePath }
     }
@@ -197,8 +207,8 @@ internal class BackupMetadataReader(
 /** Bounds untrusted JSON before JsonReader allocates an individual string. */
 internal class BoundedJsonText(private val source: Reader) : Reader() {
     private var total = 0L
-    private var inString = false
-    private var escaped = false
+    private enum class Lexeme { OUTSIDE, STRING, ESCAPE }
+    private var lexeme = Lexeme.OUTSIDE
     private var stringLength = 0
     private var tokenLength = 0
 
@@ -209,13 +219,17 @@ internal class BoundedJsonText(private val source: Reader) : Reader() {
         require(total <= ProgressPhotoStore.MAX_BACKUP_BYTES) { "Backup exceeds 1 GiB" }
         for (index in offset until offset + count) {
             val c = buffer[index]
-            if (inString) {
+            if (lexeme != Lexeme.OUTSIDE) {
                 stringLength++
                 require(stringLength <= 28 * 1024 * 1024) { "Backup string is too large" }
-                if (escaped) escaped = false
-                else if (c == '\\') escaped = true else if (c == '"') inString = false
+                lexeme = when {
+                    lexeme == Lexeme.ESCAPE -> Lexeme.STRING
+                    c == '\\' -> Lexeme.ESCAPE
+                    c == '"' -> Lexeme.OUTSIDE
+                    else -> Lexeme.STRING
+                }
             } else if (c == '"') {
-                inString = true
+                lexeme = Lexeme.STRING
                 stringLength = 0
                 tokenLength = 0
             } else if (c.isWhitespace() || c in "{}[]:,") tokenLength = 0

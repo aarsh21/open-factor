@@ -43,9 +43,7 @@ internal fun FoodDayScreen(
     val now = rememberMealNow()
     // On an earlier day the gap is what someone came back to fill.
     val focus = if (date == today) now else Meal.entries.firstOrNull { day.meal(it).isEmpty() } ?: now
-    var nutrients by rememberSaveable { mutableStateOf(false) }
-    var copying by rememberSaveable { mutableStateOf<Meal?>(null) }
-    var naming by rememberSaveable { mutableStateOf<Meal?>(null) }
+    var panel by rememberSaveable(date) { mutableStateOf<DayPanel>(DayPanel.Log) }
     val opened = remember { System.currentTimeMillis() }
     val list = rememberLazyListState()
     val carry = remember(date) { FoodCarry() }
@@ -55,7 +53,7 @@ internal fun FoodDayScreen(
             item { FoodWeekStrip(log, date, today, onDate) }
             item {
                 Column(Modifier.padding(top = 8.dp)) {
-                    FoodDayHero(day, log.goals, focus, onNutrients = { nutrients = true }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
+                    FoodDayHero(day, log.goals, focus, onNutrients = { panel = DayPanel.Nutrients }, photos, onScan = { onScan(focus) }) { onSearch(focus) }
                     if (log.entries.isNotEmpty() && log.goals == NutritionGoals())
                         TextButton(onGoals, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text("Set a goal") }
                     newGoal?.let { (what, set) -> TextButton(set, Modifier.padding(horizontal = 6.dp).padding(top = 8.dp)) { Text(what) } }
@@ -67,27 +65,26 @@ internal fun FoodDayScreen(
                         onCopyToToday = if (date == today) null else ({
                             val original = day.meal(meal).map { it.serving }
                             val current = original.map(finder::again)
-                            if (current == original) actions.logWithUndo(current, today, meal) else copying = meal
+                            if (current == original) actions.logWithUndo(current, today, meal) else panel = DayPanel.Copy(meal)
                         }),
-                        onSave = { naming = meal }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
+                        onSave = { panel = DayPanel.Name(meal) }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
                 }
             }
     }
     }
-    if (nutrients) FoodNutrientSheet(date.dayTitle(today), day.totals, log, date, onGoals = { nutrients = false; onGoals() }) { nutrients = false }
-    copying?.let { meal ->
+    if (panel == DayPanel.Nutrients) FoodNutrientSheet(date.dayTitle(today), day.totals, log, date, onGoals = { panel = DayPanel.Log; onGoals() }) { panel = DayPanel.Log }
+    (panel as? DayPanel.Copy)?.meal?.let { meal ->
         val current = day.meal(meal).map { finder.again(it.serving) }
         ConfirmDialog("Copy to today?", "With current labels: " + current.joinToString { "${it.name} · ${it.amountNote()}" },
-            "Copy · ${current.sumOf { it.nutrients.kcal }.kcalText()}", { copying = null }, {
-                if (actions.logWithUndo(current, today, meal)) copying = null
+            "Copy · ${current.sumOf { it.nutrients.kcal }.kcalText()}", { panel = DayPanel.Log }, {
+                if (actions.logWithUndo(current, today, meal)) panel = DayPanel.Log
             })
     }
-    naming?.let { meal ->
+    (panel as? DayPanel.Name)?.meal?.let { meal ->
         val items = day.meal(meal).map { it.serving }
-        if (items.size !in 1..MAX_SAVED_MEAL_ITEMS) naming = null
-        else NameDialog("Save as a meal", items.take(2).joinToString(" and ") { it.name }.take(60), { naming = null }) { name ->
-            naming = null
-            actions.saveMeal(name.take(MAX_FOOD_NAME), items)
+        if (items.size !in 1..MAX_SAVED_MEAL_ITEMS) panel = DayPanel.Log
+        else NameDialog("Save as a meal", items.take(2).joinToString(" and ") { it.name }.take(60), { panel = DayPanel.Log }) { name ->
+            if (actions.saveMeal(name.take(MAX_FOOD_NAME), items)) panel = DayPanel.Log
         }
     }
 }
@@ -145,4 +142,11 @@ internal fun EntryLine(entry: FoodEntry, modifier: Modifier = Modifier, /** Whil
         Text(entry.serving.kcalShort, Modifier.semantics { contentDescription = entry.serving.nutrients.kcal.kcalText() },
             style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+private sealed interface DayPanel : java.io.Serializable {
+    data object Log : DayPanel
+    data object Nutrients : DayPanel
+    data class Name(val meal: Meal) : DayPanel
+    data class Copy(val meal: Meal) : DayPanel
 }

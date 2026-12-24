@@ -37,8 +37,12 @@ internal class FoodLibrary private constructor(
 
 internal sealed interface FoodLibraryLoad {
     data object Loading : FoodLibraryLoad
-    data class Ready(val value: FoodLibrary) : FoodLibraryLoad
-    data object Failed : FoodLibraryLoad
+    data class LoadingPacks(override val library: FoodLibrary) : FoodLibraryLoad
+    data class Ready(override val library: FoodLibrary) : FoodLibraryLoad
+    data class Failed(override val library: FoodLibrary?) : FoodLibraryLoad
+
+    val library: FoodLibrary? get() = null
+    val settled: Boolean get() = this is Ready || this is Failed
 }
 
 /** Read once per process, and only when a food page asks: people who never log food never pay for it. */
@@ -49,16 +53,16 @@ internal class FoodLibraryRepository {
     private var job: Job? = null
 
     @Synchronized fun load(context: Context) {
-        val complete = (mutable.value as? FoodLibraryLoad.Ready)?.value?.packaged != null
-        if (job?.isActive == true || complete) return
+        val previous = mutable.value
+        if (previous is FoodLibraryLoad.Ready || (job?.isActive == true && previous !is FoodLibraryLoad.Failed)) return
         val assets = context.applicationContext.assets
         fun text(name: String) = assets.open("foods/$name").bufferedReader().use { it.readText() }
-        if (mutable.value == FoodLibraryLoad.Failed) mutable.value = FoodLibraryLoad.Loading
+        mutable.value = previous.library?.let { FoodLibraryLoad.LoadingPacks(it) } ?: FoodLibraryLoad.Loading
         job = scope.launch {
             val started = SystemClock.elapsedRealtime()
             try {
-                val everyday = FoodLibrary(FoodCatalog.parse(text("catalog.tsv")), FoodWords(text("words.txt")))
-                mutable.value = FoodLibraryLoad.Ready(everyday)
+                val everyday = previous.library ?: FoodLibrary(FoodCatalog.parse(text("catalog.tsv")), FoodWords(text("words.txt")))
+                mutable.value = FoodLibraryLoad.LoadingPacks(everyday)
                 val first = SystemClock.elapsedRealtime() - started
                 mutable.value = FoodLibraryLoad.Ready(everyday.withPackaged(
                     FoodCatalog.mergePacks(FoodCatalog.parseProducts(text("products.tsv")), FoodCatalog.parsePackaged(text("packaged.tsv"))),
@@ -67,7 +71,7 @@ internal class FoodLibraryRepository {
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 android.util.Log.e("OpenFactorFood", "The food list could not be read", error)
-                if (mutable.value !is FoodLibraryLoad.Ready) mutable.value = FoodLibraryLoad.Failed
+                mutable.value = FoodLibraryLoad.Failed(mutable.value.library)
             }
         }
     }

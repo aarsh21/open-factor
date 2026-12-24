@@ -33,10 +33,7 @@ internal fun AppBodyAndExerciseRoutes(actions: AppScreenActions, screen: AppScre
         AppScreen.BodyCharts -> BodyChartScreen(
             ctx.data, ctx.ui.bodyChartMetric, ctx.ui.bodyChartRange,
             { ctx.ui.bodyChartMetric = it }, { ctx.ui.bodyChartRange = it }, { actions.go(AppScreen.BodyData) },
-            onDismissTutorial = {
-                runPersistenceAction { ctx.vm.commands.settings { it.copy(dismissedTutorials = it.dismissedTutorials + "bodyCharts") } }
-            },
-            onLogWeight = { ctx.ui.quickWeight = true },
+            onLogWeight = { ctx.ui.overlay = ShellOverlay.WEIGHT },
         )
         is AppScreen.WeightEntry -> key(screen.entryId) {
             ScaleWeightEditor(
@@ -71,7 +68,7 @@ internal fun AppBodyAndExerciseRoutes(actions: AppScreenActions, screen: AppScre
                 { program, day, cycle ->
                     runPersistenceAction {
                         if (ctx.vm.commands.startProgramDay(program, day, cycle)) actions.go(AppScreen.Session())
-                        else ctx.ui.shortcuts = true
+                        else ctx.ui.overlay = ShellOverlay.SHORTCUTS
                     }
                 },
             )
@@ -134,19 +131,21 @@ internal fun AppBodyAndExerciseRoutes(actions: AppScreenActions, screen: AppScre
         is AppScreen.ExerciseSettings -> ctx.exercises.firstOrNull { it.id == screen.exerciseId }?.let { e ->
             ExerciseSettingsScreen(
                 e, ctx.data.exerciseDefaults[e.id] ?: ExerciseDefaults(), ctx.data.preferences.restSeconds,
-                actions::back, { value -> ctx.vm.commands.saveExerciseDefaults(e.id, value) }, { ctx.ui.exerciseInfo = true },
-                { ctx.navigator.openCustom(screen, e.id) },
-                { value -> ctx.vm.commands.archiveExercise(e.id, value) },
+                actions::back, { value -> ctx.vm.commands.saveExerciseDefaults(e.id, value) },
+                info = { close ->
+                    ModalBottomSheet(
+                        onDismissRequest = close,
+                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        containerColor = OF.background, dragHandle = null,
+                    ) {
+                        Box(Modifier.fillMaxHeight(.95f)) {
+                            ExerciseDetail(e, ctx.data, ctx.vm, close, null, closeable = true)
+                        }
+                    }
+                },
+                onDuplicate = { ctx.navigator.openCustom(screen, e.id) },
+                onArchive = { value -> ctx.vm.commands.archiveExercise(e.id, value) },
             )
-            if (ctx.ui.exerciseInfo) ModalBottomSheet(
-                onDismissRequest = { ctx.ui.exerciseInfo = false },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = OF.background, dragHandle = null,
-            ) {
-                Box(Modifier.fillMaxHeight(.95f)) {
-                    ExerciseDetail(e, ctx.data, ctx.vm, { ctx.ui.exerciseInfo = false }, null, closeable = true)
-                }
-            }
         } ?: run {
             // The detail it returns to would be missing too.
             LaunchedEffect(Unit) { if (ctx.vm.exercises().none { it.id == screen.exerciseId }) actions.go(screen.returnTo.returnTo) }

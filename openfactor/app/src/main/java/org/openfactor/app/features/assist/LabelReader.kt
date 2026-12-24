@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /** A pack being copied. [picture] is its nutrition table, there to check the numbers against. */
 internal data class LabelScan(
@@ -55,14 +56,23 @@ internal class LabelReader(private val assistant: MealAssistant, private val sco
         val asked = question ?: return
         asking?.cancel()
         val id = newId()
+        val expected = (assistant.state.value as? AiState.On)?.connection
         current.value = LabelScan(id, picture)
         fun mine(edit: (LabelScan) -> LabelScan) = current.update { if (it?.id == id && it.phase == MealPhase.READING) edit(it) else it }
         asking = scope.launch(Dispatchers.IO) {
+            val request = coroutineContext[Job]
+            val watch = launch observe@{
+                if (expected == null) return@observe
+                assistant.state.first { (it as? AiState.On)?.connection != expected }
+                mine { it.ended(AiProblem.STOPPED, false) }
+                request?.cancel()
+            }
             val answer = LabelAnswer()
             val problem = try {
-                assistant.request(asked.asked(), id, { who -> mine { it.copy(by = who) } }) { said -> if (answer.add(said)) mine { it.copy(reading = answer.reading) } }
+                assistant.request(asked.asked(), id, { who -> mine { it.copy(by = who) } }, expected) { said -> if (answer.add(said)) mine { it.copy(reading = answer.reading) } }
                 AiProblem.UNREADABLE.takeIf { !answer.complete }
             } catch (failure: AiException) { failure.problem }
+            finally { watch.cancel() }
             mine { it.ended(problem, answer.complete) }
         }
     }

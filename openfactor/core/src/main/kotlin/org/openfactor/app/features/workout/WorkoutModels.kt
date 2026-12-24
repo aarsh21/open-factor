@@ -211,11 +211,26 @@ fun Workout.volumeKg() =
 fun Workout.localDate(): LocalDate =
     Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
 
+enum class WorkoutPhase { ACTIVE, PAUSED, FINISHED }
+val Workout.phase: WorkoutPhase get() = when {
+    finishedAt != null -> WorkoutPhase.FINISHED
+    pausedAt != null -> WorkoutPhase.PAUSED
+    else -> WorkoutPhase.ACTIVE
+}
+
+enum class RestPhase { OFF, COUNTING, DUE }
+fun Workout.restPhase(now: Long): RestPhase = when {
+    restUntil <= 0L || finishedAt != null -> RestPhase.OFF
+    restUntil > now -> RestPhase.COUNTING
+    else -> RestPhase.DUE
+}
+
 fun Workout.elapsedSeconds(now: Long): Long =
     (((finishedAt ?: pausedAt ?: now) - startedAt - pausedDurationMs) / 1000).coerceAtLeast(0)
 
 fun Workout.withPause(paused: Boolean, now: Long): Workout =
     when {
+        phase == WorkoutPhase.FINISHED -> this
         paused && pausedAt == null -> copy(pausedAt = now)
         !paused && pausedAt != null ->
             copy(
@@ -246,15 +261,9 @@ fun Workout.toggleSetCompletion(
     val updated = exercises.map { if (it.id == exerciseId) changed else it }
     val logicalSet = changed.logicalSets().first { it.root.id == set.logicalRootId }
     val component = logicalSet.components.first { logs -> logs.any { it.id == setId } }
-    val nextInGroup = if (completing && logicalSet.completed && !set.warmup && preferences.supersetAutoNext)
-        copy(exercises = updated).nextSupersetExercise(exerciseId) else null
-    val nextUnfinished =
-        if (completing && changed.sets.all { it.completed }) {
-            (1 until updated.size)
-                .map { updated[(index + it) % updated.size] }
-                .firstOrNull { candidate -> candidate.sets.any { !it.completed } }
-                ?.id
-        } else null
+    val next = if (completing) copy(exercises = updated).nextAfterSet(
+        index, logicalSet.completed && !set.warmup, preferences,
+    ) else NextExercise.Stay
     // Warm-up rest belongs only to the last warm-up row, not every warm-up completion.
     val eligibleForRest = when {
         set.warmup -> exercise.logicalSets().lastOrNull { it.root.warmup }?.root?.id == set.logicalRootId &&
@@ -267,7 +276,11 @@ fun Workout.toggleSetCompletion(
     val restMs = rest * 1000L * (if (component.any { !it.completed }) preferences.restBetweenSidesPercent.coerceIn(0, 100) else 100) / 100
     return copy(
         exercises = updated,
-        selectedExerciseId = nextInGroup ?: nextUnfinished.takeIf { preferences.exerciseAutoNext } ?: selectedExerciseId,
+        selectedExerciseId = when (next) {
+            NextExercise.Stay -> selectedExerciseId
+            is NextExercise.Superset -> next.id
+            is NextExercise.Unfinished -> next.id
+        },
         restUntil =
             if (completing && preferences.autoRest && eligibleForRest && restMs > 0)
                 now + restMs else restUntil,

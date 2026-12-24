@@ -60,7 +60,7 @@ internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String)
     var typing by rememberSaveable { mutableStateOf(false) }
     fun found(digits: String) { if (code == null) { feel.play(Touch.FOUND); onCode(digits) } }
     val shutter = if (plate == null) null else rememberShutter()
-    CameraPage("Barcode scanner", "Close scanner", access, onClose, shutter, { if (!typing && shutter?.pressed != true) found(it) },
+    CameraPage("Barcode scanner", "Close scanner", access, onClose, shutter, { if (!typing && shutter?.busy != true) found(it) },
         // A plate needs the whole picture. The window then only closes in on a code that was found.
         { if (plate == null || code != null) ScanWindow(code != null, Modifier.fillMaxSize()) }) {
         val panel = answer != null || typing
@@ -69,7 +69,7 @@ internal fun BarcodeScanner(code: String?, answer: ScanAnswer?, onCode: (String)
             else if (!access.live) CameraNeeded(access, if (plate == null) "Scan with the camera" else "Photograph a meal",
                 if (plate == null) "The picture is read on this phone. It is never saved or sent." else "The photo is sent to the AI you connected. Barcodes are read on this phone.",
                 if (plate == null) "Another app may be using it. You can still type the number under the bars." else "Another app may be using it.")
-            if (plate != null && shutter != null) PlateControls(plate, shutter.takeIf { access.live && code == null }) { typing = true }
+            if (plate != null && shutter != null) PlateControls(plate, shutter, access.live && code == null) { if (!shutter.busy) typing = true }
             else FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                 TextButton({ typing = true }) { Text("Type the number", color = Color.White) }
                 if (onPlate != null) TextButton(onPlate) { Text("Photograph a meal", color = Color.White) }

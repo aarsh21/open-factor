@@ -232,6 +232,17 @@ class MealAssistantTest {
         assertFalse(folder.exists())
     }
 
+    @Test fun disconnectStopsAnInFlightLabelToo() {
+        val assistant = connected()
+        val reader = LabelReader(assistant, scopes.last())
+        fake.answer = { FakeProvider.chat(FakeProvider.ROTI, pause = 1_000) }
+        reader.read(null, photo)
+        runBlocking { withTimeout(5_000) { reader.scan.first { !it?.by.isNullOrBlank() } } }
+        assistant.disconnect()
+        val stopped = runBlocking { withTimeout(5_000) { reader.scan.first { it?.phase == MealPhase.FAILED } } }
+        assertEquals(AiProblem.STOPPED, stopped?.problem)
+    }
+
     @Test fun removingTheKeyStopsWhatWasUsingIt() {
         val assistant = connected()
         fake.answer = { FakeProvider.chat(FakeProvider.ROTI, pause = 1_000) }

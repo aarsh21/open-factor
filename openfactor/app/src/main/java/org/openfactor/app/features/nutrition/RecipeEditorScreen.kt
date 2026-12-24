@@ -35,12 +35,11 @@ internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: N
     var cooked by rememberSavedText(id) { "" }
     var items by rememberSaveable(id, stateSaver = itemsSaver) { mutableStateOf(start.items) }
     var tried by rememberSaveable { mutableStateOf(false) }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var panel by rememberSaveable(id) { mutableStateOf<IngredientPanel>(IngredientPanel.Closed) }
     val draft = RecipeDraft(name, items, servings.typedNumber()?.takeIf { it > 0 }, cooked.typedNumber()?.takeIf { it > 0 }, start.base)
     val badNumbers = servings.isNotBlank() && draft.servings == null || cooked.isNotBlank() && draft.cookedGrams == null
-    if (picking) {
-        IngredientPicker(log, library, finder, { picking = false }) { item -> items = items + item; picking = false }
+    if (panel == IngredientPanel.Pick) {
+        IngredientPicker(log, library, finder, { panel = IngredientPanel.Closed }) { item -> items = items + item; panel = IngredientPanel.Closed }
         return
     }
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -51,10 +50,10 @@ internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: N
             Text("Ingredients, weighed raw", Modifier.semantics { heading() }, style = SectionStyle)
             if (items.isNotEmpty()) OpenRows {
                 items.forEachIndexed { index, item ->
-                    IngredientRow(item, { editing = index }) { items = items.filterIndexed { at, _ -> at != index } }
+                    IngredientRow(item, { panel = IngredientPanel.Edit(index) }) { items = items.filterIndexed { at, _ -> at != index } }
                 }
             }
-            QuietAction("Add ingredient", Icons.Rounded.Add, { picking = true }, Modifier.fillMaxWidth())
+            QuietAction("Add ingredient", Icons.Rounded.Add, { panel = IngredientPanel.Pick }, Modifier.fillMaxWidth())
             BodyNumberField(servings, { servings = it.take(6) }, "Servings it makes", "", tried && (servings.isNotBlank() || start.base == null) && draft.servings == null, "Enter how many people or katoris it fills")
             BodyNumberField(cooked, { cooked = it.take(7) }, "Cooked weight (optional)", "g", tried && cooked.isNotBlank() && draft.cookedGrams == null, "Enter grams, or leave blank")
             Text("Weigh the finished dish if you log it in grams." + if (items.isEmpty()) "" else " Left blank, it counts as about ${draft.finishedGrams.wholeNumber()} g. Per serving, the numbers are the same either way.",
@@ -68,13 +67,13 @@ internal fun RecipeEditor(base: Food?, id: String, suggestedName: String, log: N
             if (draft.problem == null && !badNumbers) onSave(draft.build(id))
         }, Modifier.padding(horizontal = 18.dp, vertical = 10.dp))
     }
-    editing?.let { index ->
+    (panel as? IngredientPanel.Edit)?.index?.let { index ->
         val item = items.getOrNull(index)
-        if (item == null) editing = null
+        if (item == null) panel = IngredientPanel.Closed
         else FoodAmountSheet(item.asAmount(finder), FoodAmountAction("Save", null, {}, null) { amount ->
             items = items.mapIndexed { at, old -> if (at == index) old.copy(grams = amount.grams) else old }
-            editing = null
-        }, null) { editing = null }
+            panel = IngredientPanel.Closed
+        }, null) { panel = IngredientPanel.Closed }
     }
 }
 
@@ -124,11 +123,17 @@ private fun IngredientPicker(log: NutritionLog, library: FoodLibrary?, finder: F
             if (results != null && foods.isEmpty()) item { Text("Nothing called “${results.query}”. Add it as a new food first, then use it here.", Modifier.padding(18.dp), color = OF.muted) }
             items(foods, key = { it.id }) { food ->
                 val amount = remember(food) { FoodAmount(food) }
-                FoodRow(food, amount, { chosen = food.id }, "Choose amount of") { chosen = food.id }
+                FoodRow(food, amount, { chosen = food.id }, "Choose amount of") { chosen = food.id; true }
             }
         }
     }
     chosen?.let(finder::find)?.let { food ->
         FoodAmountSheet(FoodAmount(food.copy(addedFat = null)), FoodAmountAction("Add", null, {}, null) { onPick(RecipeItem(food.id, food.name, food.per100g, it.grams)) }, null) { chosen = null }
     }
+}
+
+private sealed interface IngredientPanel : java.io.Serializable {
+    data object Closed : IngredientPanel
+    data object Pick : IngredientPanel
+    data class Edit(val index: Int) : IngredientPanel
 }

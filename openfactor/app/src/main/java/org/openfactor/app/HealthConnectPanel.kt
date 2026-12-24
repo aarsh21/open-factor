@@ -40,7 +40,7 @@ fun HealthConnectPanel(data: AppData, onClose: () -> Unit, onSync: (HealthConnec
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.safeDrawingPadding()) {
                 PageHeading("Health Connect", back = onClose, actions = {
-                    if (availability == HealthConnectAvailability.AVAILABLE)
+                    if (availability == HealthConnectAvailability.AVAILABLE && !reading.pending)
                         IconButton(reading::openAccess) { Icon(Icons.Rounded.Tune, "Manage Health Connect access") }
                 })
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
@@ -86,10 +86,10 @@ fun HealthConnectPanel(data: AppData, onClose: () -> Unit, onSync: (HealthConnec
                         Text("Health Connect needs Android 9 or newer and a supported profile. Your local workouts and body records remain available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         Text("Reads weight, scale body fat and daily steps for the last 30 days. Manual weight entries keep priority. Readings stay on this device and appear in your charts.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (connected && !reading.grants.orEmpty().containsAll(healthConnectReadPermissions))
+                        if (!reading.pending && connected && !reading.grants.orEmpty().containsAll(healthConnectReadPermissions))
                             Text("Some access is off. Use the access control above to change what Health Connect shares.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (availability == HealthConnectAvailability.AVAILABLE) SharingSection(data, reading::openAccess)
+                    if (availability == HealthConnectAvailability.AVAILABLE) SharingSection(data, if (reading.pending) null else reading::openAccess)
                 }
             }
         }

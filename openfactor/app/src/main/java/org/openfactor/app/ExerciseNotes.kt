@@ -97,7 +97,7 @@ internal fun ExerciseNotes(
     last: LastExerciseNote?,
     onEditSession: () -> Unit,
     onEditTemplate: () -> Unit,
-    onDismissLast: () -> Unit,
+    onDismissLast: () -> Boolean,
 ) {
     val motion = LocalAppMotionEnabled.current
     val enter = if (motion) expandVertically(tween(AppMotion.State, easing = AppMotion.EaseOut), expandFrom = Alignment.Top)
@@ -184,7 +184,7 @@ private const val CommitFraction = .4f
 private const val RubberBand = .55f
 
 @Composable
-private fun LastTimeNote(note: LastExerciseNote, onWrite: () -> Unit, onDismiss: () -> Unit) {
+private fun LastTimeNote(note: LastExerciseNote, onWrite: () -> Unit, onDismiss: () -> Boolean) {
     val motion = LocalAppMotionEnabled.current
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val density = LocalDensity.current
@@ -210,7 +210,10 @@ private fun LastTimeNote(note: LastExerciseNote, onWrite: () -> Unit, onDismiss:
                 else tween(AppMotion.State, easing = AppMotion.EaseOut),
                 initialVelocity = direction * velocity,
             )
-            dismiss()
+            if (!dismiss()) {
+                offset.snapTo(0f)
+                leaving = false
+            }
         }
     }
     fun release(velocity: Float, p: Float) {

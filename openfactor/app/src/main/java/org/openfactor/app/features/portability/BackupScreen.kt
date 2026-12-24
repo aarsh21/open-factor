@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -43,14 +42,14 @@ internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, und
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val data by vm.data.collectAsState()
-    var saving by remember { mutableStateOf(false) }
+    val export = rememberDocumentExport()
+    val saving = export.busy
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
-            saving = true
+        if (export.chosen(uri != null) != null && uri != null) {
             scope.launch {
                 // Leaving the page never stops the file half way.
                 val result = withContext(Dispatchers.IO + NonCancellable) { writeDocument(context, uri) { vm.export(it) } }
-                saving = false
+                export.done()
                 snackbar.showSnackbar(if (result.isSuccess) "Everything is saved in the file" else "Couldn’t save the file: ${result.exceptionOrNull()?.message}")
             }
         }
@@ -65,7 +64,7 @@ internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, und
         Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // Said before the file exists, because afterwards it is out of the app's hands.
             Text("The file is not encrypted, so keep it private. Your sign-in and AI key are never in it.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-            PrimaryAction(if (saving) "Saving…" else "Save to a file", { save.launch("open-factor-${LocalDate.now()}.json") }, enabled = !saving)
+            PrimaryAction(if (saving) "Saving…" else "Save to a file", { export.ask { day -> save.launch("open-factor-$day.json") } }, enabled = !saving)
             QuietAction("Choose what to include", null, onChoose, Modifier.fillMaxWidth(), enabled = !saving)
         }
     }
@@ -76,3 +75,39 @@ internal fun writeDocument(context: Context, uri: Uri, write: (OutputStream) -> 
     // Truncate: a provider may hand back an existing, longer document.
     context.contentResolver.openOutputStream(uri, "wt")?.use(write) ?: error("Choose another folder")
 }.onFailure { runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) } }
+
+/** The picker survives recreation. A running writer owns its own stream until close. */
+internal class DocumentExport(private val state: androidx.compose.runtime.MutableState<ExportStep>) {
+    val busy get() = state.value != ExportStep.Idle
+
+    fun ask(launch: (LocalDate) -> Unit) {
+        if (busy) return
+        val today = LocalDate.now()
+        state.value = ExportStep.Picking(today)
+        try { launch(today) }
+        catch (_: android.content.ActivityNotFoundException) { done() }
+    }
+
+    fun chosen(present: Boolean): LocalDate? {
+        val day = (state.value as? ExportStep.Picking)?.day ?: return null
+        state.value = if (present) ExportStep.Writing else ExportStep.Idle
+        return day.takeIf { present }
+    }
+
+    fun done() { state.value = ExportStep.Idle }
+}
+
+internal sealed interface ExportStep {
+    data object Idle : ExportStep
+    data class Picking(val day: LocalDate) : ExportStep
+    data object Writing : ExportStep
+}
+
+@Composable
+internal fun rememberDocumentExport(): DocumentExport {
+    val saver = androidx.compose.runtime.saveable.Saver<ExportStep, LocalDate>(
+        save = { (it as? ExportStep.Picking)?.day }, restore = { ExportStep.Picking(it) },
+    )
+    val state = androidx.compose.runtime.saveable.rememberSaveable(stateSaver = saver) { mutableStateOf<ExportStep>(ExportStep.Idle) }
+    return remember { DocumentExport(state) }
+}

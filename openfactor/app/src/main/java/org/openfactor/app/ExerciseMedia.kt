@@ -68,8 +68,9 @@ fun ExerciseMedia(
     var playbackError by rememberSaveable(e.id) { mutableStateOf<String?>(null) }
     var player by remember(e.id) { mutableStateOf<ExoPlayer?>(null) }
     var frameReady by remember(e.id) { mutableStateOf(false) }
-    var buffering by remember(e.id) { mutableStateOf(false) }
-    var actuallyPlaying by remember(e.id) { mutableStateOf(false) }
+    var decoder by remember(e.id) { mutableStateOf(DecoderState.IDLE) }
+    val buffering = decoder == DecoderState.BUFFERING
+    val actuallyPlaying = decoder == DecoderState.PLAYING
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestActive by rememberUpdatedState(active)
@@ -99,17 +100,16 @@ fun ExerciseMedia(
     fun stopPlayback() {
         player?.let { engine ->
             position = engine.currentPosition.coerceAtLeast(0)
+            player = null
             engine.pause()
             engine.stop()
             engine.release()
-            player = null
             // A paused recomposer might never observe the intermediate unloaded state. A fresh
             // generation prevents a released engine from being reused on the next foreground.
             retry++
         }
         frameReady = false
-        actuallyPlaying = false
-        buffering = false
+        decoder = DecoderState.IDLE
         playback = playback.background()
     }
     DisposableEffect(lifecycle, e.id) {
@@ -178,28 +178,26 @@ fun ExerciseMedia(
                                 override fun onRenderedFirstFrame() {
                                     if (player === engine) frameReady = true
                                 }
-                                override fun onPlaybackStateChanged(state: Int) {
-                                    buffering = state == Player.STATE_BUFFERING && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                                }
-                                override fun onIsPlayingChanged(isPlaying: Boolean) {
-                                    actuallyPlaying = isPlaying && latestActive && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                                override fun onEvents(playerNow: Player, events: Player.Events) {
+                                    if (player !== engine || !latestActive || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+                                    decoder = engine.decoderState()
                                 }
                                 override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+                                    if (player !== engine) return
                                     item?.mediaId?.toIntOrNull()?.let { selected = it; position = 0 }
                                 }
                                 override fun onPlayerError(error: PlaybackException) {
                                     if (!latestActive || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) || player !== engine) return
                                     position = engine.currentPosition.coerceAtLeast(0)
                                     playback = playback.fail()
-                                    buffering = false
-                                    actuallyPlaying = false
+                                    decoder = DecoderState.IDLE
                                     playbackError = exerciseVideoErrorMessage(error.errorCodeName)
                                 }
                             }
                             player = engine
                             engine.addListener(listener)
                             engine.setPlaybackSpeed(latestSpeed)
-                            buffering = engine.playbackState == Player.STATE_BUFFERING
+                            decoder = engine.decoderState()
                             if (latestActive && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                                 engine.playWhenReady = latestPlaying
                                 if (early == null) engine.prepare()
@@ -211,8 +209,7 @@ fun ExerciseMedia(
                                     engine.removeListener(listener)
                                     engine.release()
                                     player = null
-                                    actuallyPlaying = false
-                                    buffering = false
+                                    decoder = DecoderState.IDLE
                                 }
                             }
                         }
@@ -315,4 +312,11 @@ fun exerciseVideoErrorMessage(codeName: String): String = when {
     codeName.contains("TIMEOUT") -> "Connection timed out. Try again."
     codeName.contains("NETWORK") -> "Couldn’t connect. Check your connection and retry."
     else -> "Video unavailable. Preview shown."
+}
+
+private enum class DecoderState { IDLE, BUFFERING, PLAYING }
+private fun Player.decoderState() = when {
+    isPlaying -> DecoderState.PLAYING
+    playbackState == Player.STATE_BUFFERING -> DecoderState.BUFFERING
+    else -> DecoderState.IDLE
 }

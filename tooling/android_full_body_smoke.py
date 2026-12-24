@@ -103,14 +103,14 @@ def settings():
 
 
 def history():
-    settings(); tap('Body Data'); tap('Measurements')
+    settings(); tap('Body data'); tap('Measurements')
 
 
 def history_top():
-    target('Body Data')
+    target('Body data')
     for _ in range(12):
         tree = nodes()
-        if any(n.get('text') == 'View Charts' for n in tree):
+        if any(n.get('content-desc') == 'View charts' for n in tree):
             return
         scroll = next(n for n in tree if n.get('scrollable') == 'true' and bounds(n)[3]-bounds(n)[1] > 500)
         left, top, right, bottom = bounds(scroll)
@@ -218,11 +218,11 @@ try:
     history_top(); assert state() == saved
     tap('Edit measurements '+day1, 'content-desc'); tap('Delete measurements', 'content-desc'); capture('full-body-delete-confirm')
     tap('Cancel'); target('Full Body'); back(); history_top(); assert state() == saved
-    tap('View Charts')
-    if 'bodyCharts' not in saved['preferences'].get('dismissedTutorials', []):
-        target('About body charts'); capture('chart-first-entry'); tap('Got it')
-        saved['preferences']['dismissedTutorials'] = sorted(set(saved['preferences'].get('dismissedTutorials', [])) | {'bodyCharts'})
-        assert state() == saved, 'Dismissing chart help changed unrelated saved data'
+    tap('View charts', 'content-desc')
+    target('Body charts')
+    assert not any(n.get('text') == 'Got it' for n in nodes())
+    capture('chart-first-entry')
+    assert state() == saved
     tap('Neck'); tap('Visual Body Fat'); tap('All'); target('26.13 %'); target('0 %')
     capture('visual-fat-chart'); assert state() == saved
     settings(); tap('Export Backup'); tap('Choose file')

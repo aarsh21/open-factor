@@ -354,4 +354,13 @@ class AppNavigatorTest {
         navigator.back()
         assertEquals(AppScreen.Root(AppTab.DASHBOARD), navigator.destination)
     }
+
+    @Test fun hidingFoodWhileEditingDropsTheHiddenReturnPath() {
+        val navigator = AppNavigator(AppScreen.Root(AppTab.FOOD))
+        val search = AppScreen.FoodSearch(10L, Meal.LUNCH, navigator.root)
+        navigator.navigate(AppScreen.FoodEditor("entry", false, search))
+        navigator.foodInBar(false)
+        assertEquals(AppScreen.Root(AppTab.DASHBOARD), navigator.destination)
+        assertEquals(navigator.destination, restored(navigator).root)
+    }
 }

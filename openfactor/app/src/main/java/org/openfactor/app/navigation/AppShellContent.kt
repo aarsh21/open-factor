@@ -66,10 +66,11 @@ internal fun AppShellContent(ctx: AppShellContext) {
     }
     val motion = LocalAppMotionEnabled.current
     val navigation = remember { SeekableTransitionState(destination) }
-    var scrubbing by remember { mutableStateOf(false) }
+    var gestureOwner by remember { mutableStateOf<AppDestination?>(null) }
+    val scrubbing = gestureOwner != null
     LaunchedEffect(destination) {
         navigation.animateTo(destination)
-        scrubbing = false
+        gestureOwner = null
     }
     val screenTransition = rememberTransition(navigation, label = "screen")
     PredictiveBackHandler((currentDestination as? AppScreen.Root)?.showsBar != true) { gesture ->
@@ -80,16 +81,18 @@ internal fun AppShellContent(ctx: AppShellContext) {
             gesture.collect { event ->
                 // The gesture scrubs the same pop transition a tap would play, so lifting the
                 // finger continues from exactly where the screen already is.
-                if (motion && revealed != null && revealed != navigation.currentState) {
-                    scrubbing = true
+                if (ctx.navigator.destination == from && motion && revealed != null && revealed != navigation.currentState) {
+                    gestureOwner = from
                     navigation.seekTo(event.progress, revealed)
                 }
             }
             ctx.navigator.back(from)
         } catch (cancelled: CancellationException) {
             ctx.scope.launch {
-                navigation.animateTo(navigation.currentState)
-                scrubbing = false
+                if (gestureOwner == from && ctx.navigator.destination == from) {
+                    navigation.animateTo(from.contentScreen)
+                    if (gestureOwner == from) gestureOwner = null
+                }
             }
             throw cancelled
         }
@@ -150,7 +153,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
                     tab,
                     { scrollEnergy },
                     onAdd = {
-                        ctx.ui.shortcuts = true
+                        ctx.ui.overlay = ShellOverlay.SHORTCUTS
                     },
                     onSelect = ctx.navigator::selectTab,
                 )

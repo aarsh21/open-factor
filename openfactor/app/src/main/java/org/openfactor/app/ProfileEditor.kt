@@ -30,22 +30,22 @@ internal val ProfileSetupDraftSaver = Saver<ProfileSetupDraft, String>(
 internal fun ProfileEditor(data: AppData, vm: WorkoutViewModel, onClose: () -> Unit) {
     var initial by rememberSaveable(stateSaver = ProfileSetupDraftSaver) { mutableStateOf(data.onboarding.profileDraft ?: data.profileSetupDraft()) }
     var draft by rememberSaveable(stateSaver = ProfileSetupDraftSaver) { mutableStateOf(initial) }
-    var pendingExit by rememberSaveable { mutableStateOf("") }
+    var pendingExit by rememberSaveable { mutableStateOf<ProfileExit?>(null) }
     var saveError by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val dirty = draft != initial
-    fun leave(action: String) {
+    fun leave(action: ProfileExit) {
         focus.clearFocus()
         if (dirty) pendingExit = action
-        else if (action == "review") { runPersistenceAction { vm.commands.restartOnboarding(); onClose() } } else onClose()
+        else if (action == ProfileExit.REVIEW) { runPersistenceAction { vm.commands.restartOnboarding(); onClose() } } else onClose()
     }
-    BackHandler { leave("close") }
+    BackHandler { leave(ProfileExit.CLOSE) }
     LaunchedEffect(data.scaleWeights) {
         initial = initial.refreshWeight(data.scaleWeights)
         draft = draft.refreshWeight(data.scaleWeights)
     }
     Column(Modifier.fillMaxSize().imePadding()) {
-        PageHeading("Profile", { leave("close") }, actions = {
+        PageHeading("Profile", { leave(ProfileExit.CLOSE) }, actions = {
             TextButton({
                 focus.clearFocus()
                 runPersistenceAction {
@@ -64,14 +64,14 @@ internal fun ProfileEditor(data: AppData, vm: WorkoutViewModel, onClose: () -> U
             HorizontalDivider(color = OF.line)
             ProfileTrainingFields(draft) { draft = it; saveError = null }
             saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton({ leave("review") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Review setup") }
+            TextButton({ leave(ProfileExit.REVIEW) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Review setup") }
         }
     }
-    if (pendingExit.isNotEmpty()) ConfirmDialog(
-        "Discard profile changes?", "Your saved profile will stay as it is.", "Discard", { pendingExit = "" }, {
+    if (pendingExit != null) ConfirmDialog(
+        "Discard profile changes?", "Your saved profile will stay as it is.", "Discard", { pendingExit = null }, {
             runPersistenceAction {
-                if (pendingExit == "review") vm.commands.restartOnboarding()
-                pendingExit = ""
+                if (pendingExit == ProfileExit.REVIEW) vm.commands.restartOnboarding()
+                pendingExit = null
                 onClose()
             }
         },
@@ -157,3 +157,5 @@ internal fun ProfileBodyFields(draft: ProfileSetupDraft, onChange: (ProfileSetup
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
+
+private enum class ProfileExit { CLOSE, REVIEW }

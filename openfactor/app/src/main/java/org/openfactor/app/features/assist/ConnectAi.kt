@@ -91,9 +91,8 @@ private fun ProviderPage(
     LaunchedEffect(problem) { if (problem != null) { keyboard?.hide(); withFrameNanos { }; said.bringIntoView() } }
     var asksModel by rememberSaveable { mutableStateOf(false) }
     var trying by remember { mutableStateOf<Job?>(null) }
-    var removing by rememberSaveable { mutableStateOf(false) }
-    var noting by rememberSaveable { mutableStateOf(false) }
-    if (noting && notes != null) FoodNoteSheet(null, notes.all, "Save", { noting = false }) { _, kept -> noting = false; notes.save(kept) }
+    var panel by rememberSaveable(provider) { mutableStateOf(ProviderPanel.NONE) }
+    if (panel == ProviderPanel.NOTES && notes != null) FoodNoteSheet(null, notes.all, "Save", { panel = ProviderPanel.NONE }) { _, kept -> panel = ProviderPanel.NONE; notes.save(kept) }
     val custom = provider == AiProvider.CUSTOM
     fun connect(typed: String) {
         if (trying != null) return
@@ -117,7 +116,7 @@ private fun ProviderPage(
         val copied = context.copiedText()
         if (aiKey(copied) == null) { badAddress = false; problem = "Copy the key first, then paste it here." } else { key = copied.trim(); connect(copied) }
     }
-    if (removing) ConfirmDialog("Remove the key?", "It is deleted from this phone. To use ${connection?.label ?: provider.label} again, paste it again.", "Remove", { removing = false }) { removing = false; onRemove() }
+    if (panel == ProviderPanel.DISCONNECT) ConfirmDialog("Remove the key?", "It is deleted from this phone. To use ${connection?.label ?: provider.label} again, paste it again.", "Remove", { panel = ProviderPanel.NONE }) { panel = ProviderPanel.NONE; onRemove() }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val tall = maxHeight > 440.dp
         val plane = if (maxHeight > 640.dp) maxHeight * .4f else if (tall) maxHeight * .3f else 132.dp * LocalDensity.current.fontScale.coerceAtMost(1.4f)
@@ -127,8 +126,8 @@ private fun ProviderPage(
                 ProviderPlane(connection?.label ?: provider.label, if (connection == null) "" else "Connected", connection != null, trying != null, Modifier.padding(top = 8.dp).height(plane))
                 if (connection != null) Column(Modifier.padding(top = 12.dp)) {
                     SettingsRow(Icons.Rounded.AutoAwesome, "AI", connection.model.name, onClick = onModels)
-                    if (notes != null) SettingsRow(Icons.Rounded.EditNote, "Notes about your food", spokenNotes("", notes.all), onClick = { noting = true })
-                    SettingsRow(Icons.Rounded.DeleteOutline, "Remove key", "", onClick = { removing = true })
+                    if (notes != null) SettingsRow(Icons.Rounded.EditNote, "Notes about your food", spokenNotes("", notes.all), onClick = { panel = ProviderPanel.NOTES })
+                    SettingsRow(Icons.Rounded.DeleteOutline, "Remove key", "", onClick = { panel = ProviderPanel.DISCONNECT })
                 } else Column(Modifier.padding(horizontal = Gutter).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val next = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
                     if (custom) InputField(server, { server = it; problem = null }, Modifier.fillMaxWidth(), label = { Text("Address") }, placeholder = { Text("https://") }, singleLine = true, isError = problem != null && badAddress, keyboardOptions = next)
@@ -192,3 +191,5 @@ private fun Context.copiedText(): String = runCatching {
 private fun Context.openPage(address: String) {
     try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } catch (_: ActivityNotFoundException) { }
 }
+
+private enum class ProviderPanel { NONE, DISCONNECT, NOTES }

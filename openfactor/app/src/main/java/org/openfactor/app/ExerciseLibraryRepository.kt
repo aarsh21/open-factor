@@ -36,7 +36,7 @@ internal class ExerciseLibraryRepository {
     val snapshot: LoadedExerciseLibrary? get() = (mutable.value as? ExerciseLibraryLoad.Ready)?.value
 
     @Synchronized fun load(context: Context) {
-        if (job?.isActive == true || snapshot != null) return
+        if (snapshot != null || (job?.isActive == true && mutable.value !is ExerciseLibraryLoad.Failed)) return
         val app = context.applicationContext
         mutable.value = ExerciseLibraryLoad.Loading
         job = scope.launch {

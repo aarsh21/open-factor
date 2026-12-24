@@ -30,10 +30,7 @@ fun WorkoutComposition(
     onDiscard: () -> Unit,
     canStart: Boolean = true,
 ) {
-    var menu by remember { mutableStateOf(false) }
-    var rename by remember { mutableStateOf(false) }
-    var gymPicker by remember { mutableStateOf(false) }
-    var discard by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(CompositionPanel.NONE) }
     var reordering by rememberSaveable { mutableStateOf(false) }
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     val muscles = draft.exercises.flatMap { byId[it.exerciseId]?.muscles.orEmpty() }.distinct()
@@ -44,21 +41,21 @@ fun WorkoutComposition(
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             },
             actions = {
-                IconButton({ gymPicker = true }) { Icon(Icons.Rounded.Warehouse, "Workout gym") }
+                IconButton({ panel = CompositionPanel.GYM }) { Icon(Icons.Rounded.Warehouse, "Workout gym") }
                 Box {
-                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "Composition options") }
-                    DropdownMenu(menu, { menu = false }) {
+                    IconButton({ panel = CompositionPanel.OPTIONS }) { Icon(Icons.Rounded.MoreVert, "Composition options") }
+                    DropdownMenu(panel == CompositionPanel.OPTIONS, { panel = CompositionPanel.NONE }) {
                         DropdownMenuItem(
                             text = { Text("Rename workout") },
-                            onClick = { menu = false; rename = true },
+                            onClick = { panel = CompositionPanel.RENAME },
                         )
                         DropdownMenuItem(
                             text = { Text(if (reordering) "Done reordering" else "Re-order") },
-                            onClick = { menu = false; reordering = !reordering },
+                            onClick = { panel = CompositionPanel.NONE; reordering = !reordering },
                         )
                         DropdownMenuItem(
                             text = { Text("Discard workout draft") },
-                            onClick = { menu = false; discard = true },
+                            onClick = { panel = CompositionPanel.DISCARD },
                         )
                     }
                 }
@@ -163,14 +160,14 @@ fun WorkoutComposition(
         }
         Box(Modifier.padding(18.dp)) { PrimaryAction("Start workout", { runPersistenceAction { onStart() } }, enabled = canStart) }
     }
-    if (rename) NameDialog("Rename workout", draft.name, { rename = false }) { name ->
+    if (panel == CompositionPanel.RENAME) NameDialog("Rename workout", draft.name, { panel = CompositionPanel.NONE }) { name ->
         runPersistenceAction {
             onEdit { it.copy(name = name.trim()) }
-            rename = false
+            panel = CompositionPanel.NONE
         }
     }
-    if (gymPicker) AlertDialog(
-        onDismissRequest = { gymPicker = false },
+    if (panel == CompositionPanel.GYM) AlertDialog(
+        onDismissRequest = { panel = CompositionPanel.NONE },
         title = { Text("Workout gym") },
         text = {
             LazyColumn {
@@ -178,19 +175,21 @@ fun WorkoutComposition(
                     TextButton({
                         runPersistenceAction {
                             onEdit { it.copy(gymId = gym.id) }
-                            gymPicker = false
+                            panel = CompositionPanel.NONE
                         }
                     }) { Text(gym.name) }
                 }
             }
         },
-        confirmButton = { TextButton({ gymPicker = false }) { Text("Cancel") } },
+        confirmButton = { TextButton({ panel = CompositionPanel.NONE }) { Text("Cancel") } },
     )
-    if (discard) ConfirmDialog(
+    if (panel == CompositionPanel.DISCARD) ConfirmDialog(
         "Discard workout draft?",
         "This removes this composition. Saved workouts, programs and history stay unchanged.",
         "Discard",
-        { discard = false },
-        { runPersistenceAction { onDiscard(); discard = false } },
+        { panel = CompositionPanel.NONE },
+        { runPersistenceAction { onDiscard(); panel = CompositionPanel.NONE } },
     )
 }
+
+private enum class CompositionPanel { NONE, OPTIONS, RENAME, GYM, DISCARD }

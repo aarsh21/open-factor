@@ -27,14 +27,14 @@ fun ExerciseDetail(
     onSettings: (() -> Unit)? = null,
     onOpenWorkout: ((String) -> Unit)? = null,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable(e.id) { mutableStateOf(ExerciseTab.GUIDE) }
     val detailListState = rememberLazyListState()
     val mediaVisible by remember {
         derivedStateOf { detailListState.firstVisibleItemIndex == 0 }
     }
     var collapsedSections by rememberSaveable(e.id) { mutableStateOf(emptyList<Int>()) }
-    val history = remember(data.history, e.id, tab == 2) {
-        if (tab != 2) return@remember emptyList()
+    val history = remember(data.history, e.id, tab == ExerciseTab.HISTORY) {
+        if (tab != ExerciseTab.HISTORY) return@remember emptyList()
         data.history.filter { w -> w.exercises.any { entry ->
             entry.exerciseId == e.id && entry.sets.any { it.completed }
         } }.sortedByDescending { it.startedAt }
@@ -61,9 +61,9 @@ fun ExerciseDetail(
                 }
             },
         )
-        SecondaryTabRow(tab, containerColor = OF.background) {
-            listOf("Guide", "Muscles", "History").forEachIndexed { i, s ->
-                Tab(tab == i, { tab = i }, text = { Text(s) })
+        SecondaryTabRow(tab.ordinal, containerColor = OF.background) {
+            ExerciseTab.entries.forEach { choice ->
+                Tab(tab == choice, { tab = choice }, text = { Text(choice.label) })
             }
         }
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -71,10 +71,10 @@ fun ExerciseDetail(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = detailListState,
-                contentPadding = if (tab == 0) PaddingValues(bottom = 18.dp) else PaddingValues(18.dp),
+                contentPadding = if (tab == ExerciseTab.GUIDE) PaddingValues(bottom = 18.dp) else PaddingValues(18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (tab == 0) {
+                if (tab == ExerciseTab.GUIDE) {
                     item { ExerciseMedia(e, mediaViewportHeight, active = mediaVisible, streaming = data.preferences.videoStreaming) }
                     if (instructions.isNotBlank())
                         sections.forEachIndexed { index, (heading, text) ->
@@ -101,7 +101,7 @@ fun ExerciseDetail(
                                 }
                             }
                         }
-                } else if (tab == 1) {
+                } else if (tab == ExerciseTab.MUSCLES) {
                     item { ExerciseAnatomy(e, if (data.onboarding.gender == ProfileGender.WOMAN) "female" else "male") }
                     if (e.properties.isNotEmpty())
                         item {
@@ -200,3 +200,5 @@ private fun markdownItems(text: String): List<Pair<String?, String>> =
 
 /** Catalog property names are stored in title case; labels on a page are not. */
 private fun String.sentenceCase() = take(1) + drop(1).lowercase()
+
+private enum class ExerciseTab(val label: String) { GUIDE("Guide"), MUSCLES("Muscles"), HISTORY("History") }

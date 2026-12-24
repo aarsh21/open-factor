@@ -137,4 +137,22 @@ class SetRowSwipeTest {
         assertNull(data.setRemovalUndo(data.withRemovedSet("missing", "first")))
         assertNull(AppData().setRemovalUndo(AppData().withRemovedSet("row", "first")))
     }
+
+    @Test fun aRejectedDeleteReturnsTheRowAndAllowsRetry() = kotlinx.coroutines.runBlocking {
+        val swipe = SetRowSwipeState(this)
+        swipe.motion = false
+        var attempts = 0
+        swipe.onDelete = { ++attempts == 2 }
+        swipe.offset.snapTo(-99f)
+        swipe.height.snapTo(0f)
+        swipe.delete()
+        kotlinx.coroutines.yield()
+        org.junit.Assert.assertFalse(swipe.leaving)
+        org.junit.Assert.assertEquals(1f, swipe.height.value, 0f)
+        org.junit.Assert.assertEquals(0f, swipe.offset.value, 0f)
+        swipe.delete()
+        swipe.delete()
+        kotlinx.coroutines.yield()
+        org.junit.Assert.assertEquals(2, attempts)
+    }
 }

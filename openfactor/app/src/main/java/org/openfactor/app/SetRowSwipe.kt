@@ -49,6 +49,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /*
  * Set rows swipe toward the reading end to log and toward the start to delete. Distances here are
@@ -163,7 +165,7 @@ internal class SetRowSwipeState(private val scope: CoroutineScope) {
 
     internal var canLog = false
     internal var onLog: () -> Unit = {}
-    internal var onDelete: () -> Unit = {}
+    internal var onDelete: () -> Boolean = { false }
     internal var motion = true
     internal var haptics: HapticFeedback? = null
     internal var density: Density = Density(1f)
@@ -232,13 +234,20 @@ internal class SetRowSwipeState(private val scope: CoroutineScope) {
                     initialVelocity = velocity.coerceAtMost(0f),
                 )
                 height.animateTo(0f, tween(AppMotion.State, easing = AppMotion.EaseOut))
-            } } finally { onDelete() }
+            } } finally {
+                if (!onDelete()) withContext(NonCancellable) {
+                    offset.snapTo(0f)
+                    armed.snapTo(0f)
+                    height.snapTo(1f)
+                    leaving = false
+                }
+            }
         }
     }
 }
 
 @Composable
-internal fun rememberSetRowSwipe(canLog: Boolean, onLog: () -> Unit, onDelete: () -> Unit): SetRowSwipeState {
+internal fun rememberSetRowSwipe(canLog: Boolean, onLog: () -> Unit, onDelete: () -> Boolean): SetRowSwipeState {
     val scope = rememberCoroutineScope()
     val state = remember { SetRowSwipeState(scope) }
     val motion = LocalAppMotionEnabled.current

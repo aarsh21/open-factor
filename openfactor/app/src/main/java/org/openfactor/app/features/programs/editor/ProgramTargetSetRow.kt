@@ -41,10 +41,10 @@ internal fun ProgramTargetSetRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        var menu by remember { mutableStateOf(false) }
+        var openMenu by remember(index) { mutableStateOf(TargetMenu.NONE) }
         Box {
             TextButton(
-                { menu = true },
+                { openMenu = TargetMenu.SET },
                 Modifier.size(48.dp)
                     .clip(RoundedCornerShape(50))
                     .background(OF.elevated),
@@ -52,12 +52,12 @@ internal fun ProgramTargetSetRow(
             ) {
                 Text("${index + 1}")
             }
-            DropdownMenu(menu, { menu = false }) {
+            DropdownMenu(openMenu == TargetMenu.SET, { openMenu = TargetMenu.NONE }) {
                 DropdownMenuItem(
                     text = { Text("Remove set") },
                     onClick = {
                         onRemove()
-                        menu = false
+                        openMenu = TargetMenu.NONE
                     },
                 )
             }
@@ -102,10 +102,9 @@ internal fun ProgramTargetSetRow(
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Number),
         )
-        var rirMenu by remember { mutableStateOf(false) }
         Box {
             TextButton(
-                { rirMenu = true },
+                { openMenu = TargetMenu.RIR },
                 Modifier.size(48.dp)
                     .clip(RoundedCornerShape(50))
                     .background(OF.elevated)
@@ -117,13 +116,13 @@ internal fun ProgramTargetSetRow(
             ) {
                 Text(input.rir.ifEmpty { "–" })
             }
-            DropdownMenu(rirMenu, { rirMenu = false }) {
+            DropdownMenu(openMenu == TargetMenu.RIR, { openMenu = TargetMenu.NONE }) {
                 (listOf("") + (0..maxRir).map { it.toString() }).forEach { value ->
                     DropdownMenuItem(
                         text = { Text(value.ifEmpty { "Not set" }) },
                         onClick = {
                             onReplace(input.copy(rir = value))
-                            rirMenu = false
+                            openMenu = TargetMenu.NONE
                         },
                     )
                 }
@@ -131,3 +130,5 @@ internal fun ProgramTargetSetRow(
         }
     }
 }
+
+private enum class TargetMenu { NONE, SET, RIR }

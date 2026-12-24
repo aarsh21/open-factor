@@ -24,7 +24,34 @@ fun loggingMetricsOf(exercise: Exercise?): List<SetMetric> = exercise?.loggingMe
  * Undo offers end with the first real edit. Navigation (selection and the effort prompts it records),
  * the rest timer, pausing and a device clock correction are not edits, so they never withdraw an offer.
  */
-fun Workout.sameWorkAs(other: Workout): Boolean = copy(
+fun Workout.sameWorkAs(other: Workout): Boolean = withClockOf(other).copy(
     selectedExerciseId = other.selectedExerciseId, effortPrompts = other.effortPrompts,
-    restUntil = other.restUntil, startedAt = other.startedAt, pausedAt = other.pausedAt, pausedDurationMs = other.pausedDurationMs,
 ) == other
+
+internal fun Workout.withClockOf(other: Workout): Workout = copy(
+    restUntil = other.restUntil, startedAt = other.startedAt, pausedAt = other.pausedAt, pausedDurationMs = other.pausedDurationMs,
+)
+
+sealed interface FinishStep {
+    data object Unavailable : FinishStep
+    data class Correct(val message: String, val entryId: String) : FinishStep
+    data object Review : FinishStep
+    data object Confirm : FinishStep
+}
+
+enum class SetCommit { REJECTED, LOGGED, UNCHECKED }
+
+/** Repeated taps, including a callback from an outgoing row, must never toggle a newer completion. */
+fun WorkoutCommands.commitSet(
+    workoutId: String, exerciseId: String, setId: String, wasCompleted: Boolean, lastTime: LoggedSet?,
+): SetCommit = withSnapshot { before ->
+    fun AppData.row() = active?.takeIf { it.id == workoutId }?.exercises?.find { it.id == exerciseId }
+        ?.sets?.find { it.id == setId }
+    if (before.row()?.completed != wasCompleted) return@withSnapshot SetCommit.REJECTED
+    toggleSetCompletion(exerciseId, setId, lastTime)
+    when (data.value.row()?.completed) {
+        null, wasCompleted -> SetCommit.REJECTED
+        true -> SetCommit.LOGGED
+        false -> SetCommit.UNCHECKED
+    }
+}

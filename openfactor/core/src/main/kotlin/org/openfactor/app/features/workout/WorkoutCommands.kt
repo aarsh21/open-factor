@@ -110,6 +110,20 @@ class WorkoutCommands(
     private fun metricsFor(entry: SessionExercise, d: AppData): List<SetMetric> =
         entry.metrics(catalog().find { it.id == entry.exerciseId } ?: d.customExercises.find { it.id == entry.exerciseId })
 
+    /** Take the decision and enqueue effort questions against one locked workout. */
+    @Synchronized fun prepareFinish(workoutId: String): FinishStep {
+        val data = _data.value
+        val workout = data.active?.takeIf { it.id == workoutId } ?: return FinishStep.Unavailable
+        if (workout.completedSets() == 0) return FinishStep.Unavailable
+        val catalog = exercises(data)
+        val corrections = workout.setCorrections({ metricsFor(it, data) }) { entry ->
+            catalog.find { it.id == entry.exerciseId }?.title ?: entry.exerciseName ?: "Exercise"
+        }
+        val message = corrections.finishBlockedMessage()
+        if (message != null) return FinishStep.Correct(message, corrections.first().entryId)
+        return if (askEffortBeforeFinish()) FinishStep.Review else FinishStep.Confirm
+    }
+
     /** True when an owed effort question must be answered or skipped before the finish confirmation. */
     @Synchronized fun askEffortBeforeFinish(): Boolean {
         update { d -> d.copy(active = d.active?.withEffortPromptsBeforeFinish(d.preferences) { metricsFor(it, d) }) }
@@ -142,7 +156,7 @@ class WorkoutCommands(
     }
 
     fun prepareWorkout() = update { d ->
-        if (d.workoutDraft != null) d
+        if (d.draftPhase != DraftPhase.ABSENT) d
         else d.copy(workoutDraft = WorkoutDraft(gymId = d.gyms.firstOrNull()?.id))
     }
 
@@ -156,12 +170,14 @@ class WorkoutCommands(
         })
     }
 
-    fun discardWorkoutDraft() = update { it.copy(workoutDraft = null) }
+    fun discardWorkoutDraft(expected: WorkoutDraft? = null) = update {
+        if (expected != null && expected != it.workoutDraft) it else it.copy(workoutDraft = null)
+    }
 
-    fun startWorkoutDraft(): Boolean {
+    fun startWorkoutDraft(expected: WorkoutDraft? = null): Boolean {
         var started = false
         update { data ->
-            if (data.active != null || data.workoutDraft == null) data
+            if (data.draftPhase != DraftPhase.READY || (expected != null && data.workoutDraft != expected)) data
             else data.startWorkoutDraft(nowMillis()).also { started = true }
         }
         return started
@@ -187,11 +203,13 @@ class WorkoutCommands(
     }
 
     fun startRest(seconds: Int) = editActive {
-        it.copy(restUntil = nowMillis() + seconds * 1000L)
+        it.copy(restUntil = if (seconds > 0) nowMillis() + seconds * 1000L else 0L)
     }
 
     fun extendRest(seconds: Int) = editActive {
-        it.copy(restUntil = maxOf(nowMillis(), it.restUntil) + seconds * 1000L)
+        val now = nowMillis()
+        val until = maxOf(now, it.restUntil) + seconds * 1000L
+        it.copy(restUntil = until.takeIf { end -> end > now } ?: 0L)
     }
 
     fun clearRest() = editActive { it.copy(restUntil = 0) }
@@ -322,7 +340,9 @@ class WorkoutCommands(
 
     fun workoutNotes(notes: String) = editActive { it.copy(notes = notes) }
 
-    fun discard() = update { it.copy(active = null) }
+    fun discard(expectedId: String? = null) = update {
+        if (expectedId == null || it.active?.id == expectedId) it.copy(active = null) else it
+    }
 
     fun finish(saveTemplate: Boolean = false, expectedWorkoutId: String? = null): String? {
         var finishedId: String? = null
@@ -344,7 +364,8 @@ class WorkoutCommands(
         return finishedId
     }
 
-    fun deleteWorkout(id: String) = update {
+    fun deleteWorkout(id: String, expected: Workout? = null) = update {
+        if (expected != null && (expected.id != id || expected !in it.history)) return@update it
         it.copy(history = it.history.filterNot { w -> w.id == id },
             pastWorkoutEdit = it.pastWorkoutEdit?.takeUnless { edit -> edit.original.id == id })
     }

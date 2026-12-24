@@ -39,10 +39,13 @@ private fun scheduleUpload(context: Context) {
 class HistoryUploadWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         serial.withLock {
-            val session = SyncVault(applicationContext).load() ?: return@withLock Result.success()
             try {
+                val session = SyncVault(applicationContext).load() ?: return@withLock Result.success()
                 SyncLedger(applicationContext, "open_factor").use { ledger ->
-                    if (ledger.connected(session.sessionId) && ledger.pending() > 0) upload(session, ledger)
+                    when (ledger.uploadState(session.sessionId)) {
+                        UploadState.DETACHED, UploadState.IDLE -> return@withLock Result.success()
+                        UploadState.PENDING -> upload(session, ledger)
+                    }
                 }
                 Result.success()
             } catch (e: CancellationException) {
@@ -62,11 +65,11 @@ private fun Exception.retryable() = when (this) {
 private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     val api = SyncApi(session.server, session.token)
     if (api.info() != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
-    var singles = false
+    var mode = UploadMode.BATCH
     while (true) {
         currentCoroutineContext().ensureActive()
         val waiting = ledger.batch(session.sessionId)
-        val batch = if (singles && waiting.length() > 1) org.json.JSONArray().put(waiting.getJSONObject(0)) else waiting
+        val batch = mode.select(waiting)
         if (batch.length() == 0) break
         val results = try {
             api.push(session.generation, batch)
@@ -75,7 +78,7 @@ private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
             // A batch refusal says nothing about which workout was too large. Retry unchanged,
             // individually; only a single rejected operation goes back to pending.
             if (batch.length() == 1) ledger.rejectedSize(session.sessionId, batch.getJSONObject(0))
-            singles = true
+            mode = UploadMode.SINGLE
             continue
         }
         ledger.acknowledge(session.sessionId, batch, results)
@@ -92,60 +95,78 @@ internal class HistorySync(
     override val state = MutableStateFlow(SyncUiState())
     private val vault = SyncVault(context)
     private val ledger get() = store.ledger
-    private var preview: SyncSession? = null
-    @Volatile private var session: SyncSession? = null
-    @Volatile private var closed = false
+    private sealed interface Connection {
+        data object Offline : Connection
+        data class Preview(val candidate: SyncSession) : Connection
+        data class Connected(val saved: SyncSession) : Connection
+        data object Closed : Connection
+    }
+
+    @Volatile private var connection: Connection = Connection.Offline
+    @Volatile private var generation = 0L
+    private val session get() = (connection as? Connection.Connected)?.saved
+    private val preview get() = (connection as? Connection.Preview)?.candidate
+    private val closed get() = connection == Connection.Closed
 
     fun foreground() {
         if (!SyncVault.exists(context)) return
-        runAction {
-            commands() // Startup recovery must finish before the first network request.
+        runAction { started ->
+            val owner = commands()
             if (store.hasRecoveryPayloads()) throw RecoveryPending()
             val saved = vault.load() ?: throw IdentityChanged()
-            if (!ledger.connected(saved.sessionId)) throw IdentityChanged()
-            session = saved
-            state.update { it.copy(connected = true, server = saved.server, username = saved.username, sessionId = saved.sessionId) }
+            owner.withSnapshot {
+                check(!closed && generation == started)
+                if (!ledger.connected(saved.sessionId)) throw IdentityChanged()
+                connection = Connection.Connected(saved)
+                state.update { it.copy(connected = true, server = saved.server, username = saved.username, sessionId = saved.sessionId) }
+            }
             refreshStatus()
             exchange()
         }
     }
 
     fun historyChanged() {
-        if (session == null || ledger.applyingRemote) return
+        val owner = session ?: return
+        if (ledger.applyingReplacement) return
         scope.launch(Dispatchers.IO) {
-            if (session == null || closed) return@launch
+            if (session !== owner) return@launch
             scheduleUpload(context)
             syncNow()
         }
     }
 
-    fun close() { closed = true }
+    fun close() { connection = Connection.Closed }
 
-    /** Called under the commands lock before restore. A late response cannot pass the session check. */
-    fun beforeRestore() {
-        if (!SyncVault.exists(context) && session == null && preview == null) return
-        store.pauseSync()
-        session = null
-        preview = null
-        vault.clear()
-        WorkManager.getInstance(context).cancelUniqueWork(JOB)
-        state.value = SyncUiState(error = "Sync paused for restore. Reconnect to review and combine histories.")
+    /** Under the command lock, only after the snapshot and ledger detachment have committed. */
+    fun afterRestore() {
+        generation++
+        val wasLinked = connection is Connection.Connected || connection is Connection.Preview || SyncVault.exists(context)
+        if (!closed) connection = Connection.Offline
+        state.value = if (wasLinked) SyncUiState(error = "Sync paused for restore. Reconnect to review and combine histories.")
+            else SyncUiState()
+        if (wasLinked) {
+            // The ledger is authoritative even if a process dies during housekeeping.
+            runCatching { vault.clear() }
+            runCatching { WorkManager.getInstance(context).cancelUniqueWork(JOB) }
+        }
     }
 
-    private fun runAction(keepError: Boolean = false, block: suspend () -> Unit) {
+    private fun runAction(keepError: Boolean = false, block: suspend (Long) -> Unit) {
+        val started = generation
         scope.launch(Dispatchers.IO) {
             serial.withLock {
-                if (closed) return@withLock
+                if (closed || generation != started) return@withLock
                 state.update { it.copy(busy = true, error = if (keepError) it.error else null) }
                 try {
-                    block()
+                    block(started)
                     refreshStatus()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    if (closed || generation != started) return@withLock
                     if (e.retryable() && session != null) runCatching { scheduleUpload(context) }
                     runCatching { refreshStatus() }
-                    state.update { it.copy(error = e.messageForUser()) }
+                    state.update { if (generation == started) it.copy(error = e.messageForUser()) else it }
                 } finally {
                     state.update { it.copy(busy = false) }
                 }
@@ -156,7 +177,8 @@ internal class HistorySync(
     private fun Exception.messageForUser(): String = when (this) {
         is RecoveryPending -> "Finish recovering local data before connecting."
         is EditingHistory -> "Finish editing this workout, then sync again."
-        is IdentityChanged -> "Server or saved session changed. Disconnect and reconnect to review history."
+        is IdentityChanged -> if (session == null) "Saved session changed. Sign in again to review history."
+            else "Server or saved session changed. Disconnect and reconnect to review history."
         is SyncHttpException -> when (status) {
             401, 403 -> if (session == null) "Check your username and password." else "Session expired. Disconnect and sign in again."
             409 -> "Server history changed. Reconnect to review your workouts."
@@ -176,10 +198,10 @@ internal class HistorySync(
         val last = ledger.lastSync()
         val conflicts = ledger.conflicts()
         val sizeWarning = if (ledger.oversized()) "A workout is too large to sync. Shorten its notes and try again." else null
-        state.update { it.copy(pending = pending, lastSync = last, conflicts = conflicts, error = it.error ?: sizeWarning) }
+        state.update { if (session !== saved) it else it.copy(pending = pending, lastSync = last, conflicts = conflicts, error = it.error ?: sizeWarning) }
     }
 
-    override fun signIn(server: String, username: String, password: String) = runAction {
+    override fun signIn(server: String, username: String, password: String) = runAction { started ->
         check(session == null && preview == null)
         if (store.hasRecoveryPayloads()) throw RecoveryPending()
         val api = SyncApi(server)
@@ -194,18 +216,19 @@ internal class HistorySync(
             throw failure
         }
         val (saved, remoteCount) = candidate
-        preview = saved
         // Decide and attach under the same lock as Finish. A workout completed during login must
         // still get the upload question, even if the phone was empty when Sign in was tapped.
         try {
             val owner = commands()
             owner.withSnapshot { data ->
+                check(!closed && generation == started)
+                connection = Connection.Preview(saved)
                 val count = data.history.count { it.finishedAt != null }
                 if (count == 0) attach(saved, owner, data)
                 else state.value = SyncUiState(saved.server, saved.username, busy = true, preview = SyncPreview(count, remoteCount))
             }
         } catch (failure: Exception) {
-            preview = null
+            if (preview === saved) connection = Connection.Offline
             runCatching { client.revoke(login.sessionId) }
             throw failure
         }
@@ -216,7 +239,7 @@ internal class HistorySync(
 
     override fun cancelPreview() = runAction {
         val candidate = preview ?: return@runAction
-        preview = null
+        connection = Connection.Offline
         state.value = SyncUiState(server = candidate.server, username = candidate.username)
         runCatching { SyncApi(candidate.server, candidate.token).revoke(candidate.sessionId) }
     }
@@ -239,8 +262,7 @@ internal class HistorySync(
             vault.clear()
             throw e
         }
-        session = saved
-        preview = null
+        connection = Connection.Connected(saved)
         state.value = SyncUiState(saved.server, saved.username, connected = true, busy = true, sessionId = saved.sessionId)
     }
 
@@ -269,14 +291,12 @@ internal class HistorySync(
             currentCoroutineContext().ensureActive()
             val cursor = ledger.cursor(saved.sessionId)
             val json = api.pull(saved.generation, cursor, 16)
-            val more = json.getBoolean("more")
-            val next = json.getLong("cursor")
-            check(!more || next > cursor)
-            if (json.getJSONArray("changes").length() != 0 || cursor != next) {
-                install(saved) { ledger.page(saved.sessionId, json) }
+            val step = downloadStep(cursor, json.getLong("cursor"), json.getBoolean("more"), json.getJSONArray("changes").length())
+            if (step != DownloadStep.CURRENT) {
+                install(saved) { ledger.page(saved.sessionId, json, cursor) }
             }
-        } while (more)
-        ledger.markSynced(saved.sessionId)
+        } while (step == DownloadStep.CONTINUE)
+        if (session === saved) ledger.markSynced(saved.sessionId)
     }
 
     override fun syncNow() = runAction { exchange() }
@@ -284,7 +304,7 @@ internal class HistorySync(
     private fun loadDevices() {
         val saved = session ?: return
         val devices = SyncApi(saved.server, saved.token).devices()
-        if (session === saved) state.update { it.copy(devices = devices) }
+        state.update { if (session === saved) it.copy(devices = devices) else it }
     }
 
     override fun refreshDevices() = runAction(keepError = true) { loadDevices() }
@@ -308,12 +328,30 @@ internal class HistorySync(
         commands().withSnapshot {
             store.pauseSync()
             vault.clear()
-            session = null
+            connection = Connection.Offline
             WorkManager.getInstance(context).cancelUniqueWork(JOB)
             state.value = SyncUiState()
         }
         if (saved != null) runCatching { SyncApi(saved.server, saved.token).revoke(saved.sessionId) }.onFailure {
             state.update { s -> s.copy(error = "Disconnected locally. Revoke this device from another phone when online.") }
         }
+    }
+}
+
+internal enum class UploadMode {
+    BATCH, SINGLE;
+
+    fun select(waiting: org.json.JSONArray) =
+        if (this == SINGLE && waiting.length() > 1) org.json.JSONArray().put(waiting.getJSONObject(0)) else waiting
+}
+
+internal enum class DownloadStep { CURRENT, LAST_PAGE, CONTINUE }
+
+internal fun downloadStep(cursor: Long, next: Long, more: Boolean, count: Int): DownloadStep {
+    require(next >= cursor && (next > cursor || !more && count == 0))
+    return when {
+        more -> DownloadStep.CONTINUE
+        next > cursor -> DownloadStep.LAST_PAGE
+        else -> DownloadStep.CURRENT
     }
 }

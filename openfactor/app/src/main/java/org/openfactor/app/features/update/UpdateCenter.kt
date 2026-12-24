@@ -63,7 +63,12 @@ internal class UpdateCenter(
         // Known since an earlier start of the app: still waiting, without asking again.
         kept.getString(FOUND, null)?.takeIf { possible }?.let(AppUpdate::decode)?.takeIf { it.version > installed }?.let(UpdateState::Found) ?: UpdateState.Quiet)
     val state = current.asStateFlow()
-    private var job: Job? = null
+    private sealed interface Operation {
+        val job: Job
+        class Check(override val job: Job) : Operation
+        class Download(override val job: Job) : Operation
+    }
+    @Volatile private var operation: Operation? = null
 
     private val looksItself = MutableStateFlow(kept.getBoolean(LOOKS, true))
     /** Whether it looks by itself, once a day. Looking by hand always works. */
@@ -109,18 +114,22 @@ internal class UpdateCenter(
     /** [quietly] says nothing when it fails: nobody asked. */
     fun look(quietly: Boolean = false) {
         val before = current.value
-        if (!possible || job?.isActive == true) return
+        if (!possible || operation?.job?.isActive == true) return
         if (!quietly && before.update == null) current.value = UpdateState.Looking
-        job = scope.launch {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             val answer = try { withContext(work) { newest() } } catch (_: IOException) {
+                coroutineContext.ensureActive()
                 kept.edit().putLong(TRIED, now()).apply()
                 if (before.update == null) current.value = if (quietly) before else UpdateState.Stuck(null, UpdateProblem.OFFLINE)
                 return@launch
             }
+            coroutineContext.ensureActive()
             // A file already waiting to be installed is not thrown away because the same version was seen again.
             if (answer == null) current.value = UpdateState.Newest
             else if (before !is UpdateState.Ready || before.update.version != answer.version) current.value = UpdateState.Found(answer)
         }
+        operation = Operation.Check(job)
+        job.start()
     }
 
     /** What is out right now, noted for later starts. Null when this is the newest. */
@@ -139,17 +148,18 @@ internal class UpdateCenter(
     fun fetch() {
         val update = current.value.update ?: return
         if (current.value is UpdateState.Getting || current.value is UpdateState.Ready) return
-        val before = job
+        val before = operation?.job
         // After a failure what was known may be the reason: a release can be withdrawn or replaced.
         val stale = current.value is UpdateState.Stuck
         current.value = UpdateState.Getting(update, File(folder, update.fileName).length().coerceAtMost(update.bytes))
-        job = scope.launch {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             // Two of them would write into the same file.
             before?.cancelAndJoin()
-            current.value = try {
+            val outcome = try {
                 // What was known about it did not fit the file, so the next start asks again instead of trusting it.
                 withContext(work) {
                     val wanted = if (stale) newest() else update
+                    coroutineContext.ensureActive()
                     if (wanted == null) UpdateState.Newest else {
                         if (wanted != update) current.update { if (it is UpdateState.Getting) UpdateState.Getting(wanted, 0) else it }
                         download(wanted)
@@ -158,13 +168,17 @@ internal class UpdateCenter(
             } catch (_: IOException) {
                 UpdateState.Stuck(current.value.update ?: update, if (folder.usableSpace < SPARE) UpdateProblem.FULL else UpdateProblem.OFFLINE)
             }
+            coroutineContext.ensureActive()
+            current.value = outcome
         }
+        operation = Operation.Download(job)
+        job.start()
     }
 
     /** What has arrived stays, so carrying on later starts where it stopped. */
     fun stop() {
         val getting = current.value as? UpdateState.Getting ?: return
-        job?.cancel()
+        (operation as? Operation.Download)?.job?.cancel()
         current.value = UpdateState.Found(getting.update)
     }
 
@@ -191,7 +205,7 @@ internal class UpdateCenter(
                         if (have > update.bytes) break
                         if (have - shown >= update.bytes / 200) {
                             shown = have
-                            current.update { if (it is UpdateState.Getting) UpdateState.Getting(update, have) else it }
+                            current.update { if (context[Job]?.isActive == true && it is UpdateState.Getting && it.update == update) UpdateState.Getting(update, have) else it }
                         }
                     }
                 }

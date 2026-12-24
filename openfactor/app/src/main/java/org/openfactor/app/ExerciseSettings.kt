@@ -23,11 +23,11 @@ fun ExerciseSettingsScreen(
     workoutRestSeconds: Int,
     onBack: () -> Unit,
     onSave: (ExerciseDefaults) -> Unit,
-    onInfo: () -> Unit,
+    info: @Composable (onClose: () -> Unit) -> Unit,
     onDuplicate: () -> Unit,
     onArchive: (Boolean) -> Unit,
 ) {
-    var editor by rememberSaveable(exercise.id) { mutableStateOf("") }
+    var editor by rememberSaveable(exercise.id, exercise.archived) { mutableStateOf(DefaultEditor.CLOSED) }
     Column(Modifier.fillMaxSize()) {
         PageHeading(exercise.title, onBack)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
@@ -40,7 +40,7 @@ fun ExerciseSettingsScreen(
                             supportingContent = { Text("Instructions, details and history") },
                             leadingContent = { Icon(Icons.Rounded.Info, null) },
                             trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
-                            modifier = Modifier.clickable(onClick = onInfo),
+                            modifier = Modifier.clickable { editor = DefaultEditor.INFO },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                         ListItem(
@@ -48,7 +48,7 @@ fun ExerciseSettingsScreen(
                             supportingContent = { Text(defaults.note.ifBlank { "Display a note every time you work out with this exercise." }) },
                             leadingContent = { Icon(Icons.Rounded.EditNote, null) },
                             trailingContent = { Text(if (defaults.note.isBlank()) "Add" else "Edit", color = MaterialTheme.colorScheme.primary) },
-                            modifier = Modifier.clickable { editor = "note" },
+                            modifier = Modifier.clickable { editor = DefaultEditor.NOTE },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                         )
                         ListItem(
@@ -92,7 +92,7 @@ fun ExerciseSettingsScreen(
                         supportingContent = { Text(defaults.restSeconds?.let { "${it}s" } ?: "Default · ${workoutRestSeconds}s") },
                         leadingContent = { Icon(Icons.Rounded.Timer, null) },
                         trailingContent = { Text("Edit", color = MaterialTheme.colorScheme.primary) },
-                        modifier = Modifier.clickable { editor = "rest" },
+                        modifier = Modifier.clickable { editor = DefaultEditor.REST },
                         colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                     )
                 }
@@ -109,14 +109,17 @@ fun ExerciseSettingsScreen(
             }
         }
     }
-    if (editor.isNotEmpty()) {
-        val rest = editor == "rest"
+    if (exercise.archived || editor == DefaultEditor.CLOSED) return
+    if (editor == DefaultEditor.INFO) {
+        info { editor = DefaultEditor.CLOSED }
+    } else {
+        val rest = editor == DefaultEditor.REST
         var text by rememberSaveable(exercise.id, editor) {
             mutableStateOf(if (rest) defaults.restSeconds?.toString().orEmpty() else defaults.note)
         }
         val valid = !rest || text.isBlank() || text.toIntOrNull()?.let { it in 0..1800 } == true
         AlertDialog(
-            onDismissRequest = { editor = "" },
+            onDismissRequest = { editor = DefaultEditor.CLOSED },
             title = { Text(if (rest) "Rest timer" else "Exercise note") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,11 +140,13 @@ fun ExerciseSettingsScreen(
                 TextButton({
                     runPersistenceAction {
                         onSave(if (rest) defaults.copy(restSeconds = text.toIntOrNull()) else defaults.copy(note = text))
-                        editor = ""
+                        editor = DefaultEditor.CLOSED
                     }
                 }, enabled = valid) { Text("Save") }
             },
-            dismissButton = { TextButton({ editor = "" }) { Text("Cancel") } },
+            dismissButton = { TextButton({ editor = DefaultEditor.CLOSED }) { Text("Cancel") } },
         )
     }
 }
+
+private enum class DefaultEditor { CLOSED, INFO, NOTE, REST }

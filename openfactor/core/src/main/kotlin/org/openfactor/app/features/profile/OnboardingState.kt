@@ -58,3 +58,10 @@ data class OnboardingState(
                 )
     }
 }
+
+enum class SetupPhase { REQUIRED, DEFERRED, COMPLETE }
+val OnboardingState.phase get() = when {
+    completed -> SetupPhase.COMPLETE
+    deferred -> SetupPhase.DEFERRED
+    else -> SetupPhase.REQUIRED
+}

@@ -36,8 +36,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,20 +66,64 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /** The camera also takes a photo of a meal once somebody can read it. [note] is what will be said along with it. */
-internal class PlateReader(val note: String, val onNote: () -> Unit, val onPhoto: (ByteArray) -> Unit)
+internal class PlateReader(
+    val note: String,
+    val onNote: () -> Unit,
+    private val editing: () -> Boolean,
+    private val read: (ByteArray) -> Unit,
+) {
+    // Hold the bytes in the scanner's coroutine while the note sheet is open. Leaving cancels it.
+    suspend fun deliver(photo: ByteArray) {
+        snapshotFlow(editing).first { !it }
+        read(photo)
+    }
+}
 
-/** One photo, in memory only. It never becomes a file in the phone's gallery. */
+/** One camera or gallery request owns the scanner through decoding and delivery. */
 @Stable
-internal class Shutter {
-    var pressed by mutableStateOf(false)
-    /** The camera can take a picture. Somebody quicker than the camera is only kept waiting, not told that it failed. */
-    var open by mutableStateOf(false)
+internal class Shutter(picking: Boolean = false) {
+    private enum class Input { IDLE, PICKER, GALLERY, CAMERA }
+    private var input by mutableStateOf(if (picking) Input.PICKER else Input.IDLE)
+    private var bound by mutableStateOf(false)
+    val busy get() = input != Input.IDLE
+    val pressed get() = input == Input.CAMERA
+    val picking get() = input == Input.PICKER
+    var failed by mutableStateOf(false)
+        private set
+
+    fun bound() { bound = true }
+    fun unbound() { bound = false }
+
+    fun pick(launch: () -> Unit) {
+        if (busy) return
+        input = Input.PICKER
+        failed = false
+        try { launch() } catch (_: android.content.ActivityNotFoundException) {
+            cancelPick()
+            failed = true
+        }
+    }
+
+    fun cancelPick() { if (picking) input = Input.IDLE }
+
+    suspend fun receive(gallery: Boolean, load: suspend () -> ByteArray?, deliver: suspend (ByteArray) -> Unit) {
+        if (input != (if (gallery) Input.PICKER else Input.IDLE)) return
+        input = if (gallery) Input.GALLERY else Input.CAMERA
+        failed = false
+        try {
+            val photo = load()
+            if (photo != null) deliver(photo) else failed = true
+        } finally {
+            input = Input.IDLE
+        }
+    }
+
     val use: ImageCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
         .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
             .setResolutionStrategy(ResolutionStrategy(android.util.Size(2560, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()).build()
 
     suspend fun take(edge: Int): ByteArray? {
-        withTimeoutOrNull(5_000) { snapshotFlow { open }.first { it } } ?: return null
+        withTimeoutOrNull(5_000) { snapshotFlow { bound }.first { it } } ?: return null
         val worker = Executors.newSingleThreadExecutor()
         return try {
             suspendCancellableCoroutine { waiting ->
@@ -94,55 +140,48 @@ internal class Shutter {
 }
 
 @Composable
-internal fun rememberShutter() = remember { Shutter() }
+internal fun rememberShutter() = rememberSaveable(
+    // Android can return a picker result to a rebuilt screen. In-memory work belongs to the old one.
+    saver = Saver<Shutter, Boolean>(save = { it.picking }, restore = { Shutter(it) }),
+) { Shutter() }
 
 /** What the person knows and the camera cannot see, the shutter, and a barcode typed by hand. The camera reads barcodes by itself. */
 @Composable
-internal fun PlateControls(plate: PlateReader, shutter: Shutter?, onType: () -> Unit) {
+internal fun PlateControls(plate: PlateReader, shutter: Shutter, camera: Boolean, onType: () -> Unit) {
     Row(Modifier.padding(bottom = 10.dp).clip(OF.action).background(Color.Black.copy(alpha = .5f)).clickable(role = Role.Button, onClick = plate.onNote).heightIn(min = 48.dp).padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.EditNote, null, Modifier.size(22.dp), tint = Color.White)
         Text(plate.note.ifEmpty { "Add a note" }, Modifier.semantics { if (plate.note.isNotEmpty()) contentDescription = "Note: ${plate.note}" }, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    ShutterRow(shutter, LONG_EDGE, plate.onPhoto) {
+    ShutterRow(shutter, camera, LONG_EDGE, plate::deliver) {
         IconButton(onType, Modifier.size(56.dp)) { Icon(Icons.Rounded.Keyboard, "Type a barcode", Modifier.size(26.dp), tint = Color.White) }
     }
 }
 
 /** A photo already taken, the shutter, and whatever else the page has to offer beside it. */
 @Composable
-internal fun ShutterRow(shutter: Shutter?, edge: Int, onPhoto: (ByteArray) -> Unit, end: @Composable () -> Unit) {
+internal fun ShutterRow(shutter: Shutter, camera: Boolean, edge: Int, onPhoto: suspend (ByteArray) -> Unit, end: @Composable () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val feel = LocalFeel.current
-    var failed by remember { mutableStateOf(false) }
-    // Without a camera the page already says so.
-    val usable by rememberUpdatedState(shutter != null)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val photo = withContext(Dispatchers.IO) { context.mealPhoto(uri, edge) }
-            failed = photo == null
-            photo?.let(onPhoto)
+        if (uri == null) shutter.cancelPick()
+        else scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            shutter.receive(gallery = true, { withContext(Dispatchers.IO) { context.mealPhoto(uri, edge) } }, onPhoto)
         }
     }
-    fun take(with: Shutter) {
-        if (with.pressed) return
-        with.pressed = true
-        failed = false
-        feel.play(Touch.KEY)
-        scope.launch {
-            val photo = with.take(edge)
-            failed = photo == null && usable
-            if (photo != null) onPhoto(photo) else with.pressed = false
-        }
-    }
-    if (failed) Text("That photo couldn’t be read", Modifier.padding(bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White, style = MaterialTheme.typography.titleMedium)
+    if (shutter.failed) Text("That photo couldn’t be read", Modifier.padding(bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = Color.White, style = MaterialTheme.typography.titleMedium)
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.size(56.dp)) {
+        if (shutter.busy) Spacer(Modifier.size(56.dp))
+        else IconButton({ shutter.pick { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) } }, Modifier.size(56.dp)) {
             Icon(Icons.Rounded.PhotoLibrary, "Choose a photo", Modifier.size(26.dp), tint = Color.White)
         }
-        if (shutter != null) ShutterButton(shutter.pressed) { take(shutter) } else Spacer(Modifier.size(76.dp))
-        end()
+        if (camera && (!shutter.busy || shutter.pressed)) ShutterButton(shutter.pressed) {
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                shutter.receive(gallery = false, { feel.play(Touch.KEY); shutter.take(edge) }, onPhoto)
+            }
+        } else Spacer(Modifier.size(76.dp))
+        if (shutter.busy) Spacer(Modifier.size(56.dp)) else end()
     }
 }
 

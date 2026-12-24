@@ -42,10 +42,9 @@ internal fun ProgramEditorDayHeader(
     onRename: () -> Unit,
     onOptions: () -> Unit,
 ) {
-    var gymMenu by remember { mutableStateOf(false) }
-    var dayMenu by remember { mutableStateOf(false) }
+    var openMenu by remember(day.id) { mutableStateOf(DayMenu.NONE) }
     val at = p.days.indexOf(day)
-    fun edit(change: (TrainingProgram) -> TrainingProgram) { dayMenu = false; runPersistenceAction { vm.commands.editProgramDraft(change) } }
+    fun edit(change: (TrainingProgram) -> TrainingProgram) { openMenu = DayMenu.NONE; runPersistenceAction { vm.commands.editProgramDraft(change) } }
     fun move(by: Int) = edit { plan -> plan.copy(days = plan.days.toMutableList().apply { add(at + by, removeAt(at)) }) }
     PageHeading(p.name.ifBlank { "New program" }, onBack) { IconButton(onOptions) { Icon(Icons.Rounded.Tune, "Program settings") } }
     Row(
@@ -68,21 +67,21 @@ internal fun ProgramEditorDayHeader(
         Text(if (day.exercises.isEmpty()) "" else day.name, Modifier.weight(1f).semantics { heading() }, style = SectionStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
         // Nothing to train with on a rest day, so no gym to choose.
         if (day.exercises.isNotEmpty()) Box {
-            TextButton({ gymMenu = true }) {
+            TextButton({ openMenu = DayMenu.GYM }) {
                 Icon(Icons.Rounded.Warehouse, null, Modifier.size(18.dp), tint = OF.muted)
                 Text(" ${gyms.find { it.id == day.gymId }?.name ?: gyms.firstOrNull()?.name ?: "Gym"}", color = OF.muted)
             }
-            DropdownMenu(gymMenu, { gymMenu = false }) {
+            DropdownMenu(openMenu == DayMenu.GYM, { openMenu = DayMenu.NONE }) {
                 gyms.forEach { g ->
-                    DropdownMenuItem({ Text(g.name) }, { gymMenu = false; runPersistenceAction { editProgramDay(vm, day.id) { it.copy(gymId = g.id) } } })
+                    DropdownMenuItem({ Text(g.name) }, { openMenu = DayMenu.NONE; runPersistenceAction { editProgramDay(vm, day.id) { it.copy(gymId = g.id) } } })
                 }
             }
         }
         val menu = day.exercises.isNotEmpty() || p.days.size > 1
         if (menu) Box {
-            IconButton({ dayMenu = true }) { Icon(Icons.Rounded.MoreVert, "Change ${day.name}") }
-            DropdownMenu(dayMenu, { dayMenu = false }) {
-                if (day.exercises.isNotEmpty()) DropdownMenuItem({ Text("Rename day") }, { dayMenu = false; onRename() })
+            IconButton({ openMenu = DayMenu.DAY }) { Icon(Icons.Rounded.MoreVert, "Change ${day.name}") }
+            DropdownMenu(openMenu == DayMenu.DAY, { openMenu = DayMenu.NONE }) {
+                if (day.exercises.isNotEmpty()) DropdownMenuItem({ Text("Rename day") }, { openMenu = DayMenu.NONE; onRename() })
                 if (at > 0) DropdownMenuItem({ Text("Move earlier") }, { move(-1) })
                 if (at < p.days.lastIndex) DropdownMenuItem({ Text("Move later") }, { move(1) })
                 if (p.days.size > 1) DropdownMenuItem({ Text("Remove day") }, { edit { plan -> plan.copy(days = plan.days.filterNot { it.id == day.id }) } })
@@ -90,3 +89,5 @@ internal fun ProgramEditorDayHeader(
         }
     }
 }
+
+private enum class DayMenu { NONE, GYM, DAY }
