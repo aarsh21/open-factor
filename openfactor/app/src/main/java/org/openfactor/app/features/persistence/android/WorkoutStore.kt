@@ -2,6 +2,7 @@ package org.openfactor.app
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.io.File
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -18,10 +19,12 @@ data class StorageRecovery(
     val historyUnavailable: Boolean = false,
 )
 
-class WorkoutStore(private val context: Context, private val preferencesName: String = "open_factor") {
+class WorkoutStore internal constructor(private val context: Context, private val preferencesName: String, freeSpace: (File) -> Long) {
+    constructor(context: Context, preferencesName: String = "open_factor") : this(context, preferencesName, File::getUsableSpace)
+
     private val storageLock = storageLocks.computeIfAbsent("${context.filesDir.absolutePath}/$preferencesName") { Shared() }
     private inline fun <T> locked(block: () -> T): T = synchronized(storageLock, block)
-    private val historyArchive = WorkoutHistoryArchive(context, preferencesName)
+    private val historyArchive = WorkoutHistoryArchive(context, preferencesName, freeSpace)
     private val prefs = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
     // SharedPreferences rewrites its whole XML on commit: keep large checkpoints outside the hot file.
     private val recoveryPrefs = context.getSharedPreferences("${preferencesName}_recovery", Context.MODE_PRIVATE)
@@ -31,6 +34,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
     private val authority get() = if (prefs.getBoolean("sync_storage_v1", false)) Authority.LEDGER else Authority.PREFERENCES
     private fun primary(): String? = if (authority == Authority.LEDGER) ledger.snapshot() else prefs.getString("data", null)
     private var savedHistory: List<Workout>? = null
+    private var replacing = false
     internal var catalogNames: () -> Map<String, String> = { emptyMap() }
     private fun names(data: AppData) = catalogNames() + data.customExercises.associate { it.id to it.name }
     private var unreadable: List<String> = emptyList()
@@ -60,7 +64,8 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         if (raw == null && checkpoint == null) return AppData()
         if (decoded != null) {
             unreadable = emptyList()
-            storageLock.opened = raw.takeIf { it != checkpoint || storageLock.opened != null }
+            storageLock.opened = raw.takeIf { it != checkpoint || storageLock.opened != null || recoveryPrefs.contains(BEFORE_RESTORE) }
+            storageLock.restored = false
             return decoded
         }
         // Independent of the alert and the lifetime of the exported originals. Only a successful
@@ -71,18 +76,23 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         val previous = decode(checkpoint)
         // A damaged history archive must not empty the app, nor may a complete but older checkpoint hide what was saved
         // since: keep the newest readable settings and every readable record of both, and say what may be missing.
-        val partial = StorageRecoverySnapshot.salvage(raw, checkpoint, historyArchive::copy, historyArchive::read)
+        fun salvage(newer: String?, older: String?) = StorageRecoverySnapshot.salvage(newer, older, historyArchive::copy, historyArchive::read)
+        // A checkpoint from before a restore is another history. The two are never mixed: it takes over only when no
+        // workout of the restored one can be read.
+        val restored = if (recoveryPrefs.contains(BEFORE_RESTORE)) salvage(raw, null) else null
+        val recovered = restored?.takeIf { it.history.isNotEmpty() || previous == null }
+            ?: if (recoveryPrefs.contains(BEFORE_RESTORE)) previous ?: salvage(null, checkpoint) else salvage(raw, checkpoint) ?: previous
         fallback = when {
-            previous != null -> Fallback.CHECKPOINT
-            partial != null -> Fallback.PARTIAL
-            else -> Fallback.EMPTY
+            recovered == null -> Fallback.EMPTY
+            previous != null && recovered !== restored -> Fallback.CHECKPOINT
+            else -> Fallback.PARTIAL
         }
         // Missing primary preferences are not a fresh install when a checkpoint still exists. Keep the
-        // original, and an unreadable checkpoint that differs, before initialization can replace them.
-        unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { previous == null && raw != null && it != raw })
+        // original, and a checkpoint that holds anything else than what is shown, before initialization can replace them.
+        unreadable = listOfNotNull(raw ?: checkpoint, checkpoint?.takeIf { raw != null && it != raw && (previous == null || recovered != previous) })
         // If this commit fails, save() includes preservation in the same atomic commit as new data.
         if (preserveUnreadable(recoveryPrefs.edit().putString(SHARING_RECOVERY, recoveryId)).commit()) unreadable = emptyList()
-        return partial ?: previous ?: AppData()
+        return recovered ?: AppData()
     }
 
     /**
@@ -90,7 +100,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
      * digit. When a full phone refuses it, no archive is removed and the next save tries again.
      */
     private fun keepCheckpoint() {
-        storageLock.opened?.let { if (recoveryPrefs.edit().putString("data_last_good", it).commit()) storageLock.opened = null }
+        val opened = storageLock.opened ?: return
+        fun written() = recoveryPrefs.edit().putString("data_last_good", opened).apply { if (!storageLock.restored) remove(BEFORE_RESTORE) }.commit()
+        if (written() || historyArchive.makeRoom(refused = false) && written()) storageLock.opened = null
     }
 
     /**
@@ -131,6 +143,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
             check(ledger.snapshot() == raw)
             if (migrating) {
                 storageLock.opened = raw
+                storageLock.restored = false
                 keepCheckpoint()
                 check(storageLock.opened == null) { "Could not keep a checkpoint" }
                 commitOrUndo(prefs.edit().putBoolean("sync_storage_v1", true).remove("data")) { remove("sync_storage_v1").putString("data", previous) }
@@ -157,15 +170,35 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     internal fun pauseSync() = locked { if (authority == Authority.LEDGER) ledger.detach() }
 
-    /** Before a restore, which must not lean on a file that was damaged after it was read. */
-    internal fun distrustArchives() = locked { historyArchive.forget() }
+    /** The next save replaces everything, and must not lean on a file that was damaged after it was read. */
+    internal fun beforeRestore() = locked {
+        historyArchive.forget()
+        replacing = true
+    }
 
     /** For the quiet moment after opening: the first change is then saved as quickly as the ones after it. */
     fun prepare(data: AppData) = locked { historyArchive.prepare(data) }
 
     fun save(data: AppData) = locked {
         keepCheckpoint()
-        val raw = historyArchive.encode(data)
+        val restoring = replacing
+        replacing = false
+        val raw = try { commit(data, protect = true) } catch (failure: Exception) {
+            // Nothing that is only there for safety stands in the way of saving.
+            if (!historyArchive.makeRoom(refused = true)) throw failure
+            commit(data, protect = false)
+        }
+        if (restoring) {
+            storageLock.restored = true
+            recoveryPrefs.edit().putBoolean(BEFORE_RESTORE, true).commit()
+        }
+        savedHistory = data.history
+        unreadable = emptyList()
+        if (storageLock.opened == null) historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
+    }
+
+    private fun commit(data: AppData, protect: Boolean): String {
+        val raw = historyArchive.encode(data, recoveryPrefs.getString("data_last_good", null), protect)
         if (authority == Authority.LEDGER) {
             if (unreadable.isNotEmpty()) check(preserveUnreadable(recoveryPrefs.edit()).commit())
             val before = savedHistory ?: checkNotNull(decode(primary())).history
@@ -174,9 +207,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
             val before = prefs.getString("data", null)
             commitOrUndo(preserveUnreadable(prefs.edit()).putString("data", raw)) { putString("data", before) }
         }
-        savedHistory = data.history
-        unreadable = emptyList()
-        if (storageLock.opened == null) historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
+        return raw
     }
 
     fun recovery(): StorageRecovery? = locked {
@@ -281,6 +312,8 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     internal companion object {
         private const val SHARING_RECOVERY = "sharing_recovery"
+        /** There while the checkpoint is what the phone held before a backup was restored. */
+        private const val BEFORE_RESTORE = "checkpoint_before_restore"
         internal fun usesLedger(context: Context, name: String = "open_factor"): Boolean =
             context.getSharedPreferences(name, Context.MODE_PRIVATE).getBoolean("sync_storage_v1", false)
 
@@ -296,8 +329,14 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
             context.getSharedPreferences("${name}_recovery", Context.MODE_PRIVATE)
         }
 
-        /** What stores of the same data have in common. [opened] was read at this start and is not the checkpoint yet. */
-        private class Shared { var opened: String? = null }
+        /**
+         * What stores of the same data have in common. [opened] was read at this start and is not the checkpoint yet.
+         * [restored]: a backup has replaced it since.
+         */
+        private class Shared {
+            var opened: String? = null
+            var restored = false
+        }
 
         // A reader must finish before another store can prune the archive it just referenced.
         private val storageLocks = java.util.concurrent.ConcurrentHashMap<String, Shared>()

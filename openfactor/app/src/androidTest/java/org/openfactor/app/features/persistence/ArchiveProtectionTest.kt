@@ -129,18 +129,97 @@ class ArchiveProtectionTest {
         assertNull(f.store().recovery())
     }
 
-    @Test fun copiesLeaveTheRoomThatTheSnapshotNeeds() = withFixture { f ->
-        val old = f.openedFrom0221(history(64))
-        val raw = f.prefs.getString("data", null)!!
-        val after = AppData(history = history(65))
-        fun archive(free: Long) = WorkoutHistoryArchive(f.context, f.name) { free }.also { assertEquals(history(64), it.decode(raw).history) }
-        val large = after.copy(active = Workout(name = "Live", notes = "x".repeat(200_000)))
-        assertEquals(large, archive(1_000_000).let { it.decode(it.encode(large)) })
-        assertFalse("its snapshot needs the room", copiesOf(f.directory).exists())
-        assertEquals("nor is the whole history written again", 2, f.directory.list()!!.size)
-        assertEquals(after, archive(1_000_000).let { it.decode(it.encode(after)) })
-        assertTrue("there is enough beside a small one", f.copy(old).isFile)
-        assertEquals(2, copiesOf(f.directory).list()!!.size)
+    /** A full phone that has room again as soon as the store looks for some. */
+    private fun Fixture.crowded(block: (WorkoutStore) -> Unit) {
+        val inTheWay = listOf("xml", "xml.bak").map { File(context.dataDir, "shared_prefs/$name.$it") }
+        val store = WorkoutStore(context, name) { inTheWay.forEach { it.deleteRecursively() }; 0L }
+        store.load()
+        inTheWay.forEach { it.delete(); check(File(it, "something").mkdirs()) }
+        try { block(store) } finally { inTheWay.filter { it.isDirectory }.forEach { it.deleteRecursively() } }
+    }
+
+    @Test fun whatIsOnlyThereForSafetyMakesWayForASaveThatDoesNotFit() {
+        for (copiesFail in listOf(false, true)) withFixture { f ->
+            val old = f.openedFrom0221(history(64))
+            if (copiesFail) copiesOf(f.directory).writeText("in the way")
+            f.crowded { store ->
+                store.save(AppData(history = history(65)))
+                assertEquals("neither copies nor the whole history once more", 2, f.directory.list()!!.size)
+                assertTrue(copiesOf(f.directory).list().orEmpty().isEmpty())
+                assertTrue(old in f.workouts)
+                assertEquals(history(65), f.store().load().history)
+                copiesOf(f.directory).delete()
+                store.save(AppData(history = history(66)))
+                assertTrue("the next change tries again", f.workouts.all { f.file(it).isFile && f.copy(it).isFile })
+                assertEquals(history(66), f.store().load().history)
+            }
+        }
+    }
+
+    @Test fun aSaveThatFailsWithRoomToSpareKeepsEveryCopy() = withFixture { f ->
+        f.openedFrom0221(history(64))
+        val store = f.store()
+        store.load()
+        store.save(AppData(history = history(65)))
+        val copies = copiesOf(f.directory).list()!!.toSet()
+        whileUnwritable(f.context, f.name) {
+            assertThrows(IllegalStateException::class.java) { store.save(AppData(history = history(65), preferences = Preferences(pounds = true))) }
+        }
+        assertEquals(copies, copiesOf(f.directory).list()!!.toSet())
+        assertEquals(history(65), f.store().load().history)
+    }
+
+    /** The file is gone when the workout is finished, and written again under the name that the checkpoint knows. */
+    @Test fun aFileThatIsWrittenAgainForTheCheckpointIsNotSharedWithItEither() = withFixture { f ->
+        val old = f.openedFrom0221(history(32))
+        copiesOf(f.directory).writeText("in the way")
+        val store = f.store()
+        store.load()
+        assertTrue(f.file(old).delete())
+        store.save(AppData(history = history(33)))
+        assertFalse(old in f.workouts)
+        f.file(old).writeText("damaged")
+        assertEquals(history(33), f.store().load().history)
+    }
+
+    @Test fun aWorkoutThatWasFinishedAndLostIsStillGoingInTheCheckpoint() = withFixture { f ->
+        val going = Workout(id = "going", name = "Going", startedAt = 1_800_000_000_000L)
+        f.store().save(AppData(active = going))
+        val store = f.store()
+        assertEquals(going, store.load().active)
+        store.save(AppData(history = listOf(going.copy(finishedAt = 1_800_003_600_000L))))
+        damageWithItsCopy(f.directory, f.workouts.single())
+        val recovering = f.store()
+        assertEquals(going, recovering.load().active)
+        assertEquals(1, recovering.recovery()!!.originalCount)
+    }
+
+    /** What the phone held before a backup was restored is another history: kept to be exported, never mixed in. */
+    @Test fun aRestoredBackupIsNotMixedWithWhatItReplaced() {
+        for (workoutsAreLost in listOf(false, true)) withFixture { f ->
+            val before = AppData(history = history(3), nutrition = NutritionLog(listOf(eaten("old", 1))))
+            f.store().save(before)
+            val store = f.store()
+            assertEquals(before, store.load())
+            val backup = AppData(active = history(3)[0].copy(finishedAt = null), history = history(2),
+                nutrition = NutritionLog(listOf(eaten("jan", 1), eaten("feb", 2))))
+            store.beforeRestore()
+            store.save(backup)
+            f.file(f.month("2026-01")).writeText("damaged")
+            if (workoutsAreLost) damageWithItsCopy(f.directory, f.workouts.single())
+            val recovering = f.store()
+            assertEquals(if (workoutsAreLost) before else backup.copy(nutrition = NutritionLog(listOf(eaten("feb", 2)))), recovering.load())
+            assertEquals(if (workoutsAreLost) 1 else 2, recovering.recovery()!!.originalCount)
+        }
+        // From the next start on, the checkpoint belongs to the restored data and fills in again.
+        withFixture { f ->
+            f.store().save(AppData(history = history(1)))
+            f.store().run { load(); beforeRestore(); save(AppData(history = history(4), nutrition = NutritionLog(listOf(eaten("jan", 1))))) }
+            val known = f.store().load()
+            f.store().run { load(); save(known.copy(preferences = Preferences(pounds = true))) }
+            f.prefs.edit().putString("data", f.snapshot.put("storageFood", JSONObject()).toString()).commit()
+            assertEquals(known.copy(preferences = Preferences(pounds = true)), f.store().load())
+        }
     }
 
     /** Before Android 11, a file is renamed to its backup while it is written again. The phone can turn off right then. */

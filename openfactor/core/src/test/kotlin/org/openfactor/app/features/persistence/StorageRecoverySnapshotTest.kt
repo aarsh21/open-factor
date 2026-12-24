@@ -98,7 +98,7 @@ class StorageRecoverySnapshotTest {
         assertEquals(f.all.take(3), left(f.older(f.a, f.b, f.c).apply { getJSONObject("storageFood").put("2026-02", "not a digest") }, f.older(f.b, f.c, f.d)).history)
         assertEquals(f.february, left(f.raw(f.a).put("storageFood", JSONObject().put("2026-02", f.feb)), f.older(f.b)).nutrition.entries)
         // A list of food that names no month, or cannot be read, is a lost list. So is a damaged snapshot with nothing left.
-        for (list in listOf(JSONObject(), "not a list", JSONObject().put("not a month", f.jan))) {
+        for (list in listOf(JSONObject(), "not a list", JSONObject().put("not a month", "not a digest"))) {
             val lost = f.raw(f.a, f.b, f.c, f.d).put("storageFood", list)
             assertThrows(Exception::class.java) { StorageRecoverySnapshot.decode(lost.toString(), f.read) }
             left(lost, f.older(f.b)).let {
@@ -106,6 +106,20 @@ class StorageRecoverySnapshotTest {
                 assertEquals(food, it.nutrition.entries)
             }
         }
+        // The entries know their month, whatever they are filed under. If those cannot be read either, the older one has them.
+        val misfiled = f.raw(f.a, f.b, f.c, f.d).put("storageFood", JSONObject().put("2026-02", f.feb).put("2026-0x", f.jan))
+        assertEquals(food, left(misfiled, null).nutrition.entries)
+        assertEquals(f.february, left(misfiled, null, f.without(f.jan)).nutrition.entries)
+        misfiled.getJSONObject("storageFood").put("2026-0x", "0".repeat(64))
+        assertEquals(food, left(misfiled, f.older(f.b)).nutrition.entries)
+        // A workout that is still going never comes back as a finished one as well, nor the other way round.
+        fun going(json: JSONObject, workout: Workout) = json.put("active", DataCodec.document(AppData(active = workout.copy(finishedAt = null))).getJSONObject("active"))
+        left(going(f.raw(), f.all[1]), f.older(f.b, f.c)).let {
+            assertEquals(f.all[1].id, it.active?.id)
+            assertEquals(listOf(f.all[2]), it.history)
+        }
+        assertNull(left(f.raw(f.a, "gone"), going(f.older(f.b), f.all[0])).active)
+        assertEquals(f.all[2].id, left(f.raw(f.a, "gone"), going(f.older(f.b), f.all[2])).active?.id)
         val noWorkouts = f.raw().apply { remove("storageHistory"); remove("storageHistoryChecksum"); getJSONObject("storageFood").put("2026-02", "0".repeat(64)) }
         assertEquals(f.all.drop(1), left(noWorkouts, f.older(f.b, f.c, f.d)).history)
         assertEquals("taken whole, they stay in their order", f.all.drop(1).reversed(), left(f.raw(), f.older(f.d, f.c, f.b)).history)

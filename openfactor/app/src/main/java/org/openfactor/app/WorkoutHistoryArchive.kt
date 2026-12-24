@@ -26,6 +26,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     @Volatile private var usedCopy = false
     private var uncopied: List<String> = emptyList()
     private var kept: Set<String> = emptySet()
+    /** The whole history that the last [encode] wrote once more, and the files it stands in for. */
+    private var whole: Pair<String, List<Pair<String, List<Workout>>>>? = null
     // What is on disk. Records are only ever listed here with the archive that holds exactly them.
     private var cachedHistory: List<Workout>? = null
     private var cachedPieces: List<Pair<String, List<Workout>>> = emptyList()
@@ -64,17 +66,16 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         return data
     }
 
-    fun encode(data: AppData): String {
+    /** [protect]: with what is only there for safety, of which [checkpoint] says what matters most. */
+    fun encode(data: AppData, checkpoint: String? = null, protect: Boolean = true): String {
         // Another store may have pruned since. One look at the folder answers for every archive.
         val stored = directory.list().orEmpty().toHashSet()
+        whole = null
         keepHistory(data.history, stored)
         val food = foodKeys(data.nutrition.entries, stored)
-        val raw = snapshot(data, food)
-        // Only the snapshot and its checkpoint are still to be written, so the room they need is known.
-        return if (protectHistory(data.history, ROOM_TO_SAVE + raw.length * ROOM_PER_CHARACTER)) raw else snapshot(data, food)
-    }
-
-    private fun snapshot(data: AppData, food: Map<YearMonth, String>): String {
+        // After everything that has to be written, and before the snapshot makes the files count.
+        if (protect && uncopied.isNotEmpty()) protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
+        uncopied = emptyList()
         val history = cachedPieces.map { it.first }
         val archives = LinkedHashMap<String, Any>()
         // A history that fits one archive is written the way every version reads it.
@@ -111,25 +112,43 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
                 pieces.firstOrNull { it.second === own } ?: (write(DataCodec.encodeHistory(own)) to own)
             }
             uncopied = cachedPieces.map { it.first } - copied
-            // By name: a history that is divided again can arrive at the very files that the checkpoint names.
             kept = cachedPieces.map { it.first }.filterTo(HashSet()) { stored.holds(it) }
             cachedHistory = history
         }
     }
 
     /**
-     * Copies what has none yet. A file that was there before is also what the startup checkpoint relies on. Where such a
-     * file can have no copy, the whole history is written once more instead, as every version up to 0.22.1 did: then one
-     * damaged file never costs both. Returns whether the files that hold the history are still the same.
+     * Copies what has none yet. What was there before, or is named by the startup checkpoint, is what both rely on. Where
+     * such a file can have no copy, the whole history is written once more instead, as every version up to 0.22.1 did:
+     * then one damaged file never costs both. On a phone too full for either the workout is saved all the same, and the
+     * next change of the history tries again. Nobody guesses what still fits: see [makeRoom].
      */
-    private fun protectHistory(history: List<Workout>, reserved: Long): Boolean {
-        val bare = uncopied.filterNot { keepCopy(it, reserved) }
-        uncopied = emptyList()
-        if (bare.none { it in kept }) return true
-        // Too full for either: the workout is saved all the same, and the next change of the history tries again.
-        val size = cachedPieces.sumOf { File(directory, "${it.first}.json").length() }
-        if (freeSpace(directory) <= size + reserved) return true
-        return try { cachedPieces = listOf(write(DataCodec.encodeHistory(history)) to history); false } catch (_: IOException) { true }
+    private fun protectHistory(history: List<Workout>, checkpoint: Set<String>, stored: Set<String>) {
+        val (shared, own) = uncopied.partition { it in kept || it in checkpoint }
+        // One at a time: the first that fails says that the whole history is needed, which takes the room of the copies.
+        val copied = shared.takeWhile(::keepCopy)
+        if (copied.size == shared.size) return own.forEach(::keepCopy)
+        copied.forEach { File(copies, "$it.json").delete() }
+        try {
+            val digest = write(DataCodec.encodeHistory(history))
+            if (!stored.holds(digest)) whole = digest to cachedPieces
+            cachedPieces = listOf(digest to history)
+        } catch (_: IOException) { copied.forEach(::keepCopy) }
+    }
+
+    /**
+     * For a save that failed on a phone that is nearly full: removes what is only there for safety, so that it can be
+     * tried again without. A copy stays while the file it stands for is damaged. [refused]: what [encode] returned last
+     * was not saved, so nothing names the whole history it may have written. Returns whether anything was removed.
+     */
+    fun makeRoom(refused: Boolean): Boolean {
+        if (freeSpace(directory) > PLENTY) return false
+        val unneeded = copies.listFiles().orEmpty().filterTo(mutableListOf()) { intact(directory, it.name.substringBefore(".json")) }
+        if (refused) whole?.let { (digest, pieces) ->
+            cachedPieces = pieces
+            unneeded += File(directory, "$digest.json")
+        }
+        return unneeded.count { it.delete() } > 0
     }
 
     private fun foodKeys(entries: List<FoodEntry>, stored: Set<String>): Map<YearMonth, String> {
@@ -145,9 +164,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
 
     private fun intact(folder: File, digest: String): Boolean = bytes(folder, digest)?.let(StorageRecoverySnapshot::digest) == digest
 
-    /** A copy never takes the room that saving needs. */
-    private fun keepCopy(digest: String, reserved: Long): Boolean {
-        val bytes = bytes(directory, digest)?.takeIf { freeSpace(directory) > it.size + reserved } ?: return false
+    private fun keepCopy(digest: String): Boolean {
+        val bytes = bytes(directory, digest) ?: return false
         return try { write(copies, "$digest.json", bytes); true } catch (_: IOException) { false } catch (_: IllegalStateException) { false }
     }
 
@@ -178,15 +196,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     fun prune(primary: String, checkpoint: String?, preserveOriginals: Boolean) {
         if (preserveOriginals) return
         val primaryKeys = encoded?.takeIf { it.raw === primary }?.keys ?: references(primary)
-        val backup = checkpoint?.let { raw ->
-            checkpointCache?.takeIf { it.raw === raw } ?: run {
-                // Unknown references protect every file until the checkpoint can be read or replaced.
-                val keys = opened?.takeIf { it.raw == raw }?.keys ?: runCatching { references(raw) }.getOrNull() ?: return
-                Snapshot(raw, keys)
-            }
-        }
-        checkpointCache = backup
-        val keep = primaryKeys + backup?.keys.orEmpty()
+        // Unknown references protect every file until the checkpoint can be read or replaced.
+        val keep = primaryKeys + if (checkpoint == null) emptySet() else named(checkpoint) ?: return
         if (lastPruned == keep) return
         val files = directory.listFiles() ?: return
         val obsolete = (files.asList() + copies.listFiles().orEmpty()).filter { ".json" in it.name && it.name.substringBefore(".json") !in keep }
@@ -213,12 +224,16 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         return names.filter { it.endsWith(".json") || it.endsWith(".json.bak") }.map { it.substringBefore(".json") }.filterTo(HashSet(), StorageRecoverySnapshot::isDigest)
     }
 
+    /** The files that a checkpoint names, or null when it does not say. */
+    private fun named(checkpoint: String): Set<String>? {
+        checkpointCache?.takeIf { it.raw === checkpoint }?.let { return it.keys }
+        val keys = opened?.takeIf { it.raw == checkpoint }?.keys ?: runCatching { references(checkpoint) }.getOrNull()
+        checkpointCache = keys?.let { Snapshot(checkpoint, it) }
+        return keys
+    }
+
     private fun references(raw: String): Set<String> = StorageRecoverySnapshot.References(JSONObject(raw)).all
 }
 
-/**
- * What stays free for saving: Android writes the snapshot and its checkpoint each as a new file before it removes the
- * old one, with every quotation mark spelled out.
- */
-private const val ROOM_TO_SAVE = 256L shl 10
-private const val ROOM_PER_CHARACTER = 12L
+/** With 64 MB free, a save failed for another reason than room. */
+private const val PLENTY = 64L shl 20

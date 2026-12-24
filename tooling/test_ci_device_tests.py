@@ -58,6 +58,7 @@ class ReportTest(unittest.TestCase):
             'one test ended twice': [*step('a', 1), *step('a', 0), *step('a', 0), *step('b', 1), *step('b', 0), *DONE],
             'one test ran twice instead of two': [*step('a', 1), *step('a', 0), *step('a', 1), *step('a', 0), *DONE],
             'the total changed': [*step('a', 1, 3), *step('a', 0, 3), *step('b', 1), *step('b', 0), *DONE],
+            'the total was nothing at first': [*step('a', 1, 0), *step('a', 0, 0), *step('b', 1), *step('b', 0), *DONE],
             'everything was skipped': [*step('a', 1), *step('a', -4), *step('b', 1), *step('b', -3), *DONE],
         }
         for name, lines in cases.items():

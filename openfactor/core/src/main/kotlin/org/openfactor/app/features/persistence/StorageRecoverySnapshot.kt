@@ -85,17 +85,21 @@ object StorageRecoverySnapshot {
     /**
      * The settings and every record that can still be read, for when the newer snapshot is not complete. The older one
      * fills in only where an archive of the newer one is lost: with the workouts, or that month of food, as it knows them.
-     * A damaged snapshot that is left with no workouts or no food at all has lost them too, whatever its lists say.
+     * A damaged snapshot that is left with no workouts or no food at all has lost them too, whatever its lists say. A
+     * workout that was still going in the older one is the last trace of one whose saved form is lost. None comes twice.
      */
     fun salvage(newer: String?, older: String?, copy: (String) -> ByteArray? = { null }, archive: (String) -> ByteArray?): AppData? {
         val left = listOfNotNull(newer, older).mapNotNull { try { Remains(JSONObject(it), copy, archive) } catch (_: Exception) { null } }
         val first = left.firstOrNull() ?: return null
         val second = left.getOrNull(1) ?: return first.data
         val known = first.data.history.mapTo(HashSet()) { it.id }
+        val active = first.data.active
+        val lost = first.lostWorkouts || known.isEmpty()
         val eaten = first.data.nutrition.entries.mapTo(HashSet()) { it.id }
-        val workouts = second.data.history.filter { (first.lostWorkouts || known.isEmpty()) && it.id !in known }
-        val entries = second.data.nutrition.entries.filter { (eaten.isEmpty() || YearMonth.from(it.date) in first.lostMonths) && it.id !in eaten }
+        val workouts = second.data.history.filter { lost && it.id !in known && it.id != active?.id }
+        val entries = second.data.nutrition.entries.filter { (eaten.isEmpty() || first.lost(YearMonth.from(it.date))) && it.id !in eaten }
         return first.data.copy(
+            active = active ?: second.data.active?.takeIf { going -> lost && going.id !in known && workouts.none { it.id == going.id } },
             history = when {
                 workouts.isEmpty() -> first.data.history
                 known.isEmpty() -> workouts
@@ -110,10 +114,13 @@ object StorageRecoverySnapshot {
         private val references = References(json, damaged = true)
         private val workouts = references.history?.map { readable { history(it, copy, archive) } }
         private val months = references.food.mapValues { readable { food(it.value, archive) } }
+        private val named = json.optJSONObject("storageFood").let { list -> list?.keys()?.asSequence().orEmpty().map { month(it) to list!!.get(it).toString() }.toList() }
+        /** Filed under something that is no month. The entries still say when they were eaten. */
+        private val astray = named.filter { it.first == null }.map { (_, key) -> readable { food(key.also { require(isDigest(it)) }, archive) } }
         val lostWorkouts = !references.wholeHistory || workouts?.any { it == null } == true
-        val lostMonths: Set<YearMonth> = json.optJSONObject("storageFood")?.keys()?.asSequence().orEmpty().mapNotNull(::month)
-            .filter { months[it] == null }.toSet()
-        val data = DataCodec.decode(json, workouts?.flatMap { it.orEmpty() }, if (json.has("storageFood")) months.values.flatMap { it.orEmpty() } else null)
+        fun lost(month: YearMonth): Boolean = months[month] == null && (null in astray || named.any { it.first == month })
+        val data = DataCodec.decode(json, workouts?.flatMap { it.orEmpty() }?.distinctBy { it.id },
+            if (json.has("storageFood")) (months.values + astray).flatMap { it.orEmpty() }.distinctBy { it.id }.sortedBy { it.date } else null)
 
         private fun <T> readable(read: () -> List<T>): List<T>? = try { read() } catch (_: Exception) { null }
     }

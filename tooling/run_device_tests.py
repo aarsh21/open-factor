@@ -34,7 +34,7 @@ class Test:
 @dataclass
 class Report:
     """Reads the raw protocol of `am instrument -r`, line by line."""
-    expected: int = 0
+    expected: int | None = None
     tests: list[Test] = field(default_factory=list)
     code: int | None = None
     ending: list[str] = field(default_factory=list)
@@ -65,8 +65,8 @@ class Report:
         if 'test' not in status:
             return None
         name = status.get('class', ''), status['test']
-        expected = int(status.get('numtests', self.expected))
-        if self.expected not in (0, expected):
+        expected = int(status.get('numtests', 0))
+        if expected < 1 or self.expected not in (None, expected):
             self.confused.append(f'Android first spoke of {self.expected} tests, then of {expected}')
         self.expected = expected
         running = self.tests[-1] if self.tests and self.tests[-1].outcome == 'unfinished' else None
@@ -94,7 +94,7 @@ class Report:
         if self.code != -1:
             found.append('The run ended early: ' + (' '.join(self.ending)[:500] or 'no result was reported'))
         if not self.tests or len(self.tests) != self.expected:
-            found.append(f'{len(self.tests)} of {self.expected} tests ran')
+            found.append(f'{len(self.tests)} of {self.expected or "an unknown number of"} tests ran')
         elif not self.named('passed'):
             found.append('Not one test passed')
         return found + self.confused

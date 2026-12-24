@@ -223,7 +223,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             store.ledger.restore {
                 commands.replaceData(restored) {
                     backup.install()
-                    store.distrustArchives()
+                    store.beforeRestore()
                 }
             }
             historySync.afterRestore()
