@@ -218,6 +218,19 @@ Food is a tab, off until someone turns it on, and it never changes how training 
 - Two numbers never stand side by side: "1 tray", "2 trays", "2 × 100 g". A measure someone called "1 tray" is a tray.
 - Correcting a food corrects today and the day it was opened from, in the same save, with one Undo for all of it. Earlier days keep what was eaten.
 
+## The website and the film
+
+`site/` and `promo/film/` sell the app; they are not a screen of it. The owner's reference is [t3.codes](https://t3.codes): black, one tight sans, the real app on tilted phones, and headings that say what a person gets.
+
+- **Introduce the app before any feature.** The first thing on the page and in the video is its name, what it is and who it is for. Then what a person gets: train with a plan, track what you eat, reach a weight, see progress. A small feature, such as logging a set in one tap, is a detail under one of these, never a heading.
+- **Plain, confident copy.** No slogans, wordplay, one-word boasts or cartoon art, and no serif headings. If a line would fit any other app, rewrite it.
+- **Colour comes from the app:** blue for training, amber for food, green for done, on black. One coloured panel at a time.
+- **Show it or let people use it.** Logging a set, counting rotis, searching a name and pulling a goal work on the page. Everything else is a picture of the real app.
+- **Nothing is invented.** Colours, foods, exercises and the version are built from the app's own files, and the goal uses the app's own sum. No quotes, ratings or user counts.
+- **The video shows how much the app does.** One feature to a scene, said in a few words, with the real app doing it beside them. A meal read from a photo is really read; only the wait is cut. Everything lands on the beat of its own music.
+- **Panels and outlined buttons are fine here.** They are not in the app.
+- **One entrance**, at the top. Nothing fades in on scroll. Typing, counting and searching do not move.
+
 ## Updates and what's new
 
 - Settings → What's new says which version this is and what it brought. When a newer one is out, a dot sits on the way to Settings and one row waits at the top of it.

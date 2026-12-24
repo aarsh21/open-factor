@@ -21,3 +21,6 @@ openfactor/app/src/main/assets/reference/
 
 # Local Desloppify scan state and review artifacts.
 .desloppify/
+
+# The built website.
+site/dist/
