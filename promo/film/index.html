@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Open Factor, the film</title>
+<style>
+@font-face{font-family:"Geist";src:url(/site/fonts/geist_sans.woff2);font-weight:100 900}
+/* Charcoal, dark, from Palette.kt. */
+:root{--bg:#000;--ink:#fff;--muted:#b8b8bc;--line:#414141;--blue:#3982ff;--amber:#f5b841;--on-amber:#1d1400;--green:#91d8ad}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:#000;color:var(--ink);font-family:"Geist";font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.s{position:absolute;inset:0;overflow:hidden;visibility:hidden;isolation:isolate}
+.t{position:absolute;left:130px;font-weight:600;font-size:150px;line-height:.98;letter-spacing:-.05em;white-space:nowrap}
+.t span{display:block;overflow:hidden;padding:.06em .1em .2em 0;margin-bottom:-.26em}
+.t span>i{display:block;font-style:normal}
+.n{position:absolute;left:118px;font-weight:650;letter-spacing:-.065em;line-height:.8;white-space:nowrap}
+.n small{font-size:.115em;letter-spacing:-.02em;font-weight:550;margin-left:.35em}
+.p{position:absolute;left:0;top:0;width:760px;background:#000;border-radius:100px;padding:15px;box-shadow:inset 0 0 0 2px #3a3a3c;transform-origin:0 0;visibility:hidden}
+.p canvas,.p img{display:block;width:730px;height:1622px;border-radius:85px;background:#131313}
+.c{position:absolute;bottom:0;background:var(--blue);color:#000;text-align:center;font-weight:650;font-size:52px;padding-top:26px;height:100%}
+.dish{position:absolute;left:0;right:0;height:124px;display:grid;grid-template-columns:1fr 1fr 130px;align-items:center;font-size:52px;letter-spacing:-.03em;font-weight:600}.dish span{font-weight:450}.dish b{text-align:right}
+#band{position:absolute;left:0;right:0;bottom:0;height:150px;overflow:hidden}#band i{position:absolute;inset:0;padding-left:34px;background:var(--on-amber);color:var(--amber);border-left:6px solid var(--amber);font-style:normal;font-size:40px;font-weight:600;line-height:150px;letter-spacing:-.02em}
+</style>
+<body>
+<div class="s" id="one" style="background:var(--bg)"><svg viewBox="16 28 76 52" style="position:absolute;left:134px;top:236px;width:124px"><path fill="#fff" fill-rule="evenodd" d="M18,30h32v48h-32zM27,39v30h14v-30zM58,30h32v9h-23v11h20v9h-20v19h-9z"/></svg><div class="t" style="top:392px;font-size:172px" data-lines="Open Factor"></div><div class="t" id="what" style="top:620px;font-size:66px;letter-spacing:-.035em;line-height:1.12;font-weight:500" data-lines="Your workouts and your food,|in one free app."></div></div>
+<div class="s" id="plan" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="Train with|a plan."></div><div class="n" style="bottom:150px;font-size:440px"><b id="often">3</b><small style="font-size:.105em">workouts a week</small></div></div>
+<div class="s" id="two" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="Log your|workout."></div><div class="n" style="bottom:150px;font-size:440px"><b id="sets">27</b><small style="font-size:.105em">sets this week</small></div></div>
+<div class="s" id="rest" style="background:#1b4286;color:#000"><i id="drain" style="position:absolute;inset:0;background:var(--blue);transform-origin:0 100%"></i><div class="t" style="top:150px;font-size:128px" data-lines="Rest timer."></div><div class="n" style="bottom:150px;font-size:400px"><b id="left">2:00</b></div></div>
+<div class="s" id="bar" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="Plate|calculator."></div><div class="n" style="bottom:150px;font-size:300px"><b id="kg">70</b><small>kg</small></div></div>
+<div class="s" id="library" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="1,345|exercises."></div><div id="found" style="position:absolute;inset:0"><div class="n" style="bottom:260px;font-size:400px"><b>120</b></div><div class="n" style="left:134px;bottom:170px;font-size:52px;letter-spacing:-.025em;font-weight:550">for your upper back</div></div></div>
+<div class="s" id="four" style="background:var(--green);color:#000"><div class="t" style="top:300px;font-size:176px" data-lines="See your|progress."></div><div class="t" id="records" style="top:730px;font-size:60px;letter-spacing:-.03em;font-weight:500" data-lines="3 personal records"></div></div>
+<div class="p" id="phoneA"><canvas width="1080" height="2400"></canvas></div>
+<div class="s" id="five" style="background:var(--bg)"><div id="days"></div><div class="n" style="left:1140px;top:170px;font-size:470px"><b id="week">0</b></div><div class="n" style="left:1158px;top:590px;font-size:64px;letter-spacing:-.03em;font-weight:550">sets this week</div></div>
+<div class="s" id="lifts" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="Every lift.|Every muscle."></div><div class="n" style="bottom:260px;font-size:320px"><b>76.3</b></div><div class="n" style="left:134px;bottom:170px;font-size:52px;letter-spacing:-.025em;font-weight:550">kg bench press</div></div>
+<div class="p" id="phoneD"><canvas width="1080" height="2400"></canvas></div><div class="p" id="phoneE"><canvas width="1080" height="2400"></canvas></div>
+<div class="s" id="six" style="background:var(--amber);color:var(--on-amber)"><div class="t" style="top:130px;font-size:128px" data-lines="Track what|you eat."></div><div class="n" style="bottom:250px;font-size:380px"><b id="plate">0</b><small style="font-size:.14em">kcal</small></div><div id="dishes" style="position:absolute;left:1060px;right:130px;top:205px"></div><div id="band"><i style="border:0">Roti</i><i>Dal tadka</i><i>Rice</i><i style="background:#c99a3a"></i></div></div>
+<div class="s" id="seven" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="1,861|Indian foods."></div><div class="n" style="bottom:260px;font-size:340px"><b id="day">959</b></div><div class="n" style="left:134px;bottom:170px;font-size:52px;letter-spacing:-.025em;font-weight:550">kcal today</div></div>
+<div class="p" id="phoneB"><canvas width="1080" height="2400"></canvas></div>
+<div class="s" id="photo" style="background:var(--bg)"><div class="t" style="top:150px;font-size:128px" data-lines="Or take|a photo."></div><div id="seen" style="position:absolute;left:130px;width:860px;top:130px"></div><div class="n" id="meal" style="bottom:150px;font-size:320px"><b id="counted">0</b><small style="font-size:.14em">kcal</small></div></div>
+<div class="p" id="phoneC"><canvas width="1080" height="2400"></canvas></div>
+<div class="s" id="eight" style="background:var(--bg);color:var(--on-amber)"><svg viewBox="0 0 1920 1080" style="position:absolute;inset:0"><path id="slope" fill="#f5b841"/></svg>
+ <div class="t" id="when" style="top:118px;font-size:230px;color:#fff"></div>
+ <div class="n" id="from" style="left:130px;color:#fff;font-size:46px;letter-spacing:-.02em"><b>72.3 kg</b></div><div class="n" id="to" style="left:auto;right:130px;color:#fff;font-size:46px;letter-spacing:-.02em"></div><i id="grip" style="position:absolute;right:130px;width:110px;height:9px;border-radius:5px;background:var(--on-amber)"></i>
+ <div class="n" style="bottom:140px;font-size:360px"><b id="goal"></b><small style="font-size:.14em">kcal a day</small></div></div>
+<div class="s" id="nine" style="background:var(--bg)"><div class="t" style="top:110px;font-size:112px;left:0;right:0;text-align:center" data-lines="Five themes, light and dark."></div><div id="fan"></div></div>
+<div class="s" id="ten" style="background:var(--bg)"><div class="t" style="top:92px;font-size:226px" data-cut="Works offline.|No ads.|No account.|Free."></div></div>
+<div class="s" id="last" style="background:var(--bg)"><svg viewBox="16 28 76 52" style="position:absolute;left:134px;top:130px;width:150px"><path fill="#fff" fill-rule="evenodd" d="M18,30h32v48h-32zM27,39v30h14v-30zM58,30h32v9h-23v11h20v9h-20v19h-9z"/></svg><div class="t" style="top:400px;font-size:250px" data-lines="Open Factor"></div><div class="t" style="top:760px;font-size:76px;letter-spacing:-.025em;font-family:Geist;font-weight:600" data-lines="Free and open source, for Android."></div><div class="t" style="top:868px;font-size:44px;letter-spacing:-.015em;font-family:Geist;font-weight:450" data-lines="github.com/aarsh21/open-factor"></div></div>
+<script>
+const $ = id => document.getElementById(id);
+const bez = (a, b, c, d) => x => { if (x <= 0) return 0; if (x >= 1) return 1; let l = 0, h = 1, t = x; for (let i = 0; i < 30; i++) { const m = 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * c + t ** 3; if (m < x) l = t; else h = t; t = (l + h) / 2; } return 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * d + t ** 3; };
+const out = bez(.23, 1, .32, 1), both = bez(.77, 0, .175, 1), drawer = bez(.32, .72, 0, 1);
+const go = (t, at, long, ease = out) => ease(Math.min(1, Math.max(0, (t - at) / long)));
+const mix = (a, b, k) => a + (b - a) * k;
+/** A value that moves from one resting place to the next. */
+const track = (t, keys) => { let v = keys[0]; for (const [at, to, long = .9, ease = both] of keys.slice(1)) v = v.map((x, i) => mix(x, to[i], go(t, at, long, ease))); return v; };
+
+for (const box of document.querySelectorAll("[data-lines]")) box.innerHTML = box.dataset.lines.split("|").map(x => `<span><i>${x}</i></span>`).join("");
+for (const box of document.querySelectorAll("[data-cut]")) box.innerHTML = box.dataset.cut.split("|").map(x => `<span style="overflow:visible"><i>${x}</i></span>`).join("");
+const rise = (t, box, at, step = .09) => box.querySelectorAll("i").forEach((line, i) => { line.style.transform = `translateY(${(1 - go(t, at + i * step, .75)) * 118}%)`; });
+
+/** Scenes cover one another. A plane comes up from below, or floods out of the point that was touched. */
+const SCENES = [["one", 0, "cut"], ["plan", 3.15, "up", .75], ["two", 8.4, "cut"], ["rest", 14.4, "cut"], ["bar", 16.5, "cut"], ["library", 19.2, "cut"], ["four", 24, "flood", .8, 1390, 940], ["five", 28.35, "up", .75], ["lifts", 31.2, "cut"], ["six", 33.15, "up", .8], ["seven", 37.95, "up", .75], ["photo", 42.8, "up", .75], ["eight", 52.35, "up", .8], ["nine", 57.15, "up", .8], ["ten", 62.4, "cut"], ["last", 65.55, "up", .8]];
+const plane = (element, t, at, how, long, x, y) => {
+  if (t < at) return element.style.visibility = "hidden";
+  element.style.visibility = "visible";
+  const k = go(t, at, long ?? 0.001, how === "flood" ? out : both);
+  element.style.clipPath = k >= 1 || how === "cut" ? "none" : how === "up" ? `inset(${(1 - k) * 100}% 0 0 0)` : `circle(${k * 2250}px at ${x}px ${y}px)`;
+};
+
+const LOOKS = ["moss-light", "midnight-dark", "charcoal-dark", "ember-dark", "mono-light"];
+$("fan").innerHTML = LOOKS.map(name => `<div class="p" style="visibility:inherit"><img src="/site/media/${name}.webp"></div>`).join("");
+const MEAL = [["Roti", "2 rotis", 203, 34.8], ["Dal tadka", "1 katori", 124.8, 35.4], ["Rice", "1 katori", 130, 36]];
+$("dishes").innerHTML = MEAL.map(([name, much, kcal], i) => `<div class="dish" style="top:${i * 124}px"><i style="font-style:normal">${name}</i><span>${much}</span><b>${Math.round(kcal)}</b></div>`).join("");
+
+const PHOTO = [["Bajra roti", 454, 46.8], ["Ringan no olo", 218, 47.4], ["Kadhi pakora", 114, 48], ["Butter", 326, 48.6]];
+$("seen").innerHTML = PHOTO.map(([name, kcal]) => `<div style="display:flex;justify-content:space-between;height:112px;font-size:76px;font-weight:600;letter-spacing:-.04em"><i style="font-style:normal">${name}</i><b style="font-weight:600;color:var(--amber)">${kcal}</b></div>`).join("");
+
+/** What each phone plays: [from second, take, first frame, last frame]. Between moves it holds still, as a hand does. */
+const TAKES_A = [[0, "start", 20, 20], [3.45, "plan", 8, 18], [5.33, "plan", 19, 60], [7.13, "plan", 86, 130], [8.4, "tick", 20, 20], [9.48, "tick", 20, 44], [10.68, "tick", 64, 90], [11.73, "tick", 112, 176], [14.4, "rest", 10, 19], [14.93, "rest", 20, 112], [16.5, "plates", 4, 21], [16.8, "plates", 24, 60], [17.93, "plates", 97, 115], [19.2, "library", 8, 18], [20.33, "library", 19, 50], [21.5, "library", 86, 132], [23.4, "finish", 8, 22], [23.94, "finish", 23, 60]];
+const TAKES_B = [[37.95, "type", 38, 38], [39.5, "type", 44, 82], [41, "type", 146, 146], [41.38, "addfood", 14, 72], [42.3, "backday", 12, 30]];
+const TAKES_C = [[42.8, "photo", 4, 32], [44.37, "photo", 33, 176], [46.77, "read", 62, 190], [50.95, "logged", 30, 110]];
+const TAKES_D = [[31.2, "history", 14, 18], [31.62, "history", 19, 60]];
+const TAKES_E = [[31.2, "muscles", 22, 22], [31.5, "muscles", 22, 68]];
+const SOFT = new Set([3.45, 8.4, 14.4, 16.5, 19.2, 23.4, 41.38, 50.95]); // where one take becomes another
+const shown = new Map();
+const picture = async src => { if (!shown.has(src)) { const image = new Image(); image.src = src; shown.set(src, image.decode().then(() => image)); if (shown.size > 60) shown.delete(shown.keys().next().value); } return shown.get(src); };
+const at = (t, [from, take, a, b]) => `/frames/${take}/${String(Math.min(b, a + Math.max(0, Math.round((t - from) * 60)))).padStart(4, "0")}.jpg`;
+const playback = async (t, takes, phone) => {
+  const n = Math.max(0, takes.findLastIndex(([from]) => t >= from)), ink = phone.firstElementChild.getContext("2d");
+  const k = SOFT.has(takes[n][0]) ? go(t, takes[n][0], .16, x => Math.min(1, Math.max(0, x))) : 1;
+  ink.globalAlpha = 1;
+  if (k < 1) ink.drawImage(await picture(at(t, takes[n - 1])), 0, 0);
+  ink.globalAlpha = k;
+  ink.drawImage(await picture(at(t, takes[n])), 0, 0);
+};
+const place = (phone, [x, y, scale, turn = 0]) => { phone.style.visibility = "visible"; phone.style.transform = `translate(${x}px,${y}px) rotate(${turn}deg) scale(${scale})`; };
+
+$("days").innerHTML = [14, 13, 0, 13, 0, 0, 0].map((n, i) => `<div style="position:absolute;left:${i * 275}px;width:270px;top:0;bottom:92px;overflow:hidden;border-bottom:4px solid var(--line)">${n ? `<div class="c" style="left:0;right:0" data-n="${n}">${n}</div>` : ""}</div><div style="position:absolute;left:${i * 275}px;width:270px;bottom:26px;text-align:center;font-size:32px;font-weight:${i === 3 ? 750 : 550};color:${i === 3 ? "#fff" : "var(--muted)"}">${"MTWTFSS"[i]}</div>`).join("");
+
+const REST = [42, 53, 65, 77, 89, 101, 113]; // the frames of that take where the countdown drops a second
+const KG = 72.3, today = new Date(2026, 11, 24);
+const aim = weight => {
+  const target = Math.round(weight), still = target > KG - 1 && target < KG + 1, pace = target > KG ? .25 : .5;
+  const day = new Date(today); day.setDate(day.getDate() + Math.ceil(Math.abs(KG - target) / pace * 7 - 1e-6));
+  return { name: still ? `${KG} kg` : `${target} kg`, title: still ? `Stay at ${KG} kg` : `${target} kg in ${day.toLocaleDateString("en-GB", { month: "long" })}`, kcal: 2380 + (still ? 0 : Math.round(pace * 110) * 10 * Math.sign(target - KG)) };
+};
+
+window.ready = (async () => {
+  await document.fonts.load("650 40px Geist");
+  await document.fonts.load("600 40px Geist");
+  await Promise.all([...document.images].map(image => image.decode()));
+})();
+
+window.seek = async t => {
+  for (const [id, from, how, long, x, y] of SCENES) plane($(id), t, from, how, long, x, y);
+  const text = id => $(id).querySelector(".t");
+  // What it is
+  rise(t, text("one"), .3); rise(t, $("what"), .7);
+  // A week that fits your days
+  rise(t, text("plan"), 3.6);
+  $("often").textContent = 3 + (t >= 5.45) + (t >= 7.25);
+  // Three sets
+  rise(t, text("two"), 8.45);
+  $("sets").textContent = 27 + (t >= 9.6) + (t >= 10.8) + (t >= 12.6);
+  // Rest, then the next bar
+  rise(t, text("rest"), 14.45);
+  const spent = REST.filter(frame => (t - 14.93) * 60 + 20 >= frame).length;
+  $("drain").style.transform = `scaleY(${1 - Math.max(0, t - 15.1) * 5 / 120})`;
+  $("left").textContent = `${Math.floor((120 - spent) / 60)}:${String((120 - spent) % 60).padStart(2, "0")}`;
+  rise(t, text("bar"), 16.55);
+  $("kg").textContent = t >= 17.98 ? "117.5" : "70";
+  // The library
+  rise(t, text("library"), 19.25);
+  $("found").style.transform = `translateY(${(1 - go(t, 20.45, .6)) * 60}px)`; $("found").style.opacity = go(t, 20.45, .3);
+  // Done
+  rise(t, text("four"), 24.3); rise(t, $("records"), 25.6);
+  // The phone that does all of it
+  if (t < 29.3) {
+    const press = [5.4, 7.2, 9.53, 10.73, 12.53, 15, 16.8, 20.4].reduce((s, a) => s - .006 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / .3))), 0);
+    const [x, y, s, turn] = track(t, [[1240, 1130, .8, 14], [.55, [1240, 70, .8, 5], 1.25, drawer], [3.05, [1110, -150, .92, 0], .95], [8, [1050, -150, 1, 0], .8], [14, [1050, -560, 1, 0], .8], [18.8, [1050, 40, 1, 0], .8], [23.2, [1190, 60, .8, 0], .75], [26.6, [1190, -170, .8, 0], 1.1]]);
+    place($("phoneA"), [x - 380 * press * .5, y, s * (1 + press), turn]);
+    await playback(t, TAKES_A, $("phoneA"));
+  } else $("phoneA").style.visibility = "hidden";
+  // The week
+  document.querySelectorAll("#days .c").forEach((bar, i) => { bar.style.transform = `translateY(${100 - go(t, 28.75 + i * .13, .9) * bar.dataset.n / 14 * 88}%)`; });
+  $("week").textContent = Math.round(40 * go(t, 28.75, 1.15));
+  // Lifts and muscles
+  rise(t, text("lifts"), 31.2);
+  for (const [phone, takes, x, from] of [["phoneD", TAKES_D, 970, 31.05], ["phoneE", TAKES_E, 1446, 31.15]]) {
+    if (t >= 31.2 && t < 34) { place($(phone), [x, mix(1130, 48, go(t, from, .8, drawer)), .59]); await playback(t, takes, $(phone)); } else $(phone).style.visibility = "hidden";
+  }
+  // A meal
+  rise(t, text("six"), 33.6);
+  const eaten = MEAL.map(([, , worth, from]) => worth * go(t, from, .5)), sum = eaten.reduce((a, b) => a + b, 0);
+  $("plate").textContent = Math.round(sum);
+  document.querySelectorAll(".dish").forEach((line, i) => { const k = go(t, MEAL[i][3], .5); line.style.opacity = k; line.style.transform = `translateY(${(1 - k) * 34}px)`; });
+  let start = 0;
+  [...$("band").children].forEach((part, i) => { part.style.transform = `translateX(${start}%)`; start += sum ? (eaten[i] ?? 0) / sum * 100 * go(t, 34.8, .5) : 0; });
+  // Any name
+  rise(t, text("seven"), 38.4);
+  $("day").textContent = Math.round(mix(959, 1264, go(t, 41.4, .5))).toLocaleString("en-IN");
+  if (t >= 37.95 && t < 43.8) {
+    const [x, y, s] = track(t, [[1050, 1130, 1], [38.2, [1050, 90, 1], 1.0, drawer], [42, [1190, 60, .8], .8]]);
+    place($("phoneB"), [x, y, s]);
+    await playback(t, TAKES_B, $("phoneB"));
+  } else $("phoneB").style.visibility = "hidden";
+  // A photograph
+  rise(t, text("photo"), 43.3);
+  if (t > 46.3) text("photo").querySelectorAll("i").forEach((line, i) => { line.style.transform = `translateY(${-118 * go(t, 46.35 + i * .05, .45, both)}%)`; });
+  [...$("seen").children].forEach((line, i) => { const k = go(t, PHOTO[i][2], .5); line.style.opacity = k; line.style.transform = `translateY(${(1 - k) * 44}px)`; });
+  $("counted").textContent = Math.round(PHOTO.reduce((sum, [, kcal, from]) => sum + kcal * go(t, from, .45), 0)).toLocaleString("en-IN");
+  $("meal").style.opacity = go(t, 46.8, .2);
+  if (t >= 42.8 && t < 53.4) {
+    const [x, y, s] = track(t, [[1120, 1130, .9], [42.95, [1120, -380, .9], 1.05, drawer], [44.75, [1120, -265, .9], .8], [46.6, [1120, -330, .9], .9], [50.9, [1120, 30, .9], .8]]);
+    const press = [44.4, 50.98].reduce((s, a) => s - .006 * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a) / .3))), 0);
+    place($("phoneC"), [x - 342 * press, y, s * (1 + press)]);
+    await playback(t, TAKES_C, $("phoneC"));
+  } else $("phoneC").style.visibility = "hidden";
+  // The line
+  const weight = track(t, [[70.6], [54, [76.2], 1.5], [55.5, [76], .2, out]])[0], goal = aim(weight), top = 610 - (weight - KG) * 34;
+  $("slope").setAttribute("d", `M0,610L1560,${top}L1920,${top}V1080H0Z`);
+  $("when").textContent = goal.title; $("to").innerHTML = `<b>${goal.name}</b>`; $("goal").textContent = goal.kcal.toLocaleString("en-IN");
+  $("from").style.top = "530px"; $("to").style.top = `${top - 70}px`; $("grip").style.top = `${top + 24}px`;
+  $("grip").style.transform = `scaleX(${1 + .18 * go(t, 53.8, .15) * (1 - go(t, 55.7, .2))})`;
+  $("when").style.transform = `translateY(${(1 - go(t, 52.75, .8)) * 60}px)`; $("when").style.opacity = go(t, 52.75, .5);
+  // Five looks
+  rise(t, text("nine"), 57.6);
+  [...$("fan").children].forEach((phone, i) => {
+    const side = i - 2, up = go(t, 57.6 + Math.abs(side) * .09, 1.0, drawer), open = go(t, 57.95, 1.1, drawer);
+    phone.style.zIndex = 3 - Math.abs(side);
+    phone.style.transform = `translate(${960 - 209 + side * 335 * open}px,${mix(1130, 300 + side * side * 26 * open, up)}px) rotate(${side * 5 * open}deg) scale(.55)`;
+  });
+  // Four plain facts. Cuts, on the beat.
+  $("ten").querySelectorAll("i").forEach((line, i) => { line.style.visibility = t >= 62.4 + i * .6 ? "inherit" : "hidden"; });
+  // The end
+  document.querySelectorAll("#last .t").forEach((box, i) => rise(t, box, 66 + i * .14));
+  $("last").querySelector("svg").style.opacity = go(t, 65.95, .5);
+};
+window.LENGTH = 70.2;
+</script>

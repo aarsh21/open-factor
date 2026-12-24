@@ -1,105 +1,77 @@
+<a href="https://aarsh21.github.io/open-factor/"><img src="docs/media/open-factor-poster.jpg" alt="Open Factor on a phone, beside the words: Open Factor. Your workouts and your food, in one free app."></a>
+
 # Open Factor
 
-**A free, open-source workout and food log for Android.**
+**Your workouts and your food, in one free app.**
 
-Open Factor helps you log your gym sessions without the clutter. Pick an exercise, watch how it's done, write down your weight and reps, and save your workout. That's it. No required account, no subscription, no ads.
+Open Factor is an Android app for people who train. It replaces your gym notebook and your calorie counter: plan your week, log your workouts, track what you eat and see your progress. There are no ads, no subscription and no account, and it works offline.
 
-> **Open Factor is in beta.** It works well for everyday logging, but expect a few rough edges. Your [feedback and bug reports](https://github.com/aarsh21/open-factor/issues) help make it better.
+[**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.22.0](docs/open-factor/releases/v0.22.0.md)
 
-[**⬇️ Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) · [What's new in 0.22.0](docs/open-factor/releases/v0.22.0.md)
+<img src="docs/media/screens.webp" alt="Five screens: a number pad with plus 2.5, a finished workout with three personal records, 40 sets this week, a day of food at 1,264 kcal, and a search for roti typed in Gujarati">
 
-[![Open Factor in 49 seconds: log a set, watch the exercise, see your week](docs/media/open-factor-intro-poster.jpg)](docs/media/open-factor-intro.mp4)
+## Train with a plan
 
-**▶ [Watch the 49-second intro](docs/media/open-factor-intro.mp4)**
+Pick the days you can train and get a ready-made week, or build your own templates and programs. Open Factor shows what’s next, and every set is filled in with what you did last time. Tap the tick or swipe to log it, or press +2.5 first. The rest timer starts by itself, and the plate calculator shows what goes on the bar.
 
-## What you can do with it
+- **1,345 exercises,** with instructions and a map of the muscles they work. 619 have video.
+- **Swap an exercise** for something similar when a machine is taken.
+- **Progress:** personal records, estimated one-rep max, sets per week and per muscle, body weight and progress photos.
 
-- **Start in under a minute.** Pick training, food or both, tap the days you can train, and a ready-made week is waiting. Connect Health Connect on the way, if you use it. Every question can be skipped.
-- **Log your workouts quickly.** Type your weight and reps on a built-in number pad made for the gym, then swipe a set to mark it done (or swipe the other way to delete it). Each empty set shows what you lifted last time: **one tap logs it again**, or press +2.5 to beat it. A plate calculator tells you what to load on the bar.
-- **Learn every exercise.** Search more than 1,300 exercises. Many come with demonstration videos from several camera angles, photos, step-by-step instructions, and a body map showing which muscles they work.
-- **Follow a plan.** Start from a ready-made weekly routine (Upper/Lower, Push/Pull/Legs, Bro split or Full body), build your own templates, or set up a longer program.
-- **Swap exercises on the fly.** Machine taken? Pick a similar exercise for the same muscles, using the equipment your gym actually has.
-- **Keep notes.** Leave yourself reminders on an exercise, like seat height or grip, and see what you wrote last time.
-- **Know what's next.** The home screen picks the next workout in your rotation and starts it with one tap.
-- **Log what you eat, if you want to.** Turn on the food log to count meals with Indian food in mind: about 1,860 everyday foods and dishes from every state and union territory, under their Hindi, regional and local-script names, measured in rotis and katoris, plus thousands of packets sold in India. Scan a barcode, and if the app doesn't know it, copy the label once and it will. Logged something under the wrong meal? Hold it and drag it over. It works offline, every number names its source, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
-- **Get a calorie goal that fits you.** Lose, stay or gain: say how you spend your days, pull the line to the weight you want, pick a pace, and see your calories, protein and the date you’d get there. Every part of the sum is shown, [with its source and its limits](docs/open-factor/CALORIE-GOALS.md). Or type your own number, or have none.
-- **Log a whole meal with AI, with your own key.** Photograph your plate or write “2 rotis, dal and a katori of rice”, check the list and log it. Tell it once that your roti is millet and it remembers. If a barcode isn’t known, photograph the pack and the label is copied for you to check. Works with OpenAI, Claude, Gemini, OpenRouter, OpenCode Go, Grok, Mistral and others, or your own server. It is off until you add a key. Your photo goes straight to the provider you picked, and [this page says exactly what is sent and kept](docs/open-factor/AI-LOGGING.md).
-- **Rest timer.** A big countdown starts by your thumb after each set, with optional notifications.
-- **See your progress.** Personal records when you finish a workout, estimated one-rep max and strength charts for every exercise, workout history, a weekly calendar, charts of which muscles you've trained, body weight trends, step counts and progress photos.
-- **Connect to Health Connect.** Bring in your weight, body fat and daily steps from other health apps. If you turn it on, Open Factor also shares your finished workouts, and the food you log with its calories, protein, carbs, fat and the other nutrients it knows. Each has its own switch, and Open Factor only ever changes or removes records it wrote itself.
-- **Make it yours.** Light or dark mode, five color themes, kilograms or pounds.
-- **Updates itself when you say so.** Open Factor looks for a new version on GitHub once a day, shows what it brings and installs it when you tap. You can turn the looking off.
-- **Local by default.** Log offline without signing up. Export a full backup and restore it on another phone, or opt into syncing completed workouts with a server you control.
+## Track what you eat
 
-> **Good to know:** Exercise videos stream over the internet the first time you watch them, and recently watched videos are kept for a while afterwards. By default they only start streaming by themselves on Wi‑Fi or other unmetered networks; in **Settings → Exercise videos**, choose **Fast start on Wi‑Fi** to preload the beginning of visible guides on unmetered connections. Choose **Tap to play** to avoid automatic downloads or **Always** to allow automatic mobile streaming. Reading a meal with AI needs a connection, too. Everything else (logging, photos, instructions and muscle maps) works without one.
+1,861 everyday foods and dishes from every state and union territory of India, measured in rotis, katoris and glasses. Search by any name: *roti*, *phulka* and *રોટલી* find the same thing. The list is on your phone, along with thousands of packets sold in India that you can scan.
 
-## Optional self-hosting
+- **A calorie goal with a date on it.** Choose the weight you want and see when you would reach it, with the calories and protein for each day. [Every part of the sum is shown](docs/open-factor/CALORIE-GOALS.md). Or type your own, or have none.
+- **Log from a photo or a sentence,** with your own AI key. You check the list before it is logged.
+- **Sources for every number.** Estimates are marked, and [the limits are written down](docs/open-factor/FOOD-DATA.md).
 
-Open Factor can sync finished workouts across Android devices. A [small Go server](backend/server/README.md) uses one SQLite volume and serves only the sync API and health checks. It doesn't require the exercise video service. An [optional Compose overlay](backend/server/README.md#run-sync-and-rustfs-as-one-compose-project) runs the video API and RustFS alongside Sync.
+You can leave the food log off.
 
-```sh
-cd backend/server
-docker compose up -d --build
-docker compose exec server openfactor user add athlete
-```
+## Your data
 
-Put [HTTPS in front of the service](backend/server/README.md), then use **Sign in to sync** on first launch or **Settings → Server & sync** later. **Get started** skips sign-in. Sign in to download your history. If the phone already has finished workouts, choose **Sync my workouts** to share them. Manage devices from the same screen. The server URL is for the app, not a browser. Sync is new in 0.12.0, so back up first.
+There is no account. What you log stays on your phone unless you turn on one of these:
 
-The server operator can read synced sessions, including notes. Active workouts, photos, body measurements, Health Connect data, templates and settings stay local. Edits and deletions sync too, so **keep independent backups**. See the [sync guide](docs/open-factor/SYNC.md).
+- **Health Connect:** bring in weight and steps, share workouts and food. Each has its own switch.
+- **Your own sync server.** [It’s small](backend/server/README.md), and [the sync guide](docs/open-factor/SYNC.md) says what is shared and what never is.
+- **Reading meals with your own AI key.** [This page says exactly what is sent](docs/open-factor/AI-LOGGING.md).
 
-## How to install
+You can back up everything to one file and restore it on another phone.
 
-Open Factor isn't on the Google Play Store yet, so you install it directly:
+Exercise videos need a connection the first time you watch them, and the app looks for a new version once a day. You choose when videos may use mobile data, and you can turn the daily check off.
 
-1. On your Android phone, tap [**Download the latest version**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk).
-2. Open the downloaded file (`open-factor.apk`).
-3. If Android asks, allow your browser or file app to **install unknown apps**. This is normal for apps from outside the Play Store.
-4. Tap **Install**, then open Open Factor and follow the short setup.
+## Install
 
-You'll need **Android 8.0 or newer**.
+You need **Android 8.0 or newer**. Open Factor isn’t on the Play Store yet.
 
-### Updating
+1. On your phone, [**download the app**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk).
+2. Open `open-factor.apk`. If Android asks, allow your browser to install apps.
+3. Tap **Install**.
 
-Install the new version over the old one the same way, and your workouts are kept. To be safe, save a backup first under **Settings → Back up and export** and keep the file somewhere outside the app.
+When there’s a new version, the app shows what it brings and installs it when you tap. Your log is kept. It’s still a good habit to save a copy now and then: **Settings → Back up and export**.
 
-## Need help or found a bug?
+> **Open Factor is in beta.** It’s good for everyday use, with a few rough edges. [Tell us about them](https://github.com/aarsh21/open-factor/issues), with your phone model, Android version and app version. Issues are public, so leave out your backup and your photos.
 
-[Open an issue](https://github.com/aarsh21/open-factor/issues) and tell us what happened. It helps to include your phone model, your Android version and the Open Factor version (shown in Settings). Please don't attach your backup file or progress photos, since issues are public.
+## What’s next
 
-## What's next
+Better Indian food data, if the National Institute of Nutrition lets us use its tables. A smoother app, from what you tell us. Then iOS and watches.
 
-- **Better Indian food data**, if the National Institute of Nutrition lets us use its tables.
-- **A smoother app overall:** polishing the everyday experience based on your feedback.
-- **More platforms:** iOS, wearables and other integrations.
+## Support the project
 
-## Support Open Factor
+Open Factor is free and will stay free. If it helps you, you can give any amount by UPI to **`padiaaarsh@okicici`**, star the project, or tell a friend at the gym.
 
-Open Factor is free and will stay free, with no ads. If it helps your training and you'd like to support its development, you can donate directly by UPI:
+<img src="docs/media/upi-donate.png" alt="A code to give to Open Factor by UPI, padiaaarsh@okicici" width="160">
 
-**UPI ID: `padiaaarsh@okicici`**
+## Building it
 
-<img src="docs/media/upi-donate.png" alt="Scan to donate to Open Factor by UPI (padiaaarsh@okicici)" width="200">
+Kotlin and Jetpack Compose, in [`openfactor/`](openfactor). Start with [building](docs/open-factor/BUILDING.md), [contributing](CONTRIBUTING.md) and [the design rules](DESIGN.md). The website is in [`site/`](site) and the video in [`promo/film/`](promo/film).
 
-Scan the code with any UPI app (Google Pay, PhonePe, Paytm, BHIM) or enter the UPI ID. Every contribution is appreciated, and starring the project on GitHub or sharing it with a gym friend helps too.
+## Credits
 
-## Thank you
+**[Jeff Nippard](https://www.youtube.com/@JeffNippard)**, for the exercise videos. **Everkinetic**, for exercise drawings. **Vercel** and **basement.studio**, for Geist. The full list is in [CREDITS.md](CREDITS.md).
 
-- **[Jeff Nippard](https://www.youtube.com/@JeffNippard)**: a huge thank you for the exercise demonstration videos. They make it much easier to learn each movement with good form.
-- **Everkinetic** for exercise illustrations, and **Vercel / basement.studio** for the Geist Sans and Geist Serif fonts.
+Made by [aarsh21](https://github.com/aarsh21) and [Rash419](https://github.com/Rash419). GitHub’s contributor graph also counts history this project inherited.
 
-See [CREDITS.md](CREDITS.md) for full details.
+## Licence
 
-## Current contributors
-
-- [aarsh21](https://github.com/aarsh21) — creator and maintainer.
-- [Rash419](https://github.com/Rash419) — contributor.
-
-This list refers to the current Open Factor project. GitHub's automatically generated contributor graph also includes inherited repository history, which is preserved.
-
-## For developers
-
-Open Factor is a native Android app written in Kotlin with Jetpack Compose. Build instructions, media packaging and release details are in [docs/open-factor/BUILDING.md](docs/open-factor/BUILDING.md). If you'd like to contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-The app's code is free and open source under the [MIT License](LICENSE). Exercise videos, photos and other media are not covered by that license. They belong to their original owners.
+The code is [MIT](LICENSE). Exercise videos, photos and other media aren’t covered by it and belong to their owners.
