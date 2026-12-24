@@ -36,6 +36,8 @@ The debug APK is `openfactor/app/build/outputs/apk/debug/app-debug.apk`, package
 
 `tooling/build_media_release.sh` builds and signs the intended original-static-media variant using the same external credentials. `tooling/verify_media_apk.py` checks the packaged file manifest, original hashes, media counts and exact video identities against the backend index. Pass `--reference /path/to/reference` to compare the APK against untouched imported source bytes as well. Signature and deployed-video checks are separate receipts.
 
+To time a release build on an emulator, see [Measuring it again](PERFORMANCE.md#measuring-it-again).
+
 ## The website
 
 `site/` is plain HTML, CSS and JavaScript. The build needs only Python and takes the colours, foods, exercises and version from the app. It stops if a food number on the page no longer matches the catalog.

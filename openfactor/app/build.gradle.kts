@@ -95,8 +95,10 @@ android {
             }
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // With readable names, for tooling/performance/record_profile.py. Never for publishing.
+            val readable = providers.gradleProperty("openfactorReadableCode").orNull == "true"
+            isMinifyEnabled = !readable
+            isShrinkResources = !readable
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }

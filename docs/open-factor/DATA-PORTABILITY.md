@@ -90,10 +90,10 @@ Photos, a workout in progress and unsaved drafts are only in the full backup.
 When saved data cannot be read, the exact original snapshot strings are kept as
 recovery originals before anything new is saved. If a complete earlier
 checkpoint is readable, it is loaded and the notice says recent changes may be
-missing. If only the workout history archive is unreadable (it is usually shared
-by the saved snapshot and its checkpoint), settings, programs, body data and
-other records still load with an empty history. The notice then says the history
-could not be read. The app never starts empty over data it could partly read.
+missing. If only a workout history archive is unreadable (it is usually shared
+by the saved snapshot and its checkpoint), settings, programs, body data, the
+workouts in the other archives and all other records still load. The notice then
+says that history could not be read. The app never starts empty over data it could partly read.
 
 While recovery originals exist, workout-history pruning and photo cleanup are
 paused, because an original may reference any archive or photo. **Export

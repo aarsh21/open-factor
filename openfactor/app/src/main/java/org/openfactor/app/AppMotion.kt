@@ -51,6 +51,15 @@ internal object AppMotion {
 internal val LocalAppMotionEnabled = staticCompositionLocalOf { true }
 internal val LocalAppWindowRevealed = staticCompositionLocalOf { true }
 
+/** Told while a page only says that the app is still starting. The first frame waits for one that says more. */
+internal val LocalStillStarting = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
+@Composable
+internal fun StillStarting() {
+    val tell = LocalStillStarting.current
+    DisposableEffect(tell) { tell(true); onDispose { tell(false) } }
+}
+
 /** Updates while visible as well as after returning from Android accessibility settings. */
 @Composable
 internal fun rememberAppMotionEnabled(): Boolean {

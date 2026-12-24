@@ -14,6 +14,7 @@ class OpenFactorApplication : Application(), SingletonImageLoader.Factory, Confi
     internal val foodLibrary = FoodLibraryRepository()
     override fun onCreate() {
         super.onCreate()
+        WorkoutStore.startReading(this)
         exerciseLibrary.load(this)
     }
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)

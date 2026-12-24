@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.util.Base64
@@ -75,6 +76,38 @@ class BackupFailureSafetyTest : BackupFailureImportValidationContract() {
         // Recovery metadata alone is insufficient if restore cleanup deleted its original photos.
         f.store.requireFiles(recovered)
         f.assertNoStages()
+    }
+
+    /** Unchanged records normally keep their files. A restore is what someone reaches for when one of those is damaged. */
+    @Test fun restoringTheSameRecordsReplacesFilesDamagedSinceTheyWereRead() = withBackupFailureFixture { f ->
+        val prior = f.seed()
+        val day = 86_400_000L
+        val meals = List(60) { FoodEntry("food-$it", LocalDate.of(2026, 1, 1).plusDays(it.toLong()), Meal.LUNCH,
+            FoodServing.quick("Thali", Nutrients.of(700.0, 20.0, 100.0, 22.0)), loggedAt = 1_767_225_600_000L + it * day) }
+        val workouts = List(100) { Workout(id = "w-$it", name = "Day $it", startedAt = 1_767_225_600_000L - it * day, finishedAt = 1_767_229_200_000L - it * day) }
+        val data = prior.copy(history = workouts, nutrition = prior.nutrition.copy(entries = meals))
+        val backup = f.backup(data)
+        f.store.prepare(backup.inputStream()).use(f.vm::restore)
+        val files = File(f.context.filesDir, "workout-history").walk().filter { it.extension == "json" }.toList()
+        assertTrue("workouts and food are in several files", files.size >= 6)
+        files.forEach { it.writeText("damaged") }
+        f.store.prepare(backup.inputStream()).use(f.vm::restore)
+        val reopened = WorkoutStore(f.context)
+        assertEquals(data, reopened.load())
+        assertNull("nothing left to repair", reopened.recovery())
+    }
+
+    /** Android keeps what it could not write in memory, where the next reader would take the refused backup for the saved data. */
+    @Test fun aRestoreThatThePhoneCannotWriteIsNotWhatIsOpenedNext() = withBackupFailureFixture { f ->
+        val prior = f.seed()
+        whileUnwritable(f.base, "${f.prefix}-open_factor") {
+            assertThrows(PersistenceWriteException::class.java) { f.vm.restore(DataCodec.encode(AppData(gyms = prior.gyms))) }
+            assertEquals(prior, f.vm.data.value)
+            assertEquals(prior, WorkoutStore(f.context).load())
+        }
+        val changed = prior.copy(preferences = prior.preferences.copy(displayName = "Changed afterwards"))
+        WorkoutStore(f.context).run { load(); save(changed) }
+        assertEquals(changed, WorkoutStore(f.context).load())
     }
 
     @Test fun providerWriteFailuresAreReportedWithoutClosingOutputOrChangingSourceData() = withBackupFailureFixture { f ->

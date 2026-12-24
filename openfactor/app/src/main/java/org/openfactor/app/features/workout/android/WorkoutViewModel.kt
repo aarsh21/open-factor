@@ -13,9 +13,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -126,6 +128,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 startupState.value = StartupPhase.READY
                 refreshNotifications()
                 attachWallClock()
+                getReady()
             }
         } else {
             commands
@@ -133,6 +136,17 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             prepareLibrary(runBlocking { library.await() })
             refreshNotifications()
             attachWallClock()
+        }
+    }
+
+    /** What the first save and the first search would otherwise wait for, once nobody is waiting for the first page. */
+    private suspend fun getReady() {
+        delay(FIRST_PAGE_MS)
+        library.state.first { it is ExerciseLibraryLoad.Ready }
+        saveScope.launch(Dispatchers.Default) {
+            // Only a head start: what is wrong with the data is the first save's to say.
+            runCatching { store.prepare(data.value) }
+            ExerciseSearchIndexes.forExercises(exercises()).warmSearch()
         }
     }
 
@@ -206,7 +220,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
             GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
         )) else decoded
         commands.withSnapshot {
-            store.ledger.restore { commands.replaceData(restored, backup::install) }
+            store.ledger.restore {
+                commands.replaceData(restored) {
+                    backup.install()
+                    store.distrustArchives()
+                }
+            }
             historySync.afterRestore()
         }
         store.restoredForSharing()
@@ -222,3 +241,6 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 }
 
 internal enum class StartupPhase { READING, INITIALIZING, READY }
+
+/** Longer than the first page takes to draw on a slow phone, shorter than it takes to start a workout from it. */
+private const val FIRST_PAGE_MS = 700L

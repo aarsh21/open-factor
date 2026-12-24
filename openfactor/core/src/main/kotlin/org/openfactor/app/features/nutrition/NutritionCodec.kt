@@ -24,6 +24,8 @@ object NutritionCodec {
 
     fun decodeEntries(array: JSONArray): List<FoodEntry> = array.objects().map(::decodeEntry)
 
+    fun decodeEntries(bytes: ByteArray): List<FoodEntry> = RecordReader.foodEntries(bytes) ?: decodeEntries(JSONArray(bytes.toString(Charsets.UTF_8)))
+
     fun decodeEntry(json: JSONObject): FoodEntry {
         val logged = json.getLong("loggedAt")
         return FoodEntry(json.getString("id"), LocalDate.parse(json.getString("date")), Meal.valueOf(json.getString("meal")),
@@ -39,7 +41,7 @@ object NutritionCodec {
             SavedMeal(meal.getString("id"), meal.getString("name"), meal.getJSONArray("items").objects().map { it.serving() },
                 meal.getLong("updatedAt"))
         }
-        requireDistinct(entries.map { it.id }, "food entry")
+        distinct(entries)
         requireDistinct(foods.map { it.id }, "food")
         requireDistinct(meals.map { it.id }, "saved meal")
         val goals = if (json.isNull("goals")) NutritionGoals() else json.getJSONObject("goals").let {
@@ -47,6 +49,11 @@ object NutritionCodec {
             NutritionGoals(goal("kcal"), goal("protein"), it.optJSONObject("plan")?.let(BodyPlan::decode), goal("carbs"), goal("fat"))
         }
         return NutritionLog(entries, foods, meals, goals)
+    }
+
+    internal fun distinct(entries: List<FoodEntry>): List<FoodEntry> = entries.also {
+        val seen = HashSet<String>(entries.size * 2)
+        require(entries.all { seen.add(it.id) }) { "Duplicate food entry" }
     }
 
     /** A recipe being written, before it is a valid food. */
@@ -122,4 +129,17 @@ object NutritionCodec {
 }
 
 /** Food entries by month: a month that did not change keeps the same bytes, and so the same archive file. */
-fun List<FoodEntry>.byMonth(): Map<YearMonth, List<FoodEntry>> = groupBy { YearMonth.from(it.date) }
+fun List<FoodEntry>.byMonth(): Map<YearMonth, List<FoodEntry>> {
+    val months = LinkedHashMap<YearMonth, MutableList<FoodEntry>>()
+    // The log is in order, so nearly every entry belongs with the one before it.
+    var month: YearMonth? = null
+    var own: MutableList<FoodEntry> = mutableListOf()
+    for (entry in this) {
+        if (month == null || entry.date.monthValue != month.monthValue || entry.date.year != month.year) {
+            month = YearMonth.from(entry.date)
+            own = months.getOrPut(month) { ArrayList() }
+        }
+        own.add(entry)
+    }
+    return months
+}

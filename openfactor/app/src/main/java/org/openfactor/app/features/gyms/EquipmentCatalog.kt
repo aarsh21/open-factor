@@ -6,29 +6,16 @@ import org.json.JSONObject
 /**
  * Literal equipment entities/preset flags. Null and -1 source masses aren't manufactured defaults.
  */
-class EquipmentCatalog(context: Context) {
-    private val source =
-        runCatching {
-                context.assets.open("reference/source-catalog.json").bufferedReader().use {
-                    JSONObject(it.readText())
-                }
-            }
-            .getOrElse {
-                runCatching {
-                        context.assets.open("equipment.json").bufferedReader().use {
-                            JSONObject(it.readText())
-                        }
-                    }
-                    .getOrNull()
-            }
+class EquipmentCatalog(source: JSONObject?, bundled: List<Exercise>) {
+    constructor(context: Context) : this(read(context), context.assets.open("catalog.json").use { DataCodec.catalog(it.readBytes()) })
+
     private val index = source?.optJSONObject("uuidIndex") ?: JSONObject()
     val jointActions: List<String> = index.keys().asSequence().mapNotNull { id ->
         index.getJSONObject(id).takeIf { it.optString("type") == "jointAction" }?.getString("name")
     }.distinct().sorted().toList().ifEmpty {
-        context.assets.open("catalog.json").bufferedReader().use { DataCodec.catalog(it.readText()) }
-            .flatMap { exercise -> listOf("Primary Joint Action", "Secondary Joint Action").flatMap {
-                exercise.properties[it].orEmpty().split(',').map(String::trim)
-            } }.filter { it.isNotBlank() && it != "None" }.distinct().sorted()
+        bundled.flatMap { exercise -> listOf("Primary Joint Action", "Secondary Joint Action").flatMap {
+            exercise.properties[it].orEmpty().split(',').map(String::trim)
+        } }.filter { it.isNotBlank() && it != "None" }.distinct().sorted()
     }
     val items: List<EquipmentItem> =
         index
@@ -126,6 +113,10 @@ class EquipmentCatalog(context: Context) {
         else items.filter { key in it.presets }.map { it.id }.toSet()
 
     companion object {
+        internal fun read(context: Context): JSONObject? = listOf("reference/source-catalog.json", "equipment.json").firstNotNullOfOrNull { name ->
+            runCatching { context.assets.open(name).bufferedReader().use { JSONObject(it.readText()) } }.getOrNull()
+        }
+
         // The retained Everything Gym profile showed these lists. These are local starter
         // selections, not a recovered factory generator; pounds are not inferred from them.
         private val observedProfileKg = mapOf(

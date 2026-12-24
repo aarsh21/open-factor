@@ -23,6 +23,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 class MainActivity : ComponentActivity() {
     private var workoutOpenRequest by mutableIntStateOf(0)
     private var entrance by mutableStateOf(Entrance.WAITING)
+    private var composed = false
+    private var stillStarting = false
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -48,7 +50,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val model = androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
+        // The stored data starts loading here.
+        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
         entrance = if (savedInstanceState != null || android.os.Build.VERSION.SDK_INT < 31) Entrance.VISIBLE else Entrance.WAITING
         if (android.os.Build.VERSION.SDK_INT >= 31 && savedInstanceState == null) {
             // Start the welcome after the system's starting surface is gone, not underneath it.
@@ -57,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 entrance = Entrance.VISIBLE
             }
         }
-        holdFirstFrameUntilLoaded(model)
+        holdFirstFrameUntilLoaded()
         // A recreated activity restores its current route. The retained launch intent is not a new tap.
         if (savedInstanceState == null && intent.action == WorkoutNotifications.OPEN_WORKOUT) workoutOpenRequest++
         enableEdgeToEdge(
@@ -83,21 +86,25 @@ class MainActivity : ComponentActivity() {
             val libraryReady by vm.libraryReady.collectAsState()
             ReportDrawnWhen { startup == StartupPhase.READY && libraryReady }
             // Stored data (and with it the theme) loads off the main thread; nothing reads data before then.
-            if (startup != StartupPhase.READY) OpenFactorTheme { StartupLoading() }
-            else AppWindow(vm)
+            CompositionLocalProvider(LocalStillStarting provides remember { { stillStarting = it } }) {
+                if (startup != StartupPhase.READY) OpenFactorTheme { StartupLoading() }
+                else AppWindow(vm)
+            }
+            SideEffect { composed = true }
         }
     }
 
     /**
-     * Keeps the starting surface (Android 12+) or window background up while stored data loads, so the first frame
-     * is the real app rather than a placeholder. The hold is capped; a slow load then shows [StartupLoading].
+     * Keeps the starting surface (Android 12+) or window background up until there is a real page, so the first frame is
+     * the app rather than a placeholder, which would only delay that page by the time it takes to draw. It asks what is
+     * composed: the data itself arrives a moment earlier. The hold is capped; a slow load shows [StartupLoading].
      */
-    private fun holdFirstFrameUntilLoaded(vm: WorkoutViewModel) {
+    private fun holdFirstFrameUntilLoaded() {
         val content = findViewById<android.view.View>(android.R.id.content)
         val started = android.os.SystemClock.uptimeMillis()
         content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (vm.startup.value != StartupPhase.READY && android.os.SystemClock.uptimeMillis() - started < FIRST_FRAME_HOLD_MS) return false
+                if ((!composed || stillStarting) && android.os.SystemClock.uptimeMillis() - started < FIRST_FRAME_HOLD_MS) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
                 // The exit-animation callback is not guaranteed (no starting surface, some launchers and test
                 // harnesses); never leave the entrance waiting on it once the app is actually drawing.
@@ -145,6 +152,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun StartupLoading() {
+    StillStarting()
     Surface(Modifier.fillMaxSize(), color = OF.background) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

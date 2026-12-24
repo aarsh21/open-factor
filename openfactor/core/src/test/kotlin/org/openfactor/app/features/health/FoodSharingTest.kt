@@ -105,7 +105,7 @@ class FoodSharingTest {
     @Test fun missingArchivesDoNotBecomeDeleteRequests() {
         val raw = DataCodec.document(AppData()).put("storageHistory", "a".repeat(64))
             .put("storageFood", org.json.JSONObject().put("2026-12", "b".repeat(64))).toString()
-        val recovered = StorageRecoverySnapshot.decodeAvailable(raw) { null }
+        val recovered = StorageRecoverySnapshot.salvage(raw, null) { null }!!
         val ledger = on.copy(cleared = true, shared = mapOf("old" to "mark")).recovered("fallback", emptySet())
         val restarted = ShareLedger.decode(ledger.encode())
         assertTrue(SharedFood.plan(recovered.nutrition, restarted, now, zone).isEmpty)

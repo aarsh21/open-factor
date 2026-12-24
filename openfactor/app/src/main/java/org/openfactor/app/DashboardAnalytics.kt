@@ -50,7 +50,7 @@ internal fun DashboardTiles(
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     selected.forEach { key ->
                         if (key == "trend") WeightTrend(data, { onChart("weight") }, onLogWeight ?: onBodyData)
-                        else OpenRows { DashboardRow("Workouts", "${data.history.distinctBy { it.id }.size} saved") { onHistory() } }
+                        else OpenRows { DashboardRow("Workouts", "${remember(data.history) { data.history.distinctBy { it.id }.size }} saved") { onHistory() } }
                     }
                 }
             }
@@ -61,7 +61,7 @@ internal fun DashboardTiles(
                         val weighIn = key == "weighIn"
                         val dates = remember(data.scaleWeights, data.history, today, key) {
                             if (weighIn) data.scaleWeights.map { it.date }.filter { !it.isAfter(today) }.toSet()
-                            else data.history.filter { it.localDate() <= today && it.completedSets() > 0 }.map { it.localDate() }.toSet()
+                            else data.history.filter { it.completedSets() > 0 }.mapTo(HashSet()) { it.localDate() }.apply { removeAll { it > today } }
                         }
                         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                         val days = (0L..6L).map(monday::plusDays)
@@ -69,7 +69,7 @@ internal fun DashboardTiles(
                         HabitRow(
                             if (weighIn) "Weigh-in" else "Workouts",
                             if (!weighIn && goal != null) {
-                                val count = data.history.distinctBy { it.id }.count { it.localDate() in monday..today && it.completedSets() > 0 }
+                                val count = remember(data.history, monday, today) { data.copy(active = null).trainingWorkouts(monday..today).count { it.completedSets() > 0 } }
                                 "$count of $goal workouts"
                             } else counted(days.count { it in dates }, "day") + " this week",
                             days, dates, if (weighIn) onBodyData else onHistory,
@@ -108,7 +108,7 @@ internal fun DashboardTiles(
             DashboardSection.MUSCLES -> {
                 val counts = remember(data.active, data.history, exercises, today) {
                     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                    muscleWorkloads(data.trainingWorkouts().filter { it.localDate() in monday..today }, exercises)
+                    muscleWorkloads(data.trainingWorkouts(monday..today), exercises)
                         .associate { it.muscle to it.weightedSets }
                 }
                 SectionTitle(section.label)

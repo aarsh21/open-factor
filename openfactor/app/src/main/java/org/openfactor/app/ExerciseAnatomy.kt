@@ -106,14 +106,11 @@ internal fun highlightExerciseAnatomySvg(
     fun String.key() = filter(Char::isLetterOrDigit).lowercase()
     val primaryIds = primary.map { it.key() }.toSet()
     val secondaryIds = secondary.map { it.key() }.toSet()
-    val themed = xml.replace("#DCDCDC", "#353535").replace("#EEEEEE", "#555555")
-    return Regex("<path\\b[^>]*>").replace(themed) { match ->
-        val id = Regex("id=\"([^\"]+)\"").find(match.value)?.groupValues?.get(1)?.key()
-        val color = when (id) {
+    return MuscleArt(xml).colored { muscle ->
+        when (muscle.key()) {
             in primaryIds -> primaryColor
             in secondaryIds -> secondaryColor
             else -> null
         }
-        if (color == null) match.value else match.value.replace("#555555", color)
     }
 }

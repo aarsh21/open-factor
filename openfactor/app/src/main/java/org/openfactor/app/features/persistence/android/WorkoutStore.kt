@@ -19,7 +19,7 @@ data class StorageRecovery(
 )
 
 class WorkoutStore(private val context: Context, private val preferencesName: String = "open_factor") {
-    private val storageLock = storageLocks.computeIfAbsent("${context.filesDir.absolutePath}/$preferencesName") { Any() }
+    private val storageLock = storageLocks.computeIfAbsent("${context.filesDir.absolutePath}/$preferencesName") { Shared() }
     private inline fun <T> locked(block: () -> T): T = synchronized(storageLock, block)
     private val historyArchive = WorkoutHistoryArchive(context, preferencesName)
     private val prefs = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
@@ -41,26 +41,26 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         try { historyArchive.decode(it) } catch (_: Exception) { null }
     }
 
-    /** Settings and whichever archives are intact: used only when no complete snapshot is readable. */
-    private fun decodeAvailable(raw: String?): AppData? = raw?.let {
-        try { StorageRecoverySnapshot.decodeAvailable(it, historyArchive::read) } catch (_: Exception) { null }
+    /** The startup checkpoint is on disk before anyone sees what was read. */
+    fun load(): AppData = locked {
+        readSaved().also {
+            savedHistory = it.history
+            keepCheckpoint()
+        }
     }
 
-    fun load(): AppData = locked { readSaved().also { savedHistory = it.history } }
-
     private fun readSaved(): AppData {
+        keepCheckpoint()
         val raw = primary()
+        val decoded = decode(raw)
         val checkpoint = recoveryPrefs.getString("data_last_good", null)
         // Upgrades can already have a newly saved partial log and dismissed recovery originals.
         if (!recoveryPrefs.contains(SHARING_RECOVERY) && hasRecoveryPayloads())
             recoveryPrefs.edit().putString(SHARING_RECOVERY, newId()).commit()
         if (raw == null && checkpoint == null) return AppData()
-        val decoded = decode(raw)
         if (decoded != null) {
             unreadable = emptyList()
-            // A startup checkpoint avoids duplicating the full history on each typed digit.
-            if (checkpoint != raw)
-                recoveryPrefs.edit().putString("data_last_good", raw).commit()
+            storageLock.opened = raw.takeIf { it != checkpoint || storageLock.opened != null }
             return decoded
         }
         // Independent of the alert and the lifetime of the exported originals. Only a successful
@@ -70,8 +70,8 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         if (authority == Authority.LEDGER) ledger.detach()
         val previous = decode(checkpoint)
         // A damaged history archive (usually shared by primary and checkpoint) must not empty the app:
-        // keep the newest readable settings and records, and flag the missing history.
-        val partial = if (previous == null) decodeAvailable(raw) ?: decodeAvailable(checkpoint) else null
+        // keep the newest readable settings and every readable record of both, and flag the missing history.
+        val partial = if (previous != null) null else StorageRecoverySnapshot.salvage(raw, checkpoint, historyArchive::copy, historyArchive::read)
         fallback = when {
             previous != null -> Fallback.CHECKPOINT
             partial != null -> Fallback.PARTIAL
@@ -86,6 +86,14 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
     }
 
     /**
+     * Makes the snapshot this start read the startup checkpoint, which avoids duplicating the full history on each typed
+     * digit. When a full phone refuses it, no archive is removed and the next save tries again.
+     */
+    private fun keepCheckpoint() {
+        storageLock.opened?.let { if (recoveryPrefs.edit().putString("data_last_good", it).commit()) storageLock.opened = null }
+    }
+
+    /**
      * Cheap, read-only lookup of the in-progress workout for broadcast receivers and other short-lived
      * callers. Parses only the primary snapshot's metadata (falling back to the startup checkpoint's
      * when the primary is missing or unreadable). Never reads the workout history archive, refreshes
@@ -93,8 +101,10 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
      * Returns null when no readable snapshot has an active workout.
      */
     fun loadActive(): Workout? = locked {
-        for (raw in listOf(primary(), recoveryPrefs.getString("data_last_good", null))) {
-            if (raw == null) continue
+        val snapshots = listOfNotNull(primary(), recoveryPrefs.getString("data_last_good", null))
+        // Android asks at every restart and change of the clock, nearly always between workouts.
+        if (snapshots.none { "\"active\"" in it }) return@locked null
+        for (raw in snapshots) {
             try { return@locked DataCodec.decodeActive(raw) } catch (_: Exception) { }
         }
         null
@@ -110,6 +120,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     /** Opt-in migration. The standalone snapshot remains authoritative until the verified commit. */
     internal fun connect(session: String, data: AppData) = locked {
+        keepCheckpoint()
         check(!hasRecoveryPayloads() && recovery() == null)
         val raw = historyArchive.encode(data)
         check(WorkoutHistoryArchive(context, preferencesName).decode(raw) == data)
@@ -119,12 +130,10 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         try {
             check(ledger.snapshot() == raw)
             if (migrating) {
-                check(recoveryPrefs.edit().putString("data_last_good", raw).commit())
-                if (!prefs.edit().putBoolean("sync_storage_v1", true).remove("data").commit()) {
-                    // SharedPreferences mutates its in-memory map even on failed disk writes.
-                    prefs.edit().remove("sync_storage_v1").putString("data", previous).commit()
-                    error("Could not switch workout storage")
-                }
+                storageLock.opened = raw
+                keepCheckpoint()
+                check(storageLock.opened == null) { "Could not keep a checkpoint" }
+                commitOrUndo(prefs.edit().putBoolean("sync_storage_v1", true).remove("data")) { remove("sync_storage_v1").putString("data", previous) }
             }
         } catch (failure: Exception) {
             if (migrating) runCatching { ledger.detach() }
@@ -133,22 +142,41 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
         savedHistory = data.history
     }
 
+    /**
+     * Android keeps a change in memory even when the phone could not write it. Left there, a refused restore would be what
+     * the next reader opens, and saves would go where a restart does not look.
+     */
+    private fun commitOrUndo(change: SharedPreferences.Editor, undo: SharedPreferences.Editor.() -> SharedPreferences.Editor) {
+        if (change.commit()) return
+        prefs.edit().undo().commit()
+        error("Could not save workout data")
+    }
+
+    /** The ledger is filled before the switch to it is on disk. Until then it only repeats what the preferences hold. */
+    internal fun connected(session: String): Boolean = locked { authority == Authority.LEDGER && ledger.connected(session) }
+
     internal fun pauseSync() = locked { if (authority == Authority.LEDGER) ledger.detach() }
 
+    /** Before a restore, which must not lean on a file that was damaged after it was read. */
+    internal fun distrustArchives() = locked { historyArchive.forget() }
+
+    /** For the quiet moment after opening: the first change is then saved as quickly as the ones after it. */
+    fun prepare(data: AppData) = locked { historyArchive.prepare(data) }
+
     fun save(data: AppData) = locked {
+        keepCheckpoint()
         val raw = historyArchive.encode(data)
         if (authority == Authority.LEDGER) {
             if (unreadable.isNotEmpty()) check(preserveUnreadable(recoveryPrefs.edit()).commit())
             val before = savedHistory ?: checkNotNull(decode(primary())).history
             ledger.save(raw, before, data) { names(data) }
         } else {
-            check(preserveUnreadable(prefs.edit()).putString("data", raw).commit()) {
-                "Could not save workout data"
-            }
+            val before = prefs.getString("data", null)
+            commitOrUndo(preserveUnreadable(prefs.edit()).putString("data", raw)) { putString("data", before) }
         }
         savedHistory = data.history
         unreadable = emptyList()
-        historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
+        if (storageLock.opened == null) historyArchive.prune(raw, recoveryPrefs.getString("data_last_good", null), hasRecoveryPayloads())
     }
 
     fun recovery(): StorageRecovery? = locked {
@@ -205,6 +233,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     /** Remove payloads, then resume the history pruning that preservation had paused. */
     private fun retire(digests: Set<String>): Boolean {
+        keepCheckpoint()
         fun SharedPreferences.Editor.retired(): SharedPreferences.Editor {
             digests.forEach { remove("recovery_raw_$it") }
             return this
@@ -217,7 +246,7 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
                 .remove("recovery_history_unavailable").commit()
         }
         val current = primary()
-        if (unreadable.isEmpty() && current != null) {
+        if (unreadable.isEmpty() && current != null && storageLock.opened == null) {
             // A primary that cannot even name its archive keeps every archive until it is replaced.
             try { historyArchive.prune(current, recoveryPrefs.getString("data_last_good", null), false) } catch (_: Exception) { }
         }
@@ -234,7 +263,9 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     /** Null means cleanup is unsafe: unreadable recovery data may reference any original. */
     internal fun recoveryPhotoReferences(): Set<String>? = locked {
-        if (unreadable.isNotEmpty() || hasRecoveryPayloads()) return@locked null
+        keepCheckpoint()
+        // The checkpoint on disk is still an older one, and nobody knows its photos.
+        if (storageLock.opened != null || unreadable.isNotEmpty() || hasRecoveryPayloads()) return@locked null
         try {
             val checkpoint = recoveryPrefs.getString("data_last_good", null)
                 ?: return@locked emptySet()
@@ -250,10 +281,25 @@ class WorkoutStore(private val context: Context, private val preferencesName: St
 
     internal companion object {
         private const val SHARING_RECOVERY = "sharing_recovery"
+        internal fun usesLedger(context: Context, name: String = "open_factor"): Boolean =
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).getBoolean("sync_storage_v1", false)
+
         internal fun sharingRecovery(context: Context, name: String = "open_factor"): String? =
             context.getSharedPreferences("${name}_recovery", Context.MODE_PRIVATE).getString(SHARING_RECOVERY, null)?.ifEmpty { null }
 
+        /**
+         * Android parses a preferences file on a thread of its own from the first mention of it. Mentioned as the process
+         * starts, the saved data is there by the time the first page asks for it.
+         */
+        internal fun startReading(context: Context, name: String = "open_factor") {
+            context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            context.getSharedPreferences("${name}_recovery", Context.MODE_PRIVATE)
+        }
+
+        /** What stores of the same data have in common. [opened] was read at this start and is not the checkpoint yet. */
+        private class Shared { var opened: String? = null }
+
         // A reader must finish before another store can prune the archive it just referenced.
-        private val storageLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+        private val storageLocks = java.util.concurrent.ConcurrentHashMap<String, Shared>()
     }
 }

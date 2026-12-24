@@ -1,5 +1,6 @@
 package org.openfactor.app
 
+import android.content.Context
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -86,23 +87,28 @@ internal fun muscleWorkloadColor(sets: Double, ramp: PaletteColors = AppPalette.
     else -> "#555555"
 }
 
+/** The two body drawings, kept once read: every history row colours one. */
+private object MuscleDrawings {
+    @Volatile var front: MuscleArt? = null
+    @Volatile var back: MuscleArt? = null
+
+    fun load(context: Context, back: Boolean): MuscleArt? = runCatching {
+        MuscleArt(context.assets.open("reference/body/avatar_male_${if (back) "back" else "front"}.svg").bufferedReader().use { it.readText() })
+    }.getOrNull()?.also { if (back) this.back = it else front = it }
+}
+
 @Composable
 internal fun TrainingMuscleMap(totals: Map<String, Double>, modifier: Modifier = Modifier, back: Boolean = false) {
     val context = LocalContext.current
     val ramp = OF.palette
-    val art by produceState<ByteBuffer?>(null, context, totals, back, ramp.highlight) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val xml = context.assets.open("reference/body/avatar_male_${if (back) "back" else "front"}.svg").bufferedReader().use { it.readText() }
-                val themed = xml.replace("#DCDCDC", "#353535").replace("#EEEEEE", "#555555")
-                val colored = Regex("<path[^>]*>").replace(themed) { match ->
-                    val id = Regex("id=\"([^\"]+)\"").find(match.value)?.groupValues?.get(1)
-                    val entry = totals.entries.find { it.key.replace(" ", "").equals(id, true) }
-                    if (entry != null) match.value.replace("#555555", muscleWorkloadColor(entry.value, ramp)) else match.value
-                }
-                ByteBuffer.wrap(colored.toByteArray())
-            }.getOrNull()
-        }
+    val drawing by produceState(if (back) MuscleDrawings.back else MuscleDrawings.front, context, back) {
+        value = (if (back) MuscleDrawings.back else MuscleDrawings.front)
+            ?: withContext(Dispatchers.IO) { MuscleDrawings.load(context, back) }
+    }
+    val art = remember(drawing, totals, ramp.highlight) {
+        drawing?.colored { muscle ->
+            totals.entries.find { it.key.replace(" ", "").equals(muscle, true) }?.let { muscleWorkloadColor(it.value, ramp) }
+        }?.let { ByteBuffer.wrap(it.toByteArray()) }
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         if (art != null) AsyncImage(art, "${if (back) "Back" else "Front"} muscle workload map", Modifier.fillMaxSize())

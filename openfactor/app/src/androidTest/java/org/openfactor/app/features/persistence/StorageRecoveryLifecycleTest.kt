@@ -34,6 +34,7 @@ class StorageRecoveryLifecycleTest {
             context.deleteSharedPreferences(name)
             context.deleteSharedPreferences("${name}_recovery")
             archive.deleteRecursively()
+            copiesOf(archive).deleteRecursively()
             photoRoot.deleteRecursively()
         }
     }
@@ -60,7 +61,7 @@ class StorageRecoveryLifecycleTest {
         assertEquals(known, f.store().load()) // Checkpoint now references the same history archive.
         val raw = f.prefs.getString("data", null)!!
         val key = f.primaryHistoryKey()
-        File(f.archive, "$key.json").writeText("damaged history bytes")
+        damageWithItsCopy(f.archive, key, "damaged history bytes")
         val recovering = f.store()
         val loaded = recovering.load()
         assertEquals(known.copy(history = emptyList()), loaded)
@@ -84,7 +85,7 @@ class StorageRecoveryLifecycleTest {
         f.store().save(AppData(history = history(2)))
         val keys = f.archive.list()!!.toSet()
         assertEquals(2, keys.size)
-        keys.forEach { File(f.archive, it).writeText("damaged") }
+        keys.forEach { damageWithItsCopy(f.archive, it.removeSuffix(".json")) }
         val recovering = f.store()
         val loaded = recovering.load()
         assertEquals(StorageRecovery(false, originalCount = 2, historyUnavailable = true), recovering.recovery())
@@ -107,6 +108,48 @@ class StorageRecoveryLifecycleTest {
         assertFalse(later.hasRecoveryPayloads())
         assertNotNull(later.recoveryPhotoReferences())
         assertTrue("Pruning resumed after the originals were retired", f.archive.list().orEmpty().isEmpty())
+        assertTrue(copiesOf(f.archive).list().orEmpty().isEmpty())
+    }
+
+    /** Once an export succeeds, the originals and their files are removed. One that lacks a file must not. */
+    @Test fun anExportThatCannotReadAFileFailsAndKeepsEverything() = withFixture { f ->
+        val food = FoodEntry("dal", java.time.LocalDate.of(2026, 1, 2), Meal.LUNCH, FoodServing.quick("Dal", Nutrients.of(300.0, 12.0, 40.0, 9.0)), loggedAt = 1_000)
+        f.store().save(AppData(history = history(2)))
+        f.store().load()
+        val known = AppData(history = history(2), nutrition = NutritionLog(listOf(food)))
+        f.store().save(known)
+        val month = File(f.archive, "${JSONObject(f.prefs.getString("data", null)!!).getJSONObject("storageFood").getString("2026-01")}.json")
+        val bytes = month.readBytes()
+        assertTrue(month.setReadable(false))
+        val recovering = f.store()
+        recovering.save(recovering.load().copy(preferences = Preferences(pounds = true)))
+        assertThrows(java.io.IOException::class.java) { export(recovering) }
+        assertTrue(recovering.hasRecoveryPayloads())
+        assertTrue(month.setReadable(true))
+        val (zip, _) = export(recovering)
+        assertArrayEquals(bytes, unzip(zip)["history/${month.name}"])
+        f.photos.prepare(zip.inputStream()).use { assertEquals(known, it.data) }
+        // A file of workouts that cannot be read is exported from its copy.
+        assertTrue(File(f.archive, "${f.primaryHistoryKey()}.json").setReadable(false))
+        assertEquals(unzip(zip).keys, unzip(export(recovering).first).keys)
+    }
+
+    /** One archive that both snapshots need is gone, and the newer one doesn't name its workouts properly either. */
+    @Test fun theOlderSnapshotFillsInWhereTheListOfTheNewerOneIsDamaged() = withFixture { f ->
+        val food = FoodEntry("dal", java.time.LocalDate.of(2026, 1, 2), Meal.LUNCH, FoodServing.quick("Dal", Nutrients.of(300.0, 12.0, 40.0, 9.0)), loggedAt = 1_000)
+        val known = AppData(history = history(100).reversed(), nutrition = NutritionLog(listOf(food)))
+        f.store().save(known)
+        assertEquals(known, f.store().load())
+        f.store().save(known.copy(preferences = Preferences(pounds = true)))
+        val json = JSONObject(f.prefs.getString("data", null)!!)
+        assertTrue(File(f.archive, "${json.getJSONObject("storageFood").getString("2026-01")}.json").delete())
+        json.put("storageHistory", "not a digest").remove("storageHistoryChecksum")
+        assertTrue(f.prefs.edit().putString("data", json.toString()).commit())
+        val recovering = f.store()
+        val loaded = recovering.load()
+        assertEquals(known.history, loaded.history)
+        assertTrue("with the newest settings", loaded.preferences.pounds)
+        assertTrue(recovering.recovery()!!.historyUnavailable)
     }
 
     @Test fun restoreAcceptsTheRecoveryExportIncludingItsHistoryAndPhotos() = withFixture { f ->

@@ -36,7 +36,7 @@ fun LevelsScreen(
     val today = minOf(referenceDate ?: currentDate, currentDate)
     val first = referenceStart?.coerceAtMost(today)
         ?: if (days == 7) today.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)) else today.minusDays(days - 1L)
-    val workouts = remember(data.active, data.history, first, today) { data.trainingWorkouts().filter { it.localDate() in first..today } }
+    val workouts = remember(data.active, data.history, first, today) { data.trainingWorkouts(first..today) }
     val totals = remember(workouts, exercises) { muscleWorkloads(workouts, exercises) }
     androidx.activity.compose.BackHandler(selected != null || exerciseDetail != null) {
         if (exerciseDetail != null) exerciseDetail = null else selected = null

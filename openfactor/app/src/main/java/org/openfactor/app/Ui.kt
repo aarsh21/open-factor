@@ -183,11 +183,12 @@ internal fun WorkoutNavigation(
                 }
             }
             // The pill carries its own lit copy of the labels: a glyph lights up exactly where the pill's
-            // edge crosses it, read while drawing, so a tab change never recomposes the bar per frame.
+            // edge crosses it, read while drawing, so a tab change never recomposes the bar per frame. One layer
+            // keeps the moving edge from redrawing the bar around it, the other keeps the labels from being redrawn.
             Row(
-                Modifier.fillMaxSize().padding(4.dp).clearAndSetSemantics { }.drawWithContent {
+                Modifier.fillMaxSize().graphicsLayer().padding(4.dp).clearAndSetSemantics { }.drawWithContent {
                     drawInSlidingPill(position, tabs.size + 1, colors.navigationSelected)
-                },
+                }.graphicsLayer(),
             ) {
                 tabs.forEachIndexed { i, tab ->
                     if (i == 2) Spacer(Modifier.weight(1f))

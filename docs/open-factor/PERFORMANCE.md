@@ -61,16 +61,108 @@ These tests were compiled but not run in this pass. Run them on an emulator you 
 **Checked and left alone:**
 
 - `ExerciseImage`: Coil 3 `AsyncImage` without an explicit size already decodes at the laid-out constraints (42–46 dp previews of 360×640 WebP frames).
-- Release already uses R8 and resource shrinking. `androidx.profileinstaller` is already a transitive runtime dependency of Compose UI, and the release APK already contains the libraries' `assets/dexopt/baseline.prof`. An app-specific baseline profile needs a device-generated profile, so none was hand-written.
+- Release already uses R8 and resource shrinking. `androidx.profileinstaller` is already a transitive runtime dependency of Compose UI, and the release APK already contains the libraries' `assets/dexopt/baseline.prof`. An app-specific baseline profile needs a device-generated profile, so none was hand-written. There is a recorded one now, see [below](#the-apps-own-profile).
 - At this baseline, library search ran in composition at 1.8 ms median / 2.8 ms max per keystroke on the JVM. The current picker ranks nonempty queries on a worker.
-- At startup, `store.load()` decodes the history archive on the main thread: 84 ms on the JVM for 2,000 workouts / 6.1 MB. Making it asynchronous needs a loading state for all data.
+- At startup, `store.load()` decoded the history archive on the main thread: 84 ms on the JVM for 2,000 workouts / 6.1 MB. It has since moved off the main thread, and [the pass across the app](#across-the-app-2026-12-23) made it several times cheaper.
 - Catalog loading already runs in the background in `Application.onCreate`, gated by `ReportDrawnWhen`.
 - Lazy lists already have stable keys.
 - `TemplateScreens.kt` and `Programs.kt` still contain linear catalog finds. They are not on a per-frame path, and other work is in flight there.
 
-**Not measured:** physical-device frame timing (p50/p95 jank, Macrobenchmark), real fsync cost per commit, cold/warm startup time and release-build behavior are all out of scope for a device-free pass. Profile the keystroke and scroll paths on a mid-range phone with system tracing before claiming frame-time improvements.
+**Not measured in that pass:** physical-device frame timing (p50/p95 jank, Macrobenchmark), real fsync cost per commit, cold/warm startup time and release-build behavior were all out of scope for a device-free pass. [The later pass](#across-the-app-2026-12-23) covers launches and release builds on an emulator. Profile the keystroke and scroll paths on a mid-range phone with system tracing before claiming frame-time improvements.
 
 Compose compiler stability reports can be generated with `-PopenfactorComposeReports=true` (written to `app/build/compose-reports`). They confirm that strong skipping is active: `SetRow` is `restartable skippable`, `LoggedSet` is stable, and `Preferences`/`List<SetMetric>` are compared by instance. This is why capturing ids rather than objects matters.
+
+## Across the app, 2026-12-23
+
+This pass timed the everyday journeys in a release build before and after, on the same emulator, with the same invented years of data: 2,000 workouts, 9,851 logged foods, 2,000 weigh-ins and pictures. The question was whether everything could become 20 times faster. It cannot: most taps were already answered within one or two frames, and most of what is left is Compose drawing the page. What did get much faster is what had to read or rewrite years of records.
+
+### Before and after
+
+Medians of 8 runs (lowest–highest), taken in turns: before, after, after, before. Android 15 emulator with 4 cores, `settled`, 0.21.0 against this pass, both with the original static pack. These are **not** the times of a phone: compare the columns, not the milliseconds. "Same" means the runs overlap or differ by less than 5%.
+
+| What a person does | Measured | Before | After | |
+| --- | --- | ---: | ---: | --- |
+| Open the app, years of data | until usable | 1,116 ms (1,082–1,157) | 506 ms (470–540) | 2.2× faster |
+| Open it again while it is still in memory | until usable | 730 ms (694–766) | 261 ms (238–293) | 2.8× faster |
+| Finish a workout | screen stands still | 76 ms (63–149) | 15 ms (14–18) | 5.1× shorter |
+| Open a past workout | screen stands still | 63 ms (51–111) | 17 ms (16–22) | 3.7× shorter |
+| Start a workout | first response | 35 ms (34–56) | 14 ms (14–17) | 2.4× faster |
+| Log a set | first response | 34 ms (32–43) | 22 ms (21–24) | 1.5× faster |
+| Log a food | first response | 52 ms (51–54) | 30 ms (27–34) | 1.7× faster |
+| Open food search | screen stands still | 34 ms (30–40) | 24 ms (23–32) | 1.4× shorter |
+| Go back to a tab | main-thread work | 63–80 ms | 54–69 ms | 1.2× less |
+| Scroll the dashboard | main-thread work | 317 ms (303–371) | 270 ms (264–282) | 1.2× less |
+| Scroll workout history | main-thread work | 603 ms (582–620) | 551 ms (519–559) | 1.1× less |
+| Type a set, open the keypad, type a search, scroll exercises, open an exercise, open and scroll photos, change the food day | all four | | | same |
+
+With 4 cores nothing became slower. Memory after a launch: heap 192 → 108 MB, private memory 219 → 141 MB.
+
+Other conditions, launch until usable:
+
+| | Before | After | |
+| --- | ---: | ---: | --- |
+| New user | 645 ms (633–678) | 380 ms (325–401) | 1.7× faster |
+| A year of data | 685 ms (485–710) | 395 ms (362–439) | 1.7× faster |
+| Years of data, right after an update (nothing compiled) | 1,113 ms (1,064–1,180) | 591 ms (546–848) | 1.9× faster |
+| Years of data, 2 cores instead of 4 | 1,178 ms (1,147–1,300) | 713 ms (704–861) | 1.7× faster |
+
+With 2 cores the gains are the same or a little smaller: 4.1× for finishing a workout, 2.9× for opening a past one. Two steps measured slower there, by their longest frame: closing food search after logging (20 → 23 ms) and changing the food day (9 → 10.5 ms). With 4 cores both were the same, and the traces show the same number of redraws before and after, so the cause is not known. The first frame reaches the screen later than the "usable" point on this emulator, because it draws in software: 1,689 → 1,112 ms with years of data, 1,144 → 991 ms for a new user.
+
+One hot path alone did reach the 20 times: finding an exercise by name went from 2.9 to 0.14 ms per query on the JVM. On the screen it changes nothing a person can see, because that search already ran beside the main thread and a letter was already answered within a frame. That is the difference between a fast function and a fast app.
+
+### What was slow, and what changed
+
+| Where | What it did | Now |
+| --- | --- | --- |
+| Launch | Read years of records through `JSONObject` trees, one file after another | `RecordReader` reads records straight from the bytes, on all cores. Preferences are read from the moment the process starts |
+| Launch | Drew a loading placeholder for a moment before the first page | The first frame waits for a real page, for at most 1.5 s |
+| Finish or correct a workout | Rewrote the whole history: one 11 MB file | Rewrites one or two files of up to 32 workouts |
+| Log a set or a food | Encoded every weigh-in, program and own food again to save one number | `SnapshotText` keeps the text of the parts that did not change |
+| Open or start a workout, dashboard | Converted the date of every workout ever saved and searched all of them per exercise | Looks only at the days it needs |
+| Search exercises | Compared the query with all 1,345 exercises | Looks up candidates by the parts of their words first. Same results in the same order |
+| Search foods | Read all entries and own foods on the main thread as the page opened | Off the main thread |
+| History rows | Read and searched the body drawing for every row | Divided once, then only coloured |
+| Tab bar | Drew the whole bar again for every frame of the sliding pill | Two layers |
+
+### Measuring it again
+
+`:benchmark` is a separate app that drives a release build through the journeys in `Journey.kt` with Macrobenchmark and reads each action out of the system trace. The host scripts put the data in place, stop the clock at the same afternoon and choose how far Android has compiled the app. They **replace the app and its data**, and refuse anything but an emulator that allows `adb root`. The journeys log workouts and food, so they refuse to run when something else starts them.
+
+```sh
+python3 tooling/performance/fixture.py --output /tmp/years --size years --one-file
+(cd openfactor && ./gradlew :benchmark:assembleDebug)
+python3 tooling/performance/measure.py --serial emulator-5554 --fixture /tmp/years --apk before.apk --out b1.json
+python3 tooling/performance/measure.py --serial emulator-5554 --fixture /tmp/years --apk after.apk --out a1.json
+python3 tooling/performance/compare.py --before b1.json b2.json --after a1.json a2.json
+```
+
+Take turns between the two builds (before, after, after, before), build nothing meanwhile, and use signed release builds: a debug build says little about what a person feels. `compare.py` calls a difference one only when the middle halves of the runs don't overlap and it is at least 5%.
+
+| Measurement | Meaning |
+| --- | --- |
+| `usableMs` | From the start of the launch until the app reports a page with its data and the exercise list |
+| `…ResponseMs` | From the touch reaching the app until its next frame is ready |
+| `…LongestFrameMs` | The longest single frame of the action |
+| `…MainMs` | All the work of the main thread for the action |
+| `…LateMs` | By how much its frames together missed 60 Hz |
+
+Waiting for the render thread is left out, because an emulator draws in software. `--state updated` is the app right after an update, `night` after the first night on a charger, `settled` the most Android can ever compile.
+
+### The app's own profile
+
+`app/src/main/baseline-prof.txt` names the classes the journeys use, so Android compiles them in the first night after an update rather than after days of use. An APK from GitHub gets no cloud profile, so this is the only one it has. Record it again when the main pages change a lot:
+
+```sh
+(cd openfactor && ./gradlew :benchmark:assembleDebug :app:assembleRelease -PopenfactorReadableCode=true)  # then sign the APK
+python3 tooling/performance/record_profile.py --serial emulator-5554 --fixture /tmp/years --apk readable.apk
+```
+
+### Left as it is
+
+- **Weigh-ins stay in the snapshot.** 2,000 of them are most of its 195 KB, which Android parses as XML at every start. Moving them to a file of their own would shorten the launch a little more, and would be another change of the storage format.
+- **Starting a workout** answers sooner, but its longest frame is still 35 ms: the whole logger is composed at once. Food search (24 ms) and Exercises (23 ms) are next.
+- **Pages are built when they are opened.** Keeping the four tabs alive would make switching nearly free, at the price of memory and of work for pages nobody looks at.
+- **Not measured:** a physical phone, the battery, 90 and 120 Hz screens, video, live AI requests and a sync server.
 
 ## 0.7.0 release hardening
 
@@ -89,14 +181,17 @@ These are specific bottleneck fixes, not a claim that every screen is universall
 
 ## Storage safety and compatibility
 
-`WorkoutStore` writes compact live data to its existing private preferences. Nonempty history is stored as a compact JSON array in `files/workout-history/<preferences-name-sha256>/<history-sha256>.json`. The small internal snapshot references it with `storageHistory`.
+`WorkoutStore` writes compact live data to its existing private preferences. Nonempty history is stored as compact JSON arrays in `files/workout-history/<preferences-name-sha256>/<sha256>.json`, and food entries in one such file per month beside them. The small internal snapshot references them with `storageHistory` and `storageFood`.
 
-1. A changed history is written with Android `AtomicFile` before committing the referencing live snapshot. Unchanged immutable history lists reuse their archive.
-2. Loads verify the archive checksum. Missing or damaged archives do not silently turn into empty history: the existing startup-checkpoint recovery path is used.
+A long history is divided into files of up to 32 workouts (`HistoryPieces`), newest first, so finishing a workout or correcting one rewrites one or two small files instead of years of training. `storageHistory` is then a list of digests, and `storageHistoryChecksum` is one digest over that list, so a list that lost an entry never passes for a shorter history. A history that fits one file is still referenced by a single digest, as every version since 0.7 reads it. A longer history that an earlier version kept in one file opens as it is and is divided the first time one of its workouts changes. Versions before 0.23 cannot read the divided form, which matters only for a downgrade that keeps private data; Android does not allow one for a release. Exports and backups are unchanged.
+
+1. What changed is written with Android `AtomicFile` before committing the referencing live snapshot. Unchanged pieces and months reuse their file. When the workouts change, each piece that is kept is read and checked first, together with its copy, and written again if it was damaged meanwhile, as the single file always was. Months of food are only checked when the app opens. Restoring a backup reuses nothing: it writes every file again. Because nothing rewrites the files of past years any more, each file of workouts has a copy in `<preferences-name-sha256>-copies`, written with it or, for a history from an earlier version, the first time its workouts change. It is read when the file itself is missing or damaged, and the next save then repairs the file. The copies are written after everything a save needs and only while more than 4 MB stay free, so they never stand in the way of saving. A phone too full for one tries again at the next change.
+2. Loads verify the checksum of every archive. Missing or damaged archives do not silently turn into empty history, and neither does a snapshot whose list of archives is empty or incomplete: the existing startup-checkpoint recovery path is used. When that is incomplete as well, `StorageRecoverySnapshot.salvage` puts together what is left: the newest readable settings, every workout and month of food that can still be read, and from the older snapshot what the newer one lost. The originals are preserved.
 3. Current and last-good checkpoint archives remain available. Obsolete unreferenced archives are pruned after a successful live commit; pruning is suppressed while preserved recovery payloads exist.
-4. Recovery ZIPs retain exact original snapshot strings plus archived history bytes, including damaged bytes, for investigation. A recovery ZIP is not a normal restorable backup.
+4. Recovery ZIPs retain exact original snapshot strings plus archived history bytes, including damaged bytes, for investigation. An export that cannot read one of the files fails, because the originals are removed once it succeeds. A recovery ZIP is not a normal restorable backup.
 5. Old self-contained inline storage remains readable and migrates on the next save. Public exports/backups still include all history and contain no private archive references. An internal preferences snapshot alone is deliberately rejected as a restore backup.
 6. Typed set values are the only deferred writes. An edit that changes only a set's weight, reps, assistance, duration or distance publishes immediately and is written on a worker at most `TYPED_SAVE_DELAY_MS` (250 ms) after the first digit of a burst. Each write stores the newest accepted state, so an older queued value can never overwrite a newer save. Everything else is committed before the UI publishes it, exactly as before: completion, set kind, RIR, adding or removing sets and exercises, finishing, restore and settings. Pending values are flushed on `MainActivity.onPause` and `WorkoutViewModel.onCleared`. They are also flushed by any synchronous save, such as completing the set. A failed deferred write stays pending and is retried. The only new exposure is that a hard crash or kill without `onPause` can lose at most the last 250 ms of typed digits for a set.
+7. The snapshot read at a start becomes the last-good checkpoint before the app shows what was read (`WorkoutStore.load`). On a full phone that refuses the checkpoint, no archive and no photo is removed and the next save tries again. A snapshot or a switch to synced storage that Android could not write is undone in memory too, so nothing that was refused is opened or built upon. An interrupted connection to a sync server doesn't count as one until that switch is on disk.
 
 Export a normal backup before moving an installation. Copying only `shared_prefs/open_factor.xml` is no longer a complete private-data copy. For disposable smoke tests, `tooling/storage_snapshot.py` resolves and verifies both inline and archived storage. Tools that replace an installation must preserve **all** its private files or use a disposable app; a raw XML-only restore is insufficient.
 
