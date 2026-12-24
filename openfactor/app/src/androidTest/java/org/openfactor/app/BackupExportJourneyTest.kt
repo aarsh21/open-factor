@@ -14,8 +14,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDate
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -26,11 +24,8 @@ import org.junit.runner.RunWith
 
 /** Everything goes out in one file and comes back from it, the way a person moves to a new phone. */
 @RunWith(AndroidJUnit4::class)
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class BackupExportJourneyTest {
-    // Left to itself the rule carries on after a file is written on the thread that wrote it, and the message saying so
-    // can be lost. Queued, that work returns to the main thread, as it does in the app.
-    @get:Rule val compose = createEmptyComposeRule(effectContext = StandardTestDispatcher())
+    @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val store = WorkoutStore(context)

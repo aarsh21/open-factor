@@ -59,7 +59,7 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
         if (uri != null && day != null) {
             val request = ScopedExportRequest(frame, selected)
             val snapshot = vm.data.value
-            scope.launch {
+            scope.launch(Dispatchers.Main.immediate) {
                 val result = withContext(Dispatchers.IO + NonCancellable) {
                     writeDocument(context, uri) { out ->
                         out.bufferedWriter(Charsets.UTF_8).use { it.write(ScopedDataExport.document(snapshot, vm.catalog, request, day, ZoneId.systemDefault()).toString(2)) }
