@@ -211,7 +211,7 @@ class WorkoutStore internal constructor(private val context: Context, private va
     private fun commit(data: AppData, protect: Boolean): String {
         val raw = historyArchive.encode(data, recoveryPrefs.getString("data_last_good", null), protect)
         if (authority == Authority.LEDGER) {
-            if (unreadable.isNotEmpty()) check(preserveUnreadable(recoveryPrefs.edit()).commit())
+            if (unreadable.isNotEmpty() && !preserveUnreadable(recoveryPrefs.edit()).commit()) throw IOException("Could not keep the originals")
             val before = savedHistory ?: checkNotNull(decode(primary())).history
             ledger.save(raw, before, data) { names(data) }
         } else {

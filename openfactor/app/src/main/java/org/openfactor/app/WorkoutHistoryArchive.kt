@@ -25,6 +25,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
     private val copies = File("${directory.path}-copies")
     @Volatile private var usedCopy = false
     private var uncopied: List<String> = emptyList()
+    /** The workouts changed, and what is there for safety was not looked after yet. */
+    private var due = false
     private var kept: Set<String> = emptySet()
     /** The whole history that the last [encode] wrote once more, and the files it stands in for. */
     private var whole: Pair<String, List<Pair<String, List<Workout>>>>? = null
@@ -71,12 +73,12 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         // Another store may have pruned since. One look at the folder answers for every archive.
         val stored = directory.list().orEmpty().toHashSet()
         whole = null
-        val changed = keepHistory(data.history, stored)
+        keepHistory(data.history, stored)
         val food = foodKeys(data.nutrition.entries, stored)
-        // After everything that has to be written, and before the snapshot makes the files count. What was refused before
-        // is tried again with the next workout, or as soon as there is plenty of room.
-        if (protect && uncopied.isNotEmpty() && (changed || freeSpace(directory) > PLENTY))
-            protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
+        // After everything that has to be written, and before the snapshot makes the files count. What does not fit is tried
+        // again with the next workout, when every file is checked anyway: food and settings never wait for it.
+        if (protect && due) protectHistory(data.history, checkpoint?.let(::named).orEmpty(), stored)
+        due = false
         val history = cachedPieces.map { it.first }
         val archives = LinkedHashMap<String, Any>()
         // A history that fits one archive is written the way every version reads it.
@@ -103,9 +105,8 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         return copy(history = emptyList(), nutrition = withoutEntries)
     }
 
-    /** Returns whether the workouts, or their files, changed. */
-    private fun keepHistory(history: List<Workout>, stored: Set<String>): Boolean {
-        if (history === cachedHistory && cachedPieces.all { stored.holds(it.first) }) return false
+    private fun keepHistory(history: List<Workout>, stored: Set<String>) {
+        if (history === cachedHistory && cachedPieces.all { stored.holds(it.first) }) return
         // One big archive was written afresh with every change, which also repaired it. A piece that is kept has to
         // prove that it needs no repair: read on all cores, that is a fraction of writing years of workouts.
         val pieces = cachedPieces.parallelStream().filter { intact(directory, it.first) }.collect(Collectors.toList())
@@ -116,7 +117,7 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         uncopied = names - names.parallelStream().filter { intact(copies, it) }.collect(Collectors.toSet())
         kept = names.filterTo(HashSet()) { stored.holds(it) }
         cachedHistory = history
-        return true
+        due = true
     }
 
     /**
@@ -129,18 +130,14 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
         val (shared, own) = uncopied.partition { it in kept || it in checkpoint }
         // One at a time: the first that fails says that the whole history is needed, which takes the room of the copies.
         val copied = shared.takeWhile(::keepCopy)
-        if (copied.size == shared.size) {
-            uncopied = own.filterNot(::keepCopy)
-            return
-        }
+        if (copied.size == shared.size) return own.forEach(::keepCopy)
         copied.forEach { File(copies, "$it.json").delete() }
         try {
             val digest = write(DataCodec.encodeHistory(history))
             // One that was there before, or that is the only piece, is not there for safety alone.
             if (!stored.holds(digest) && cachedPieces.none { it.first == digest }) whole = digest to cachedPieces
             cachedPieces = listOf(digest to history)
-            uncopied = emptyList()
-        } catch (_: IOException) { uncopied = shared.filterNot { it in copied && keepCopy(it) } + own }
+        } catch (_: IOException) { copied.forEach(::keepCopy) }
     }
 
     /**
@@ -173,8 +170,9 @@ internal class WorkoutHistoryArchive(context: Context, name: String, private val
 
     private fun intact(folder: File, digest: String): Boolean = bytes(folder, digest)?.let(StorageRecoverySnapshot::digest) == digest
 
+    /** Never copies a file that was damaged since: its copy may be the only good one. */
     private fun keepCopy(digest: String): Boolean {
-        val bytes = bytes(directory, digest) ?: return false
+        val bytes = bytes(directory, digest)?.takeIf { StorageRecoverySnapshot.digest(it) == digest } ?: return false
         return try { write(copies, "$digest.json", bytes); true } catch (_: IOException) { false }
     }
 

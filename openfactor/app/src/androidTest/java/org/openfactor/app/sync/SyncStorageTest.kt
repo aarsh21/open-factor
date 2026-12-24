@@ -93,7 +93,7 @@ class SyncStorageTest {
             assertFalse("sync_storage_v1" in saved)
 
             whileUnwritable(context, "${name}_recovery") {
-                assertThrows(PersistenceWriteException::class.java) { store.connect(session, changed) }
+                assertThrows(IllegalStateException::class.java) { store.connect(session, changed) }
                 val replaced = changed.copy(history = listOf(workout.copy(notes = "replaced")))
                 store.save(replaced)
                 store.save(changed)

@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
 class ArchiveProtectionTest {
     private class Fixture(val context: Context, val name: String, val directory: File) {
         val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
-        var free = 0L
         val snapshot get() = JSONObject(prefs.getString("data", null)!!)
         val workouts get() = snapshot.get("storageHistory").let { if (it is JSONArray) List(it.length()) { at -> it.getString(at) } else listOf(it.toString()) }
         fun month(month: String): String = snapshot.getJSONObject("storageFood").getString(month)
@@ -133,7 +132,7 @@ class ArchiveProtectionTest {
     /** A full phone that refuses to save. With [relief], it has room again as soon as the store looks for some. */
     private fun Fixture.crowded(relief: Boolean = true, block: (WorkoutStore) -> Unit) {
         val inTheWay = listOf("xml", "xml.bak").map { File(context.dataDir, "shared_prefs/$name.$it") }
-        val store = WorkoutStore(context, name) { if (relief) inTheWay.forEach { it.deleteRecursively() }; free }
+        val store = WorkoutStore(context, name) { if (relief) inTheWay.forEach { it.deleteRecursively() }; 0L }
         store.load()
         inTheWay.forEach { it.delete(); check(File(it, "something").mkdirs()) }
         try { block(store) } finally { inTheWay.filter { it.isDirectory }.forEach { it.deleteRecursively() } }
@@ -170,18 +169,49 @@ class ArchiveProtectionTest {
         assertEquals(history(65), f.store().load().history)
     }
 
-    @Test fun whatWasRefusedIsKeptTwiceAsSoonAsThereIsRoom() = withFixture { f ->
+    @Test fun whatWasRefusedIsKeptTwiceWithTheNextWorkout() = withFixture { f ->
         f.openedFrom0221(history(64))
         f.crowded { store ->
-            store.save(AppData(history = history(65)))
-            store.save(AppData(history = history(65), preferences = Preferences(pounds = true)))
-            assertFalse("still no room", f.workouts.any { f.copy(it).exists() })
-            f.free = 1L shl 30
-            val known = f.store().load()
-            store.save(known.copy(preferences = Preferences()))
+            val known = AppData(history = history(65))
             store.save(known)
+            store.save(known.copy(preferences = Preferences(pounds = true)))
+            assertFalse("settings do not wait for copies", f.workouts.any { f.copy(it).exists() })
+            store.save(AppData(history = history(66)))
             assertTrue(f.workouts.all { f.copy(it).isFile })
         }
+    }
+
+    /** What makes room and what tries again never takes a damaged file for a good one. */
+    @Test fun aRefusedSaveNeverCostsTheOnlyGoodCopy() = withFixture { f ->
+        f.store().save(AppData(history = history(65)))
+        f.crowded { store ->
+            val known = store.load()
+            val damaged = f.workouts.last()
+            f.file(damaged).writeText("damaged")
+            store.save(known.copy(preferences = Preferences(pounds = true)))
+            assertEquals("only the copy that is needed stays", listOf("$damaged.json"), copiesOf(f.directory).list()!!.toList())
+            store.save(known)
+            assertEquals(known, f.store().load())
+            store.save(AppData(history = history(66)))
+            assertTrue(f.workouts.all { f.file(it).isFile && f.copy(it).isFile })
+            assertEquals(history(66), f.store().load().history)
+            assertNull(f.store().recovery())
+        }
+    }
+
+    /** The food could not be written after the workout was: the next save still looks after both. */
+    @Test fun aSaveThatBrokeOffInTheMiddleIsStillProtectedByTheNext() = withFixture { f ->
+        f.openedFrom0221(history(64))
+        val store = f.store()
+        store.load()
+        val both = AppData(history = history(65), nutrition = NutritionLog(listOf(eaten("jan", 1))))
+        val month = File(f.directory, "${StorageRecoverySnapshot.digest(NutritionCodec.encodeEntries(both.nutrition.entries).toString().toByteArray())}.json")
+        val inTheWay = listOf("", ".bak", ".new").map { File(month.path + it) }.onEach { check(File(it, "something").mkdirs()) }
+        assertThrows(IOException::class.java) { store.save(both) }
+        inTheWay.forEach { it.deleteRecursively() }
+        store.save(both)
+        assertTrue(f.workouts.all { f.copy(it).isFile })
+        assertEquals(both, f.store().load())
     }
 
     /** A history in one file, written again because it was missing, is not one that is only there for safety. */
