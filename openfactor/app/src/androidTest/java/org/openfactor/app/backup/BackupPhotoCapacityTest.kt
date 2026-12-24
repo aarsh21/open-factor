@@ -2,15 +2,19 @@ package org.openfactor.app
 
 import android.content.Context
 import android.content.ContextWrapper
-import android.graphics.Bitmap
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.DataOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
 import kotlin.random.Random
 import org.junit.Assert.*
 import org.junit.Test
@@ -65,10 +69,10 @@ class BackupPhotoCapacityTest {
                 assertEquals(original.length(), restored.length())
                 assertEquals(reference, sha256(restored))
                 // Compare every byte without allocating two ~16 MiB arrays per image.
-                original.inputStream().buffered().use { expected ->
-                    restored.inputStream().buffered().use { actual ->
-                        val expectedBytes = ByteArray(8192)
-                        val actualBytes = ByteArray(8192)
+                original.inputStream().use { expected ->
+                    restored.inputStream().use { actual ->
+                        val expectedBytes = ByteArray(64 * 1024)
+                        val actualBytes = ByteArray(expectedBytes.size)
                         while (true) {
                             val count = expected.read(expectedBytes)
                             if (count < 0) {
@@ -81,7 +85,8 @@ class BackupPhotoCapacityTest {
                                 assertTrue("Restored original ended early", read > 0)
                                 offset += read
                             }
-                            assertTrue("Original byte mismatch", (0 until count).all { expectedBytes[it] == actualBytes[it] })
+                            // What the last piece leaves over is from the piece before, already found equal.
+                            assertTrue("Original byte mismatch", expectedBytes.contentEquals(actualBytes))
                         }
                     }
                 }
@@ -147,18 +152,32 @@ class BackupPhotoCapacityTest {
         }
     }
 
+    /** A PNG of noise. Noise cannot be made smaller, so it is stored as it is instead of being tried by Bitmap.compress. */
     private fun createLargeImage(file: File, seed: Int, edge: Int = 2048) {
-        val bitmap = Bitmap.createBitmap(edge, edge, Bitmap.Config.ARGB_8888)
-        try {
-            val random = Random(9300 + seed)
-            val row = IntArray(bitmap.width)
-            repeat(bitmap.height) { y ->
-                for (x in row.indices) row[x] = random.nextInt()
-                bitmap.setPixels(row, 0, bitmap.width, 0, y, bitmap.width, 1)
+        val random = Random(9300 + seed)
+        DataOutputStream(file.outputStream().buffered()).use { png ->
+            fun chunk(type: String, bytes: ByteArray) {
+                val name = type.toByteArray()
+                png.writeInt(bytes.size)
+                png.write(name)
+                png.write(bytes)
+                png.writeInt(CRC32().apply { update(name); update(bytes) }.value.toInt())
             }
-            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
-        } finally {
-            bitmap.recycle()
+            png.write(byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10))
+            chunk("IHDR", ByteBuffer.allocate(13).putInt(edge).putInt(edge).put(byteArrayOf(8, 6, 0, 0, 0)).array()) // 8-bit RGBA
+            val pieces = object : OutputStream() {
+                override fun write(value: Int) = write(byteArrayOf(value.toByte()), 0, 1)
+                override fun write(bytes: ByteArray, offset: Int, length: Int) = chunk("IDAT", bytes.copyOfRange(offset, offset + length))
+            }
+            val row = ByteArray(1 + 4 * edge)
+            DeflaterOutputStream(pieces, Deflater(Deflater.NO_COMPRESSION), 64 * 1024).use { pixels ->
+                repeat(edge) {
+                    random.nextBytes(row)
+                    row[0] = 0 // No filter on this row.
+                    pixels.write(row)
+                }
+            }
+            chunk("IEND", ByteArray(0))
         }
     }
 

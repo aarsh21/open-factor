@@ -13,6 +13,10 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,6 +56,11 @@ class UpdateJourneyTest {
     private fun exists(matcher: SemanticsMatcher) = runCatching { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     private fun await(matcher: SemanticsMatcher) = compose.waitUntil(20_000) { exists(matcher) }
     private fun await(text: String) = await(hasText(text))
+    /** The app leaves people alone for its first seconds. The test clock passes them at once. */
+    private fun awaitLook(done: () -> Boolean) = compose.waitUntil(20_000) { done() || false.also { compose.mainClock.advanceTimeBy(500) } }
+    private fun awaitOffer(text: String) = awaitLook { exists(hasText(text)) }
+    /** Everything the centers without an activity had begun is over, also what they should not have begun. */
+    private fun finished() = runBlocking { withTimeout(10_000) { scope.coroutineContext.job.children.toList().joinAll() } }
     private fun tap(text: String) {
         val button = (hasText(text) or hasContentDescription(text)) and hasClickAction()
         await(button)
@@ -69,7 +78,7 @@ class UpdateJourneyTest {
     }
 
     @Test fun aNewVersionIsOfferedOnceFetchedAndHandedToAndroid() = journey {
-        await("9.1.0 is out")
+        awaitOffer("9.1.0 is out")
         // Two versions came out, and both say what they brought.
         await("Rest days on the calendar"); await("Share a workout")
         tap("Update · 1 MB")
@@ -96,7 +105,7 @@ class UpdateJourneyTest {
     }
 
     @Test fun notNowMeansNotNow() {
-        journey { await("9.1.0 is out"); tap("Not now"); compose.waitUntil(10_000) { !exists(hasText("9.1.0 is out")) } }
+        journey { awaitOffer("9.1.0 is out"); tap("Not now"); compose.waitUntil(10_000) { !exists(hasText("9.1.0 is out")) } }
         // Started again the same day: nothing is asked, and it still knows.
         val asked = releases.looked
         journey { tap("Settings"); await("Update to 9.1.0"); assertEquals(asked, releases.looked) }
@@ -104,7 +113,7 @@ class UpdateJourneyTest {
         releases.version = "9.2.0"
         val before = releases.looked
         journey {
-            compose.waitUntil(20_000) { releases.looked > before && center?.state?.value?.update?.version == AppVersion(9, 2, 0) }
+            awaitLook { releases.looked > before && center?.state?.value?.update?.version == AppVersion(9, 2, 0) }
             compose.waitForIdle()
             assertFalse("not again within days, even for another version", exists(hasText("9.2.0 is out")))
             tap("Settings")
@@ -118,7 +127,7 @@ class UpdateJourneyTest {
         if (android.os.Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation
             .grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         journey(AppData(active = Workout(name = "Upper", startedAt = System.currentTimeMillis()))) {
-            compose.waitUntil(20_000) { center?.state?.value is UpdateState.Found }
+            awaitLook { center?.state?.value is UpdateState.Found }
             compose.waitForIdle()
             assertFalse(exists(hasText("9.1.0 is out")))
             assertFalse(exists(hasTestTag("What’s new")))
@@ -153,7 +162,7 @@ class UpdateJourneyTest {
             tap("Done")
             await(hasTestTag("What’s new"))
             tap("Done")
-            await("9.1.0 is out")
+            awaitOffer("9.1.0 is out")
         }
     }
 
@@ -218,9 +227,9 @@ class UpdateJourneyTest {
         releases.offline = true
         updates.lookNowAndThen()
         compose.waitUntil(10_000) { kept.contains("tried") }
-        compose.waitForIdle()
+        finished()
         updates.lookNowAndThen(); center().lookNowAndThen()
-        compose.waitForIdle()
+        finished()
         assertEquals(1, releases.looked)
         releases.offline = false
         updates.look()
@@ -244,13 +253,15 @@ class UpdateJourneyTest {
         val updates = center()
         updates.setAutomatic(false)
         updates.lookNowAndThen()
+        finished()
         assertEquals(0, releases.looked)
         assertFalse("and it stays off", center().automatic.value)
         updates.setAutomatic(true)
         updates.lookNowAndThen()
         compose.waitUntil(10_000) { updates.state.value is UpdateState.Found }
+        finished()
         updates.lookNowAndThen()
-        compose.waitForIdle()
+        finished()
         assertEquals("once a day", 1, releases.looked)
     }
 }

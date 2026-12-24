@@ -19,8 +19,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Design evidence: every palette in dark and light over realistic training data, saved to
- * `files/design-shots` for review. It also proves the Settings picker applies a palette at once.
+ * Every palette in dark and light over realistic training data. It also proves the Settings picker applies a palette
+ * at once. With the instrumentation argument `ofDesignShots=true` each screen also waits for its exercise photos and
+ * is saved to `files/design-shots` for review.
  */
 @RunWith(AndroidJUnit4::class)
 class PaletteShotsTest {
@@ -31,6 +32,7 @@ class PaletteShotsTest {
     private lateinit var before: AppData
     private var activity: ActivityScenario<MainActivity>? = null
     private var animatorScale = "1"
+    private val saveShots = InstrumentationRegistry.getArguments().getString("ofDesignShots") == "true"
 
     private fun shell(command: String) = instrumentation.uiAutomation.executeShellCommand(command).use { descriptor ->
         java.io.FileInputStream(descriptor.fileDescriptor).use { it.readBytes().decodeToString().trim() }
@@ -98,18 +100,20 @@ class PaletteShotsTest {
         settle()
     }
 
-    /** Lets exercise photos decode; their loading is not tracked by the Compose idling resource. */
     private fun settle() {
         compose.waitForIdle()
+        if (!saveShots) return
+        // Lets exercise photos decode; their loading is not tracked by the Compose idling resource.
         Thread.sleep(700)
         compose.waitForIdle()
     }
 
+    /** Always drawn and read back from the window; kept as a file only when asked. */
     private fun shot(name: String) {
+        val drawn = compose.onRoot().captureToImage().asAndroidBitmap()
+        if (!saveShots) return
         val dir = java.io.File(context.getExternalFilesDir("design-shots"), "").apply { mkdirs() }
-        java.io.File(dir, "$name.png").outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-        }
+        java.io.File(dir, "$name.png").outputStream().use { drawn.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun tab(label: String) {
