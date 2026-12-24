@@ -108,6 +108,7 @@ class StorageRecoverySnapshotTest {
         }
         val noWorkouts = f.raw().apply { remove("storageHistory"); remove("storageHistoryChecksum"); getJSONObject("storageFood").put("2026-02", "0".repeat(64)) }
         assertEquals(f.all.drop(1), left(noWorkouts, f.older(f.b, f.c, f.d)).history)
+        assertEquals("taken whole, they stay in their order", f.all.drop(1).reversed(), left(f.raw(), f.older(f.d, f.c, f.b)).history)
         // Neither can be read at all.
         assertNull(StorageRecoverySnapshot.salvage("{", null, archive = f.read))
         assertEquals(f.all.drop(1), StorageRecoverySnapshot.salvage("{", f.older(f.b, f.c, f.d).toString(), archive = f.read)!!.history)

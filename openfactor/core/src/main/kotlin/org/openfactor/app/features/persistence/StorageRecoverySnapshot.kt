@@ -96,7 +96,11 @@ object StorageRecoverySnapshot {
         val workouts = second.data.history.filter { (first.lostWorkouts || known.isEmpty()) && it.id !in known }
         val entries = second.data.nutrition.entries.filter { (eaten.isEmpty() || YearMonth.from(it.date) in first.lostMonths) && it.id !in eaten }
         return first.data.copy(
-            history = if (workouts.isEmpty()) first.data.history else (first.data.history + workouts).sortedByDescending { it.startedAt },
+            history = when {
+                workouts.isEmpty() -> first.data.history
+                known.isEmpty() -> workouts
+                else -> (first.data.history + workouts).sortedByDescending { it.startedAt }
+            },
             nutrition = if (entries.isEmpty()) first.data.nutrition
                 else first.data.nutrition.copy(entries = (first.data.nutrition.entries + entries).sortedBy { it.date }),
         )
