@@ -144,6 +144,7 @@ class PostedWorkoutTest {
         assertEquals("the same weight again is no step", listOf(120.0, 110.0, 100.0), listOf(100.0, 100.0, 110.0, 110.0, 120.0).steps())
         assertEquals("a bad day between is part of it", listOf(120.0, 105.0, 110.0), listOf(110.0, 105.0, 120.0).steps())
         assertEquals("it was heavier before", emptyList<Double>(), listOf(100.0, 130.0, 120.0).steps())
+        assertEquals("back at the best is not above it", emptyList<Double>(), listOf(130.0, 100.0, 130.0).steps())
         assertEquals("one weight leads nowhere", emptyList<Double>(), listOf(100.0, 100.0).steps())
         assertEquals(List(9) { 50.0 - it }, List(20) { 31.0 + it }.steps())
         assertEquals("heavier long ago, before the steps that fit", emptyList<Double>(), (listOf(200.0) + List(12) { 100.0 + it }).steps())

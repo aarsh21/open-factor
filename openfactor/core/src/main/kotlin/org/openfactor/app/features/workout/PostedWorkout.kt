@@ -164,11 +164,11 @@ private fun Workout.postedMonth(history: List<Workout>): PostedMonth {
 /** As many as can still be told apart on a picture. */
 private const val STEPS = 9
 
-/** The way up to today's weight, in steps: the same weight again is no step, and a lift that was heavier before is not the top of anything. */
+/** The way up to today's weight, in steps: the same weight again is no step, and a lift that was as heavy before a lighter day is not the top of anything. */
 internal fun List<Double>.steps(): List<Double> {
-    if (isEmpty() || last() < max()) return emptyList()
-    val steps = filterIndexed { at, kg -> at == 0 || kg != this[at - 1] }.takeLast(STEPS).asReversed()
-    return steps.takeIf { it.size > 1 }.orEmpty()
+    val steps = filterIndexed { at, kg -> at == 0 || kg != this[at - 1] }
+    if (steps.size < 2 || steps.last() <= steps.dropLast(1).max()) return emptyList()
+    return steps.takeLast(STEPS).asReversed()
 }
 
 /** The heaviest new record; without one, the heaviest set of the day. */

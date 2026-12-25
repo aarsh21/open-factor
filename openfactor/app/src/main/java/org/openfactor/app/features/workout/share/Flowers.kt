@@ -141,9 +141,11 @@ internal fun FlowersCard(workout: PostedWorkout, shape: ShareShape, ground: Shar
     val top = (shape.top.value + if (story) 74 else 66) * ShareDensity
     val height = shape.height.value * ShareDensity
     val flowers = remember(workout.exercises, shape, photo) {
-        val sizes = workout.exercises.sizes()
+        // Without a set to draw there would be no petals, only a heart.
+        val exercises = workout.exercises.filter { it.sets.isNotEmpty() }
+        val sizes = exercises.sizes()
         val places = if (photo) garden(sizes, width, height, shape.bottom.value * ShareDensity) else packed(sizes, width, height - top).map { (at, radius) -> at + Offset(0f, top) to radius }
-        places.mapIndexed { at, (place, radius) -> Flower(place.x, place.y, radius, workout.exercises[at], at * TURN) }
+        places.mapIndexed { at, (place, radius) -> Flower(place.x, place.y, radius, exercises[at], at * TURN) }
     }
     Canvas(Modifier.fillMaxSize().clipToBounds()) {
         val now = built()
