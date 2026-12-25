@@ -160,6 +160,8 @@ data class AppData(
     val nextSplitId: String? = null,
     /** Where the last workout that was started from a day of a split stands in it. */
     val splitPlace: SplitPlace? = null,
+    /** The same for the workout in progress. It only counts once that is finished. */
+    val startedPlace: SplitPlace? = null,
 )
 
 fun newId() = UUID.randomUUID().toString()

@@ -17,9 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +58,8 @@ internal fun PageTabs(names: List<String>, pages: PagerState, modifier: Modifier
     val motion = LocalAppMotionEnabled.current
     val haptics = LocalHapticFeedback.current
     val scroll = rememberScrollState()
-    val slots = remember(names) { mutableStateListOf(*Array(names.size) { Rect.Zero }) }
+    val slots = remember { mutableStateMapOf<Int, Rect>() } // By place, and as many as there are names now.
+    val last = rememberUpdatedState(names.lastIndex)
     val fill = MaterialTheme.colorScheme.onSurface
     LaunchedEffect(pages) {
         var before = pages.currentPage
@@ -69,9 +71,9 @@ internal fun PageTabs(names: List<String>, pages: PagerState, modifier: Modifier
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val margin = with(LocalDensity.current) { Gutter.toPx() }
     LaunchedEffect(pages, scroll, ltr) {
-        snapshotFlow { slots[pages.targetPage] to scroll.viewportSize }.collect { (slot, room) ->
+        snapshotFlow { Triple(slots[pages.targetPage.coerceAtMost(last.value)] ?: Rect.Zero, slots.filterKeys { it <= last.value }.values.maxOfOrNull { it.right } ?: 0f, scroll.viewportSize) }.collect { (slot, end, room) ->
             // Scrolling counts from where reading starts, positions always from the left.
-            val middle = margin + if (ltr) slot.center.x else slots.maxOf { it.right } - slot.center.x
+            val middle = margin + if (ltr) slot.center.x else end - slot.center.x
             if (scroll.maxValue > 0) (middle - room / 2f).toInt().let { if (motion) scroll.animateScrollTo(it) else scroll.scrollTo(it) }
         }
     }
@@ -89,8 +91,8 @@ internal fun PageTabs(names: List<String>, pages: PagerState, modifier: Modifier
         }
         Row(Modifier.matchParentSize().clearAndSetSemantics { }.drawWithContent {
             val at = (pages.currentPage + pages.currentPageOffsetFraction).coerceIn(0f, names.lastIndex.toFloat())
-            val from = slots[floor(at).toInt()]
-            val to = slots[(floor(at).toInt() + 1).coerceAtMost(names.lastIndex)]
+            val from = slots[floor(at).toInt()] ?: Rect.Zero
+            val to = slots[(floor(at).toInt() + 1).coerceAtMost(names.lastIndex)] ?: Rect.Zero
             val part = at - floor(at)
             fun between(a: Float, b: Float) = a + (b - a) * part
             val inset = 4.dp.toPx()

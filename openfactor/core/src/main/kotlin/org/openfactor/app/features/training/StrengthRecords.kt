@@ -94,7 +94,9 @@ private fun ExerciseRecords.including(workout: Workout, set: LoggedSet): Exercis
     var next = this
     val e1rm = estimatedOneRepMaxKg(weight, reps)
     if (e1rm != null && beats(e1rm, next.estimatedOneRepMax)) next = next.copy(estimatedOneRepMax = record(e1rm))
-    if (beats(weight, next.heaviestWeight)) next = next.copy(heaviestWeight = record(weight))
+    // Of one workout's sets at the same weight, the one with more reps is the one to name.
+    fun outdoes(current: RecordValue?) = current != null && current.workoutId == workout.id && weight >= current.valueKg - RECORD_EPSILON && reps > current.reps
+    if (beats(weight, next.heaviestWeight) || outdoes(next.heaviestWeight)) next = next.copy(heaviestWeight = record(weight))
     if (beats(weight * reps, next.bestSetVolume)) next = next.copy(bestSetVolume = record(weight * reps))
     return next
 }

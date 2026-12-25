@@ -349,7 +349,7 @@ class WorkoutCommands(
     fun workoutNotes(notes: String) = editActive { it.copy(notes = notes) }
 
     fun discard(expectedId: String? = null) = update {
-        if (expectedId == null || it.active?.id == expectedId) it.copy(active = null) else it
+        if (expectedId == null || it.active?.id == expectedId) it.copy(active = null, startedPlace = null) else it
     }
 
     fun finish(saveTemplate: Boolean = false, expectedWorkoutId: String? = null): String? {
@@ -363,6 +363,8 @@ class WorkoutCommands(
             val now = nowMillis()
             data.copy(
                 active = null,
+                startedPlace = null,
+                splitPlace = data.startedPlace?.takeIf { it.workoutId == workout.id } ?: data.splitPlace,
                 nextSplitId = data.nextSplitId.takeIf { data.routines.none { it.id == workout.templateId } },
                 history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
                     exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty()) it else it.copy(fallbackMetrics = emptyList()) })) + data.history,

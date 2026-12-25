@@ -27,6 +27,7 @@ fun WorkoutHome(
     onResume: () -> Unit,
     onExercise: (String) -> Unit,
     onRoutine: (Routine) -> Unit,
+    onUpNext: (UpNext) -> Unit,
     onNewRoutine: () -> Unit,
     onTemplates: () -> Unit,
     onEditRoutine: (Routine) -> Unit,
@@ -54,7 +55,7 @@ fun WorkoutHome(
         item {
             val active = data.active
             if (active != null) ActiveWorkoutPoster(active, catalog, onResume)
-            else if (next != null) UpNextPoster(next, catalog, today) { onRoutine(next.routine) }
+            else if (next != null) UpNextPoster(next, catalog, today) { onUpNext(next) }
             else OpenDayPoster(today, onStart)
         }
         item {

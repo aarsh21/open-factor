@@ -138,6 +138,7 @@ internal fun backupRoundTripFixture(
         ),
         nextSplitId = "split",
         splitPlace = SplitPlace(history.first().id, "split", 2),
+        startedPlace = SplitPlace("active", "split", 4),
         templateSplits = listOf(TemplateSplit(id = "split", name = "Weekly · é", days = listOf("routine", null, "routine", null, "routine", null, null))),
     )
 }

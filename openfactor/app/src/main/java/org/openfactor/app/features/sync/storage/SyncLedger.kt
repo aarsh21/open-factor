@@ -89,6 +89,13 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         }
     }
 
+    /** What is taken out now that the server's [body] is known too. What is waiting to go up is newer and has the last word. */
+    private fun SQLiteDatabase.heard(id: String, body: String): Set<SetKey> {
+        val known = clearedBy(body, cleared(id))
+        val waiting = rawQuery("SELECT dirty FROM records WHERE id=?", arrayOf(id)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+        return if (waiting == null) known else clearedBy(waiting, known)
+    }
+
     // Only the synchronous commands writer consuming this page sees the download marker.
     private sealed interface Source {
         data class Remote(val page: SyncPage) : Source
@@ -119,11 +126,11 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             if (page.fromCursor != null) check(cursor(page.session) == page.fromCursor)
             page.changes.forEach { change ->
                 execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(change.id))
-                val args = arrayOf<Any>(change.version, change.id)
                 when (change.decision) {
                     Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL,oversized=0,cleared=? WHERE id=?",
                         arrayOf<Any?>(change.version, clearedBy(change.body, cleared(change.id)).stored(), change.id))
-                    Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL WHERE id=?", args)
+                    Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL,cleared=? WHERE id=?",
+                        arrayOf<Any?>(change.version, heard(change.id, change.body).stored(), change.id))
                     Decision.REVIEW -> execSQL("UPDATE records SET version=?,conflict=? WHERE id=?", arrayOf<Any>(change.version, change.body, change.id))
                 }
             }
@@ -199,8 +206,12 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 "ok" -> execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
                 "conflict" -> {
                     val remote = result.get("workout").toString()
-                    if (decodeSyncedWorkout(remote, id) == decodeSyncedWorkout(attempted, id)) {
-                        execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                    val sent = decodeSyncedWorkout(attempted, id)
+                    if (decodeSyncedWorkout(remote, id) == sent) {
+                        execSQL("UPDATE records SET version=?,flight=NULL,cleared=? WHERE id=?", arrayOf<Any?>(version, heard(id, remote).stored(), id))
+                    } else if (decodeSyncedWorkout(remote, id, sent) == sent) {
+                        // It only lacks partial reps that its sender did not know of. They go up on top of it.
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?) WHERE id=?", arrayOf<Any>(version, attempted, id))
                     } else {
                         execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
                     }
@@ -266,8 +277,12 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                     check(!exists || old.isNull(2))
                     val localDirty = exists && !old.isNull(1)
                     val local = if (localDirty) decodeSyncedWorkout(old.getString(1), id) else null
-                    val review = localDirty && local != decodeSyncedWorkout(body, id, local)
-                    add(RecordChange(id, version, body, if (review) Decision.REVIEW else Decision.ACCEPT))
+                    add(RecordChange(id, version, body, when {
+                        !localDirty || local == decodeSyncedWorkout(body, id) -> Decision.ACCEPT
+                        // Its sender did not know of the partial reps here, which still have to go up.
+                        local == decodeSyncedWorkout(body, id, local) -> Decision.KEEP
+                        else -> Decision.REVIEW
+                    }))
                 }
             }
         }

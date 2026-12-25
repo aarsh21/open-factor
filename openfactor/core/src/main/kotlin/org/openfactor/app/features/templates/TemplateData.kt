@@ -115,7 +115,7 @@ fun AppData.withStartedRoutine(id: String, catalog: List<Exercise>, now: Long, s
     require(active == null) { "Finish or discard the active workout first." }
     val routine = routines.find { it.id == id } ?: throw IllegalArgumentException("This template is no longer available.")
     val workout = routine.toWorkout(now, exerciseDefaults, catalog).copy(routineId = routine.id)
-    return copy(active = workout, splitPlace = if (splitId == null) splitPlace else SplitPlace(workout.id, splitId, day))
+    return copy(active = workout, startedPlace = splitId?.let { SplitPlace(workout.id, it, day) })
 }
 
 object TemplateCodec {

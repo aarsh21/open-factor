@@ -191,6 +191,35 @@ class SyncStorageTest {
         assertNull(store.load().history.single().exercises.single().sets.single().partialReps)
         receive("By an older app again") { it.remove("partialReps") }
         assertTrue(sent(with(null, "Renamed here")).let { it.has("partialReps") && it.isNull("partialReps") })
+
+        // Two phones save the same thing at once, and the other one knew that they had been taken out.
+        fun collide(next: Workout, partials: Any?, before: () -> Unit = {}): JSONObject {
+            store.save(data.copy(history = listOf(next)))
+            val batch = ledger.batch(session)
+            before()
+            val op = batch.getJSONObject(0)
+            val theirs = JSONObject(op.getString("workout")).also { body -> body.syncedSets().forEach { if (partials == Unit) it.remove("partialReps") else it.put("partialReps", partials) } }
+            ledger.acknowledge(session, batch, JSONArray().put(JSONObject().put("opId", op.getString("opId")).put("status", "conflict").put("version", ++version).put("workout", theirs)))
+            assertTrue(ledger.conflicts().isEmpty())
+            return op.getJSONObject("workout").syncedSets().single()
+        }
+        sent(with(4, "Counted anew"))
+        receive("Never heard of it") { it.put("reps", 9) }
+        assertFalse(collide(with(null, "Both renamed it"), JSONObject.NULL).has("partialReps"))
+        assertTrue(sent(with(null, "Renamed after that")).let { it.has("partialReps") && it.isNull("partialReps") })
+        // What was counted here in the meantime is newer.
+        collide(with(null, "Both again"), JSONObject.NULL) { store.save(data.copy(history = listOf(with(5, "Counted meanwhile")))) }
+        assertEquals(5, ledger.batch(session).also { ledger.acknowledge(session, it, result(it, ++version)) }.getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+        assertFalse(sent(with(5, "Only renamed")).isNull("partialReps"))
+
+        // An older app saved the same without them: they still go up, and nobody is asked to choose.
+        collide(with(6, "Theirs says nothing"), Unit)
+        assertEquals(1, ledger.pending())
+        assertEquals(6, ledger.batch(session).also { ledger.acknowledge(session, it, result(it, ++version)) }.getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+        store.save(data.copy(history = listOf(with(7, "Waiting"))))
+        receive("Waiting") { it.remove("partialReps") }
+        assertTrue(ledger.conflicts().isEmpty())
+        assertEquals(7, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
     }
 
     @Test fun aLedgerFromTheLastReleaseIsOpenedWithItsWaitingChanges() {

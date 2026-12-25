@@ -66,8 +66,8 @@ fun Workout.posted(catalog: Map<String, Exercise>, history: List<Workout>, pound
         exercises = exercises.filter { entry -> entry.sets.any { it.completed } }.groupBy { it.exerciseId }.map { (id, entries) ->
             val metrics = entries.first().metrics(catalog[id])
             PostedExercise(catalog[id]?.title ?: entries.first().exerciseName ?: "Exercise",
-                // A trophy stands beside the set that earned it, which is not the heaviest one when more reps did it.
-                records[id]?.takeIf { it.type != StrengthRecordType.HEAVIEST_WEIGHT }?.value?.let { "${it.weightKg.displayWeight(pounds)} × ${it.reps}" }
+                // A trophy stands beside the set that earned it, the one the finished workout names too.
+                records[id]?.value?.let { "${it.weightKg.displayWeight(pounds)} × ${it.reps}" }
                     ?: entries.flatMap { it.workingLogs() }.ifEmpty { entries.flatMap { it.sets }.filter { it.completed } }.bestInWords(metrics, pounds, distanceImperial), id in records)
         }.shortNames(),
         minutes = minutes, month = postedMonth(history),
