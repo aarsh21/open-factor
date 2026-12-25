@@ -253,6 +253,26 @@ class SyncStorageTest {
         assertEquals(3, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
     }
 
+    @Test fun partialRepsTakenOutWhileAnUploadWithoutThemWasLostAreAskedAbout() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        val theirs = conflict(batch, counted(null))
+        theirs.getJSONObject(0).getJSONObject("workout").syncedSets().single().put("partialReps", JSONObject.NULL)
+        ledger.acknowledge(session, batch, theirs)
+        assertEquals(3, ledger.conflicts().single().local!!.exercises.single().sets.single().partialReps)
+    }
+
+    @Test fun anOlderServerWithTheSameWorkoutIsNoReasonToAsk() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        ledger.acknowledge(session, batch, conflict(batch, counted(null)))
+        assertTrue(ledger.conflicts().isEmpty())
+        ledger.batch(session, partialReps = false).let { ledger.acknowledge(session, it, result(it, 6)) }
+        assertEquals(0, ledger.pending())
+    }
+
     @Test fun aLedgerFromTheLastReleaseIsOpenedWithItsWaitingChanges() {
         val name = "test-${newId()}"
         context.openOrCreateDatabase("$name-sync.db", 0, null).use { old ->

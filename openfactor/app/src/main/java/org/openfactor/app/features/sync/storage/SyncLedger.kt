@@ -185,7 +185,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     /** Only a definitive refusal of this single operation permits retiring its flight. */
     fun rejectedSize(session: String, operation: JSONObject) = transaction {
         check(matches(session))
-        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,whole,?),flight=NULL WHERE id=? AND flight=?",
+        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,whole,?),flight=NULL,whole=NULL WHERE id=? AND flight=?",
             arrayOf(operation.get("workout").toString(), operation.getString("id"), operation.toString()))
     }
 
@@ -208,22 +208,21 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             check(op.getString("opId") == result.getString("opId") && version > 0)
             // A retried response can arrive after a newer edit has already taken flight.
             // Validate ownership before either accepting the upload or creating a conflict.
-            val ownsFlight = rawQuery("SELECT 1 FROM records WHERE id=? AND flight=?", arrayOf(id, op.toString()))
-                .use { it.moveToFirst() }
-            if (!ownsFlight) return@repeat
-            val attempted = op.get("workout").toString()
+            // What is compared is all of it, not only what an older server was told.
+            val attempted = rawQuery("SELECT whole FROM records WHERE id=? AND flight=?", arrayOf(id, op.toString()))
+                .use { if (!it.moveToFirst()) return@repeat else it.getString(0) } ?: op.get("workout").toString()
             when (result.getString("status")) {
-                "ok" -> execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                "ok" -> execSQL("UPDATE records SET version=?,flight=NULL,whole=NULL WHERE id=?", arrayOf(version, id))
                 "conflict" -> {
                     val remote = result.get("workout").toString()
                     val sent = decodeSyncedWorkout(attempted, id)
                     if (decodeSyncedWorkout(remote, id) == sent) {
-                        execSQL("UPDATE records SET version=?,flight=NULL,cleared=? WHERE id=?", arrayOf<Any?>(version, heard(id, remote).stored(), id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,whole=NULL,cleared=? WHERE id=?", arrayOf<Any?>(version, heard(id, remote).stored(), id))
                     } else if (decodeSyncedWorkout(remote, id, sent) == sent) {
                         // It only lacks partial reps that its sender did not know of. They go up on top of it.
-                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,whole,?) WHERE id=?", arrayOf<Any>(version, attempted, id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),whole=NULL WHERE id=?", arrayOf<Any>(version, attempted, id))
                     } else {
-                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,whole,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),whole=NULL,conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
                     }
                 }
                 else -> error("Unrecognized sync result")

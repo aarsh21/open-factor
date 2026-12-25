@@ -21,9 +21,9 @@ class WorkoutTitleTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun aNameThatArrivesMeanwhileIsOnlyReplacedByWhatWasTyped() {
-        var name by mutableStateOf("Push")
+        var name by mutableStateOf("Push ")
         compose.setContent { OpenFactorTheme { WorkoutTitle(name, Color.White) { name = it } } }
-        compose.onNodeWithText("Push").performClick()
+        compose.onNodeWithText("Push ").performClick()
         compose.runOnIdle { name = "Upper" }
         compose.onNodeWithContentDescription("Workout name").performImeAction()
         compose.onNodeWithText("Upper").performClick()

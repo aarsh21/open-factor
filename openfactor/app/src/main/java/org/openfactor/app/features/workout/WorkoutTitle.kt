@@ -47,7 +47,7 @@ internal fun WorkoutTitle(name: String, ink: Color, modifier: Modifier = Modifie
     fun keep() {
         if (!editing) return
         editing = false
-        if (typed.text.isNotBlank() && typed.text.trim() != before) onRename(typed.text)
+        if (typed.text.isNotBlank() && typed.text.trim() != before.trim()) onRename(typed.text)
     }
     BackHandler { keep() }
     // A keyboard with a real Enter key sends a new line here, which means the name is finished.
