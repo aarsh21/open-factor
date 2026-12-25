@@ -16,6 +16,16 @@ cd openfactor
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+To run the device tests the way CI does, build both APKs once and run them without Gradle. CI splits them into four parts per Android version; `--shard` runs one of them, and leaving it out runs them all:
+
+```sh
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PopenfactorMediaMode=source
+python3 -I ../tooling/run_device_tests.py --apks app/build/outputs/apk --output app/build/device-tests --shard 1/4
+# One class: add --argument class=org.openfactor.app.FoodJourneyTest
+```
+
+It uninstalls the app from that device first, so use an emulator you can wipe. A shard fails unless every one of its tests ran and passed. It is repeated once only when Android itself crashed and no test had failed.
+
 The default `auto` media mode includes the original static pack when a local `reference/catalog.json` is present. Otherwise it builds the source-only fallback. Source-only builds contain descriptive exercise/equipment data, bundled Geist Sans/Geist Serif and the limited licensed illustration pack; they do not contain recovered photos, anatomy, instructions or video identities. They are distinct from the intended original-media experience.
 
 ```sh
@@ -35,6 +45,8 @@ The debug APK is `openfactor/app/build/outputs/apk/debug/app-debug.apk`, package
 `tooling/build_public_release.sh` explicitly builds the source-only variant, signs it using externally supplied persistent credentials, and writes certificate and SHA-256 receipts. Its public APK verifier checks the source-only asset allowlist, preview hashes, catalog, ZIP integrity and package size. That verifier is not acceptance for a reference-containing artifact. Never commit a keystore or password.
 
 `tooling/build_media_release.sh` builds and signs the intended original-static-media variant using the same external credentials. `tooling/verify_media_apk.py` checks the packaged file manifest, original hashes, media counts and exact video identities against the backend index. Pass `--reference /path/to/reference` to compare the APK against untouched imported source bytes as well. Signature and deployed-video checks are separate receipts.
+
+To time a release build on an emulator, see [Measuring it again](PERFORMANCE.md#measuring-it-again).
 
 ## The website
 

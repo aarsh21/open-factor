@@ -53,6 +53,9 @@ class RecompositionBudgetTest {
     }
 
     private fun withSession(block: (Session) -> Unit) {
+        // Asked on the first workout, its dialog would keep the app from ever coming to the front.
+        if (android.os.Build.VERSION.SDK_INT >= 33) InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         val catalog = context.assets.open("catalog.json").bufferedReader().use { DataCodec.catalog(it.readText()) }
         val bench = catalog.first { it.name.equals("Barbell bench press", ignoreCase = true) }
         val sets = List(4) { LoggedSet(id = "budget-set-$it", weightKg = 60.0, reps = 8) }

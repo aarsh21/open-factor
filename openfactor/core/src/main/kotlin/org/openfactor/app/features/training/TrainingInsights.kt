@@ -51,7 +51,7 @@ fun AppData.trainingPeriod(
         TrainingPeriod.WEEK -> first.plusDays(6)
         TrainingPeriod.MONTH -> first.with(TemporalAdjusters.lastDayOfMonth())
     }
-    val workouts = trainingWorkouts().filter { it.localDate() in first..minOf(last, today) }
+    val workouts = trainingWorkouts(first..minOf(last, today))
     val muscles = muscleWorkloads(workouts, catalog)
     val byDate = workouts.groupBy { it.localDate() }.mapValues { (date, saved) ->
         TrainingDay(date, saved.sumOf { it.completedWorkingSets() }, saved.sumOf { it.volumeKg() })
@@ -71,19 +71,20 @@ fun muscleWorkloads(workouts: List<Workout>, catalog: List<Exercise>): List<Musc
     muscleWorkloads(workouts, catalog.associateBy { it.id })
 
 fun muscleWorkloads(workouts: List<Workout>, byId: Map<String, Exercise>): List<MuscleWorkload> {
+    // Sets are added up per exercise first: a year repeats the same few exercises hundreds of times.
+    val sets = linkedMapOf<String, Int>()
+    workouts.distinctBy { it.id }.forEach { workout ->
+        workout.exercises.forEach { sets[it.exerciseId] = (sets[it.exerciseId] ?: 0) + it.completedWorkingSets() }
+    }
     val direct = mutableMapOf<String, Int>()
     val secondary = mutableMapOf<String, Int>()
-    workouts.distinctBy { it.id }.flatMap { it.exercises }.forEach { entry ->
-        val count = entry.completedWorkingSets()
-        val exercise = byId[entry.exerciseId] ?: return@forEach
+    sets.forEach { (id, count) ->
+        val exercise = byId[id] ?: return@forEach
         val primary = exercise.muscles.ifEmpty { listOf(exercise.muscle) }.filter(String::isNotBlank).toSet()
-        primary.forEach { direct[it] = direct.getOrDefault(it, 0) + count }
-        exercise.secondary.filter { it.isNotBlank() && it !in primary }.distinct().forEach {
-            secondary[it] = secondary.getOrDefault(it, 0) + count
-        }
+        primary.forEach { direct[it] = (direct[it] ?: 0) + count }
+        exercise.secondary.filter { it.isNotBlank() && it !in primary }.distinct().forEach { secondary[it] = (secondary[it] ?: 0) + count }
     }
-    val known = upperMuscleGroups + lowerMuscleGroups
-    val muscleNames = (known + direct.keys + secondary.keys).distinct()
+    val muscleNames = (upperMuscleGroups + lowerMuscleGroups + direct.keys + secondary.keys).distinct()
     return muscleNames.map { MuscleWorkload(it, direct.getOrDefault(it, 0), secondary.getOrDefault(it, 0)) }
         .sortedWith(compareByDescending<MuscleWorkload> { it.weightedSets }.thenBy { it.muscle })
 }

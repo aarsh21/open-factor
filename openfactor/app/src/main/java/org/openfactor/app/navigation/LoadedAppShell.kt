@@ -123,8 +123,10 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
                 Text("Open Factor", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(24.dp))
                 val failure = libraryLoad as? ExerciseLibraryLoad.Failed
-                if (failure == null) CircularProgressIndicator()
-                else {
+                if (failure == null) {
+                    StillStarting()
+                    CircularProgressIndicator()
+                } else {
                     Text(failure.message)
                     Spacer(Modifier.height(16.dp))
                     PrimaryAction("Try again", vm::retryLibrary)

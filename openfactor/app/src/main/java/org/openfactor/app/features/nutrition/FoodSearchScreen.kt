@@ -51,13 +51,16 @@ internal class FoodResults(val query: String, val mine: List<Food>, val everyday
 /** Earlier results stay until the new ones are ready: typing never flashes an empty list. */
 @Composable
 internal fun rememberFoodResults(query: String, log: NutritionLog, library: FoodLibrary?, finder: FoodFinder): FoodResults? {
-    val familiar = remember(log.entries) { log.familiarity() }
-    val mine = remember(log.foods, library?.words) { library?.let { FoodSearchIndex(log.foods, it.words) } }
+    // Years of entries and every own food are read for these, which must not hold up the page or a letter being typed.
+    val familiar by produceState<Map<String, Int>?>(null, log.entries) { value = withContext(Dispatchers.Default) { log.familiarity() } }
+    val mine by produceState<FoodSearchIndex?>(null, log.foods, library?.words) { value = library?.let { withContext(Dispatchers.Default) { FoodSearchIndex(log.foods, it.words) } } }
     val results = remember { mutableStateOf<FoodResults?>(null) }
     LaunchedEffect(query, mine, library, familiar) {
         val text = query.trim()
-        results.value = if (text.isEmpty() || library == null || mine == null) null
-            else withContext(Dispatchers.Default) { foodResults(text, mine, library, finder, familiar) }
+        val own = mine
+        val eaten = familiar
+        results.value = if (text.isEmpty() || library == null || own == null || eaten == null) null
+            else withContext(Dispatchers.Default) { foodResults(text, own, library, finder, eaten) }
     }
     return results.value.takeIf { query.isNotBlank() }
 }

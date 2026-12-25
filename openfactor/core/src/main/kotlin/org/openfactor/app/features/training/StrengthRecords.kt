@@ -62,9 +62,9 @@ data class PersonalRecord(
 private const val RECORD_EPSILON = 1e-6
 
 /** Strictly larger wins; an equal value wins only if it was achieved earlier, so input order never matters. */
-private fun better(candidate: RecordValue, current: RecordValue?) =
-    current == null || candidate.valueKg > current.valueKg + RECORD_EPSILON ||
-        (candidate.valueKg >= current.valueKg - RECORD_EPSILON && candidate.startedAt < current.startedAt)
+private fun better(valueKg: Double, startedAt: Long, current: RecordValue?) =
+    current == null || valueKg > current.valueKg + RECORD_EPSILON ||
+        (valueKg >= current.valueKg - RECORD_EPSILON && startedAt < current.startedAt)
 
 private fun Workout.strengthSets(exerciseId: String): Sequence<LoggedSet> =
     exercises.asSequence().filter { it.exerciseId == exerciseId }.flatMap { it.sets.asSequence() }.filter { it.countsForStrength() }
@@ -74,8 +74,9 @@ fun exerciseRecords(workouts: List<Workout>, exerciseIds: Set<String>): Map<Stri
     val records = HashMap<String, ExerciseRecords>()
     for (workout in workouts) for (entry in workout.exercises) {
         if (entry.exerciseId !in exerciseIds) continue
-        for (set in entry.sets) if (set.countsForStrength())
-            records[entry.exerciseId] = records.getOrDefault(entry.exerciseId, ExerciseRecords()).including(workout, set)
+        var best = records[entry.exerciseId]
+        for (set in entry.sets) if (set.countsForStrength()) best = (best ?: ExerciseRecords()).including(workout, set)
+        if (best != null) records[entry.exerciseId] = best
     }
     return records
 }
@@ -84,12 +85,13 @@ private fun ExerciseRecords.including(workout: Workout, set: LoggedSet): Exercis
     val weight = set.weightKg ?: return this
     val reps = set.reps ?: return this
     fun record(value: Double) = RecordValue(value, weight, reps, workout.id, workout.startedAt)
+    // Years of sets are compared and hardly any of them is a record, so only a record is built.
+    fun beats(value: Double, current: RecordValue?) = better(value, workout.startedAt, current)
     var next = this
-    estimatedOneRepMaxKg(weight, reps)?.let { e1rm ->
-        record(e1rm).takeIf { better(it, next.estimatedOneRepMax) }?.let { next = next.copy(estimatedOneRepMax = it) }
-    }
-    record(weight).takeIf { better(it, next.heaviestWeight) }?.let { next = next.copy(heaviestWeight = it) }
-    record(weight * reps).takeIf { better(it, next.bestSetVolume) }?.let { next = next.copy(bestSetVolume = it) }
+    val e1rm = estimatedOneRepMaxKg(weight, reps)
+    if (e1rm != null && beats(e1rm, next.estimatedOneRepMax)) next = next.copy(estimatedOneRepMax = record(e1rm))
+    if (beats(weight, next.heaviestWeight)) next = next.copy(heaviestWeight = record(weight))
+    if (beats(weight * reps, next.bestSetVolume)) next = next.copy(bestSetVolume = record(weight * reps))
     return next
 }
 
@@ -111,7 +113,7 @@ fun personalRecords(workout: Workout, history: List<Workout>): List<PersonalReco
         StrengthRecordType.entries.mapNotNull { type ->
             val achieved = now.value(type) ?: return@mapNotNull null
             val previous = before.value(type) ?: return@mapNotNull null
-            if (better(achieved, previous)) PersonalRecord(exerciseId, type, achieved, previous) else null
+            if (better(achieved.valueKg, achieved.startedAt, previous)) PersonalRecord(exerciseId, type, achieved, previous) else null
         }
     }
 }
@@ -142,6 +144,8 @@ fun previousEntries(history: List<Workout>, exerciseId: String, excludeWorkoutId
     var bestEntries: List<List<LoggedSet>> = emptyList()
     for (workout in history) {
         if (workout.id == excludeWorkoutId || (best != null && workout.startedAt <= best.startedAt)) continue
+        // An exercise that is new, or was last done long ago, is looked for in every workout there is.
+        if (workout.exercises.none { it.exerciseId == exerciseId }) continue
         val entries = workout.exercises.filter { it.exerciseId == exerciseId }
             .map { entry -> entry.sets.filter { it.completed && it.segmentOf == null } }
             .filter { it.isNotEmpty() }

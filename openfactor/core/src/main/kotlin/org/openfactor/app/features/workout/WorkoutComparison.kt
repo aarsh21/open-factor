@@ -7,8 +7,9 @@ data class WorkoutComparison(val previous: Workout, val setsDelta: Int, val volu
  * Names alone are not enough: every workout started from scratch is called "Workout". */
 fun Workout.comparedWithLast(history: List<Workout>): WorkoutComparison? {
     val previous = history.filter {
-        it.id != id && it.startedAt < startedAt && it.completedSets() > 0 &&
-            if (routineId != null) it.routineId == routineId else it.routineId == null && it.name.equals(name, ignoreCase = true) && mostlySameExercises(it)
+        it.id != id && it.startedAt < startedAt &&
+            (if (routineId != null) it.routineId == routineId else it.routineId == null && it.name.equals(name, ignoreCase = true) && mostlySameExercises(it)) &&
+            it.completedSets() > 0
     }.maxByOrNull { it.startedAt } ?: return null
     fun Workout.seconds() = elapsedSeconds(finishedAt ?: startedAt)
     return WorkoutComparison(previous, completedSets() - previous.completedSets(), volumeKg() - previous.volumeKg(), seconds() - previous.seconds())

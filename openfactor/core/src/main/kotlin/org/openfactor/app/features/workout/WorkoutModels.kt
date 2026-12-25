@@ -201,7 +201,7 @@ fun Workout.withEmptyWarmupSet(exerciseId: String): Workout =
         else exercise.withNewSet(warmup = true)
     })
 
-fun Workout.completedSets() = exercises.sumOf { e -> e.logicalSets().count { it.logs.any { log -> log.completed } } }
+fun Workout.completedSets() = exercises.sumOf { it.completedLogicalSets { true } }
 
 fun Workout.volumeKg() =
     exercises.sumOf { e ->
@@ -295,8 +295,14 @@ fun Double.displayWeight(pounds: Boolean): String {
 
 /** Totals are read at a glance: grouped thousands and no decimals ("4,353 kg"). */
 fun Double.displayVolume(pounds: Boolean, locale: java.util.Locale = java.util.Locale.getDefault()): String =
-    java.text.NumberFormat.getIntegerInstance(locale).format(Math.round(if (pounds) this * 2.2046226218 else this)) +
-        if (pounds) " lb" else " kg"
+    grouped(locale).format(Math.round(if (pounds) this * 2.2046226218 else this)) + if (pounds) " lb" else " kg"
+
+/** Building a formatter costs far more than using one, and a list shows a total in every row. */
+private val lastGrouped = ThreadLocal<Pair<java.util.Locale, java.text.NumberFormat>>()
+
+private fun grouped(locale: java.util.Locale): java.text.NumberFormat =
+    lastGrouped.get()?.takeIf { it.first == locale }?.second
+        ?: java.text.NumberFormat.getIntegerInstance(locale).also { lastGrouped.set(locale to it) }
 
 fun String.toWeightKg(pounds: Boolean): Double? =
     replace(',', '.')

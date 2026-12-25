@@ -12,10 +12,14 @@ fun AppData.onlyTypedSetValuesChanged(next: AppData, exerciseId: String, setId: 
 private val titleWordStart = Regex("(^|[\\s(\\-/])([\\p{L}])")
 
 val Exercise.title: String
-    get() =
-        name.replace(titleWordStart) {
-            it.groupValues[1] + it.groupValues[2].uppercase()
-        }
+    get() {
+        // The app's own names are plain letters, and a list asks for them again in every frame it scrolls.
+        if (name.any { it.code >= 128 }) return name.replace(titleWordStart) { it.groupValues[1] + it.groupValues[2].uppercase() }
+        var title: CharArray? = null
+        for (i in name.indices) if (name[i] in 'a'..'z' && (i == 0 || name[i - 1] in " (-/\t\n\r\u000B\u000C"))
+            (title ?: name.toCharArray().also { title = it })[i] = name[i] - 32
+        return title?.concatToString() ?: name
+    }
 
 /** The one default for unknown/removed exercises, shared by effort eligibility and the session UI. */
 fun loggingMetricsOf(exercise: Exercise?): List<SetMetric> = exercise?.loggingMetrics() ?: listOf(SetMetric.WEIGHT, SetMetric.REPS)

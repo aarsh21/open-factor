@@ -32,6 +32,13 @@ fun SessionExercise.logicalSets(): List<LogicalSet> =
         LogicalSet(root, components.map { component -> listOf(component) + sets.filter { it.pairId == component.id } })
     }
 
+/** How many logical sets have any completed log. Most exercises have no sides or extras, and then each log is its own set. */
+internal inline fun SessionExercise.completedLogicalSets(counts: (LoggedSet) -> Boolean): Int {
+    if (sets.any { it.pairId != null || it.segmentOf != null })
+        return logicalSets().count { set -> counts(set.root) && set.logs.any { it.completed } }
+    return sets.count { it.completed && counts(it) }
+}
+
 /** Direct, local links only: a right side cannot be a parent and an extra cannot be a root. */
 fun SessionExercise.validateSetLinks(): SessionExercise = apply {
     val byId = sets.associateBy { it.id }

@@ -104,7 +104,7 @@ class FoodSearchTest {
     }
 
     @Test fun packagedFoodsAreFoundByBrandAndProduct() {
-        val index = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+        val index = FoodTestData.packIndex
         assertTrue(index.search("britannia marie").first().name.contains("marie", ignoreCase = true))
         assertTrue(index.search("amul butter").take(5).any { it.brand.contains("amul", true) || it.name.contains("amul", true) })
         assertTrue(index.search("maggi").isNotEmpty())
@@ -112,7 +112,7 @@ class FoodSearchTest {
 
     /** Packs people buy every week, typed the way they say them, and the maker's own label comes first. */
     @Test fun makersLabelsAreFoundTheWayPeopleAsk() {
-        val index = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+        val index = FoodTestData.packIndex
         mapOf(
             "milky mist low fat paneer" to "Milky Mist", "milky mist skyr" to "Milky Mist", "greek yoghurt milky mist" to "Milky Mist",
             "milld roti" to "MillD", "whole truth protein" to "The Whole Truth", "whole truth protein bar" to "The Whole Truth",
@@ -127,7 +127,7 @@ class FoodSearchTest {
     }
 
     @Test fun searchKeepsUpWithTyping() {
-        val packaged = FoodSearchIndex(FoodTestData.packaged, FoodTestData.words)
+        val packaged = FoodTestData.packIndex
         val queries = listOf("r", "ro", "roti", "chicken biryani", "paner buter masla", "अ", "britannia good day", "xyzzyx")
         repeat(20) { queries.forEach { FoodTestData.index.search(it); packaged.search(it) } }
         val started = System.nanoTime()

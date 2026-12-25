@@ -15,8 +15,11 @@ data class TemplateRotation(val order: List<String>, val previous: String?, val 
 fun AppData.rotation(): TemplateRotation? {
     val byId = routines.associateBy { it.id }
     if (byId.isEmpty()) return null
-    val latest = history.filter { it.routineId in byId && it.completedSets() > 0 }.groupBy { it.routineId }
-        .mapValues { (_, saved) -> saved.maxBy { it.startedAt } }
+    val latest = LinkedHashMap<String?, Workout>()
+    for (saved in history) if (saved.routineId in byId) {
+        val known = latest[saved.routineId]
+        if ((known == null || saved.startedAt > known.startedAt) && saved.completedSets() > 0) latest[saved.routineId] = saved
+    }
     val previous = latest.values.maxByOrNull { it.startedAt }?.routineId
     // A rest day (null) must never count as a match for an empty history.
     val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { previous in it.days }

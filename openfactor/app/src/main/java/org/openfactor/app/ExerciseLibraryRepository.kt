@@ -42,16 +42,18 @@ internal class ExerciseLibraryRepository {
         job = scope.launch {
             val started = SystemClock.elapsedRealtime()
             try {
-                val bundled = app.assets.open("catalog.json").bufferedReader().use { DataCodec.catalog(it.readText()) }
-                val imported = runCatching {
-                    app.assets.open("reference/catalog.json").bufferedReader().use { DataCodec.catalog(it.readText(), bundled) }
-                }.getOrDefault(emptyList())
-                val exercises = withLicensedExercisePreviews(app, imported.ifEmpty { app.withStreamingClips(bundled) })
+                fun exercises(name: String) = app.assets.open(name).use { DataCodec.catalog(it.readBytes()) }
+                val library = coroutineScope {
+                    val imported = async { runCatching { exercises("reference/catalog.json") }.getOrDefault(emptyList()) }
+                    val equipment = async { EquipmentCatalog.read(app) }
+                    val bundled = exercises("catalog.json")
+                    val catalog = with(DataCodec) { imported.await().withFacts(bundled) }.ifEmpty { app.withStreamingClips(bundled) }
+                    LoadedExerciseLibrary(withLicensedExercisePreviews(app, catalog), EquipmentCatalog(equipment.await(), bundled))
+                }
+                val exercises = library.catalog
                 check(exercises.isNotEmpty()) { "No exercises were found in this installation." }
-                mutable.value = ExerciseLibraryLoad.Ready(LoadedExerciseLibrary(exercises, EquipmentCatalog(app)))
+                mutable.value = ExerciseLibraryLoad.Ready(library)
                 android.util.Log.i("OpenFactorStartup", "Catalog ready: ${exercises.size} exercises in ${SystemClock.elapsedRealtime() - started}ms (background)")
-                // Publish first so search never delays the workout screen.
-                scope.launch(Dispatchers.Default) { ExerciseSearchIndexes.forExercises(exercises).warmSearch() }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { mutable.value = ExerciseLibraryLoad.Failed("The exercise library couldn’t load. Try again.") }
         }

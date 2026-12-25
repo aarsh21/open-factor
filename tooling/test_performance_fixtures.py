@@ -8,7 +8,7 @@ import unittest
 from datetime import date
 
 from generate_workout_fixture import generate
-from storage_snapshot import resolve_snapshot
+from storage_snapshot import checksum, resolve_snapshot
 
 
 CATALOG = [dict(id=f'exercise-{i}', properties={'Metrics': 'Weight, Reps'}) for i in range(15)]
@@ -76,11 +76,29 @@ class StorageSnapshotTest(unittest.TestCase):
         self.assertEqual(dict(schemaVersion=1, history=[dict(id='saved')]), resolve_snapshot(snapshot, read))
         self.assertEqual([], snapshot['history'])
 
+    def test_a_long_history_is_put_together_from_its_archives_in_order(self):
+        pieces = [b'[{"id":"newest"}]', b'[{"id":"older"},{"id":"oldest"}]']
+        files = {hashlib.sha256(raw).hexdigest(): raw for raw in pieces}
+        snapshot = dict(schemaVersion=1, history=[], storageHistory=list(files), storageHistoryChecksum=checksum(list(files)))
+        restored = resolve_snapshot(snapshot, lambda path: files[path.split('/')[-1].removesuffix('.json')])
+        self.assertEqual(['newest', 'older', 'oldest'], [x['id'] for x in restored['history']])
+        self.assertNotIn('storageHistoryChecksum', restored)
+        for damaged in ([], list(files)[:1], list(files)[::-1]):
+            with self.assertRaises(ValueError):
+                resolve_snapshot(snapshot | dict(storageHistory=damaged), lambda _: self.fail('Read an incomplete history'))
+        with self.assertRaises(ValueError):
+            resolve_snapshot(dict(storageHistory=[], storageHistoryChecksum=checksum([])), lambda _: self.fail('Read an empty list'))
+        for unproven in ([], list(files)):
+            with self.assertRaises(ValueError):
+                resolve_snapshot(dict(storageHistory=unproven), lambda _: self.fail('Read an unproven history'))
+
     def test_corruption_and_path_traversal_are_rejected(self):
         with self.assertRaises(ValueError):
             resolve_snapshot(dict(storageHistory='a'*64), lambda _: b'[]')
         with self.assertRaises(ValueError):
             resolve_snapshot(dict(storageHistory='../outside'), lambda _: self.fail('Invalid path was read'))
+        with self.assertRaises(ValueError):
+            resolve_snapshot(dict(storageHistory=['a'*64, '../outside']), lambda _: self.fail('Invalid path was read'))
         raw = b'{}'
         with self.assertRaises(ValueError):
             resolve_snapshot(dict(storageHistory=hashlib.sha256(raw).hexdigest()), lambda _: raw)

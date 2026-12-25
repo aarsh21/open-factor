@@ -79,6 +79,7 @@ abstract class BackupFailureImportValidationContract {
             { it.put("schemaVersion", JSONObject.NULL) },
             { it.put("schemaVersion", JSONObject()) },
             { it.put("storageHistory", "a".repeat(64)) },
+            { it.put("storageHistory", JSONArray(listOf("a".repeat(64), "b".repeat(64)))) },
             { it.put("history", JSONObject()) },
             { it.put("active", "not a workout") },
             { it.getJSONObject("preferences").put("dashboard", JSONArray()) },

@@ -28,8 +28,8 @@ import java.time.temporal.TemporalAdjusters
 
 /** Stable reverse chronology, independent of the order imported backups used. */
 internal fun workoutHistoryDays(history: List<Workout>, selected: LocalDate? = null): List<Pair<LocalDate, List<Workout>>> =
-    history.distinctBy { it.id }.filter { selected == null || it.localDate() == selected }
-        .sortedByDescending { it.startedAt }.groupBy { it.localDate() }.toList()
+    history.distinctBy { it.id }.sortedByDescending { it.startedAt }.groupBy { it.localDate() }.toList()
+        .filter { selected == null || it.first == selected }
 
 internal fun historyDuration(seconds: Long): String = if (seconds >= 3600)
     "%d:%02d:%02d".format(seconds / 3600, seconds % 3600 / 60, seconds % 60)
@@ -50,9 +50,12 @@ fun HistoryScreen(
     var selectedDate by rememberSaveable { mutableStateOf<String?>(null) }
     val first = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(weekOffset.toLong())
     val selected = selectedDate?.let(LocalDate::parse)
-    val groups = remember(history, selected) { workoutHistoryDays(history, selected) }
+    val days = remember(history) { workoutHistoryDays(history) }
+    val groups = remember(days, selected) { days.filter { selected == null || it.first == selected } }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
-    val dates = remember(history) { history.groupBy { it.localDate() } }
+    val dates = remember(days) { days.toMap() }
+    val thisYear = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM") }
+    val otherYears = remember { DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy") }
     Column(Modifier.fillMaxSize()) {
         PageHeading("Workout history", onBack)
         LazyColumn(
@@ -115,11 +118,11 @@ fun HistoryScreen(
                 }
             }
             groups.forEach { (day, workouts) ->
-                item(key = "date:$day") {
-                    Text(day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "EEEE, d MMMM" else "EEEE, d MMMM yyyy")),
+                item(key = "date:$day", contentType = "date") {
+                    Text(day.format(if (day.year == today.year) thisYear else otherYears),
                         Modifier.padding(horizontal = 18.dp).padding(top = 10.dp), color = OF.muted, style = MaterialTheme.typography.titleSmall)
                 }
-                items(workouts, key = { it.id }) { workout ->
+                items(workouts, key = { it.id }, contentType = { "workout" }) { workout ->
                     HistoryWorkoutRow(workout, catalog, prefs, { onDetail(workout.id) }, onRepeat?.let { repeat -> { repeat(workout.id) } })
                 }
             }
@@ -138,13 +141,15 @@ private fun HistoryWorkoutRow(
     var menu by remember { mutableStateOf(false) }
     val totals = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
     val names = remember(workout, catalog) { workout.exercises.map { catalog[it.exerciseId]?.name ?: it.exerciseName ?: "Custom exercise" } }
-    Column(Modifier.fillMaxWidth().actionRow(onClick = onOpen)
-        .semantics { contentDescription = "Open ${workout.name}, ${workout.localDate()}, ${workout.completedWorkingSets()} working sets" }) {
+    val sets = remember(workout) { workout.completedWorkingSets() }
+    val volume = remember(workout, prefs.pounds) { workout.volumeKg().displayVolume(prefs.pounds) }
+    val described = remember(workout) { "Open ${workout.name}, ${workout.localDate()}, $sets working sets" }
+    Column(Modifier.fillMaxWidth().actionRow(onClick = onOpen).semantics { contentDescription = described }) {
         Row(Modifier.padding(start = Gutter, end = 4.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TrainingMuscleMap(totals, Modifier.size(48.dp, 74.dp))
             Column(Modifier.weight(1f).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(workout.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOf(counted(workout.completedWorkingSets(), "set"), workout.volumeKg().displayVolume(prefs.pounds),
+                Text(listOf(counted(sets, "set"), volume,
                     "${workout.elapsedSeconds(workout.finishedAt ?: workout.startedAt) / 60} min").joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
                 Text(names.take(3).joinToString(", ") + if (names.size > 3) " and ${names.size - 3} more" else "",

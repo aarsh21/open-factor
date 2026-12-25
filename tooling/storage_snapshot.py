@@ -4,22 +4,35 @@ import json
 import re
 
 
+def checksum(history):
+    """One digest over the archives of a divided history: StorageRecoverySnapshot.checksum."""
+    return hashlib.sha256('\n'.join(history).encode()).hexdigest()
+
+
 def resolve_snapshot(data, read_private, preferences_name='open_factor'):
-    key = data.get('storageHistory')
-    if key is None:
+    """The history is one archive, or a list of them from newest to oldest."""
+    if 'storageHistoryChecksum' not in data and 'storageHistory' not in data:
         return data
-    if not isinstance(key, str) or re.fullmatch(r'[0-9a-f]{64}', key) is None:
+    keys = data.get('storageHistory', [])
+    divided = isinstance(keys, list)
+    keys = keys if isinstance(keys, list) else [keys]
+    if not all(isinstance(key, str) and re.fullmatch(r'[0-9a-f]{64}', key) for key in keys):
         raise ValueError('Invalid history archive identity')
+    if not keys or data.get('storageHistoryChecksum') != (checksum(keys) if divided else None):
+        raise ValueError('The list of archives is damaged')
     owner = hashlib.sha256(preferences_name.encode('utf-8')).hexdigest()
-    contents = read_private(f'files/workout-history/{owner}/{key}.json')
-    if isinstance(contents, str):
-        contents = contents.encode('utf-8')
-    if hashlib.sha256(contents).hexdigest() != key:
-        raise ValueError('History archive checksum mismatch')
-    history = json.loads(contents)
-    if not isinstance(history, list):
-        raise ValueError('History archive must contain a list')
-    return {k: v for k, v in data.items() if k != 'storageHistory'} | {'history': history}
+    history = []
+    for key in keys:
+        contents = read_private(f'files/workout-history/{owner}/{key}.json')
+        if isinstance(contents, str):
+            contents = contents.encode('utf-8')
+        if hashlib.sha256(contents).hexdigest() != key:
+            raise ValueError('History archive checksum mismatch')
+        piece = json.loads(contents)
+        if not isinstance(piece, list):
+            raise ValueError('History archive must contain a list')
+        history += piece
+    return {k: v for k, v in data.items() if k not in ('storageHistory', 'storageHistoryChecksum')} | {'history': history}
 
 
 def snapshot_data(root, adb, package='org.openfactor.app'):

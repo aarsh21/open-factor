@@ -51,7 +51,16 @@ class WorkoutCommands(
         if (d.gyms.size > 1) d.copy(gyms = d.gyms.filterNot { it.id == id }) else d
     }
 
-    fun exercises(d: AppData = _data.value) = if (d.customExercises.isEmpty()) catalog() else catalog() + d.customExercises
+    private class Library(val catalog: List<Exercise>, val custom: List<Exercise>) { val all = catalog + custom }
+    @Volatile private var library: Library? = null
+
+    /** The same list for as long as nothing in it changes, so what was worked out for it, like its search index, is found again. */
+    fun exercises(d: AppData = _data.value): List<Exercise> {
+        val catalog = catalog()
+        if (d.customExercises.isEmpty()) return catalog
+        val known = library?.takeIf { it.catalog === catalog && it.custom === d.customExercises }
+        return (known ?: Library(catalog, d.customExercises).also { library = it }).all
+    }
 
     /** The host calls this before its lifetime ends; failure remains observable and retryable. */
     fun flushPendingSaves(): Boolean = saver.flushQuietly()

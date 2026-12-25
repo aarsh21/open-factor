@@ -46,7 +46,7 @@ internal fun BackupScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, und
     val saving = export.busy
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (export.chosen(uri != null) != null && uri != null) {
-            scope.launch {
+            scope.launch(Dispatchers.Main.immediate) {
                 // Leaving the page never stops the file half way.
                 val result = withContext(Dispatchers.IO + NonCancellable) { writeDocument(context, uri) { vm.export(it) } }
                 export.done()

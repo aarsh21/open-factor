@@ -41,6 +41,7 @@ class HistoryUploadWorker(context: Context, parameters: WorkerParameters) : Coro
         serial.withLock {
             try {
                 val session = SyncVault(applicationContext).load() ?: return@withLock Result.success()
+                if (!WorkoutStore.usesLedger(applicationContext)) return@withLock Result.success()
                 SyncLedger(applicationContext, "open_factor").use { ledger ->
                     when (ledger.uploadState(session.sessionId)) {
                         UploadState.DETACHED, UploadState.IDLE -> return@withLock Result.success()
@@ -116,7 +117,8 @@ internal class HistorySync(
             val saved = vault.load() ?: throw IdentityChanged()
             owner.withSnapshot {
                 check(!closed && generation == started)
-                if (!ledger.connected(saved.sessionId)) throw IdentityChanged()
+                // The app may have died while it was connecting: saves would never reach the server.
+                if (!store.connected(saved.sessionId)) throw IdentityChanged()
                 connection = Connection.Connected(saved)
                 state.update { it.copy(connected = true, server = saved.server, username = saved.username, sessionId = saved.sessionId) }
             }

@@ -91,6 +91,8 @@ object DataCodec {
 
     fun decodeHistory(text: String): List<Workout> = JSONArray(text).objects().map { it.workout() }
 
+    fun decodeHistory(bytes: ByteArray): List<Workout> = RecordReader.workouts(bytes) ?: decodeHistory(bytes.toString(Charsets.UTF_8))
+
     fun encode(d: AppData, pretty: Boolean = true): String =
         document(d).let { if (pretty) it.toString(2) else it.toString() }
 
@@ -99,80 +101,87 @@ object DataCodec {
         repeat(entries.length()) { entries.getJSONObject(it).remove("fallbackMetrics") }
     }
 
-    fun document(d: AppData): JSONObject =
-        JSONObject()
-            .put("schemaVersion", 1)
-            .put("activeProgramId", d.activeProgramId)
-            .put("programs", JSONArray(d.programs.map { ProgramCodec.encode(it) }))
-            .put("programDraft", d.programDraft?.let { ProgramCodec.encode(it) })
-            .put("pastWorkoutEdit", d.pastWorkoutEdit?.let {
+    /** One entry of a document: [json] depends on nothing but [source], which is how [SnapshotText] knows it is unchanged. */
+    internal class Part(val key: String, val source: (AppData) -> Any?, val json: (AppData) -> Any?)
+
+    internal val parts: List<Part> = listOf(
+        Part("schemaVersion", { 1 }) { 1 },
+        Part("activeProgramId", { it.activeProgramId }) { d -> d.activeProgramId },
+        Part("programs", { it.programs }) { d -> JSONArray(d.programs.map { ProgramCodec.encode(it) }) },
+        Part("programDraft", { it.programDraft }) { d -> d.programDraft?.let { ProgramCodec.encode(it) } },
+        Part("pastWorkoutEdit", { it.pastWorkoutEdit }) { d ->
+            d.pastWorkoutEdit?.let {
                 JSONObject().put("original", it.original.json()).put("edited", it.edited.json())
-            })
-            .put("workoutDraft", d.workoutDraft?.let {
+            }
+        },
+        Part("workoutDraft", { it.workoutDraft }) { d ->
+            d.workoutDraft?.let {
                 JSONObject()
                     .put("name", it.name)
                     .put("gymId", it.gymId)
                     .put("notes", it.notes)
                     .put("exercises", JSONArray(it.exercises.map { entry -> entry.json() }))
-            })
-            .put("onboarding", d.onboarding.json())
-            .put("scaleWeights", BodyDataCodec.weights(d.scaleWeights))
-            .put("healthConnect", HealthConnectSyncCodec.encode(d.healthConnect))
-            .put("bodyMeasurements", BodyDataCodec.measurements(d.bodyMeasurements))
-            .put("progressPhotos", ProgressPhotoCodec.encode(d.progressPhotos))
-            .put("gyms", JSONArray(d.gyms.map { GymCodec.encode(it) }))
-            .put("active", d.active?.json())
-            .put("history", JSONArray(d.history.map { it.json() }))
-            .put(
-                "routines",
-                JSONArray(
-                    d.routines.map { TemplateCodec.encodeRoutine(it) }
-                ),
+            }
+        },
+        Part("onboarding", { it.onboarding }) { d -> d.onboarding.json() },
+        Part("scaleWeights", { it.scaleWeights }) { d -> BodyDataCodec.weights(d.scaleWeights) },
+        Part("healthConnect", { it.healthConnect }) { d -> HealthConnectSyncCodec.encode(d.healthConnect) },
+        Part("bodyMeasurements", { it.bodyMeasurements }) { d -> BodyDataCodec.measurements(d.bodyMeasurements) },
+        Part("progressPhotos", { it.progressPhotos }) { d -> ProgressPhotoCodec.encode(d.progressPhotos) },
+        Part("gyms", { it.gyms }) { d -> JSONArray(d.gyms.map { GymCodec.encode(it) }) },
+        Part("active", { it.active }) { d -> d.active?.json() },
+        Part("history", { it.history }) { d -> JSONArray(d.history.map { it.json() }) },
+        Part("routines", { it.routines }) { d ->
+            JSONArray(
+                d.routines.map { TemplateCodec.encodeRoutine(it) }
             )
-            .put("templateSplits", JSONArray(d.templateSplits.map { TemplateCodec.encodeSplit(it) }))
-            .put("favorites", JSONArray(d.favorites.toList()))
-            .put("customExercises", JSONArray(d.customExercises.map { it.json() }))
-            .put("exerciseDefaults", ExerciseDefaultsCodec.encode(d.exerciseDefaults))
-            .put("nutrition", NutritionCodec.encode(d.nutrition))
-            .put(
-                "preferences",
-                JSONObject()
-                    .put("pounds", d.preferences.pounds)
-                    .put("restSeconds", d.preferences.restSeconds)
-                    .put("autoRest", d.preferences.autoRest)
-                    .put("showRir", d.preferences.showRir)
-                    .put("displayName", d.preferences.displayName)
-                    .put("dashboardAllWorkouts", d.preferences.dashboardAllWorkouts)
-                    .put("showWeeklyWorkouts", d.preferences.showWeeklyWorkouts)
-                    .put("showInsights", d.preferences.showInsights)
-                    .put("showHabits", d.preferences.showHabits)
-                    .put("exerciseAutoNext", d.preferences.exerciseAutoNext)
-                    .put("keepAlive", d.preferences.keepAlive)
-                    .put("showWorkoutTimer", d.preferences.showWorkoutTimer)
-                    .put("showBodyweightContribution", d.preferences.showBodyweightContribution)
-                    .put("distanceImperial", d.preferences.distanceImperial)
-                    .put("heightInFeet", d.preferences.heightInFeet)
-                    .put("clock24Hour", d.preferences.clock24Hour)
-                    .put("dataVisibility", DataVisibilityCodec.encode(d.preferences.dataVisibility))
-                    .put("dismissedTutorials", JSONArray(d.preferences.dismissedTutorials.sorted()))
-                    .put("theme", d.preferences.theme.name)
-                    .put("palette", d.preferences.palette.name)
-                    .put("shortcuts", d.preferences.shortcuts.json())
-                    .put("dashboard", d.preferences.dashboard.json())
-                    .put("restAfterLastWarmupSet", d.preferences.restAfterLastWarmupSet)
-                    .put("restBetweenExercises", d.preferences.restBetweenExercises)
-                    .put("supersetAutoNext", d.preferences.supersetAutoNext)
-                    .put("restBetweenSidesPercent", d.preferences.restBetweenSidesPercent)
-                    .put("rateEffortAfterExercise", d.preferences.rateEffortAfterExercise)
-                    .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
-                    .put("workoutKeypad", d.preferences.workoutKeypad)
-                    .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
-                    .put("stepGoal", d.preferences.stepGoal)
-                    .put("videoStreaming", d.preferences.videoStreaming.name)
-                    .put("foodTracking", d.preferences.foodTracking)
-                    .put("vibration", d.preferences.vibration)
-                    .put("foodNotes", JSONArray(d.preferences.foodNotes)),
-            )
+        },
+        Part("templateSplits", { it.templateSplits }) { d -> JSONArray(d.templateSplits.map { TemplateCodec.encodeSplit(it) }) },
+        Part("favorites", { it.favorites }) { d -> JSONArray(d.favorites.toList()) },
+        Part("customExercises", { it.customExercises }) { d -> JSONArray(d.customExercises.map { it.json() }) },
+        Part("exerciseDefaults", { it.exerciseDefaults }) { d -> ExerciseDefaultsCodec.encode(d.exerciseDefaults) },
+        Part("nutrition", { it.nutrition }) { d -> NutritionCodec.encode(d.nutrition) },
+        Part("preferences", { it.preferences }) { d ->
+            JSONObject()
+            .put("pounds", d.preferences.pounds)
+            .put("restSeconds", d.preferences.restSeconds)
+            .put("autoRest", d.preferences.autoRest)
+            .put("showRir", d.preferences.showRir)
+            .put("displayName", d.preferences.displayName)
+            .put("dashboardAllWorkouts", d.preferences.dashboardAllWorkouts)
+            .put("showWeeklyWorkouts", d.preferences.showWeeklyWorkouts)
+            .put("showInsights", d.preferences.showInsights)
+            .put("showHabits", d.preferences.showHabits)
+            .put("exerciseAutoNext", d.preferences.exerciseAutoNext)
+            .put("keepAlive", d.preferences.keepAlive)
+            .put("showWorkoutTimer", d.preferences.showWorkoutTimer)
+            .put("showBodyweightContribution", d.preferences.showBodyweightContribution)
+            .put("distanceImperial", d.preferences.distanceImperial)
+            .put("heightInFeet", d.preferences.heightInFeet)
+            .put("clock24Hour", d.preferences.clock24Hour)
+            .put("dataVisibility", DataVisibilityCodec.encode(d.preferences.dataVisibility))
+            .put("dismissedTutorials", JSONArray(d.preferences.dismissedTutorials.sorted()))
+            .put("theme", d.preferences.theme.name)
+            .put("palette", d.preferences.palette.name)
+            .put("shortcuts", d.preferences.shortcuts.json())
+            .put("dashboard", d.preferences.dashboard.json())
+            .put("restAfterLastWarmupSet", d.preferences.restAfterLastWarmupSet)
+            .put("restBetweenExercises", d.preferences.restBetweenExercises)
+            .put("supersetAutoNext", d.preferences.supersetAutoNext)
+            .put("restBetweenSidesPercent", d.preferences.restBetweenSidesPercent)
+            .put("rateEffortAfterExercise", d.preferences.rateEffortAfterExercise)
+            .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
+            .put("workoutKeypad", d.preferences.workoutKeypad)
+            .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
+            .put("stepGoal", d.preferences.stepGoal)
+            .put("videoStreaming", d.preferences.videoStreaming.name)
+            .put("foodTracking", d.preferences.foodTracking)
+            .put("vibration", d.preferences.vibration)
+            .put("foodNotes", JSONArray(d.preferences.foodNotes))
+        },
+    )
+
+    fun document(d: AppData): JSONObject = JSONObject().also { document -> parts.forEach { document.put(it.key, it.json(d)) } }
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
 
@@ -388,10 +397,15 @@ object DataCodec {
         ).also { if (custom) it.loggingMetrics() }
     }
 
-    fun catalog(text: String, bundled: List<Exercise> = emptyList()): List<Exercise> {
+    fun catalog(text: String, bundled: List<Exercise> = emptyList()): List<Exercise> = JSONArray(text).objects().map { it.exercise() }.withFacts(bundled)
+
+    fun catalog(bytes: ByteArray): List<Exercise> = RecordReader.exercises(bytes) ?: catalog(bytes.toString(Charsets.UTF_8))
+
+    /** What only the app's own catalog knows about the exercises of an imported one. */
+    fun List<Exercise>.withFacts(bundled: List<Exercise>): List<Exercise> {
+        if (bundled.isEmpty()) return this
         val factsById = bundled.associateBy { it.id }
-        return JSONArray(text).objects().map { json ->
-            val exercise = json.exercise()
+        return map { exercise ->
             val facts = factsById[exercise.id]
             if (facts == null) exercise else exercise.copy(
                 properties = facts.properties.filterKeys { it in listOf("Region", "Movement Patterns") } + exercise.properties,

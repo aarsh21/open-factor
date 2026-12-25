@@ -25,5 +25,6 @@ A copy signed with another key, such as a debug build or a fork, can't be replac
 
 ## Not covered
 
+- [Nightly releases](RELEASING.md#nightly-releases). The app never offers one. A nightly itself is offered the next stable version.
 - A release that has been taken back: the app never goes to an older version.
 - Android closes the app when it installs an update. A workout in progress is saved and continues when it is opened again.

@@ -75,7 +75,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 onCustom = actions::openCustom,
                 gyms = ctx.data.gyms,
                 equipmentCatalog = ctx.vm.equipmentCatalog,
-                performedIds = remember(ctx.data.history) { ctx.data.history.flatMap { w -> w.exercises.filter { entry -> entry.sets.any { it.completed } }.map { it.exerciseId } }.toSet() },
+                performedIds = remember(ctx.data.history) { performedExercises(ctx.data.history) },
                 deprioritizedIds = remember(ctx.data.exerciseDefaults) { ctx.data.exerciseDefaults.filterValues { it.doNotRecommend }.keys },
                 modifiedIds = remember(ctx.data.exerciseDefaults) { ctx.data.exerciseDefaults.filterValues { it.hasOverrides }.keys },
             )

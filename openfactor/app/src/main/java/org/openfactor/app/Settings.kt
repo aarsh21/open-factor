@@ -279,7 +279,7 @@ fun SettingsScreen(
                 // vm.restore keeps its own serialization: replaceData is synchronized with every other edit.
                 if ((backupTask as? BackupTask.Confirm)?.prepared !== prepared) return@ConfirmDialog
                 backupTask = BackupTask.Restoring
-                scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                scope.launch(Dispatchers.Main.immediate, kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                     val result = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
                         runCatching { prepared.use { vm.restore(it) } }
                     }

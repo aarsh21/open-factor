@@ -30,14 +30,16 @@ class SyncStorageTest {
             store.catalogNames = { mapOf("custom1" to "Local bench") }
             store.connect(session, store.load())
             test(store, name)
-        } finally {
-            store.ledger.close()
-            context.deleteDatabase("$name-sync.db")
-            context.deleteSharedPreferences(name)
-            context.deleteSharedPreferences("${name}_recovery")
-            val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray()).joinToString("") { "%02x".format(it) }
-            File(context.filesDir, "workout-history/$hash").deleteRecursively()
-        }
+        } finally { remove(name, store) }
+    }
+
+    private fun remove(name: String, store: WorkoutStore) {
+        store.ledger.close()
+        context.deleteDatabase("$name-sync.db")
+        context.deleteSharedPreferences(name)
+        context.deleteSharedPreferences("${name}_recovery")
+        val hash = MessageDigest.getInstance("SHA-256").digest(name.toByteArray()).joinToString("") { "%02x".format(it) }
+        File(context.filesDir, "workout-history/$hash").let { listOf(it, copiesOf(it)) }.forEach { it.deleteRecursively() }
     }
 
     private fun result(batch: JSONArray, version: Long, status: String = "ok") = JSONArray().put(
@@ -70,6 +72,59 @@ class SyncStorageTest {
         val changed = workout.copy(exercises = listOf(entry.copy(sets = listOf(failure))))
         assertNotEquals(workout.conflictFacts(true), changed.conflictFacts(true))
         assertTrue(changed.conflictFacts(true).last().second.contains("Failure"))
+    }
+
+    /** Android keeps a refused change in memory. Believed there, saves would go where the next start doesn't look. */
+    @Test fun aSwitchToSyncThatCannotBeWrittenKeepsSavingWhereARestartLooks() {
+        val name = "test-${newId()}"
+        val store = WorkoutStore(context, name)
+        try {
+            store.save(data)
+            val opened = store.load()
+            val file = File(context.dataDir, "shared_prefs/$name.xml")
+            whileUnwritable(context, name) {
+                assertThrows(PersistenceWriteException::class.java) { store.connect(session, opened) }
+                assertEquals("still readable meanwhile", data, WorkoutStore(context, name).load())
+            }
+            val changed = data.copy(active = active.copy(notes = "written after the refusal"))
+            store.save(changed)
+            val saved = file.readText()
+            assertTrue("written after the refusal" in saved)
+            assertFalse("sync_storage_v1" in saved)
+
+            whileUnwritable(context, "${name}_recovery") {
+                assertThrows(IllegalStateException::class.java) { store.connect(session, changed) }
+                val replaced = changed.copy(history = listOf(workout.copy(notes = "replaced")))
+                store.save(replaced)
+                store.save(changed)
+                assertEquals(changed, WorkoutStore(context, name).load())
+            }
+            assertFalse("sync_storage_v1" in file.readText())
+            store.connect(session, store.load())
+            assertTrue("sync_storage_v1" in file.readText())
+            assertEquals(changed, WorkoutStore(context, name).let { reopened -> reopened.load().also { reopened.ledger.close() } })
+        } finally { remove(name, store) }
+    }
+
+    /** The app dies after the ledger was filled and before the switch to it: sync must not look connected. */
+    @Test fun anInterruptedConnectionIsNotAConnection() {
+        val name = "test-${newId()}"
+        val store = WorkoutStore(context, name)
+        try {
+            store.save(data)
+            val raw = context.getSharedPreferences(name, 0).getString("data", null)!!
+            store.ledger.attach(raw, session, data.history, emptyMap())
+            assertFalse(store.connected(session))
+            assertFalse(WorkoutStore.usesLedger(context, name))
+            val changed = data.copy(history = emptyList())
+            store.save(changed)
+            assertEquals(changed, store.load())
+            store.connect(session, changed)
+            assertTrue(store.connected(session))
+            assertTrue(WorkoutStore.usesLedger(context, name))
+            assertFalse(store.connected("another-account"))
+            assertEquals("nothing left of the interrupted attempt", 0, store.ledger.pending())
+        } finally { remove(name, store) }
     }
 
     @Test fun aTooLargeWorkoutDoesNotBlockTheNextOneOrItsOwnCorrection() = fixture { store, _ ->

@@ -19,7 +19,11 @@ class BarcodeDecoderTest {
 
     /** Bars [moduleWidth] pixels each in the middle of a grey page, tilted, lit, blurred and grainy as asked. */
     private fun picture(code: String, format: BarcodeFormat = BarcodeFormat.EAN_13, moduleWidth: Double = 4.0, tilt: Double = 0.0,
-        dark: Int = 40, light: Int = 200, grain: Int = 0, blur: Int = 0, sideways: Boolean = false): Array<IntArray> {
+        dark: Int = 40, light: Int = 200, grain: Int = 0, blur: Int = 0, sideways: Boolean = false) =
+        sharp(code, format, moduleWidth, tilt, dark, light, sideways).blurred(blur).grainy(grain)
+
+    private fun sharp(code: String, format: BarcodeFormat = BarcodeFormat.EAN_13, moduleWidth: Double = 4.0, tilt: Double = 0.0,
+        dark: Int = 40, light: Int = 200, sideways: Boolean = false): Array<IntArray> {
         val bars = when (format) {
             BarcodeFormat.EAN_8 -> EAN8Writer().encode(code, format, 1, 1)
             BarcodeFormat.UPC_A -> UPCAWriter().encode(code, format, 1, 1)
@@ -27,22 +31,40 @@ class BarcodeDecoderTest {
         }
         val width = 960; val height = 1280
         val angle = Math.toRadians(tilt + if (sideways) 90.0 else 0.0)
-        val random = Random(7)
-        val sharp = Array(height) { y ->
+        val cos = cos(angle); val sin = sin(angle)
+        return Array(height) { y ->
             IntArray(width) { x ->
-                // Four samples a pixel: a lens never sees a bar edge land exactly on the grid.
-                val ink = (0 until 4).count { sample ->
+                // Four samples a pixel: a lens never sees a bar edge land exactly on the grid. A plain loop, as there are millions.
+                var ink = 0
+                for (sample in 0 until 4) {
                     val dx = x + (sample % 2) * .5 - width / 2.0; val dy = y + (sample / 2) * .5 - height / 2.0
-                    val along = dx * cos(angle) + dy * sin(angle); val across = -dx * sin(angle) + dy * cos(angle)
-                    val module = Math.floor(along / moduleWidth + bars.width / 2.0).toInt()
-                    kotlin.math.abs(across) < 150 && module in 0 until bars.width && bars[module, 0]
+                    if (kotlin.math.abs(-dx * sin + dy * cos) >= 150) continue
+                    val module = Math.floor((dx * cos + dy * sin) / moduleWidth + bars.width / 2.0).toInt()
+                    if (module in 0 until bars.width && bars[module, 0]) ink++
                 }
                 light - (light - dark) * ink / 4
             }
         }
-        val soft = if (blur == 0) sharp else Array(height) { y -> IntArray(width) { x -> (-blur..blur).sumOf { sharp[y][(x + it).coerceIn(0, width - 1)] } / (2 * blur + 1) } }
-        if (grain > 0) for (row in soft) for (x in row.indices) row[x] = (row[x] + random.nextInt(2 * grain + 1) - grain).coerceIn(0, 255)
-        return soft
+    }
+
+    /** Each pixel becomes the average of [blur] neighbours either side: a window that slides along the row. */
+    private fun Array<IntArray>.blurred(blur: Int) = if (blur == 0) this else Array(size) { y ->
+        val row = this[y]
+        var sum = (-blur..blur).sumOf { row[it.coerceIn(row.indices)] }
+        IntArray(row.size) { x ->
+            if (x > 0) sum += row[minOf(x + blur, row.lastIndex)] - row[maxOf(x - blur - 1, 0)]
+            sum / (2 * blur + 1)
+        }
+    }
+
+    /** One roll of the dice a pixel, kept: every picture of a strength has the same grain. */
+    private val grains = HashMap<Int, IntArray>()
+
+    private fun Array<IntArray>.grainy(grain: Int): Array<IntArray> {
+        if (grain == 0) return this
+        val width = this[0].size
+        val dice = grains.getOrPut(grain) { Random(7).let { random -> IntArray(size * width) { random.nextInt(2 * grain + 1) - grain } } }
+        return Array(size) { y -> val row = this[y]; IntArray(width) { x -> (row[x] + dice[y * width + x]).coerceIn(0, 255) } }
     }
 
     /** The same picture as a sensor mounted at [rotation] writes it, with padding at the end of each row. */
@@ -53,8 +75,13 @@ class BarcodeDecoderTest {
         val stride = width + 32
         val pixels = ByteArray(stride * height)
         for (y in 0 until upHigh) for (x in 0 until upWide) {
-            val (sx, sy) = when (rotation) { 90 -> y to height - 1 - x; 180 -> width - 1 - x to height - 1 - y; 270 -> width - 1 - y to x; else -> x to y }
-            pixels[sy * stride + sx] = this[y][x].toByte()
+            val at = when (rotation) {
+                90 -> (height - 1 - x) * stride + y
+                180 -> (height - 1 - y) * stride + width - 1 - x
+                270 -> x * stride + width - 1 - y
+                else -> y * stride + x
+            }
+            pixels[at] = this[y][x].toByte()
         }
         return GreyFrame(pixels, stride, width, height, rotation)
     }
@@ -85,9 +112,12 @@ class BarcodeDecoderTest {
     @Test fun aPictureTooBlurredToReadIsNotGuessed() {
         val codes = FoodCatalog.parsePackaged(java.io.File("src/main/assets/foods/packaged.tsv").readText()).map { it.barcode }.filter { it.length == 13 && Barcode.isValid(it) }
         var right = 0; var tried = 0; val wrong = ArrayList<String>()
-        for ((index, code) in codes.filterIndexed { index, _ -> index % 300 == 0 }.withIndex()) for (blur in 1..5) {
-            val found = read(picture(code, moduleWidth = 2.4 + index % 5 * .6, tilt = index % 7 - 3.0, blur = blur, grain = 12))
-            tried++; if (found != null && Barcode.key(found) == Barcode.key(code)) right++ else if (found != null) wrong += "$code read as $found at blur $blur"
+        for ((index, code) in codes.filterIndexed { index, _ -> index % 300 == 0 }.withIndex()) {
+            val sharp = sharp(code, moduleWidth = 2.4 + index % 5 * .6, tilt = index % 7 - 3.0)
+            for (blur in 1..5) {
+                val found = read(sharp.blurred(blur).grainy(12))
+                tried++; if (found != null && Barcode.key(found) == Barcode.key(code)) right++ else if (found != null) wrong += "$code read as $found at blur $blur"
+            }
         }
         println("Blurred barcodes: $right of $tried read, ${wrong.size} wrong")
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())

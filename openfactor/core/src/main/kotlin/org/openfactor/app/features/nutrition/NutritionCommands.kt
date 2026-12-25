@@ -7,7 +7,23 @@ private val entryOrder = compareBy<FoodEntry>({ it.date }, { it.loggedAt })
 private fun NutritionLog.with(added: List<FoodEntry>): NutritionLog {
     if (added.isEmpty()) return this
     val ids = added.mapTo(HashSet()) { it.id }
-    return copy(entries = (entries.filterNot { it.id in ids } + added).sortedWith(entryOrder))
+    val all = ArrayList<FoodEntry>(entries.size + added.size)
+    entries.filterNotTo(all) { it.id in ids }
+    if (!all.isInOrder()) return copy(entries = (all + added).sortedWith(entryOrder))
+    // A log is in order already, and what was just eaten belongs at its end or close to it.
+    for (entry in added) {
+        var at = all.size
+        while (at > 0 && entry.isBefore(all[at - 1])) at--
+        all.add(at, entry)
+    }
+    return copy(entries = all)
+}
+
+private fun FoodEntry.isBefore(other: FoodEntry): Boolean = date.compareTo(other.date).let { if (it == 0) loggedAt < other.loggedAt else it < 0 }
+
+private fun List<FoodEntry>.isInOrder(): Boolean {
+    for (i in 1 until size) if (this[i].isBefore(this[i - 1])) return false
+    return true
 }
 
 /** Changes entries where they stand: a corrected food does not move down its meal. */

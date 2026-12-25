@@ -68,6 +68,13 @@ android {
         targetSdk = 35
         versionCode = 37
         versionName = "0.22.1"
+        // Made by the release workflow, which gives both: see "Nightly releases" in docs/open-factor/RELEASING.md.
+        providers.gradleProperty("openfactorNightly").orNull?.let { nightly ->
+            val (name, code) = requireNotNull(Regex("""(\d+\.\d+\.\d+-nightly\.\d+):(\d+)""").matchEntire(nightly)) { "openfactorNightly must be name:code" }.destructured
+            require(name.startsWith("$versionName-") && code.toInt() > versionCode!!) { "A nightly follows the version it is built on" }
+            versionName = name
+            versionCode = code.toInt()
+        }
         resValue("string", "app_name", "Open Factor")
         // Public builds never suggest sending credentials to an operator by default.
         val syncServer = providers.gradleProperty("openfactorSyncServer").getOrElse("")
@@ -95,8 +102,10 @@ android {
             }
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // With readable names, for tooling/performance/record_profile.py. Never for publishing.
+            val readable = providers.gradleProperty("openfactorReadableCode").orNull == "true"
+            isMinifyEnabled = !readable
+            isShrinkResources = !readable
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
@@ -112,6 +121,11 @@ if (providers.gradleProperty("openfactorComposeReports").orNull == "true") compo
     metricsDestination = layout.buildDirectory.dir("compose-reports")
 }
 tasks.named("preBuild").configure { dependsOn(bundledAssets) }
+// Tests open the app's own files by path. Undeclared, Gradle would keep reusing an old result after one of them changes.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/assets") { exclude("reference/**") }, "src/main/assets/reference/catalog.json")
+        .withPropertyName("shippedAssets").withPathSensitivity(PathSensitivity.RELATIVE)
+}
 dependencies {
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
