@@ -81,7 +81,7 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
                     }
                 }
                 if (data.routines.isNotEmpty()) item(key = "templates") { SectionTitle("Your templates") }
-                items(data.routines, key = { it.id }) { routine ->
+                items(data.routines, key = { "routine-${it.id}" }) { routine ->
                     TemplateRow(routine, catalog, data.active == null, onStart = { start(routine) }, onExercise = null,
                         onEdit = { actions.onEdit(routine) }, onDelete = { delete = routine }, modifier = Modifier.itemMotion(this).bleed())
                 }

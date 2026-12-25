@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private enum class ShareStyle(val label: String) { BEST("Best lift"), EXERCISES("Exercises"), TOTAL("Total"), MUSCLES("Muscles"), MONTH("Month") }
@@ -100,6 +102,7 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
         var sending by remember { mutableStateOf<Job?>(null) }
         // What was asked for before something else was chosen is not sent any more.
         LaunchedEffect(style, shape, plane, look, photo) { sending?.cancel(); going = Going.NO; if (photo != null) problem = null }
+        LaunchedEffect(chosen) { snapshotFlow { chosen.moves }.drop(1).collect { sending?.cancel(); going = Going.NO } }
         fun send(keep: Boolean) {
             if (going == Going.OUT) return
             going = Going.OUT

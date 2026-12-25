@@ -53,7 +53,7 @@ internal fun SplitEditor(
                     .semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = SectionStyle)
             }
             item(key = "rest") { DayChoice("Rest", null, days[day] == null) { choose(null) } }
-            items(routines, key = { it.id }) { routine -> DayChoice(routine.name, routine.outline(), days[day] == routine.id) { choose(routine.id) } }
+            items(routines, key = { "routine-${it.id}" }) { routine -> DayChoice(routine.name, routine.outline(), days[day] == routine.id) { choose(routine.id) } }
             item(key = "name") {
                 InputField(name, { change(0, it) }, Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 18.dp),
                     label = { Text("Split name") }, placeholder = { Text(splitNameFor(days, routines), maxLines = 1, overflow = TextOverflow.Ellipsis) },

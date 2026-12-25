@@ -286,20 +286,25 @@ internal data class SyncPage(val session: String, val changes: List<RecordChange
 internal fun decodeSyncedWorkout(body: String, id: String, known: Workout? = null): Workout? {
     if (body == "null") return null
     val workout = DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
-    val partials = known?.exercises.orEmpty().flatMap { it.sets }.filter { it.partialReps != null }.associateBy { it.id }
-    if (partials.isEmpty()) return workout
-    val silent = JSONObject(body).syncedSets().filterNot { it.has("partialReps") }.mapTo(HashSet()) { it.getString("id") }
+    // A set's id is its own only within its exercise.
+    val partials = known?.exercises.orEmpty().associate { entry -> entry.id to entry.sets.filter { it.partialReps != null }.associateBy { it.id } }
+    if (partials.values.all { it.isEmpty() }) return workout
+    val silent = JSONObject(body).syncedEntries().associate { entry ->
+        entry.getString("id") to entry.syncedSets().filterNot { it.has("partialReps") }.mapTo(HashSet()) { it.getString("id") }
+    }
     return workout.copy(exercises = workout.exercises.map { entry ->
         entry.copy(sets = entry.sets.map { set ->
             // Other reps are another set: its partials went with the old count.
-            partials[set.id]?.takeIf { set.id in silent && it.reps == set.reps }?.let { set.copy(partialReps = it.partialReps) } ?: set
+            partials[entry.id]?.get(set.id)?.takeIf { set.id in silent[entry.id].orEmpty() && it.reps == set.reps }?.let { set.copy(partialReps = it.partialReps) } ?: set
         })
     })
 }
 
-internal fun JSONObject.syncedSets(): List<JSONObject> = getJSONArray("exercises").let { entries ->
-    (0 until entries.length()).flatMap { entry -> entries.getJSONObject(entry).getJSONArray("sets").let { sets -> (0 until sets.length()).map(sets::getJSONObject) } }
-}
+private fun JSONObject.syncedEntries(): List<JSONObject> = getJSONArray("exercises").let { entries -> List(entries.length(), entries::getJSONObject) }
+
+/** Of a workout, or of one exercise in it. */
+internal fun JSONObject.syncedSets(): List<JSONObject> =
+    if (has("exercises")) syncedEntries().flatMap { it.syncedSets() } else getJSONArray("sets").let { sets -> List(sets.length(), sets::getJSONObject) }
 
 /** An app that knows about partial reps says so for every set. Leaving them out is what older apps and servers do. */
 private fun JSONObject.sayWhenThereAreNoPartials() = syncedSets().forEach { if (!it.has("partialReps")) it.put("partialReps", JSONObject.NULL) }

@@ -2,10 +2,12 @@ package org.openfactor.app
 
 import android.app.Activity
 import android.app.Instrumentation
+import android.content.ContentUris
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -169,6 +171,7 @@ class ReorderPartialsShareJourneyTest {
             compose.onNodeWithContentDescription("Mono").assertIsSelected()
             val grey = middle(sent())
             assertTrue("mono has no colour left", listOf(android.graphics.Color.red(grey), android.graphics.Color.green(grey), android.graphics.Color.blue(grey)).let { it.max() - it.min() < 12 })
+            if (SharePicture.canKeep) keepsAgainAfterMoving()
             // The way back is as short as the way in.
             compose.onNodeWithContentDescription("Remove photo").performScrollTo().performClick()
             compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Mono").fetchSemanticsNodes().isEmpty() }
@@ -206,6 +209,39 @@ class ReorderPartialsShareJourneyTest {
         compose.onNodeWithText("Share").performClick()
         shown("picture: Rows, ")
         assertEquals("Rows", store.load().history.single().name)
+    }
+
+    @Test fun aNameThatIsStillBeingTypedDoesNotStopRepeatOrDelete() {
+        val saved = launchFinished()
+        fun type(from: String, to: String) {
+            compose.onNode(hasText(from) and hasClickAction()).performClick()
+            compose.onNodeWithContentDescription("Workout name").performTextReplacement(to)
+        }
+        type(saved.name, "Rows")
+        compose.onNodeWithContentDescription("Delete workout").performClick()
+        compose.onNodeWithText("Delete workout?").assertIsDisplayed()
+        assertEquals("Rows", store.load().history.single().name)
+        compose.onNodeWithText("Cancel").performClick()
+        type("Rows", "Curls")
+        compose.onNodeWithText("Repeat workout").performClick()
+        compose.waitUntil(5_000) { store.load().active != null }
+        assertEquals("Curls", store.load().history.single().name)
+    }
+
+    /** A picture that was saved is another picture once the photo in it is moved. */
+    private fun keepsAgainAfterMoving() {
+        val own = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        fun kept() = context.contentResolver.query(own, arrayOf(MediaStore.Images.Media._ID), null, null, null)!!.use { rows -> generateSequence { if (rows.moveToNext()) rows.getLong(0) else null }.toSet() }
+        val before = kept()
+        try {
+            compose.onNodeWithText("Save").performClick()
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodesWithTag("share-picture").onFirst().performTouchInput { pinch(center - Offset(40f, 0f), center - Offset(120f, 0f), center + Offset(40f, 0f), center + Offset(120f, 0f)) }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Save").performClick()
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(2, (kept() - before).size)
+        } finally { (kept() - before).forEach { context.contentResolver.delete(ContentUris.withAppendedId(own, it), null, null) } }
     }
 
     private fun style(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))

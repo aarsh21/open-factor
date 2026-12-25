@@ -19,6 +19,12 @@ class SyncedPartialsTest {
         assertEquals("a phone without the workout takes it as it is", listOf(null, null, null), decodeSyncedWorkout(body, "w")!!.exercises[0].sets.map { it.partialReps })
     }
 
+    @Test fun theyStayWithTheirOwnExercise() {
+        val two = mine.copy(exercises = listOf(SessionExercise(id = "e", exerciseId = "row", sets = listOf(set("s", 8, 3))), SessionExercise(id = "f", exerciseId = "curl", sets = listOf(set("s", 8, null)))))
+        val body = DataCodec.workoutDocument(two).also { workout -> workout.syncedSets().forEach { it.remove("partialReps") } }.toString()
+        assertEquals(two, decodeSyncedWorkout(body, "w", two))
+    }
+
     @Test fun whatWasRemovedOnPurposeStaysRemoved() {
         val body = sent { workout ->
             workout.sets()[0].put("partialReps", JSONObject.NULL)

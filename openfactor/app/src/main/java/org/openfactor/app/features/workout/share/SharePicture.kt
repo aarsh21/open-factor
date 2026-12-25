@@ -17,6 +17,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** A finished picture on its way out: to another app, or into the phone's own pictures. A photo is a JPEG, flat colour a PNG. */
@@ -56,6 +57,8 @@ internal class SharePicture(private val image: ImageBitmap, private val photo: B
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: throw IOException("No place for the picture")
         try {
             (resolver.openOutputStream(uri) ?: throw IOException("No place for the picture")).use(::write)
+            // Something else was chosen while it was written: the one nobody wants any more is not shown to anybody.
+            ensureActive()
             resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
         } catch (failure: Exception) {
             runCatching { resolver.delete(uri, null, null) }

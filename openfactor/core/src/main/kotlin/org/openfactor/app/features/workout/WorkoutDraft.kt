@@ -33,9 +33,9 @@ val AppData.draftPhase: DraftPhase get() = when {
 
 enum class HistoryAction { UNAVAILABLE, RESUME, REPEAT }
 
-/** A stale summary cannot repeat a changed workout or open an empty logger. */
+/** A stale summary cannot repeat a changed workout or open an empty logger. Another name is still the same workout. */
 fun AppData.historyAction(expected: Workout): HistoryAction = when {
-    expected !in history -> HistoryAction.UNAVAILABLE
+    history.none { it.copy(name = expected.name) == expected } -> HistoryAction.UNAVAILABLE
     active != null -> HistoryAction.RESUME
     else -> HistoryAction.REPEAT
 }

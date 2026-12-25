@@ -22,11 +22,11 @@ fun AppData.rotation(): TemplateRotation? {
     }
     val previous = latest.values.maxByOrNull { it.startedAt }?.templateId
     fun TemplateSplit.order() = days.filterNotNull().filter(byId::containsKey).takeIf { it.isNotEmpty() }
+    // A rest day (null) must never count as a match for an empty history.
     // A split that was just chosen begins at its first day, unless they are in the middle of it already.
-    templateSplits.firstOrNull { it.id == nextSplitId && previous !in it.days }?.order()?.let { order ->
+    templateSplits.firstOrNull { it.id == nextSplitId && (previous == null || previous !in it.days) }?.order()?.let { order ->
         return TemplateRotation(order, null, UpNext(byId.getValue(order.first()), latest[order.first()]))
     }
-    // A rest day (null) must never count as a match for an empty history.
     val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { it.id == nextSplitId } ?: templateSplits.firstOrNull { previous in it.days }
     val order = split?.order() ?: routines.map { it.id }
     val next = byId.getValue(order[(place(previous, order) + 1) % order.size])

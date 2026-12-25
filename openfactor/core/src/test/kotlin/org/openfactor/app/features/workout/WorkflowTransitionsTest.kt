@@ -32,6 +32,7 @@ class WorkflowTransitionsTest {
         assertFalse(commands.openFromHistory(old))
         assertEquals(listOf(newer), commands.data.value.history)
         assertEquals(HistoryAction.REPEAT, commands.data.value.historyAction(newer))
+        assertEquals("a new name is not another workout", HistoryAction.REPEAT, commands.data.value.historyAction(newer.copy(name = "Before")))
         assertTrue(commands.openFromHistory(newer))
         val active = commands.data.value.active
         assertEquals(HistoryAction.RESUME, commands.data.value.historyAction(newer))

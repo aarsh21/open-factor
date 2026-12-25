@@ -72,7 +72,7 @@ fun WorkoutHome(
                 QuietAction("Create template", null, onNewRoutine, Modifier.weight(1f))
             }
         }
-        items(data.routines.take(HomeTemplates), key = { it.id }) { routine ->
+        items(data.routines.take(HomeTemplates), key = { "routine-${it.id}" }) { routine ->
             TemplateRow(routine, catalog, data.active == null, { onRoutine(routine) }, onExercise,
                 { onEditRoutine(routine) }, { delete = routine }, Modifier.itemMotion(this))
         }
@@ -100,8 +100,7 @@ fun WorkoutHome(
     }
     delete?.let { routine ->
         ConfirmDialog("Delete ${routine.name}?", "Your saved workouts stay in History.", "Delete", { delete = null }, {
-            onDeleteRoutine(routine.id)
-            delete = null
+            runPersistenceAction { onDeleteRoutine(routine.id); delete = null }
         })
     }
 }

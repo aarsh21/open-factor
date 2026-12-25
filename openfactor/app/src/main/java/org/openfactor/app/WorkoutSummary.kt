@@ -39,7 +39,8 @@ fun WorkoutSummary(
     onDone: (() -> Unit)? = null,
 ) {
     var share by rememberSaveable(w.id) { mutableStateOf(false) }
-    var delete by remember(w) { mutableStateOf(false) }
+    // Asked about this very workout, whatever it is called by the time they answer.
+    var delete by remember(w.copy(name = "")) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }

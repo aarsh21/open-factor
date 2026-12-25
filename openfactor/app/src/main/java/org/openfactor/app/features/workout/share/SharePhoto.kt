@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,7 +32,9 @@ import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
+import coil3.request.maxBitmapSize
 import coil3.size.Scale
+import coil3.size.Size as PixelSize
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +47,8 @@ private const val WIDTH = (360 * ShareDensity).toInt()
 private const val HEIGHT = (640 * ShareDensity).toInt()
 /** Of a panorama, or a long screenshot, only the middle is kept: more than twice the picture is more than a phone has room for. */
 private const val MOST = 2
+/** Neither side is ever read larger than this, whatever the shape of the photo. */
+private const val LARGEST = 4096
 private const val THUMB = 132
 private const val WORKERS = 4
 /** Rows graded at a time. */
@@ -59,6 +64,8 @@ internal class SharePhoto {
         internal set
     /** Pinched and moved with two fingers. */
     var place by mutableStateOf(PhotoPlace())
+    /** How often it was moved by hand: a new photo that starts in the middle was not. */
+    var moves by mutableIntStateOf(0)
     /** What [picture] is of. Null for no photo. */
     internal var ready by mutableStateOf<Pair<Uri, PhotoLook>?>(null)
 
@@ -94,7 +101,8 @@ internal fun Modifier.placePhoto(shown: SharePhoto): Modifier = pointerInput(sho
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val photo = shown.picture
             if (photo != null && event.changes.count { it.pressed } > 1) {
-                shown.place = shown.place.moved(photo, size.width.toFloat(), size.height.toFloat(), event.calculatePan(), event.calculateZoom())
+                val moved = shown.place.moved(photo, size.width.toFloat(), size.height.toFloat(), event.calculatePan(), event.calculateZoom())
+                if (moved != shown.place) { shown.place = moved; shown.moves++ }
                 event.changes.forEach { it.consume() }
             }
         } while (event.changes.any { it.pressed })
@@ -130,7 +138,7 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
 
 /** Upright, at least as large as the tallest picture, and in memory a table can be applied to. */
 private suspend fun Context.sharePhoto(uri: Uri): Bitmap? = SingletonImageLoader.get(this).execute(
-    ImageRequest.Builder(this).data(uri).size(WIDTH, HEIGHT).scale(Scale.FILL).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build(),
+    ImageRequest.Builder(this).data(uri).size(WIDTH, HEIGHT).scale(Scale.FILL).maxBitmapSize(PixelSize(LARGEST, LARGEST)).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build(),
 ).image?.toBitmap()?.let { if (it.width > WIDTH * MOST || it.height > HEIGHT * MOST) it.cut(it.width.coerceAtMost(WIDTH * MOST), it.height.coerceAtMost(HEIGHT * MOST)) else it }
 
 /** The middle of it, filled to [width] by [height]. */

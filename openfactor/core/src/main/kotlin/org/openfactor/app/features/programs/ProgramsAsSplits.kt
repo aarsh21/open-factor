@@ -4,11 +4,15 @@ private const val WEEK = 7
 private const val NAME_LIMIT = 80
 private const val MOST_EXERCISES = 100
 private const val MOST_SETS = 30
+private const val DRAFT = " (draft)"
+/** Room for the number that a second or a third part of it gets. */
+private const val TITLE_LIMIT = NAME_LIMIT - 4
 
 /**
  * Programs and splits were two ways to plan the same week. Every program that has not been one yet becomes a split, its
  * workouts become templates, and the one that was active is what comes next. A template keeps the id of the day it came
- * from, so the workouts already done from that day still say what is next.
+ * from, so the workouts already done from that day still say what is next. Where that id was already another template's,
+ * the workouts are told which one is theirs.
  */
 fun AppData.withProgramsAsSplits(): AppData {
     val draft = programDraft?.keptBeside(programs)
@@ -16,7 +20,13 @@ fun AppData.withProgramsAsSplits(): AppData {
     if (left.isEmpty() && programDraft == null && activeProgramId == null) return this
     val templates = routines.associateByTo(LinkedHashMap()) { it.id }
     val taken = templateSplits.mapTo(HashSet()) { it.id }
-    val made = left.map { program -> program to program.weeks(program.days.map { it.asTemplates(program.cycleUnit).map { day -> templates.placed(day) }.firstOrNull() }, taken) }
+    val moved = HashMap<Pair<String?, String?>, String>()
+    val made = left.map { program ->
+        program to program.weeks(program.days.map { day ->
+            day.asTemplates(program.cycleUnit).map { templates.placed(it) }.firstOrNull()?.also { if (it != day.id) moved[program.id to day.id] = it }
+        }, taken)
+    }
+    fun Workout.found() = if (routineId != null) this else moved[programId to programDayId]?.let { copy(routineId = it) } ?: this
     val active = made.firstOrNull { it.first.id == activeProgramId }?.second.orEmpty()
     return copy(
         routines = templates.values.toList(),
@@ -25,6 +35,10 @@ fun AppData.withProgramsAsSplits(): AppData {
         programs = (programs + listOfNotNull(draft)).map { it.copy(asSplit = true) },
         programDraft = null,
         activeProgramId = null,
+        // The same list when nothing moved: a new one is a change to send to other phones.
+        history = if (moved.isEmpty()) history else history.map { it.found() },
+        active = this.active?.found(),
+        pastWorkoutEdit = pastWorkoutEdit?.let { PastWorkoutEdit(it.original.found(), it.edited.found()) },
     )
 }
 
@@ -32,7 +46,7 @@ fun AppData.withProgramsAsSplits(): AppData {
 private fun TrainingProgram.keptBeside(saved: List<TrainingProgram>): TrainingProgram? = when {
     saved.none { it.id == id } -> this
     saved.any { it.copy(asSplit = false) == copy(asSplit = false) } -> null
-    else -> copy(id = freeId("$id-draft") { new -> saved.none { it.id == new } }, name = "${name.trim().take(NAME_LIMIT / 2)} (draft)")
+    else -> copy(id = freeId("$id-draft") { new -> saved.none { it.id == new } }, name = name.trim().take(TITLE_LIMIT - DRAFT.length) + DRAFT)
 }
 
 private fun freeId(wanted: String, free: (String) -> Boolean): String {
@@ -51,8 +65,10 @@ private fun MutableMap<String, Routine>.placed(template: Routine): String {
 /** The day as a template, and what a single template has no room for as more of them. Nothing for a rest day. */
 private fun ProgramDay.asTemplates(unit: ProgramCycleUnit): List<Routine> {
     // A template has each exercise once: a second turn at it adds its sets.
-    val targets = exercises.groupBy { it.exerciseId }.filterKeys { it.isNotBlank() }.mapNotNull { (id, turns) -> turns.asTarget(id, unit) }
-    val title = name.trim().take(NAME_LIMIT - 4).ifBlank { "Workout" }
+    val targets = exercises.groupBy { it.exerciseId }.filterKeys { it.isNotBlank() }.mapNotNull { (id, turns) ->
+        turns.filter { turn -> turn.cycles.any { !it.skip && it.sets.isNotEmpty() } }.asTarget(id, unit)
+    }
+    val title = name.trim().take(TITLE_LIMIT).ifBlank { "Workout" }
     return targets.chunked(MOST_EXERCISES).mapIndexed { index, part ->
         Routine(if (index == 0) id else "$id-${index + 1}", if (index == 0) title else "$title ${index + 1}", part.map { it.exerciseId }, part)
     }
@@ -72,8 +88,10 @@ private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycl
 /** What a template has no field for, in the exercise's note: how the weeks differ, and how much to hold back. */
 private fun List<PlannedExercise>.laterWeeks(unit: ProgramCycleUnit): String {
     val weeks = List(maxOf { it.cycles.size }) { week -> mapNotNull { it.cycles.getOrNull(week)?.inWords() }.joinToString(" + ") }
-    if (weeks.distinct().size <= 1) return first().cycles.firstOrNull()?.takeIf { cycle -> cycle.sets.size > MOST_SETS || cycle.sets.any { it.rir != null || it.kind != SetKind.STANDARD } }
-        ?.let { weeks.first() }.orEmpty().take(TEMPLATE_NOTE_LIMIT)
+    if (weeks.distinct().size <= 1) {
+        val sets = mapNotNull { it.cycles.firstOrNull() }.flatMap { it.sets }
+        return if (sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
+    }
     val lines = weeks.mapIndexed { index, words -> "${unit.singular} ${index + 1}: $words" }
     return lines.runningReduce { all, line -> "$all\n$line" }.last { it.length <= TEMPLATE_NOTE_LIMIT || it == lines.first() }.take(TEMPLATE_NOTE_LIMIT)
 }
@@ -97,7 +115,7 @@ private fun CycleTarget.inWords(): String {
 /** A week has seven days. A longer program first gives up its rest days, and then takes another week. */
 private fun TrainingProgram.weeks(days: List<String?>, taken: MutableSet<String>): List<TemplateSplit> {
     if (days.all { it == null }) return emptyList()
-    val title = name.trim().take(NAME_LIMIT - 4).ifBlank { "Split" }
+    val title = name.trim().take(TITLE_LIMIT).ifBlank { "Split" }
     val chunks = if (days.size <= WEEK) listOf(days) else days.filterNotNull().chunked(WEEK)
     return chunks.mapIndexed { index, chunk ->
         val split = freeId(if (index == 0) id else "$id-${index + 1}") { it !in taken }.also { taken += it }

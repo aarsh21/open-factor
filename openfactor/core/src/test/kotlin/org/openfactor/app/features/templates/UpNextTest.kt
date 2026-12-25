@@ -56,6 +56,7 @@ class UpNextTest {
         val chosen = TemplateSplit("new", "New", listOf("legs", null, null, null, null, null, null))
         val data = AppData(routines = all, templateSplits = listOf(old, chosen), history = listOf(trained("push", 1)), nextSplitId = "new")
         assertEquals(legs, data.upNext()?.routine)
+        assertEquals("a rest day is not where they were", legs, data.copy(history = emptyList()).upNext()?.routine)
         assertEquals(pull, data.copy(nextSplitId = "deleted").upNext()?.routine)
         val commands = WorkoutCommands(data, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob()), write = {})
         commands.update { it.copy(active = trained("pull", 5).copy(finishedAt = null)) }
