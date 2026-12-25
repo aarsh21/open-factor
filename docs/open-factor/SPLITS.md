@@ -18,7 +18,7 @@ A **template** is one workout to repeat: exercises with their sets, reps and res
 On the first start after the update, and when an older backup is restored, `ProgramsAsSplits.kt` turns every saved program into a split and its days into templates:
 
 - The program that was active becomes the first split, and its next workout is up next.
-- Targets that change from week to week cannot be kept as targets. The first week it is not skipped is used, and every week is written into the exercise's note, as is reps in reserve.
+- Targets that change from week to week cannot be kept as targets. The first week it is not skipped is used, and every week is written into the exercise's note, with reps in reserve and rest where it differs. Weeks that ask for the same share a line.
 - A program longer than seven days gives up its rest days first. If it is still too long, the rest becomes a second split, "Name 2". Each of them starts over by itself.
 - An unfinished program draft is converted like a saved one. Unsaved changes to a saved program become a second split, "Name (draft)".
 - An exercise that every week skips is left out. A day with more than 100 exercises becomes more than one template.

@@ -158,6 +158,18 @@ class ProgramsAsSplitsTest {
         assertEquals("2 × 8–12 + 1 × 8–12, 1 RIR", row.note)
     }
 
+    @Test fun aYearOfWeeksFitsAndEveryDifferenceIsSaid() {
+        fun note(vararg cycles: CycleTarget) = AppData(programs = listOf(program("p", day("a", entry("bench", *cycles)), weeks = cycles.size)))
+            .withProgramsAsSplits().routines.single().prescriptions.single().also { assertNull(it.validationError()) }.note
+        val year = note(*Array(52) { CycleTarget(sets(3, rir = 1 + it % 2)) })
+        assertEquals(listOf((1..51 step 2).joinToString(", "), (2..52 step 2).joinToString(", ")).mapIndexed { at, weeks -> "Cycles $weeks: 3 × 8–12, ${at + 1} RIR" }, year.lines())
+        assertEquals("Cycles 1–3: 3 × 8–12\nCycle 4: 2 × 5", note(CycleTarget(sets(3)), CycleTarget(sets(3)), CycleTarget(sets(3)), CycleTarget(sets(2, 5, 5))))
+        assertEquals("Cycle 1: 3 × 8–12, 60 s rest\nCycle 2: 3 × 8–12, 120 s rest", note(CycleTarget(sets(3), restSeconds = 60), CycleTarget(sets(3), restSeconds = 120)))
+        assertEquals("Cycle 1: 3 × 8\nCycle 2: 3 × ≤8", note(CycleTarget(sets(3, 8, 8)), CycleTarget(sets(3, null, 8))))
+        val long = note(*Array(52) { week -> CycleTarget(List(6) { SetTarget(repsMin = 1 + week + it, repsMax = 60 + week) }) })
+        assertTrue(long, long.length <= TEMPLATE_NOTE_LIMIT && long.endsWith("\n…") && long.lines().dropLast(1).all { it.startsWith("Cycle ") })
+    }
+
     @Test fun weeksThatTakeTurnsAreNotAddedUp() {
         val turns = program("p", day("a", entry("bench", CycleTarget(sets(3)), CycleTarget(sets(3), skip = true)), entry("bench", CycleTarget(skip = true), CycleTarget(sets(2, 5, 5)))), weeks = 2)
         val target = AppData(programs = listOf(turns)).withProgramsAsSplits().routines.single().prescriptions.single()

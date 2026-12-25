@@ -97,9 +97,12 @@ class SyncJourneyTest {
             assertEquals(2, frozen.length())
             SyncApi(phone.server, phone.token).push(phone.generation, JSONArray().put(frozen.withoutPartialReps().getJSONObject(1)))
             second.syncNow()
-            compose.waitUntil(20_000) { second.state.value.let { !it.busy && (it.error != null || it.pending == 0) } }
+            compose.waitUntil(20_000) { second.state.value.let { !it.busy && (it.error != null || store.ledger.pending() == 0) } }
             assertNull(second.state.value.error)
             assertEquals(listOf(counted, another), store.load().history)
+            val stored = tablet.pull(summary.generation, 0, 16).getJSONArray("changes")
+                .let { rows -> List(rows.length()) { rows.getJSONObject(it) } }.associate { it.getString("id") to it.getJSONObject("workout").syncedSets().map { set -> set.opt("partialReps") } }
+            assertEquals("only what the older server took has none", mapOf(counted.id to listOf<Any?>(3), "another" to listOf<Any?>(null)), stored)
             second.disconnect()
             compose.waitUntil(20_000) { !second.state.value.connected && !second.state.value.busy }
             tablet.revoke(login.sessionId)

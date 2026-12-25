@@ -36,7 +36,7 @@ class PhotoPlaceTest {
         assertEquals("a small one is not made larger", 900, sideToRead(900, 600))
         for ((width, height) in listOf(12000 to 1920, 1080 to 24000, 20000 to 20000, 40000 to 300)) {
             val side = sideToRead(width, height)
-            assertTrue("$width × $height at $side", side.toLong() * side * minOf(width, height) / maxOf(width, height) <= 12_000_000)
+            assertTrue("$width × $height at $side", side * kotlin.math.ceil(side.toDouble() * minOf(width, height) / maxOf(width, height)) <= LARGEST)
         }
         assertTrue("a panorama still fills most of a story by itself", sideToRead(12000, 1920) * 1920 / 12000 > 1300)
         assertTrue(sideToRead(-1, -1) > 0)

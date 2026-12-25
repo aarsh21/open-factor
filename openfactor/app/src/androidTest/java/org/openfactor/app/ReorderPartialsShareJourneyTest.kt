@@ -289,7 +289,7 @@ class ReorderPartialsShareJourneyTest {
         compose.onNodeWithContentDescription("Workout history").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText(workout.name, substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(workout.name, substring = true).onFirst().performScrollTo().performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("Share").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Repeat workout").fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Presses Share and catches Android's sheet before it covers the app. */

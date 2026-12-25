@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -37,6 +40,7 @@ fun WorkoutSummary(
     history: List<Workout> = emptyList(),
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
     onDone: (() -> Unit)? = null,
+    onBottomInset: (Dp) -> Unit = {},
 ) {
     var share by rememberSaveable(w.id) { mutableStateOf(false) }
     // Asked about this very workout, whatever it is called by the time they answer.
@@ -75,7 +79,9 @@ fun WorkoutSummary(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        val density = LocalDensity.current
+        Row(Modifier.onSizeChanged { onBottomInset(with(density) { it.height.toDp() }) }.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             QuietCompanion("Share", Icons.Rounded.Share, first { share = true })
             if (onDone != null) PrimaryAction("Done", first(onDone), Modifier.weight(1f)) else PrimaryAction(repeatLabel, first(onRepeat), Modifier.weight(1f))
         }

@@ -38,6 +38,7 @@ import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.Size as PixelSize
 import coil3.toBitmap
+import kotlin.math.ceil
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -51,7 +52,7 @@ private const val HEIGHT = (640 * ShareDensity).toInt()
 /** Of a panorama, or a long screenshot, only the middle is kept: more than twice the picture is more than a phone has room for. */
 private const val MOST = 2
 /** Never more pixels than this are read, whatever the shape of the photo: it is as much as a phone's own photos have. */
-private const val LARGEST = 12_000_000.0
+internal const val LARGEST = 12_000_000.0
 private const val THUMB = 132
 private const val WORKERS = 4
 /** Rows graded at a time. */
@@ -142,8 +143,12 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
 /** The longer side to read a photo at: enough to fill the tallest picture whichever way up it is, and never more than there is room for. */
 internal fun sideToRead(width: Int, height: Int): Int {
     if (width < 1 || height < 1) return HEIGHT * MOST
-    val scale = minOf(1.0, HEIGHT / minOf(width, height).toDouble(), sqrt(LARGEST / (width.toDouble() * height)))
-    return (maxOf(width, height) * scale).toInt().coerceAtLeast(1)
+    val longer = maxOf(width, height)
+    val shorter = minOf(width, height)
+    var side = (longer * minOf(1.0, HEIGHT / shorter.toDouble(), sqrt(LARGEST / (longer.toDouble() * shorter)))).toInt().coerceAtLeast(1)
+    // The other side is rounded to whole pixels, up at the most.
+    while (side > 1 && side * ceil(side.toDouble() * shorter / longer) > LARGEST) side--
+    return side
 }
 
 private fun Context.sideToRead(uri: Uri): Int {

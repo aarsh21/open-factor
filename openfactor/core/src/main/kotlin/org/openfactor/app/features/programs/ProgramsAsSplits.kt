@@ -87,17 +87,30 @@ private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycl
 
 /** What a template has no field for, in the exercise's note: how the weeks differ, and how much to hold back. */
 private fun List<PlannedExercise>.laterWeeks(unit: ProgramCycleUnit): String {
-    val weeks = List(maxOf { it.cycles.size }) { week -> week(week).joinToString(" + ") { it.inWords() }.ifEmpty { "skip" } }
+    val count = maxOf { it.cycles.size }
+    val rests = (0 until count).flatMap { week -> week(week).map { it.restSeconds } }.distinct().size > 1
+    val weeks = List(count) { week -> week(week).joinToString(" + ") { it.inWords(rests) }.ifEmpty { "skip" } }
     if (weeks.distinct().size <= 1) {
         val sets = week(0).flatMap { it.sets }
-        return if (sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
+        return if (rests || sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
     }
-    val lines = weeks.mapIndexed { index, words -> "${unit.singular} ${index + 1}: $words" }
-    return lines.runningReduce { all, line -> "$all\n$line" }.last { it.length <= TEMPLATE_NOTE_LIMIT || it == lines.first() }.take(TEMPLATE_NOTE_LIMIT)
+    // Weeks that ask for the same share a line, so a year of them fits.
+    val lines = weeks.indices.groupBy { weeks[it] }.map { (words, same) -> "${if (same.size == 1) unit.singular else unit.plural} ${same.inRuns()}: $words" }
+    val whole = lines.joinToString("\n")
+    if (whole.length <= TEMPLATE_NOTE_LIMIT) return whole
+    // What is cut off is seen to be cut off.
+    return whole.take(TEMPLATE_NOTE_LIMIT - 1).substringBeforeLast('\n').take(TEMPLATE_NOTE_LIMIT - 2) + "\n…"
+}
+
+/** 0, 1, 2, 5 as "1–3, 6". */
+private fun List<Int>.inRuns(): String {
+    val runs = ArrayList<IntRange>()
+    for (at in this) if (runs.lastOrNull()?.last == at - 1) runs[runs.lastIndex] = runs.last().first..at else runs += at..at
+    return runs.joinToString(", ") { if (it.first == it.last) "${it.first + 1}" else "${it.first + 1}–${it.last + 1}" }
 }
 
 /** "3 × 6–8, 2 RIR", or each kind of set on its own: "1 × 5, 2 × 8–10". */
-private fun CycleTarget.inWords(): String {
+private fun CycleTarget.inWords(rest: Boolean): String {
     val runs = ArrayList<MutableList<SetTarget>>()
     for (set in sets) if (runs.lastOrNull()?.first()?.copy(id = "") == set.copy(id = "")) runs.last() += set else runs += mutableListOf(set)
     return runs.joinToString(", ") { run ->
@@ -105,10 +118,11 @@ private fun CycleTarget.inWords(): String {
         val reps = when {
             set.repsMin != null && set.repsMax != null && set.repsMin != set.repsMax -> " × ${set.repsMin}–${set.repsMax}"
             set.repsMin != null && set.repsMax == null -> " × ${set.repsMin}+"
-            else -> (set.repsMin ?: set.repsMax)?.let { " × $it" } ?: if (run.size == 1) " set" else " sets"
+            set.repsMin == null && set.repsMax != null -> " × ≤${set.repsMax}"
+            else -> set.repsMin?.let { " × $it" } ?: if (run.size == 1) " set" else " sets"
         }
         "${run.size}$reps" + (set.rir?.let { ", $it RIR" } ?: "") + if (set.kind == SetKind.STANDARD) "" else ", ${set.kind.label}"
-    }
+    } + restSeconds?.takeIf { rest }?.let { ", $it s rest" }.orEmpty()
 }
 
 /** A week has seven days. A longer program first gives up its rest days, and then takes another week. */
