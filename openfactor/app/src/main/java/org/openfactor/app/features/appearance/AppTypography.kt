@@ -19,6 +19,10 @@ internal object AppFonts {
             variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
         )
     })
+    /** Only on the receipt a workout can be shared as. */
+    val mono = FontFamily(listOf(400, 500, 700).map { weight ->
+        Font(R.font.geist_mono, weight = FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+    })
     // This family has shape variants, not a weight axis. Keep its genuine regular drawing.
     val serif = FontFamily(Font(R.font.geist_serif_regular, weight = FontWeight.Normal))
 }

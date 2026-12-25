@@ -149,14 +149,20 @@ class ReorderPartialsShareJourneyTest {
         val saved = launchFinished()
         compose.onNodeWithText("Share").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("share-picture").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(hasTestTag("share-picture") and hasContentDescription("Total picture: ${saved.name}, ", substring = true)).assertIsDisplayed()
+        compose.onNode(hasTestTag("share-picture") and hasContentDescription("Best lift picture: ${saved.name}, ", substring = true)).assertIsDisplayed()
         assertPicture(sent(), 1080, 1920, "image/png")
         compose.onNodeWithText("Post").performClick()
         compose.waitForIdle()
         assertPicture(sent(), 1080, 1350, "image/png")
-        style("Exercises").performClick()
-        shown("Exercises picture: ${saved.name}, ")
-        assertPicture(sent(), 1080, 1350, "image/png")
+        // All of them can be reached from the small ones, and each is sent as it is seen. One day is not a month.
+        for (each in listOf("Plates", "Glass", "Flowers", "Vinyl", "Layers", "Receipt", "Cuts", "City", "Line-up", "Total", "Exercises")) {
+            style(each).performClick()
+            style(each).assertIsSelected()
+            shown("$each picture: ${saved.name}, ")
+            assertPicture(sent(), 1080, 1350, "image/png")
+        }
+        assertFalse(offered("Month"))
+        assertFalse("every one of them was as heavy", offered("Bold"))
         // The colour it stands on is theirs to choose, and the picture that is sent has it.
         compose.onNodeWithContentDescription("Paper").performClick()
         compose.onNodeWithContentDescription("Paper").assertIsSelected()
@@ -178,6 +184,15 @@ class ReorderPartialsShareJourneyTest {
             choosing(photo) { compose.onNodeWithContentDescription("Add photo").performClick() }
             compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Mono").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithContentDescription("Original").assertIsSelected()
+            // The number is a window in a page of its own colour. On the next picture the photo is everywhere, and no colour is offered.
+            style("Layers").performClick()
+            shown("Layers picture: ")
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Paper").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Paper").performScrollTo().performClick()
+            assertTrue("the page around it is paper", android.graphics.Color.luminance(corner(sent())) > .8f)
+            style("Flowers").performClick()
+            shown("Flowers picture: ")
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Paper").fetchSemanticsNodes().isEmpty() }
             assertPicture(sent(), 1080, 1920, "image/jpeg")
             val warm = middle(sent())
             assertTrue("the photo is in the picture", android.graphics.Color.red(warm) > android.graphics.Color.blue(warm) + 20)
@@ -264,7 +279,7 @@ class ReorderPartialsShareJourneyTest {
         try {
             compose.onNodeWithText("Save").performClick()
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty() }
-            compose.onAllNodesWithTag("share-picture").onFirst().performTouchInput { pinch(center - Offset(40f, 0f), center - Offset(120f, 0f), center + Offset(40f, 0f), center + Offset(120f, 0f)) }
+            compose.onNode(hasTestTag("share-picture") and hasContentDescription("Flowers picture: ", substring = true)).performTouchInput { pinch(center - Offset(40f, 0f), center - Offset(120f, 0f), center + Offset(40f, 0f), center + Offset(120f, 0f)) }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Save").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText("Save").performClick()
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Saved").fetchSemanticsNodes().isNotEmpty() }
@@ -272,7 +287,12 @@ class ReorderPartialsShareJourneyTest {
         } finally { (kept() - before).forEach { context.contentResolver.delete(ContentUris.withAppendedId(own, it), null, null) } }
     }
 
-    private fun style(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    private val aStyle = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasAnyAncestor(hasTestTag("share-styles"))
+    private fun offered(name: String) = runCatching { style(name) }.isSuccess
+    private fun style(name: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag("share-styles").performScrollToNode(hasContentDescription(name))
+        return compose.onNode(hasContentDescription(name) and aStyle)
+    }
     private fun shown(start: String) = compose.waitUntil(5_000) {
         compose.onAllNodes(hasTestTag("share-picture") and hasContentDescription(start, substring = true)).fetchSemanticsNodes().isNotEmpty()
     }

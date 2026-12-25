@@ -33,6 +33,7 @@ class FontAssetsTest(unittest.TestCase):
         def optimize(files):
             files["res/a.ttf"] = files.pop("res/font/geist_sans.ttf")
             files["res/b.ttf"] = files.pop("res/font/geist_serif_regular.ttf")
+            files["res/c.ttf"] = files.pop("res/font/geist_mono.ttf")
         with self.archive(optimize) as archive:
             PROFILE["verify_fonts"](archive)
 
@@ -43,6 +44,18 @@ class FontAssetsTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         PROFILE["verify_fonts"](archive)
         with self.archive(omit="assets/fonts/OFL-Geist.txt") as archive:
+            with self.assertRaises(ValueError):
+                PROFILE["verify_fonts"](archive)
+
+    def test_a_release_from_before_a_font_passes_only_while_its_receipt_does_not_name_it(self):
+        def earlier(files):
+            receipt = json.loads(files["assets/fonts/geist-provenance.json"])
+            receipt["files"] = [entry for entry in receipt["files"] if entry["file"] not in PROFILE["LATER_FONTS"]]
+            files["assets/fonts/geist-provenance.json"] = json.dumps(receipt).encode()
+        name = "res/font/geist_mono.ttf"
+        with self.archive(earlier, omit=name) as archive:
+            PROFILE["verify_fonts"](archive)
+        with self.archive(omit=name) as archive:
             with self.assertRaises(ValueError):
                 PROFILE["verify_fonts"](archive)
 

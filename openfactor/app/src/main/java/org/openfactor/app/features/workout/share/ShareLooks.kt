@@ -44,7 +44,7 @@ internal enum class SharePlane(val label: String, private val palette: AppPalett
         // The app after dark: white words and the number in its own colour.
         NIGHT -> own.takeIf { it.isDark }.let { it ?: AppPalette.CHARCOAL.colors(dark = true) }.let { night -> ShareGround(night.background, night.content, night.accent, night) }
         PAPER -> AppPalette.MONO.colors(dark = false).let { ShareGround(it.background, it.content, it.content, own) }
-        else -> palette!!.colors(dark = true).let { ShareGround(it.accent, it.onFood, it.onFood, it) }
+        else -> palette!!.colors(dark = true).let { ShareGround(it.accent, it.onPrimary, it.onPrimary, it) }
     }
 
     companion object {
@@ -57,29 +57,30 @@ private fun Color.looksLike(other: Color) = abs(red - other.red) + abs(green - o
 
 private val Height = 52.dp
 
-/** What the picture stands on, in one line: a photo, and either colours or, once there is a photo, its looks. */
+/** What the picture stands on, in one line: a photo and its looks, and the colours wherever the picture has any. */
 @Composable
 internal fun ShareLookRow(
     planes: List<SharePlane>, plane: SharePlane, onPlane: (SharePlane) -> Unit, looks: Map<PhotoLook, androidx.compose.ui.graphics.ImageBitmap>?, look: PhotoLook, onLook: (PhotoLook) -> Unit,
-    onPhoto: () -> Unit, onNoPhoto: () -> Unit, modifier: Modifier = Modifier,
+    onPhoto: () -> Unit, onNoPhoto: () -> Unit, around: Boolean, modifier: Modifier = Modifier,
 ) = Row(modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Gutter - 4.dp).height(Height).selectableGroup(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
     LookAction(Icons.Rounded.AddPhotoAlternate, if (looks == null) "Add photo" else "Change photo", onPhoto)
     val own = OF.palette
-    if (looks == null) planes.forEach { each ->
-        val ground = each.ground(own)
-        val hidden = ground.colour.looksLike(own.background)
-        Choice(each.label, each == plane, Modifier.size(48.dp).padding(4.dp).clip(CircleShape).background(if (hidden) own.elevated else ground.colour), { onPlane(each) }) {
-            if (each == plane) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = ground.figure)
-            // Night on a dark page and paper on a light one are only seen by their number.
-            else if (hidden) Box(Modifier.size(12.dp).clip(CircleShape).background(ground.figure))
-        }
-    } else {
+    if (looks != null) {
         LookAction(Icons.Rounded.Close, "Remove photo", onNoPhoto)
         looks.forEach { (each, picture) ->
             Choice(each.label, each == look, Modifier.width(48.dp).height(Height).padding(horizontal = 2.dp).clip(RoundedCornerShape(10.dp)), { onLook(each) }) {
                 Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 if (each == look) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .45f)), Alignment.Center) { Icon(Icons.Rounded.Check, null, Modifier.size(22.dp), tint = Color.White) }
             }
+        }
+    }
+    if (looks == null || around) planes.forEach { each ->
+        val ground = each.ground(own)
+        val hidden = ground.colour.looksLike(own.background)
+        Choice(each.label, each == plane, Modifier.size(48.dp).padding(4.dp).clip(CircleShape).background(if (hidden) own.elevated else ground.colour), { onPlane(each) }) {
+            if (each == plane) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = ground.figure)
+            // Night on a dark page and paper on a light one are only seen by their number.
+            else if (hidden) Box(Modifier.size(12.dp).clip(CircleShape).background(ground.figure))
         }
     }
 }

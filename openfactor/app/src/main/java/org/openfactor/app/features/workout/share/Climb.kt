@@ -12,7 +12,7 @@ internal fun List<Double>.climb(): List<Double>? = takeLast(16).takeIf { it.size
 
 /** The workouts that led here, a [climb], as one solid slope from edge to edge. Today is where it ends. */
 @Composable
-internal fun Climb(shown: List<Double>, ink: Color, modifier: Modifier = Modifier, built: () -> Float = { 1f }) {
+internal fun Climb(shown: List<Double>, ink: Color, modifier: Modifier = Modifier, built: () -> Float) {
     Canvas(modifier) {
         val low = shown.min()
         val high = shown.max()

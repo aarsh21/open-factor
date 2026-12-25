@@ -10,6 +10,13 @@
       "sha256": "73894e0448cae90a92b6c2f8732b7bb9acb7b94c418bff559dad4a18e1de9659"
     },
     {
+      "file": "res/font/geist_mono.ttf",
+      "url": "https://raw.githubusercontent.com/vercel/geist-font/v1.9.0/fonts/GeistMono/variable/GeistMono%5Bwght%5D.ttf",
+      "bytes": 171968,
+      "git_blob_sha1": "f1f640b6c2c538ff85094efe3fbc840aadd09466",
+      "sha256": "87c2aff9723544a9adaea19d92e42a33705c9723624801b6e0224c2206a6af0d"
+    },
+    {
       "file": "res/font/geist_serif_regular.ttf",
       "url": "https://raw.githubusercontent.com/vercel/geist-font/v1.9.0/fonts/GeistSerif/ttf/GeistSerif-Regular.ttf",
       "bytes": 132452,
