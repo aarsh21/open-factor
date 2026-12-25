@@ -242,7 +242,7 @@ class PastWorkoutEditJourneyTest {
             val bench = catalog.first { it.name.equals("Barbell bench press", true) }
             val now = System.currentTimeMillis()
             val saved = Workout(id = "ticks", name = "Push day", startedAt = now - 120000, finishedAt = now, exercises = listOf(SessionExercise(id = "bench", exerciseId = bench.id,
-                sets = listOf(LoggedSet(id = "a", weightKg = 100.0, reps = 8, completed = true), LoggedSet(id = "b", weightKg = 90.0, reps = 8, rir = 2, completed = true)))))
+                sets = listOf(LoggedSet(id = "a", weightKg = 100.0, reps = 8, completed = true), LoggedSet(id = "b", weightKg = 90.0, reps = 8, rir = 2, completed = true), LoggedSet(id = "blank")))))
             store.save(AppData(history = listOf(saved), pastWorkoutEdit = PastWorkoutEdit(saved), onboarding = OnboardingState(completed = true)))
             scenario = ActivityScenario.launch(MainActivity::class.java)
             await("Edit workout")
@@ -270,6 +270,22 @@ class PastWorkoutEditJourneyTest {
             compose.waitUntil(5_000) { set("b").rir == 0 }
             kind("Standard")
             compose.waitUntil(5_000) { set("b") == saved.exercises.single().sets[1] }
+            // A blank set that is filled in was done, until somebody says otherwise. Removing it and bringing it back changes nothing about that.
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Weight (kg)").performScrollTo().performTextReplacement("100")
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Reps").performTextReplacement("8")
+            compose.waitUntil(5_000) { set("blank").completed }
+            compose.onNodeWithText("Done").performClick()
+            compose.onNodeWithContentDescription("${bench.title} Set 3 completed").performScrollTo().performClick()
+            compose.waitUntil(5_000) { !set("blank").completed }
+            compose.onNode(hasContentDescription("Options for ${bench.title} Set 3", substring = true)).performScrollTo().performClick()
+            compose.onNodeWithText("Remove set").performClick()
+            await("Undo")
+            compose.waitUntil(5_000) { store.load().pastWorkoutEdit!!.edited.exercises.single().sets.size == 2 }
+            compose.onNodeWithText("Undo").performClick()
+            compose.waitUntil(5_000) { store.load().pastWorkoutEdit!!.edited.exercises.single().sets.size == 3 }
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Reps").performScrollTo().performTextReplacement("6")
+            compose.waitUntil(5_000) { set("blank").reps == 6 }
+            assertFalse(set("blank").completed)
         } finally { scenario?.close(); store.save(before) }
     }
 }

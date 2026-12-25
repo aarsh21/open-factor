@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 /** What a set of a finished workout can do. Every change goes to the draft; nothing here is saved. */
 internal class EditedSetActions(
     /** Works on the set as the draft has it by then: two quick taps can both come before the row is drawn again. */
-    val onChange: ((LoggedSet) -> LoggedSet) -> Unit,
+    val onChange: ((LoggedSet) -> LoggedSet) -> Boolean,
     /** Something was typed that is no number, or is one again. */
     val onUnread: (SetMetric, Boolean) -> Unit,
     val onRemove: () -> Boolean,
@@ -72,15 +72,18 @@ internal fun EditedSetRow(
         rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) { mutableStateOf(metric.shown(set, prefs.pounds, prefs.distanceImperial)) }
     } }
     // Only a set that never had all its numbers completes itself. Whoever says it was done, or was not, is right.
-    var unfilled by rememberSaveable(set.id) { mutableStateOf(!set.completed && (saved ?: set).let { !it.completed && !it.canComplete(metrics) }) }
+    var unfilled by rememberSaveable(set.id) { mutableStateOf(listOfNotNull(set, saved).none { it.completed || it.canComplete(metrics) }) }
     fun unread(metric: SetMetric, text: String) = text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null &&
         text.trim() != saved?.let { metric.shown(it, prefs.pounds, prefs.distanceImperial) }
     // A row can come back with what was typed into it, after Undo of a whole exercise.
     LaunchedEffect(set.id) { metrics.forEach { actions.onUnread(it, unread(it, typed.getValue(it).value)) } }
     fun type(metric: SetMetric, text: String) {
-        typed.getValue(metric).value = text
-        actions.onUnread(metric, unread(metric, text))
-        actions.onChange { it.withCorrected(metric, text, metrics, prefs.pounds, prefs.distanceImperial, saved, unfilled) }
+        val field = typed.getValue(metric)
+        val before = field.value
+        field.value = text
+        // A number that could not be kept is not shown as if it were.
+        if (!actions.onChange { it.withCorrected(metric, text, metrics, prefs.pounds, prefs.distanceImperial, saved, unfilled) }) field.value = before
+        actions.onUnread(metric, unread(metric, field.value))
     }
     val ready = set.canComplete(metrics)
     // Nobody rates a warm-up, but one that came with a rating keeps it.
