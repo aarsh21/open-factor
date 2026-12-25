@@ -43,11 +43,58 @@ class ProgramsAsSplitsTest {
         assertNull(after.programDraft)
         assertEquals(listOf("draft"), after.templateSplits.map { it.id })
         assertEquals(listOf(draft.copy(asSplit = true)), after.programs)
-        // A draft of a saved program changes nothing that was saved.
-        val saved = program("p", day("a", entry("bench", CycleTarget(sets(3)))))
-        val both = AppData(programs = listOf(saved), programDraft = saved.copy(name = "Half done")).withProgramsAsSplits()
-        assertEquals("Plan p", both.templateSplits.single().name)
-        assertNull(both.programDraft)
+    }
+
+    @Test fun changesThatWereNotSavedStandBesideTheProgramTheyWereMadeTo() {
+        val saved = program("p", day("a", entry("bench", CycleTarget(sets(3)))), day("b", entry("row", CycleTarget(sets(2)))))
+        val changed = saved.copy(days = listOf(saved.days[0].copy(exercises = listOf(entry("squat", CycleTarget(sets(5))))), saved.days[1]))
+        val after = AppData(programs = listOf(saved), programDraft = changed, activeProgramId = "p").withProgramsAsSplits()
+        assertNull(after.programDraft)
+        assertEquals(listOf("Plan p", "Plan p (draft)"), after.templateSplits.map { it.name })
+        val byId = after.routines.associateBy { it.id }
+        fun exercises(split: Int) = after.templateSplits[split].days.filterNotNull().map { byId.getValue(it).exerciseIds.single() }
+        assertEquals(listOf("bench", "row"), exercises(0))
+        assertEquals(listOf("squat", "row"), exercises(1))
+        assertEquals("the day that was left alone is one template", 3, after.routines.size)
+        assertEquals(listOf(saved, changed.copy(id = "p-draft", name = "Plan p (draft)")).map { it.copy(asSplit = true) }, after.programs)
+        assertEquals(after, DataCodec.decode(DataCodec.encode(after)))
+        assertSame(after, after.withProgramsAsSplits())
+        // Opened and not changed: there is nothing to keep twice.
+        assertEquals(1, AppData(programs = listOf(saved), programDraft = saved).withProgramsAsSplits().templateSplits.size)
+    }
+
+    @Test fun idsThatAreInUseNeverSendASplitToAnotherWorkout() {
+        val long = program("p", *(1..8).map { day("d$it", entry("bench", CycleTarget(sets(1)))) }.toTypedArray())
+        val named = program("p-2", day("d1", entry("row", CycleTarget(sets(2)))), day("mine", entry("squat", CycleTarget(sets(2)))))
+        val after = AppData(routines = listOf(Routine("mine", "Mine", listOf("press"))), templateSplits = listOf(TemplateSplit("p", "Kept", listOf("mine") + List(6) { null })),
+            programs = listOf(long, named)).withProgramsAsSplits()
+        assertEquals(after.templateSplits.size, after.templateSplits.map { it.id }.distinct().size)
+        assertEquals(after.routines.size, after.routines.map { it.id }.distinct().size)
+        val byId = after.routines.associateBy { it.id }
+        assertEquals(listOf("row", "squat"), after.templateSplits.single { it.name == "Plan p-2" }.days.filterNotNull().map { byId.getValue(it).exerciseIds.single() })
+        assertEquals(listOf("press"), byId.getValue("mine").exerciseIds)
+        assertEquals(after, DataCodec.decode(DataCodec.encode(after)))
+    }
+
+    @Test fun nothingIsInventedAndWhatDoesNotFitIsKept() {
+        val skipped = program("s", day("a", entry("bench", CycleTarget(sets(3), skip = true), CycleTarget(sets(3), skip = true)), entry("row", CycleTarget(sets(2)), CycleTarget(sets(2)))), weeks = 2)
+        assertEquals(listOf("row"), AppData(programs = listOf(skipped)).withProgramsAsSplits().routines.single().exerciseIds)
+        val huge = program("h", day("a", *(1..101).map { entry("e$it", CycleTarget(sets(1))) }.toTypedArray()), day("b", entry("bench", CycleTarget(sets(34)))))
+        val after = AppData(programs = listOf(huge)).withProgramsAsSplits()
+        assertEquals((1..101).map { "e$it" }, after.routines.filter { it.name.startsWith("Day a") }.flatMap { it.exerciseIds })
+        assertTrue(after.routines.all { it.validationError() == null })
+        assertTrue("34" in after.routines.last().prescriptions.single().note)
+        assertEquals(after, DataCodec.decode(DataCodec.encode(after)))
+    }
+
+    @Test fun theActiveProgramComesNextWhateverWasTrainedBefore() {
+        val a = program("a", day("a1", entry("bench", CycleTarget(sets(3)))), day("a2", entry("row", CycleTarget(sets(3)))))
+        val b = program("b", day("b1", entry("squat", CycleTarget(sets(3)))), day("b2", entry("row", CycleTarget(sets(3)))))
+        val done = Workout(id = "w", name = "Day a1", startedAt = 1000, finishedAt = 2000, programId = "a", programDayId = "a1",
+            exercises = listOf(SessionExercise(exerciseId = "bench", sets = listOf(LoggedSet(completed = true, reps = 5)))))
+        val after = AppData(programs = listOf(a, b), activeProgramId = "b", history = listOf(done)).withProgramsAsSplits()
+        assertEquals("b1", after.upNext()!!.routine.id)
+        assertEquals("b1", DataCodec.decode(DataCodec.encode(after)).upNext()!!.routine.id)
     }
 
     @Test fun moreThanAWeekGivesUpRestDaysAndThenTakesAnotherWeek() {

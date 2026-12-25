@@ -35,7 +35,8 @@ internal class SharePicture(private val image: ImageBitmap, private val photo: B
         val folder = File(context.cacheDir, "exports").apply { mkdirs() }
         // An app may still be reading the last one, so only pictures from other days go.
         folder.listFiles { old -> old.lastModified() < System.currentTimeMillis() - DAY }?.forEach { it.delete() }
-        val target = File(folder, file)
+        // Its own file every time: whoever was sent the last one can still read that one, and must never find this in its place.
+        val target = File.createTempFile("$name-", ".${if (photo) "jpg" else "png"}", folder)
         target.outputStream().use(::write)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", target)
         Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)

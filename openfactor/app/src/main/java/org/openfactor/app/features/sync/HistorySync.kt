@@ -70,10 +70,11 @@ private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     var mode = UploadMode.BATCH
     while (true) {
         currentCoroutineContext().ensureActive()
-        val waiting = ledger.batch(session.sessionId)
+        val waiting = ledger.batch(session.sessionId, server.acceptsPartialReps)
         val batch = mode.select(waiting)
         if (batch.length() == 0) break
         val results = try {
+            // What was frozen for a server that has since gone back to an older version is the only batch this changes.
             api.push(session.generation, if (server.acceptsPartialReps) batch else batch.withoutPartialReps())
         } catch (failure: SyncHttpException) {
             if (failure.status != 413) throw failure
@@ -343,8 +344,7 @@ internal class HistorySync(
 
 /** For a server that cannot store them: the partials stay on this phone and everything else still syncs. */
 internal fun org.json.JSONArray.withoutPartialReps(): org.json.JSONArray = org.json.JSONArray(toString()).also { operations ->
-    fun org.json.JSONArray.each(block: (org.json.JSONObject) -> Unit) = repeat(length()) { block(getJSONObject(it)) }
-    operations.each { it.optJSONObject("workout")?.getJSONArray("exercises")?.each { entry -> entry.getJSONArray("sets").each { set -> set.remove("partialReps") } } }
+    repeat(operations.length()) { operations.getJSONObject(it).optJSONObject("workout")?.syncedSets()?.forEach { set -> set.remove("partialReps") } }
 }
 
 internal enum class UploadMode {

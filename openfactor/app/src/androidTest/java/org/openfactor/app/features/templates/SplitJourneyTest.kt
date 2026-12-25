@@ -98,6 +98,21 @@ class SplitJourneyTest {
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithText("My week").assertIsDisplayed() }.isSuccess }
     }
 
+    @Test fun deletingATemplateTakesItOffItsDaysAndUndoPutsItBack() {
+        val data = AppData(routines = listOf(push, pull), templateSplits = listOf(TemplateSplit("one", "Just push", listOf("push") + List(6) { null })))
+        launch(data)
+        val saved = store.load()
+        templates()
+        row(hasContentDescription("Manage Push")).performClick()
+        compose.onNodeWithText("Delete template").performClick()
+        await("Delete Push?")
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitUntil(5_000) { store.load().routines == listOf(pull) && store.load().templateSplits.isEmpty() }
+        await("Undo")
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(5_000) { store.load() == saved }
+    }
+
     @Test fun aProgramFromAnOlderVersionIsASplitTheFirstTimeTheAppOpens() {
         val day = ProgramDay(id = "heavy", name = "Heavy day", exercises = listOf(PlannedExercise(exerciseId = bench,
             cycles = List(2) { CycleTarget(List(3) { SetTarget(repsMin = 5, repsMax = 8) }) })))

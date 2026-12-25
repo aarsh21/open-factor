@@ -130,7 +130,7 @@ internal fun ExercisesCard(workout: PostedWorkout, shape: ShareShape, ground: Sh
         val shown = if (workout.exercises.size <= lines) workout.exercises else workout.exercises.take(lines - 1)
         val rest = workout.exercises.size - shown.size
         val line = (maxHeight / (shown.size + if (rest > 0) 1 else 0)).coerceAtMost(46.dp)
-        val full = WordStyle.copy(fontSize = (line.value * .43f).coerceIn(11.5f, 20f).sp, lineHeight = 1.12.em)
+        val full = WordStyle.copy(fontSize = (line.value * .43f).coerceIn(10f, 20f).sp, lineHeight = 1.12.em)
         val wraps = line >= 30.dp
         val measurer = rememberTextMeasurer()
         // One size for the whole list: lines of different sizes look like a mistake. A long name takes a second line, or where there is no room for one, sets that size.
@@ -158,7 +158,7 @@ internal fun ExercisesCard(workout: PostedWorkout, shape: ShareShape, ground: Sh
 }
 
 /** Lines closer than this cannot be read on a phone. */
-private val LeastLine = 15.5.dp
+private val LeastLine = 12.5.dp
 private val Between = 14.dp
 
 /** Every day of the month as a brick, and the ones that were trained laid. */

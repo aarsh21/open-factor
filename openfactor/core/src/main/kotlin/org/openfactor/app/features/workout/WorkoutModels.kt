@@ -156,6 +156,8 @@ data class AppData(
     val pastWorkoutEdit: PastWorkoutEdit? = null,
     val templateSplits: List<TemplateSplit> = emptyList(),
     val nutrition: NutritionLog = NutritionLog(),
+    /** The split somebody just chose. It is what comes next until a workout from a template says where they are. */
+    val nextSplitId: String? = null,
 )
 
 fun newId() = UUID.randomUUID().toString()

@@ -66,7 +66,7 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
         })
         if (starter != null || split != null) TemplateWeekStrip(
             starter?.days?.map { it?.name } ?: split!!.days.map { byId[it]?.name },
-            selectedDay, { selectedDay = it }, Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+            selectedDay, { selectedDay = it }, Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             if (starter != null || split != null) items(listOf(selectedDay), key = { it }) { index ->
                 val routine = split?.days?.get(index)?.let(byId::get)

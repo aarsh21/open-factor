@@ -46,7 +46,7 @@ internal fun SplitEditor(
     BackHandler(onBack = ::leave)
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading(if (initial == null) "New split" else "Edit split", ::leave)
-        TemplateWeekStrip(days.map { byId[it]?.name }, day, { day = it }, Modifier.padding(horizontal = Gutter, vertical = 8.dp))
+        TemplateWeekStrip(days.map { byId[it]?.name }, day, { day = it }, Modifier.padding(horizontal = 6.dp, vertical = 8.dp))
         LazyColumn(Modifier.weight(1f).selectableGroup(), contentPadding = PaddingValues(bottom = 18.dp)) {
             item(key = "day") {
                 Text("Day ${day + 1}", Modifier.padding(horizontal = Gutter, vertical = 10.dp)

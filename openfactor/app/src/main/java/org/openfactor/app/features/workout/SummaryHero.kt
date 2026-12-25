@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
-import java.time.format.DateTimeFormatter
 
 private const val FreshMillis = 10 * 60 * 1000L
 
@@ -60,12 +59,12 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
         .padding(horizontal = Gutter)) {
         if (celebrate) FinishedMark()
         WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename)
-        Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
+        Text(w.localDate().dayTitle(today), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
         // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
         Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
             SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), ink, quiet)
             SummaryStat("Sets", w.completedSets().toString(), ink, quiet, "Completed sets")
-            SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds), ink, quiet)
+            if (w.volumeKg() > 0) SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds), ink, quiet)
         }
         compared?.inWords(prefs.pounds)?.let { change ->
             val last = compared.previous.localDate()

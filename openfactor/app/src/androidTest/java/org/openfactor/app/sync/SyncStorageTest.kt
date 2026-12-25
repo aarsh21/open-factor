@@ -144,6 +144,21 @@ class SyncStorageTest {
         assertEquals("", fixed.getJSONObject(0).getJSONObject("workout").optString("notes"))
     }
 
+    @Test fun aRetrySaysTheSameThingAfterTheServerLearnedAboutPartialReps() = fixture { store, _ ->
+        val done = workout.copy(exercises = listOf(SessionExercise(exerciseId = "row", sets = listOf(
+            LoggedSet(id = "with", weightKg = 40.0, reps = 8, partialReps = 3, completed = true), LoggedSet(id = "without", weightKg = 40.0, reps = 8, completed = true)))))
+        store.save(data.copy(history = listOf(done)))
+        val ledger = store.ledger
+        fun sets(batch: org.json.JSONArray) = (0 until batch.length()).map(batch::getJSONObject).single { it.getString("id") == done.id }.getJSONObject("workout").syncedSets()
+        val first = ledger.batch(session, partialReps = false)
+        assertTrue("an older server refuses the field, even empty", sets(first).none { it.has("partialReps") })
+        assertEquals(first.toString(), ledger.batch(session, partialReps = true).toString())
+        ledger.acknowledge(session, first, result(first, 1))
+        store.save(data.copy(history = listOf(done.copy(name = "Again"))))
+        assertEquals("and a newer one is told which sets have none", listOf(3, null), sets(ledger.batch(session)).map { if (it.isNull("partialReps")) null else it.getInt("partialReps") })
+        assertTrue(sets(ledger.batch(session)).all { it.has("partialReps") })
+    }
+
     @Test fun onlyARejectedFlightCanYieldToANewerEdit() = fixture { store, _ ->
         val ledger = store.ledger
         val first = ledger.batch(session).getJSONObject(0)

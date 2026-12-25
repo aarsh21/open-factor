@@ -94,7 +94,7 @@ fun AppData.withSavedRoutine(routine: Routine, catalog: List<Exercise>): AppData
 
 fun AppData.withStarterSplit(preset: StarterTemplateSplit, catalog: List<Exercise>): AppData {
     val materialized = preset.materialize(catalog)
-    return copy(routines = routines + materialized.routines, templateSplits = templateSplits + materialized.split)
+    return copy(routines = routines + materialized.routines, templateSplits = templateSplits + materialized.split, nextSplitId = materialized.split.id)
 }
 
 /** Legacy id-only templates gain equivalent one-set prescriptions so the note has a home. */

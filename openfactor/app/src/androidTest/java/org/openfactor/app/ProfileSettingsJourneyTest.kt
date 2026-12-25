@@ -66,7 +66,7 @@ class ProfileSettingsJourneyTest {
                 assertEquals("Updated athlete", saved.preferences.displayName)
                 assertEquals(ProfileGender.WOMAN, saved.onboarding.gender)
                 assertEquals("181", saved.onboarding.heightCm)
-                assertEquals(4, saved.preferences.weeklyWorkoutGoal)
+                assertEquals("without a goal, one more is one", 1, saved.preferences.weeklyWorkoutGoal)
                 assertFalse(saved.preferences.autoRest)
                 assertEquals(2, saved.scaleWeights.size)
                 assertEquals(oldWeight, saved.scaleWeights.single { it.id == oldWeight.id })

@@ -55,6 +55,32 @@ class SplitCommandsTest {
         assertEquals(listOf(TemplateSplit("b", "B", week(null, "pull"))), commands.data.value.templateSplits)
     }
 
+    @Test fun undoPutsATemplateBackOnItsDaysButNotOnOnesThatWereUsedSince() {
+        val start = AppData(routines = listOf(push, pull), templateSplits = listOf(old, TemplateSplit("b", "B", week("push", "pull", "push"))))
+        val commands = client(start)
+        val removal = commands.deleteRoutine("push")!!
+        assertEquals(listOf("b"), commands.data.value.templateSplits.map { it.id })
+        assertTrue(commands.undoRoutineRemoval(removal))
+        assertEquals(start, commands.data.value)
+        assertFalse("only once", commands.undoRoutineRemoval(removal))
+        assertNull(commands.deleteRoutine("unknown"))
+        val again = commands.deleteRoutine("push")!!
+        commands.saveSplit(TemplateSplit("b", "Mine now", week("pull", "pull")))
+        assertTrue(commands.undoRoutineRemoval(again))
+        assertEquals(listOf(old, TemplateSplit("b", "Mine now", week("pull", "pull", "push"))), commands.data.value.templateSplits)
+    }
+
+    @Test fun undoingARenameRestoresEvenANameThatIsTooLongToType() {
+        val long = Workout(id = "w", name = "x".repeat(120), startedAt = 1, finishedAt = 2)
+        val commands = client(AppData(history = listOf(long)))
+        commands.renameWorkout("w", "Short")
+        commands.undoRename("w", "Short", long.name)
+        assertEquals(long, commands.data.value.history.single())
+        commands.renameWorkout("w", "Short"); commands.renameWorkout("w", "Later")
+        commands.undoRename("w", "Short", long.name)
+        assertEquals("a later name is not undone", "Later", commands.data.value.history.single().name)
+    }
+
     @Test fun aSavedWorkoutTakesItsNewNameEverywhere() {
         val done = Workout(id = "w", name = "Upper", startedAt = 1, finishedAt = 2, exercises = listOf(SessionExercise(exerciseId = "bench")))
         val commands = client(AppData(history = listOf(done, done.copy(id = "other")), pastWorkoutEdit = PastWorkoutEdit(done, done)))

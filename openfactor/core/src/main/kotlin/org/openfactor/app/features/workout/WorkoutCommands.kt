@@ -363,6 +363,7 @@ class WorkoutCommands(
             val now = nowMillis()
             data.copy(
                 active = null,
+                nextSplitId = data.nextSplitId.takeIf { data.routines.none { it.id == workout.templateId } },
                 history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
                     exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty()) it else it.copy(fallbackMetrics = emptyList()) })) + data.history,
                 routines = if (saveTemplate) data.routines + Routine(name = workout.name.trim().ifBlank { "Routine" },

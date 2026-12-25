@@ -35,16 +35,19 @@ import coil3.size.Scale
 import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val WIDTH = (360 * ShareDensity).toInt()
 private const val HEIGHT = (640 * ShareDensity).toInt()
-/** Of a panorama only the middle is kept: more than this is more than a phone has room for. */
-private const val WIDEST = 3000
+/** Of a panorama, or a long screenshot, only the middle is kept: more than twice the picture is more than a phone has room for. */
+private const val MOST = 2
 private const val THUMB = 132
 private const val WORKERS = 4
+/** Rows graded at a time. */
+private const val STRIP = 64
 
 /** The chosen photo as it stands in the picture. While another look is worked out the last one stays. */
 @Stable
@@ -56,9 +59,11 @@ internal class SharePhoto {
         internal set
     /** Pinched and moved with two fingers. */
     var place by mutableStateOf(PhotoPlace())
-    internal var settled by mutableStateOf(true)
+    /** What [picture] is of. Null for no photo. */
+    internal var ready by mutableStateOf<Pair<Uri, PhotoLook>?>(null)
 
-    suspend fun settled() { snapshotFlow { settled }.first { it } }
+    /** Waits until the picture is of what was asked for, and not of what was chosen before it. */
+    suspend fun settled(wanted: () -> Pair<Uri, PhotoLook>?) { snapshotFlow { ready == wanted() }.first { it } }
 }
 
 /** Which part of a photo a picture shows: how far in, and the point of it, from 0 to 1, that is in the middle. */
@@ -66,8 +71,9 @@ internal data class PhotoPlace(val zoom: Float = 1f, val x: Float = .5f, val y: 
     /** The photo in a frame of [width] by [height]: always filled, however far it was pushed. */
     fun within(photo: ImageBitmap, width: Float, height: Float): Rect {
         val scale = maxOf(width / photo.width, height / photo.height) * zoom
-        val wide = photo.width * scale
-        val high = photo.height * scale
+        // At least the frame: a rounding error short of it is an edge that shows.
+        val wide = (photo.width * scale).coerceAtLeast(width)
+        val high = (photo.height * scale).coerceAtLeast(height)
         return Rect(Offset((width / 2 - x * wide).coerceIn(width - wide, 0f), (height / 2 - y * high).coerceIn(height - high, 0f)), Size(wide, high))
     }
 
@@ -101,11 +107,10 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
     val shown = remember { SharePhoto() }
     var source by remember { mutableStateOf<Pair<Uri, Bitmap>?>(null) }
     LaunchedEffect(photo) {
-        if (photo == null) { source = null; shown.picture = null; shown.looks = emptyMap(); shown.settled = true; return@LaunchedEffect }
-        shown.settled = false
-        shown.place = PhotoPlace()
-        val read = context.sharePhoto(photo)
-        if (read == null) { shown.settled = true; onUnreadable(); return@LaunchedEffect }
+        source = null
+        if (photo == null) { shown.picture = null; shown.looks = emptyMap(); shown.ready = null; return@LaunchedEffect }
+        val read = withContext(Dispatchers.Default) { context.sharePhoto(photo) }
+        if (read == null) { onUnreadable(); return@LaunchedEffect }
         shown.looks = withContext(Dispatchers.Default) {
             val small = read.cut(THUMB, THUMB * 6 / 5)
             PhotoLook.entries.associateWith { small.graded(it).asImageBitmap() }
@@ -114,10 +119,11 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
     }
     LaunchedEffect(source, look) {
         val (from, pixels) = source ?: return@LaunchedEffect
-        if (from != photo) return@LaunchedEffect
-        shown.settled = false
-        shown.picture = withContext(Dispatchers.Default) { pixels.graded(look).asImageBitmap() }
-        shown.settled = true
+        val graded = withContext(Dispatchers.Default) { pixels.graded(look).asImageBitmap() }
+        // Another photo starts in the middle, and not where the last one was pushed to.
+        if (shown.ready?.first != from) shown.place = PhotoPlace()
+        shown.picture = graded
+        shown.ready = from to look
     }
     return shown
 }
@@ -125,7 +131,7 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
 /** Upright, at least as large as the tallest picture, and in memory a table can be applied to. */
 private suspend fun Context.sharePhoto(uri: Uri): Bitmap? = SingletonImageLoader.get(this).execute(
     ImageRequest.Builder(this).data(uri).size(WIDTH, HEIGHT).scale(Scale.FILL).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build(),
-).image?.toBitmap()?.let { if (it.width > WIDEST) it.cut(WIDEST, it.height) else it }
+).image?.toBitmap()?.let { if (it.width > WIDTH * MOST || it.height > HEIGHT * MOST) it.cut(it.width.coerceAtMost(WIDTH * MOST), it.height.coerceAtMost(HEIGHT * MOST)) else it }
 
 /** The middle of it, filled to [width] by [height]. */
 private fun Bitmap.cut(width: Int, height: Int): Bitmap {
@@ -135,13 +141,24 @@ private fun Bitmap.cut(width: Int, height: Int): Bitmap {
     return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { Canvas(it).drawBitmap(from, place, Paint(Paint.FILTER_BITMAP_FLAG)) }
 }
 
+/** In strips, so a look nobody is waiting for any more stops, and only a strip of the photo is held a second time. */
 private suspend fun Bitmap.graded(look: PhotoLook): Bitmap {
     val table = look.table ?: return this
-    val pixels = IntArray(width * height)
-    getPixels(pixels, 0, width, 0, 0, width, height)
+    val from = this
+    val graded = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     coroutineScope {
-        val part = pixels.size / WORKERS + 1
-        repeat(WORKERS) { worker -> launch { table.grade(pixels, (worker * part).coerceAtMost(pixels.size), ((worker + 1) * part).coerceAtMost(pixels.size)) } }
+        repeat(WORKERS) { worker ->
+            launch {
+                val strip = IntArray(width * STRIP)
+                for (top in worker * STRIP until height step WORKERS * STRIP) {
+                    ensureActive()
+                    val rows = minOf(STRIP, from.height - top)
+                    from.getPixels(strip, 0, from.width, 0, top, from.width, rows)
+                    table.grade(strip, 0, from.width * rows)
+                    graded.setPixels(strip, 0, from.width, 0, top, from.width, rows)
+                }
+            }
+        }
     }
-    return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    return graded
 }

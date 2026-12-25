@@ -74,6 +74,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                     val name = entry.exerciseName ?: names[entry.exerciseId]
                     if (name != null) entries.getJSONObject(i).put("exerciseName", name)
                 }
+                payload.sayWhenThereAreNoPartials()
                 enqueue(workout.id, payload.toString())
             }
         }
@@ -126,7 +127,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     }
 
     /** Freeze the exact operation before putting bytes on the network; concurrent edits use dirty. */
-    fun batch(session: String): JSONArray = transaction {
+    fun batch(session: String, partialReps: Boolean = true): JSONArray = transaction {
         check(matches(session))
         val result = JSONArray()
         var bytes = 0
@@ -140,7 +141,10 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 val operation = if (!rows.isNull(2)) JSONObject(rows.getString(2)) else {
                     val body = rows.getString(3)
                     JSONObject().put("opId", newId()).put("id", id).put("baseVersion", rows.getLong(1))
-                        .put("workout", if (body == "null") JSONObject.NULL else JSONObject(body))
+                        .put("workout", if (body == "null") JSONObject.NULL else JSONObject(body).also { workout ->
+                            // A retry has to say the same thing, even when the server learned about partial reps in between.
+                            if (!partialReps) workout.syncedSets().forEach { it.remove("partialReps") }
+                        })
                 }
                 val encoded = operation.toString()
                 bytes += encoded.toByteArray().size
@@ -252,7 +256,8 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                     if (exists && version <= old.getLong(0)) return@use
                     check(!exists || old.isNull(2))
                     val localDirty = exists && !old.isNull(1)
-                    val review = localDirty && decodeSyncedWorkout(old.getString(1), id) != decodeSyncedWorkout(body, id)
+                    val local = if (localDirty) decodeSyncedWorkout(old.getString(1), id) else null
+                    val review = localDirty && local != decodeSyncedWorkout(body, id, local)
                     add(RecordChange(id, version, body, if (review) Decision.REVIEW else Decision.ACCEPT))
                 }
             }
@@ -270,16 +275,33 @@ internal data class SyncPage(val session: String, val changes: List<RecordChange
         val history = data.history.associateByTo(linkedMapOf()) { it.id }
         accepted.forEach {
             require(it.id != data.active?.id && it.id != data.pastWorkoutEdit?.original?.id)
-            val workout = decodeSyncedWorkout(it.body, it.id)
+            val workout = decodeSyncedWorkout(it.body, it.id, history[it.id])
             if (workout == null) history.remove(it.id) else history[it.id] = workout
         }
         return history.values.sortedByDescending { it.startedAt }
     }
 }
 
-internal fun decodeSyncedWorkout(body: String, id: String): Workout? {
+/** With [known], what this phone has of the same workout, partial reps that the sender had never heard of are kept. */
+internal fun decodeSyncedWorkout(body: String, id: String, known: Workout? = null): Workout? {
     if (body == "null") return null
-    return DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
+    val workout = DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
+    val partials = known?.exercises.orEmpty().flatMap { it.sets }.filter { it.partialReps != null }.associateBy { it.id }
+    if (partials.isEmpty()) return workout
+    val silent = JSONObject(body).syncedSets().filterNot { it.has("partialReps") }.mapTo(HashSet()) { it.getString("id") }
+    return workout.copy(exercises = workout.exercises.map { entry ->
+        entry.copy(sets = entry.sets.map { set ->
+            // Other reps are another set: its partials went with the old count.
+            partials[set.id]?.takeIf { set.id in silent && it.reps == set.reps }?.let { set.copy(partialReps = it.partialReps) } ?: set
+        })
+    })
 }
+
+internal fun JSONObject.syncedSets(): List<JSONObject> = getJSONArray("exercises").let { entries ->
+    (0 until entries.length()).flatMap { entry -> entries.getJSONObject(entry).getJSONArray("sets").let { sets -> (0 until sets.length()).map(sets::getJSONObject) } }
+}
+
+/** An app that knows about partial reps says so for every set. Leaving them out is what older apps and servers do. */
+private fun JSONObject.sayWhenThereAreNoPartials() = syncedSets().forEach { if (!it.has("partialReps")) it.put("partialReps", JSONObject.NULL) }
 
 internal enum class UploadState { DETACHED, IDLE, PENDING }

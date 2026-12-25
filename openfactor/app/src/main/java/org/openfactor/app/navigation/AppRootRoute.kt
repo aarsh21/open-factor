@@ -58,7 +58,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 onNewRoutine = { actions.editTemplate() },
                 onTemplates = { actions.go(AppScreen.Templates) },
                 onEditRoutine = { actions.editTemplate(it) },
-                onDeleteRoutine = ctx.vm.commands::deleteRoutine,
+                onDeleteRoutine = actions::deleteTemplate,
                 onDraft = { actions.go(AppScreen.WorkoutDraft) },
                 onHistory = { actions.go(AppScreen.History) },
                 onOpenWorkout = { actions.go(AppScreen.HistoryDetail(it, screen)) },

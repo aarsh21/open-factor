@@ -63,10 +63,10 @@ fun Workout.posted(catalog: Map<String, Exercise>, history: List<Workout>, pound
             else -> Headline("$minutes", if (minutes == 1L) "minute" else "minutes")
         },
         columns = logs.map { it.columns() },
-        exercises = exercises.filter { it.workingLogs().isNotEmpty() }.groupBy { it.exerciseId }.map { (id, entries) ->
+        exercises = exercises.filter { entry -> entry.sets.any { it.completed } }.groupBy { it.exerciseId }.map { (id, entries) ->
             val metrics = entries.first().metrics(catalog[id])
             PostedExercise(catalog[id]?.title ?: entries.first().exerciseName ?: "Exercise",
-                entries.flatMap { it.workingLogs() }.bestInWords(metrics, pounds, distanceImperial), id in records)
+                entries.flatMap { it.workingLogs() }.ifEmpty { entries.flatMap { it.sets }.filter { it.completed } }.bestInWords(metrics, pounds, distanceImperial), id in records)
         }.shortNames(),
         minutes = minutes, month = postedMonth(history),
     )

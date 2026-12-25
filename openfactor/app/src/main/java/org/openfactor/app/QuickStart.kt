@@ -122,14 +122,14 @@ internal fun ProfileTrainingFields(draft: ProfileSetupDraft, onChange: (ProfileS
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Text("Weekly workout goal", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            FilledIconButton({ onChange(draft.withWeeklyGoal(goal - 1)) }, Modifier.size(56.dp), enabled = goal > 0, colors = QuietIconColors) {
+            if (goal == 0) Spacer(Modifier.size(56.dp)) else FilledIconButton({ onChange(draft.withWeeklyGoal(goal - 1)) }, Modifier.size(56.dp), colors = QuietIconColors) {
                 Icon(Icons.Rounded.Remove, "Fewer workouts per week")
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Weekly workout goal: ${if (goal == 0) "none" else "$goal"}" }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (goal == 0) "None" else "$goal", style = bigFigure(64.sp), maxLines = 1)
                 Text(if (goal == 1) "workout per week" else "workouts per week", style = MaterialTheme.typography.bodyMedium, color = OF.muted, textAlign = TextAlign.Center)
             }
-            FilledIconButton({ onChange(draft.withWeeklyGoal(goal + 1)) }, Modifier.size(56.dp), enabled = goal < 7, colors = QuietIconColors) {
+            if (goal == 7) Spacer(Modifier.size(56.dp)) else FilledIconButton({ onChange(draft.withWeeklyGoal(goal + 1)) }, Modifier.size(56.dp), colors = QuietIconColors) {
                 Icon(Icons.Rounded.Add, "More workouts per week")
             }
         }

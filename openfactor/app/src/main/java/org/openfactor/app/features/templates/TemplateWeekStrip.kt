@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.dp
         }
     }
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (onSelect != null && maxWidth < 300.dp) {
+        if (onSelect != null && maxWidth < 336.dp) {
             // Too narrow for a week: half a day shows at the edge, and a chosen one that is not all there is brought into sight.
             val list = rememberLazyListState()
             LaunchedEffect(selectedDay) {

@@ -41,6 +41,29 @@ class UpNextTest {
         assertEquals(legs, AppData(routines = all, templateSplits = listOf(split), history = listOf(trained("push", 1))).upNext()?.routine)
     }
 
+    @Test fun aWorkoutThatComesTwiceAWeekIsToldApartByTheOneBeforeIt() {
+        val split = TemplateSplit(name = "Mine", days = listOf("push", "pull", "push", "legs", null, null, null))
+        fun after(vararg done: String) = AppData(routines = all, templateSplits = listOf(split), history = done.mapIndexed { at, id -> trained(id, at + 1L) }.reversed()).upNext()?.routine
+        assertEquals(pull, after("push"))
+        assertEquals(push, after("push", "pull"))
+        assertEquals(legs, after("push", "pull", "push"))
+        assertEquals(push, after("push", "pull", "push", "legs"))
+        assertEquals(pull, after("push", "pull", "push", "legs", "push"))
+    }
+
+    @Test fun aSplitThatWasJustChosenComesNextUntilATemplateIsTrained() {
+        val old = TemplateSplit("old", "Old", listOf("push", "pull", null, null, null, null, null))
+        val chosen = TemplateSplit("new", "New", listOf("legs", null, null, null, null, null, null))
+        val data = AppData(routines = all, templateSplits = listOf(old, chosen), history = listOf(trained("push", 1)), nextSplitId = "new")
+        assertEquals(legs, data.upNext()?.routine)
+        assertEquals(pull, data.copy(nextSplitId = "deleted").upNext()?.routine)
+        val commands = WorkoutCommands(data, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob()), write = {})
+        commands.update { it.copy(active = trained("pull", 5).copy(finishedAt = null)) }
+        assertEquals(true, commands.finish() != null)
+        assertNull(commands.data.value.nextSplitId)
+        assertEquals("they went on with the old one", push, commands.data.value.upNext()?.routine)
+    }
+
     @Test fun aSingleTemplateRepeats() =
         assertEquals(push, AppData(routines = listOf(push), history = listOf(trained("push", 1))).upNext()?.routine)
 }

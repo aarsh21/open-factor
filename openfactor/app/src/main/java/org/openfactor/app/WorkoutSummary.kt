@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -43,10 +44,13 @@ fun WorkoutSummary(
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }
     val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
+    val focus = LocalFocusManager.current
+    // A name that is still being typed is kept before anything else is done with the workout.
+    fun first(action: () -> Unit): () -> Unit = { focus.clearFocus(); action() }
     Column(Modifier.fillMaxSize().imePadding()) {
-        PageHeading("Workout complete", onBack, actions = {
-            if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
-            IconButton({ delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
+        PageHeading("Workout complete", first(onBack), actions = {
+            if (onEdit != null) IconButton(first(onEdit)) { Icon(Icons.Rounded.Edit, "Edit workout") }
+            IconButton(first { delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
         })
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -71,8 +75,8 @@ fun WorkoutSummary(
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            QuietCompanion("Share", Icons.Rounded.Share) { share = true }
-            if (onDone != null) PrimaryAction("Done", onDone, Modifier.weight(1f)) else PrimaryAction(repeatLabel, onRepeat, Modifier.weight(1f))
+            QuietCompanion("Share", Icons.Rounded.Share, first { share = true })
+            if (onDone != null) PrimaryAction("Done", first(onDone), Modifier.weight(1f)) else PrimaryAction(repeatLabel, first(onRepeat), Modifier.weight(1f))
         }
     }
     if (share) ShareWorkoutPage(w, catalog, history, prefs) { share = false }

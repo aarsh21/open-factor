@@ -64,9 +64,40 @@ fun WorkoutCommands.reorderRoutines(ids: List<String>) = update { data ->
     else data.copy(routines = ids.map { byId.getValue(it) })
 }
 
+/** What Undo needs to put a template back, in the list and on the days that had it. */
+data class RoutineRemoval(val routine: Routine, val index: Int, val splits: List<SplitRemoval>)
+
+fun AppData.canUndoRoutineRemoval(removal: RoutineRemoval): Boolean = routines.none { it.id == removal.routine.id }
+
 /** The days a deleted template had become rest days. A split left without a workout goes with it. */
-fun WorkoutCommands.deleteRoutine(id: String) = update {
-    it.copy(routines = it.routines.filterNot { r -> r.id == id },
-        templateSplits = it.templateSplits.map { split -> split.copy(days = split.days.map { day -> day.takeIf { day != id } }) }
-            .filter { split -> split.days.any { day -> day != null } })
+fun WorkoutCommands.deleteRoutine(id: String): RoutineRemoval? {
+    var removal: RoutineRemoval? = null
+    update { data ->
+        val index = data.routines.indexOfFirst { it.id == id }
+        if (index < 0) { removal = null; return@update data }
+        removal = RoutineRemoval(data.routines[index], index, data.templateSplits.mapIndexedNotNull { at, split -> SplitRemoval(split, at).takeIf { id in split.days } })
+        data.copy(routines = data.routines.filterNot { it.id == id },
+            templateSplits = data.templateSplits.map { split -> split.copy(days = split.days.map { day -> day.takeIf { day != id } }) }
+                .filter { split -> split.days.any { day -> day != null } })
+    }
+    return removal
+}
+
+/** A day that was given something else in the meantime keeps it. */
+fun WorkoutCommands.undoRoutineRemoval(removal: RoutineRemoval): Boolean {
+    var restored = false
+    update { data ->
+        restored = data.canUndoRoutineRemoval(removal)
+        if (!restored) return@update data
+        val id = removal.routine.id
+        val routines = data.routines.toMutableList().apply { add(removal.index.coerceAtMost(size), removal.routine) }
+        val splits = data.templateSplits.toMutableList()
+        for ((before, at) in removal.splits) {
+            val now = splits.indexOfFirst { it.id == before.id }
+            if (now >= 0) splits[now] = splits[now].let { split -> split.copy(days = split.days.mapIndexed { day, chosen -> chosen ?: id.takeIf { before.days[day] == id } }) }
+            else splits.add(at.coerceAtMost(splits.size), before.copy(days = before.days.map { day -> day?.takeIf { routines.any { it.id == day } } }))
+        }
+        data.copy(routines = routines, templateSplits = splits)
+    }
+    return restored
 }

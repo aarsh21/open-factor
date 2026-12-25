@@ -158,7 +158,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                             if (runPersistenceAction { ctx.vm.commands.renameWorkout(w.id, name) }) {
                                 val now = ctx.vm.data.value.history.find { it.id == w.id }?.name
                                 if (now != w.name) ctx.offerUndo("Workout renamed", { data -> data.history.any { it.id == w.id && it.name == now } }) {
-                                    runPersistenceAction { ctx.vm.commands.renameWorkout(w.id, w.name) }
+                                    runPersistenceAction { if (now != null) ctx.vm.commands.undoRename(w.id, now, w.name) }
                                 }
                             }
                         },
@@ -179,7 +179,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onCreate = { actions.editTemplate() },
                 onEdit = { actions.editTemplate(it) },
                 onStart = { routine -> ctx.vm.commands.startRoutine(routine.id).also { if (it == null) actions.go(AppScreen.Session()) } },
-                onInstall = ctx.vm.commands::installSplit, onDelete = ctx.vm.commands::deleteRoutine,
+                onInstall = ctx.vm.commands::installSplit, onDelete = actions::deleteTemplate,
                 onSaveSplit = ctx.vm.commands::saveSplit,
                 onDeleteSplit = { split ->
                     ctx.vm.commands.deleteSplit(split.id)?.let { removal ->

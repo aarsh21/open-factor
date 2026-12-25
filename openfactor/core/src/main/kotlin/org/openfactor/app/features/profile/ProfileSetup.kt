@@ -273,7 +273,7 @@ fun AppData.withProfileSetup(draft: ProfileSetupDraft, today: LocalDate = LocalD
     require(draft.validationError() == null) { draft.validationError().orEmpty() }
     val updated = copy(
         preferences = preferences.copy(displayName = draft.name.trim().ifEmpty { preferences.displayName }, pounds = draft.pounds,
-            heightInFeet = draft.heightInFeet, weeklyWorkoutGoal = draft.weeklyGoal.takeIf { draft.days.isNotEmpty() },
+            heightInFeet = draft.heightInFeet, weeklyWorkoutGoal = draft.weeklyGoal.takeIf { draft.trains && draft.days.isNotEmpty() },
             rateEffortAfterExercise = draft.rateEffort, autoRest = draft.autoRest, restSeconds = draft.restSeconds),
         onboarding = onboarding.copy(completed = true, deferred = false, step = 0,
             name = draft.name.trim(), pounds = draft.pounds, gender = draft.gender,

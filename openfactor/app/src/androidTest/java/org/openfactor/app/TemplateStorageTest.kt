@@ -44,7 +44,8 @@ class TemplateStorageTest {
             assertEquals(loaded.data.value, DataCodec.decode(loaded.export()))
             loaded.commands.deleteRoutine(edited.id)
             assertEquals(3, loaded.data.value.routines.size)
-            assertTrue(loaded.data.value.templateSplits.isEmpty())
+            assertEquals("its days are rest days now", imported.templateSplits.single().days.map { day -> day.takeIf { it != edited.id } },
+                loaded.data.value.templateSplits.single().days)
             assertEquals(active, loaded.data.value.active)
             assertEquals(loaded.data.value, store.load())
         } finally { store.save(before) }

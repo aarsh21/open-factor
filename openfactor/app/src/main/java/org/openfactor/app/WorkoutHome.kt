@@ -40,7 +40,7 @@ fun WorkoutHome(
     val week = remember(data.active, data.history, exercises, today) { data.trainingWeek(exercises, today = today) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val recent = remember(data.history) { recentWorkouts(data.history) }
-    val next = remember(data.history, data.routines, data.templateSplits) { data.upNext() }
+    val next = remember(data.history, data.routines, data.templateSplits, data.nextSplitId) { data.upNext() }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 112.dp),

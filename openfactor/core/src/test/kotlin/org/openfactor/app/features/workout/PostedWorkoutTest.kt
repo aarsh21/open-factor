@@ -77,6 +77,11 @@ class PostedWorkoutTest {
             .posted(catalog, emptyList(), false).exercises.single().best)
     }
 
+    @Test fun anExerciseThatWasOnlyWarmedUpWithWasDoneToo() {
+        val list = workout(sets("press", set(60.0, 5, warmup = true)), sets("row", set(30.0, 8, done = false)), sets("dips", set(reps = 9))).posted(catalog, emptyList(), false).exercises
+        assertEquals(listOf("Bench Press" to "60 × 5", "Dips" to "9 reps"), list.map { it.name to it.best })
+    }
+
     @Test fun theMonthEndsWithThisWorkout() {
         val day = 86_400_000L
         val at = java.time.LocalDate.of(2026, 12, 16).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

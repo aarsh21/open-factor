@@ -3,7 +3,6 @@ package org.openfactor.app
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -198,6 +197,15 @@ class ReorderPartialsShareJourneyTest {
         compose.onNode(hasText("Rows") and hasClickAction()).assertExists()
         assertEquals("Rows", name())
         assertEquals("only the name changed", listOf(saved.copy(name = "Rows")), store.load().history)
+    }
+
+    @Test fun aNameThatIsStillBeingTypedIsOnThePictureToo() {
+        launchFinished()
+        compose.onNode(hasText("Pull day") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Workout name").performTextReplacement("Rows")
+        compose.onNodeWithText("Share").performClick()
+        shown("picture: Rows, ")
+        assertEquals("Rows", store.load().history.single().name)
     }
 
     private fun style(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))

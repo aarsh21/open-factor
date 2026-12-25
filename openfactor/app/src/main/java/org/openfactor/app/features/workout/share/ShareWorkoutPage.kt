@@ -6,7 +6,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,11 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +55,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private enum class ShareStyle(val label: String) { BEST("Best lift"), EXERCISES("Exercises"), TOTAL("Total"), MUSCLES("Muscles"), MONTH("Month") }
@@ -99,16 +97,18 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
         val pages = rememberPagerState { styles.size }
         val layers = ShareStyle.entries.associateWith { rememberGraphicsLayer() }
         val style = styles[pages.currentPage.coerceAtMost(styles.lastIndex)]
-        LaunchedEffect(style, shape, plane, look, photo) { going = Going.NO; if (photo != null) problem = null }
+        var sending by remember { mutableStateOf<Job?>(null) }
+        // What was asked for before something else was chosen is not sent any more.
+        LaunchedEffect(style, shape, plane, look, photo) { sending?.cancel(); going = Going.NO; if (photo != null) problem = null }
         fun send(keep: Boolean) {
             if (going == Going.OUT) return
             going = Going.OUT
             problem = null
-            scope.launch {
+            sending = scope.launch {
                 try {
                     // Someone quick gets the whole picture, not the part that was built so far.
                     built.snapTo(1f)
-                    chosen.settled()
+                    chosen.settled { photo?.let { it to look } }
                     repeat(2) { withFrameNanos { } }
                     val picture = SharePicture(layers.getValue(style).toImageBitmap(), chosen.picture != null,
                         "workout-${workout.localDate()}-${style.name.lowercase()}-${shape.name.lowercase()}")
@@ -129,7 +129,7 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
                 beyondViewportPageCount = styles.size) { page ->
                 Box(Modifier.fillMaxSize().padding(vertical = 8.dp), Alignment.Center) {
                     val card = styles[page]
-                    Picture(shape, chosen, layers.getValue(card), "${card.label} picture: ${shared.spoken(card)}") {
+                    Picture(shape, chosen, layers.getValue(card), "${card.label} picture: ${shared.spoken(card, muscles.keys)}") {
                         when (card) {
                             ShareStyle.BEST -> shared.best?.let { BestLiftCard(shared.name, it, shape, ground) { built.value } }
                             ShareStyle.EXERCISES -> ExercisesCard(shared, shape, ground)
@@ -157,12 +157,12 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     }
 }
 
-private fun PostedWorkout.spoken(style: ShareStyle) = name + when (style) {
+private fun PostedWorkout.spoken(style: ShareStyle, muscles: Set<String>) = name + when (style) {
     ShareStyle.BEST -> best?.run { ", $exercise ${headline.figure} ${headline.words}" + if (record) ", personal record" else "" }.orEmpty()
     ShareStyle.TOTAL -> ", ${total.figure} ${total.words}"
     ShareStyle.EXERCISES -> exercises.joinToString("") { ", ${it.name} ${it.best}" }
     ShareStyle.MONTH -> ", ${month.workouts} workouts this month"
-    ShareStyle.MUSCLES -> ""
+    ShareStyle.MUSCLES -> muscles.joinToString("") { ", $it" }
 }
 
 /** Laid out at the size it is posted in and only shown smaller, so what is seen is what is sent. */

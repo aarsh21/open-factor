@@ -21,10 +21,23 @@ fun AppData.rotation(): TemplateRotation? {
         if ((known == null || saved.startedAt > known.startedAt) && saved.completedSets() > 0) latest[saved.templateId] = saved
     }
     val previous = latest.values.maxByOrNull { it.startedAt }?.templateId
+    fun TemplateSplit.order() = days.filterNotNull().filter(byId::containsKey).takeIf { it.isNotEmpty() }
+    // A split that was just chosen begins at its first day, unless they are in the middle of it already.
+    templateSplits.firstOrNull { it.id == nextSplitId && previous !in it.days }?.order()?.let { order ->
+        return TemplateRotation(order, null, UpNext(byId.getValue(order.first()), latest[order.first()]))
+    }
     // A rest day (null) must never count as a match for an empty history.
-    val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { previous in it.days }
-    val order = split?.days?.filterNotNull()?.filter(byId::containsKey)?.distinct()?.takeIf { it.isNotEmpty() }
-        ?: routines.map { it.id }
-    val next = byId.getValue(order[(order.indexOf(previous) + 1) % order.size])
+    val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { it.id == nextSplitId } ?: templateSplits.firstOrNull { previous in it.days }
+    val order = split?.order() ?: routines.map { it.id }
+    val next = byId.getValue(order[(place(previous, order) + 1) % order.size])
     return TemplateRotation(order, previous, UpNext(next, latest[next.id]))
+}
+
+/** Where in [order] they are. A workout that comes round twice in a week is told apart by what was done before it. */
+private fun AppData.place(previous: String?, order: List<String>): Int {
+    val places = order.indices.filter { order[it] == previous }
+    if (places.size < 2) return places.firstOrNull() ?: -1
+    val known = order.toHashSet()
+    val done = history.filter { it.templateId in known && it.completedSets() > 0 }.sortedByDescending { it.startedAt }.take(order.size).map { it.templateId }
+    return places.maxBy { place -> done.indices.takeWhile { back -> order[Math.floorMod(place - back, order.size)] == done[back] }.size }
 }

@@ -37,4 +37,7 @@ class SkippedWeekTest {
         assertEquals(3, body.planner()!!.workouts)
         assertEquals(0, body.withoutWeek().planner()!!.workouts)
     }
+
+    @Test fun someoneWhoOnlyLogsFoodHasNoWorkoutGoal() =
+        assertNull(AppData().withProfileSetup(ProfileSetupDraft(trains = false, eats = true), today).preferences.weeklyWorkoutGoal)
 }

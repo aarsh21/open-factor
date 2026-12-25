@@ -14,14 +14,14 @@ fun splitNameFor(days: List<String?>, routines: List<Routine>): String {
     return joined.ifEmpty { "Split" }
 }
 
-/** A split made by hand leads the list: what comes up next follows it when it shares a workout with an older one. */
+/** A split made by hand leads the list, and its first workout comes next. */
 fun AppData.withSavedSplit(split: TemplateSplit): AppData {
     val saved = split.copy(name = split.name.trim().ifBlank { splitNameFor(split.days, routines) })
     require(saved.id.isNotBlank() && saved.name.length <= SPLIT_NAME_LIMIT) { "Keep the split name under ${SPLIT_NAME_LIMIT + 1} characters." }
     require(saved.days.size == 7 && saved.days.any { it != null }) { "Choose a template for at least one day." }
     require(saved.days.filterNotNull().all { id -> routines.any { it.id == id } }) { "A template in this split was deleted. Choose another." }
-    return copy(templateSplits = if (templateSplits.any { it.id == saved.id }) templateSplits.map { if (it.id == saved.id) saved else it }
-        else listOf(saved) + templateSplits)
+    return if (templateSplits.any { it.id == saved.id }) copy(templateSplits = templateSplits.map { if (it.id == saved.id) saved else it })
+        else copy(templateSplits = listOf(saved) + templateSplits, nextSplitId = saved.id)
 }
 
 fun WorkoutCommands.saveSplit(split: TemplateSplit): String? {
