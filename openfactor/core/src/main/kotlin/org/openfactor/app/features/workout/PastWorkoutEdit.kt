@@ -54,9 +54,27 @@ fun PastWorkoutEdit.firstWrongValue(catalog: Map<String, Exercise>, unread: Set<
         }
     }
 
-/** A number typed over a saved one. The workout is over, so a set somebody fills in was done, as soon as nothing of it is missing. */
-fun LoggedSet.withCorrected(metric: SetMetric, text: String, metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean = false): LoggedSet =
-    withTypedActual(metric, text, pounds, distanceImperial).let { if (it.canComplete(metrics)) it.copy(completed = true) else it }
+/**
+ * A number typed over a saved one. A set that was [unfilled] when the page opened was done as soon as nothing of it is
+ * missing. Any other is as done as somebody said it was. Back at what [saved] reads as, it is the saved value again, to
+ * the last decimal: 220.462 lb is the 100 kg it was.
+ */
+fun LoggedSet.withCorrected(metric: SetMetric, text: String, metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean = false,
+    saved: LoggedSet? = null, unfilled: Boolean = false): LoggedSet {
+    val before = saved?.takeIf { text.isNotBlank() && metric.shown(it, pounds, distanceImperial) == text.trim() && metric.value(it)?.let(metric::valid) != false }
+    val next = if (before == null) withTypedActual(metric, text, pounds, distanceImperial)
+        else metric.update(this, metric.value(before)).let { if (metric.isReps) it.copy(partialReps = before.partialReps) else it }
+    return if (unfilled && next.canComplete(metrics)) next.copy(completed = true) else next
+}
+
+/** Another kind of set, chosen while correcting. A set taken to failure has no reps left, and one that was not after all has the rating it was saved with. */
+fun SessionExercise.withCorrectedKind(setId: String, kind: SetKind, warmup: Boolean, saved: SessionExercise?): SessionExercise {
+    val failed = sets.filter { it.kind == SetKind.FAILURE }.mapTo(HashSet()) { it.id }
+    return withSetKind(setId, kind, warmup).let { entry -> entry.copy(sets = entry.sets.map { set ->
+        if (set.id !in failed || set.kind == SetKind.FAILURE || set.rir != 0) set
+        else saved?.sets?.find { it.id == set.id }.let { set.copy(rir = if (it?.kind == SetKind.FAILURE) it.rir ?: set.rir else it?.rir) }
+    }) }
+}
 
 /** A forgotten set is added to a workout that is over, so it was done, as soon as its numbers are known. */
 fun SessionExercise.withForgottenSet(metrics: List<SetMetric>, warmup: Boolean = false): SessionExercise {

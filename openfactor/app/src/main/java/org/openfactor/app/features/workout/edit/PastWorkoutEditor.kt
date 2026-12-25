@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -34,7 +35,7 @@ private const val SAVE_FAILED = "Couldn't save the workout. Free up storage and 
  * A finished workout, put right where it stands: the same rows and the same keypad as while it was logged. Every change
  * is kept in a draft of its own, and the workout itself stays as it was until Save.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun PastWorkoutEditor(
     edit: PastWorkoutEdit, catalog: List<Exercise>, data: AppData, vm: WorkoutViewModel,
@@ -50,11 +51,14 @@ internal fun PastWorkoutEditor(
     val prefs = data.preferences
     val focus = LocalFocusManager.current
     val feel = LocalFeel.current
+    val keyboard = LocalSoftwareKeyboardController.current
     val list = rememberLazyListState()
     val byId = remember(catalog) { HashMap<String, Exercise>().apply { catalog.forEach { putIfAbsent(it.id, it) } } }
     val fields = remember(workout.id) { EditedFields() }
     val keypadState = remember(workout.id) { WorkoutKeypad(correcting = true) }
     val keypad = keypadState.takeIf { prefs.workoutKeypad }
+    val typing = prefs.workoutKeypad || WindowInsets.isImeVisible
+    SideEffect { fields.keyboard = typing }
     var panel by rememberSaveable(workout.id) { mutableStateOf<PastPanel>(PastPanel.Edit) }
     var failure by remember { mutableStateOf<String?>(null) }
     var unread by rememberSaveable(workout.id) { mutableStateOf<Set<EditedValue>>(emptySet()) }
@@ -75,12 +79,17 @@ internal fun PastWorkoutEditor(
         var before: Workout? = null
         var after: Workout? = null
         val removed = change { w -> before = w; block(w).also { after = it } }
-        if (removed) after?.let { onRemoved(label, before!!, it) }
+        if (removed) after?.takeIf { it != before }?.let { now ->
+            // What was typed into it is gone with it, also when Undo brings the set back.
+            unread = unread.filterTo(HashSet()) { value -> now.exercises.any { e -> e.id == value.entryId && e.sets.any { it.id == value.setId } } }
+            onRemoved(label, before!!, now)
+        }
         return removed
     }
     fun leave() { if (changed) { focus.clearFocus(); panel = PastPanel.Discard } else onDiscard() }
     fun save() {
         focus.clearFocus()
+        fields.finishRemovals()
         if (!runPersistenceAction {
             failure = onSave()
             if (failure == null) { feel.play(Touch.LOGGED); onSaved() }
@@ -95,14 +104,14 @@ internal fun PastWorkoutEditor(
         if (at >= 0 && list.layoutInfo.visibleItemsInfo.none { it.index == at + 1 }) list.scrollToItem(at + 1)
         // A set that was only just added is not there before the next frame.
         repeat(3) { withFrameNanos { } }
-        fields.focus(value)
+        if (fields.focus(value) && !prefs.workoutKeypad) keyboard?.show()
         wanted = null
     } }
     Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading("Edit workout", ::leave, actions = {
             // The one thing left to do: to save, or to go to what cannot be saved. While that is being typed there is neither,
             // and while anything is, the loud key is the keypad's.
-            if (changed && wrong != null) { if (wrong != fields.current) SavePill("Fix ${workout.nameOf(wrong)}", loud = false, MaterialTheme.colorScheme.error) { wanted = wrong } }
+            if (changed && wrong != null) { if (wrong != fields.typing) SavePill("Fix ${workout.nameOf(wrong)}", loud = false, MaterialTheme.colorScheme.error) { wanted = wrong } }
             else if (changed && problem == null) SavePill("Save", loud = keypad?.target == null, onClick = ::save)
         })
         (failure ?: problem)?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = Gutter).padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error) }
@@ -111,7 +120,7 @@ internal fun PastWorkoutEditor(
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(key = "workout") {
-                val current = fields.current
+                val current = fields.typing
                 val columns = remember(workout.exercises, current) { workout.exercises.map { entry ->
                     entry.keypadRows().zip(entry.efforts()) { set, effort -> SetColumn(effort, entry.id == current?.entryId && set.id == current.setId) }
                 } }

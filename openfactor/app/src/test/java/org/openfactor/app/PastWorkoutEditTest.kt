@@ -94,9 +94,9 @@ class PastWorkoutEditTest {
 
     @Test fun aSetFilledInAfterwardsWasDoneButErasingANumberNeverUndoesOne() {
         val metrics = listOf(SetMetric.WEIGHT, SetMetric.REPS)
-        val half = LoggedSet().withCorrected(SetMetric.WEIGHT, "40", metrics, pounds = false)
+        val half = LoggedSet().withCorrected(SetMetric.WEIGHT, "40", metrics, pounds = false, unfilled = true)
         assertFalse(half.completed)
-        val whole = half.withCorrected(SetMetric.REPS, "8+3", metrics, pounds = false)
+        val whole = half.withCorrected(SetMetric.REPS, "8+3", metrics, pounds = false, unfilled = true)
         assertTrue(whole.completed)
         assertEquals(8 to 3, whole.reps to whole.partialReps)
         val erased = whole.withCorrected(SetMetric.REPS, "", metrics, pounds = false)
@@ -130,5 +130,34 @@ class PastWorkoutEditTest {
         assertEquals(listOf(1f, .5f), efforts(LoggedSet(durationSeconds = 60.0, completed = true), LoggedSet(durationSeconds = 30.0, completed = true)))
         assertEquals(listOf<Float?>(null), efforts(LoggedSet(completed = true)))
         assertEquals(emptyList<Float?>(), efforts())
+    }
+
+    @Test fun aSetSomebodySaidWasNotDoneStaysThatWayWhenItsNumbersAreCorrected() {
+        val metrics = listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val skipped = LoggedSet(weightKg = 60.0, reps = 8)
+        val corrected = skipped.withCorrected(SetMetric.WEIGHT, "", metrics, pounds = false).withCorrected(SetMetric.WEIGHT, "62.5", metrics, pounds = false)
+        assertEquals(skipped.copy(weightKg = 62.5), corrected)
+    }
+
+    @Test fun typingWhatWasSavedIsWhatWasSaved() {
+        val metrics = listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val before = LoggedSet(id = "set", weightKg = 100.0, reps = 5, completed = true)
+        val read = SetMetric.WEIGHT.shown(before, pounds = true)
+        val back = before.withCorrected(SetMetric.WEIGHT, "225", metrics, pounds = true, saved = before).withCorrected(SetMetric.WEIGHT, read, metrics, pounds = true, saved = before)
+        assertEquals(before, back)
+        val partials = before.copy(reps = null, partialReps = 3)
+        assertEquals(partials, partials.withCorrected(SetMetric.REPS, "8", metrics, false, saved = partials).withCorrected(SetMetric.REPS, "+3", metrics, false, saved = partials))
+    }
+
+    @Test fun failureChosenByMistakeGivesTheRatingBack() {
+        val rated = SessionExercise(exerciseId = "press", sets = listOf(LoggedSet(id = "rated", weightKg = 40.0, reps = 8, rir = 2, completed = true), LoggedSet(id = "not", weightKg = 40.0, reps = 8, completed = true)))
+        for (id in listOf("rated", "not")) {
+            val failed = rated.withCorrectedKind(id, SetKind.FAILURE, false, rated)
+            assertEquals(0, failed.sets.first { it.id == id }.rir)
+            assertEquals(rated, failed.withCorrectedKind(id, SetKind.STANDARD, false, rated))
+        }
+        // One that was saved as taken to failure keeps its zero.
+        val saved = rated.withSetKind("rated", SetKind.FAILURE)
+        assertEquals(0, saved.withCorrectedKind("rated", SetKind.STANDARD, false, saved).sets.first().rir)
     }
 }

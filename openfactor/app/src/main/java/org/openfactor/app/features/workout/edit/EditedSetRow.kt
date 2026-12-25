@@ -24,7 +24,8 @@ import kotlinx.coroutines.launch
 
 /** What a set of a finished workout can do. Every change goes to the draft; nothing here is saved. */
 internal class EditedSetActions(
-    val onChange: (LoggedSet) -> Unit,
+    /** Works on the set as the draft has it by then: two quick taps can both come before the row is drawn again. */
+    val onChange: ((LoggedSet) -> LoggedSet) -> Unit,
     /** Something was typed that is no number, or is one again. */
     val onUnread: (SetMetric, Boolean) -> Unit,
     val onRemove: () -> Boolean,
@@ -37,6 +38,14 @@ internal class EditedSetActions(
 /** Knows which value is being typed, and finds the field of any other for whoever wants the cursor there. */
 internal class EditedFields {
     var current by mutableStateOf<EditedValue?>(null)
+    /** The cursor can stay in a field after the keyboard is gone, and then nobody is typing. */
+    var keyboard by mutableStateOf(true)
+    val typing get() = current.takeIf { keyboard }
+    private val rows = HashMap<String, SetRowSwipeState>()
+    fun enter(row: String, swipe: SetRowSwipeState) { rows[row] = swipe }
+    fun leave(row: String) { rows -= row }
+    /** A set still on its way out is out, for whoever cannot wait for it. */
+    fun finishRemovals() = rows.values.filter { it.leaving }.forEach { it.onDelete() }
     private val fields = HashMap<EditedValue, FocusRequester>()
     fun requester(value: EditedValue) = fields.getOrPut(value) { FocusRequester() }
     fun focus(value: EditedValue): Boolean = fields[value]?.let { runCatching { it.requestFocus() }.isSuccess } == true
@@ -58,27 +67,28 @@ internal fun EditedSetRow(
 ) {
     TraceRecomposition("EditedSetRow", set.id)
     val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(set)
     var panel by rememberSaveable(set.id) { mutableStateOf<EditedSetPanel>(EditedSetPanel.Closed) }
     val typed = metrics.associateWith { metric -> key(metric) {
         rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) { mutableStateOf(metric.shown(set, prefs.pounds, prefs.distanceImperial)) }
     } }
+    var unfilled by rememberSaveable(set.id) { mutableStateOf(!set.completed && !set.canComplete(metrics)) }
     fun type(metric: SetMetric, text: String) {
         typed.getValue(metric).value = text
-        actions.onUnread(metric, text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null)
-        actions.onChange(latest.withCorrected(metric, text, metrics, prefs.pounds, prefs.distanceImperial))
+        actions.onUnread(metric, text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null && text.trim() != saved?.let { metric.shown(it, prefs.pounds, prefs.distanceImperial) })
+        actions.onChange { it.withCorrected(metric, text, metrics, prefs.pounds, prefs.distanceImperial, saved, unfilled) }
     }
     val ready = set.canComplete(metrics)
     // Nobody rates a warm-up, but one that came with a rating keeps it.
     val rated = !set.warmup || set.rir != null
     fun mark(done: Boolean): Boolean {
         val missing = metrics.firstOrNull { metric -> metric.value(set)?.let(metric::valid) != true }
-        if (done && missing != null) actions.onMissing(missing) else actions.onChange(set.copy(completed = done))
+        if (done && missing != null) actions.onMissing(missing) else { unfilled = false; actions.onChange { it.copy(completed = done) } }
         return true
     }
     val latestMark by rememberUpdatedState(::mark)
     val log = remember { { latestMark(true) } }
     val swipe = rememberSetRowSwipe(!set.completed && ready, { mark(true) }, actions.onRemove)
+    DisposableEffect(swipe, entryId, set.id) { fields.enter("$entryId/${set.id}", swipe); onDispose { fields.leave("$entryId/${set.id}") } }
     val rowActions = listOf(CustomAccessibilityAction("Delete set") { swipe.delete(); true })
     Row(
         Modifier.fillMaxWidth().setSwipeCollapse(swipe).setRowSwipe(swipe).background(OF.background).padding(horizontal = Gutter),
@@ -116,21 +126,23 @@ internal fun EditedSetRow(
             val changed = metric.shown(set, prefs.pounds, prefs.distanceImperial) != before
             // An emptied field is on its way to its new number, and only wrong once it is left.
             // "+3" was saved without full reps, and is only wrong where they are needed.
-            val wrong = (text.isNotBlank() || fields.current != value) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null && (set.completed || text != metric.shown(set, prefs.pounds, prefs.distanceImperial))
+            val typing = fields.typing == value
+            val wrong = (text.isNotBlank() || !typing) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null && (set.completed || text != metric.shown(set, prefs.pounds, prefs.distanceImperial))
             SetCell(
-                text, { type(metric, it) }, set, metric, prefs, "Edit $spoken ${metric.catalogName}",
+                text, { type(metric, it) }, set, metric, prefs, "Edit $spoken ${metric.catalogName}" + if (metric.isReps) "" else " (${metric.label(prefs.pounds, prefs.distanceImperial)})",
                 Modifier.focusRequester(fields.requester(value)).onFocusChanged {
                     if (it.hasFocus) fields.current = value else if (fields.current == value) fields.current = null
                     // Left behind, a number reads as it will be saved: "8+" is eight reps and "050" is fifty.
-                    if (!it.hasFocus && metric.parse(typed.getValue(metric).value, prefs.pounds, prefs.distanceImperial) != null)
-                        typed.getValue(metric).value = metric.shown(latest, prefs.pounds, prefs.distanceImperial)
+                    val left = typed.getValue(metric).value
+                    if (!it.hasFocus && metric.parse(left, prefs.pounds, prefs.distanceImperial) != null)
+                        typed.getValue(metric).value = metric.shown(LoggedSet().withTypedActual(metric, left, prefs.pounds, prefs.distanceImperial), prefs.pounds, prefs.distanceImperial)
                 },
                 rowActions,
                 field = keypad?.let {
                     KeypadField(it, value.keypadTarget().setId, metric, prefs, set.completed, ready, log,
                         if (index < metrics.lastIndex) value.copy(metric = metrics[index + 1]).keypadTarget() else next?.keypadTarget())
                 },
-                ink = if (changed && !wrong && fields.current != value) OF.accent else if (set.completed) MaterialTheme.colorScheme.onSurface else OF.muted,
+                ink = if (changed && !wrong && !typing) OF.accent else if (set.completed) MaterialTheme.colorScheme.onSurface else OF.muted,
                 was = if (changed && before.isNotEmpty()) "was $before" else null,
                 invalid = wrong,
             )

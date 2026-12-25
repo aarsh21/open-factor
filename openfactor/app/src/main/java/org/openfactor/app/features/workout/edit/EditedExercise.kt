@@ -96,10 +96,10 @@ internal fun EditedExercise(
                     next = metrics.firstOrNull()?.let { first -> rows.getOrNull(index + 1)?.let { EditedValue(entry.id, it.log.id, first) } },
                     fields = fields,
                     actions = EditedSetActions(
-                        onChange = { next -> actions.onEntry { now -> now.copy(sets = now.sets.map { if (it.id == set.id) next else it }) } },
+                        onChange = { change -> actions.onEntry { now -> now.copy(sets = now.sets.map { if (it.id == set.id) change(it) else it }) } },
                         onUnread = { metric, unread -> actions.onUnread(EditedValue(entry.id, set.id, metric), unread) },
                         onRemove = { actions.onRemoveSet(set.id, row.label) },
-                        onKind = { kind, warmup -> actions.onEntry { it.withSetKind(set.id, kind, warmup) } },
+                        onKind = { kind, warmup -> actions.onEntry { it.withCorrectedKind(set.id, kind, warmup, saved) } },
                         onRepsLeft = { actions.onRepsLeft(set.id, "$title · ${row.label}") },
                         onMissing = { actions.onGoTo(EditedValue(entry.id, set.id, it)) },
                     ))

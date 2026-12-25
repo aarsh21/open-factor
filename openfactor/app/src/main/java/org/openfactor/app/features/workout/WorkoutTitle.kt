@@ -55,7 +55,8 @@ internal fun WorkoutTitle(name: String, ink: Color, modifier: Modifier = Modifie
     // A keyboard with a real Enter key sends a new line here, which means the name is finished.
     fun write(next: TextFieldValue) {
         if ('\n' in next.text && next.text.length == typed.text.length + 1) return keep()
-        if (next.text.length > WORKOUT_NAME_LIMIT) return
+        // A longer name can come from another app, and then it may only get shorter.
+        if (next.text.length > WORKOUT_NAME_LIMIT && next.text.length >= typed.text.length && next.text != typed.text) return
         val changed = next.text != typed.text
         typed = if ('\n' in next.text) next.copy(text = next.text.replace('\n', ' ')) else next
         if (live && changed) onRename(typed.text.trim().let { if (it.isEmpty() || it == before.trim()) before else it })
