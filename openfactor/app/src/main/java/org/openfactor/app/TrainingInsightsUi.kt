@@ -97,9 +97,15 @@ internal object MuscleDrawings {
     /** Not every build carries them. Only looks, so it is quick enough to ask while drawing a page. */
     fun included(context: Context) = runCatching { listOf(false, true).forEach { context.assets.open(file(it)).close() } }.isSuccess
 
-    fun load(context: Context, back: Boolean): MuscleArt? = runCatching {
-        MuscleArt(context.assets.open(file(back)).bufferedReader().use { it.readText() })
-    }.getOrNull()?.also { if (back) this.back = it else front = it }
+    private fun read(context: Context, back: Boolean) = context.assets.open(file(back)).bufferedReader().use { it.readText() }
+
+    /** The same drawings as bare shapes, for a picture that colours all of them. Read once: a picture that is sent cannot wait for its body. */
+    @Volatile var shapes: List<BodyShapes> = emptyList()
+        private set
+
+    fun loadShapes(context: Context): List<BodyShapes> = shapes.ifEmpty { listOf(false, true).mapNotNull { runCatching { BodyShapes(read(context, it)) }.getOrNull() }.also { shapes = it } }
+
+    fun load(context: Context, back: Boolean): MuscleArt? = runCatching { MuscleArt(read(context, back)) }.getOrNull()?.also { if (back) this.back = it else front = it }
 }
 
 @Composable

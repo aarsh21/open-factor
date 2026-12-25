@@ -14,7 +14,7 @@ private const val OpenDay = .18f
 
 /** The month as a wall, weeks from Monday. The days that were trained fill in one after another. */
 @Composable
-internal fun MonthBricks(month: PostedMonth, ink: Color, modifier: Modifier = Modifier, built: () -> Float = { 1f }) = Canvas(modifier) {
+internal fun MonthBricks(month: PostedMonth, ink: Color, modifier: Modifier = Modifier, built: () -> Float) = Canvas(modifier) {
     val before = month.month.atDay(1).dayOfWeek.value - 1
     val length = month.month.lengthOfMonth()
     val weeks = (before + length + WEEK - 1) / WEEK

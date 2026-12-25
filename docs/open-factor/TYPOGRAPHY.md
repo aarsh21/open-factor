@@ -2,7 +2,7 @@
 
 ## Design decisions
 
-The app bundles the unmodified official Geist Sans variable font and neutral Geist Serif Regular from [Vercel Geist v1.9.0](https://github.com/vercel/geist-font/releases/tag/v1.9.0). The SIL Open Font License and a pinned source/hash receipt ship in the APK. Fonts resolve offline through Android resources; there is no download, new preference, or proprietary font dependency.
+The app bundles the unmodified official Geist Sans and Geist Mono variable fonts and neutral Geist Serif Regular from [Vercel Geist v1.9.0](https://github.com/vercel/geist-font/releases/tag/v1.9.0). The SIL Open Font License and a pinned source/hash receipt ship in the APK. Fonts resolve offline through Android resources; there is no download, new preference, or proprietary font dependency.
 
 The requested `emilkowalski/skill` design-engineering skill was installed and consulted. Its principles were adapted to native Compose: coherent defaults, restrained display typography, fast repeated actions, and attention to enlarged text. This is not an endorsement or review by Emil Kowalski.
 

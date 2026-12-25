@@ -17,8 +17,8 @@ private const val PartialInk = .42f
  * [built] lays them from the ground up, the first set first, and is read only while drawing.
  */
 @Composable
-internal fun RepBricks(columns: List<List<RepColumn>>, ink: Color, modifier: Modifier = Modifier, built: () -> Float = { 1f }) {
-    val tallest = columns.maxOfOrNull { sets -> sets.maxOfOrNull { it.height } ?: 0 }?.coerceAtLeast(1) ?: return
+internal fun RepBricks(columns: List<List<PostedSet>>, ink: Color, modifier: Modifier = Modifier, built: () -> Float) {
+    val tallest = columns.maxOfOrNull { sets -> sets.maxOfOrNull { it.all } ?: 0 }?.coerceAtLeast(1) ?: return
     val count = columns.sumOf { it.size }
     Canvas(modifier) {
         val between = 2.dp.toPx().coerceAtMost(size.width / (count * 5f))
@@ -39,7 +39,7 @@ internal fun RepBricks(columns: List<List<RepColumn>>, ink: Color, modifier: Mod
                 val share = ((progress - start) / .5f).coerceIn(0f, 1f)
                 val reps = set.reps
                 if (reps == null) brick(0f, size.height * share, 1f) // Timed or measured: one solid piece of work.
-                else repeat((set.height * share).toInt()) { level -> brick(level.toFloat(), row - mortar, if (level < reps) 1f else PartialInk) }
+                else repeat((set.all * share).toInt()) { level -> brick(level.toFloat(), row - mortar, if (level < reps) 1f else PartialInk) }
                 x += width + between
                 at++
             }

@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
@@ -59,8 +58,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 
-private enum class ShareStyle(val label: String) { BEST("Best lift"), EXERCISES("Exercises"), TOTAL("Total"), MUSCLES("Muscles"), MONTH("Month") }
 private enum class Going { NO, OUT, KEPT }
 
 /** The finished workout as a picture, exactly as it will be posted. Swipe for another one; one button sends it. */
@@ -72,18 +72,8 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     val motion = LocalAppMotionEnabled.current
     val shared = remember(workout, catalog, history, prefs) { workout.posted(catalog, history, prefs.pounds, prefs.distanceImperial) }
     val muscles = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
-    val lift = shared.best?.record
-    val done = shared.exercises.isNotEmpty()
-    val trained = muscles.isNotEmpty()
-    val months = shared.month.workouts > 1
     // Only another workout changes what there is to show, and that can come from another phone while this is open.
-    val styles = remember(lift, done, trained, months) { listOfNotNull(
-        // A record is what they will want to show first; without one, everything they lifted.
-        ShareStyle.BEST.takeIf { lift == true }, ShareStyle.TOTAL, ShareStyle.EXERCISES.takeIf { done },
-        ShareStyle.BEST.takeIf { lift == false }, ShareStyle.MUSCLES.takeIf { trained && MuscleDrawings.included(context) },
-        // One day is not a month yet.
-        ShareStyle.MONTH.takeIf { months },
-    ) }
+    val styles = remember(shared, muscles) { shared.styles(muscles, MuscleDrawings.included(context)) }
     var shape by rememberSaveable { mutableStateOf(ShareShape.STORY) }
     var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
     var plane by rememberSaveable { mutableStateOf(SharePlane.OWN) }
@@ -93,8 +83,12 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     val chosen = rememberSharePhoto(photo, look) { photo = null; problem = "That photo couldn’t be opened. Choose another one." }
     val own = OF.palette
     val flat = remember(plane, own) { plane.ground(own) }
-    val ground = chosen.picture?.let { picture -> SharePlane.NIGHT.ground(own).let { ShareGround(it.colour, Color.White, Color.White, it.palette, picture, chosen::place) } } ?: flat
+    val picture = chosen.picture
+    // Kept until it is another one, or every small picture would be drawn again with each page that is turned.
+    val ground = remember(picture, flat, own, chosen) { picture?.let { behind -> SharePlane.NIGHT.ground(own).let { ShareGround(it.colour, Color.White, Color.White, it.palette, behind, chosen::place, around = flat) } } ?: flat }
     val built = remember { Animatable(if (motion) 0f else 1f) }
+    // Read before anyone gets to the picture that is made of it.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { MuscleDrawings.loadShapes(context) } }
     LaunchedEffect(Unit) { built.animateTo(1f, tween(AppMotion.Surface * 3, easing = AppMotion.EaseOut)) }
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) { photo = uri; going = Going.NO; problem = null } }
     fun choosePhoto() = pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
@@ -133,24 +127,23 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
             // The next picture looks in from the side, so it is plain that there is one.
             val side = ((maxWidth - (maxHeight - 16.dp) * (ShareWidth / shape.height)) / 2).coerceAtLeast(36.dp)
             HorizontalPager(pages, Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side), pageSpacing = 14.dp,
-                beyondViewportPageCount = styles.size, key = { styles.getOrNull(it) ?: it }) { page ->
+                beyondViewportPageCount = 1, key = { styles.getOrNull(it) ?: it }) { page ->
                 Box(Modifier.fillMaxSize().padding(vertical = 8.dp), Alignment.Center) {
                     val card = styles.getOrNull(page) ?: return@Box
-                    Picture(shape, chosen, layers.getValue(card), "${card.label} picture: ${shared.spoken(card, muscles.keys)}") {
-                        when (card) {
-                            ShareStyle.BEST -> shared.best?.let { BestLiftCard(shared.name, it, shape, ground) { built.value } }
-                            ShareStyle.EXERCISES -> ExercisesCard(shared, shape, ground)
-                            ShareStyle.TOTAL -> TotalCard(shared, shape, ground) { built.value }
-                            ShareStyle.MUSCLES -> MusclesCard(shared.name, muscles, shape, ground)
-                            ShareStyle.MONTH -> MonthCard(shared.month, shape, ground) { built.value }
-                        }
+                    val layer = layers.getValue(card)
+                    val words = "${card.label} picture: ${shared.spoken(card, muscles.keys)}"
+                    Picture(shape, Modifier.testTag("share-picture").clearAndSetSemantics { contentDescription = words }.clip(OF.shape).placePhoto(chosen)) {
+                        Box(Modifier.fillMaxSize().drawWithContent {
+                            layer.record { this@drawWithContent.drawContent() }
+                            drawLayer(layer)
+                        }) { SharePictureOf(card, shared, muscles, shape, ground) { built.value } }
                     }
                 }
             }
         }
-        PageTabs(styles.map { it.label }, pages, Modifier.padding(top = 4.dp))
+        ShareStyleRow(styles, pages, shape) { small -> Picture(shape) { SharePictureOf(small, shared, muscles, shape, ground) { 1f } } }
         ShareLookRow(remember(own) { SharePlane.offered(own) }, plane, { plane = it }, chosen.looks.takeIf { photo != null && it.isNotEmpty() }, look, { look = it },
-            ::choosePhoto, { photo = null }, Modifier.padding(vertical = 8.dp))
+            ::choosePhoto, { photo = null }, around = style.around, modifier = Modifier.padding(vertical = 8.dp))
         Column(Modifier.padding(horizontal = Gutter).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             SegmentedChoice(ShareShape.entries.map { it to it.label }, shape, { shape = it }, Modifier.fillMaxWidth())
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -164,20 +157,12 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     }
 }
 
-private fun PostedWorkout.spoken(style: ShareStyle, muscles: Set<String>) = name + when (style) {
-    ShareStyle.BEST -> best?.run { ", $exercise ${headline.figure} ${headline.words}" + if (record) ", personal record" else "" }.orEmpty()
-    ShareStyle.TOTAL -> ", ${total.figure} ${total.words}"
-    ShareStyle.EXERCISES -> exercises.joinToString("") { ", ${it.name} ${it.best}" }
-    ShareStyle.MONTH -> ", ${month.workouts} workouts this month"
-    ShareStyle.MUSCLES -> muscles.joinToString("") { ", $it" }
-}
-
 /** Laid out at the size it is posted in and only shown smaller, so what is seen is what is sent. */
 @Composable
-private fun Picture(shape: ShareShape, photo: SharePhoto, layer: GraphicsLayer, description: String, content: @Composable () -> Unit) {
+private fun Picture(shape: ShareShape, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val width = (ShareWidth.value * ShareDensity).toInt()
     val height = (shape.height.value * ShareDensity).toInt()
-    Box(Modifier.testTag("share-picture").clearAndSetSemantics { contentDescription = description }.clip(OF.shape).placePhoto(photo).layout { measurable, room ->
+    Box(modifier.layout { measurable, room ->
         val picture = measurable.measure(Constraints.fixed(width, height))
         val scale = minOf(room.maxWidth / width.toFloat(), room.maxHeight / height.toFloat())
         layout((width * scale).toInt(), (height * scale).toInt()) {
@@ -185,11 +170,6 @@ private fun Picture(shape: ShareShape, photo: SharePhoto, layer: GraphicsLayer, 
         }
     }) {
         // The picture is in English for whoever sees it, so it reads the same way on every phone.
-        CompositionLocalProvider(LocalDensity provides Density(ShareDensity, 1f), LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().drawWithContent {
-                layer.record { this@drawWithContent.drawContent() }
-                drawLayer(layer)
-            }) { content() }
-        }
+        CompositionLocalProvider(LocalDensity provides Density(ShareDensity, 1f), LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
     }
 }
