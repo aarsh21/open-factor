@@ -7,9 +7,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
@@ -17,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -26,10 +22,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -138,21 +130,10 @@ internal fun SetRow(
                 Text(set.side?.label?.take(1) ?: if (set.warmup) "W" else "$displayNumber", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             DropdownMenu(panel == SetPanel.Menu, { panel = SetPanel.Closed }) {
-                SetKind.entries.forEach { kind -> DropdownMenuItem(
-                    text = { Text(kind.label) },
-                    trailingIcon = if (set.kind == kind && !set.warmup) { { Icon(Icons.Rounded.Check, null) } } else null,
-                    onClick = {
-                        panel = SetPanel.Closed
-                        if (hasExtras && kind != SetKind.MYO) panel = SetPanel.Kind(kind, false) else onKind(kind, false)
-                    },
-                ) }
-                DropdownMenuItem(
-                    text = { Text(if (set.warmup) "Mark as working set" else "Mark as warm-up") },
-                    onClick = {
-                        panel = SetPanel.Closed
-                        if (hasExtras) panel = SetPanel.Kind(SetKind.STANDARD, !set.warmup) else onKind(SetKind.STANDARD, !set.warmup)
-                    },
-                )
+                SetKindItems(set) { kind, warmup ->
+                    panel = SetPanel.Closed
+                    if (losesParts(hasExtras, kind, warmup)) panel = SetPanel.Kind(kind, warmup) else onKind(kind, warmup)
+                }
                 metrics.firstOrNull { it.isReps }?.let { reps ->
                     val shown = typed.getValue(reps).value.ifBlank { previous?.let { reps.entry(it, prefs.pounds) }.orEmpty() }.fullReps()
                     if (reps.parse(shown, prefs.pounds) != null) DropdownMenuItem(text = { Text("Add partial reps") }, onClick = {
@@ -185,40 +166,22 @@ internal fun SetRow(
             key(metric) {
                 var entry by typed.getValue(metric)
                 val text = if (set.completed && !landed && entry.isBlank()) metric.entry(set, prefs.pounds, prefs.distanceImperial) else entry
-                // A logged set needs every value: emptying one while correcting it shows an error, never un-logs it.
-                val missing = set.completed && text.isBlank()
-                val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
                 val lastTime = previous?.let { metric.entry(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
-                KeypadTextField(
+                SetCell(
                     text,
                     { entered ->
                         entry = entered
                         onChange(set.withTypedActual(metric, entered, prefs.pounds, prefs.distanceImperial))
                     },
-                    Modifier.weight(if (metric.isLoad) 1.3f else 1f).then(if (metric.isReps && keypad == null) Modifier.focusRequester(repsFocus) else Modifier)
+                    set, metric, prefs,
+                    spoken = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
+                        (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: ""),
+                    modifier = (if (metric.isReps && keypad == null) Modifier.focusRequester(repsFocus) else Modifier)
                         // "8+" with nothing after it is eight reps.
-                        .onFocusChanged { if (!it.hasFocus && metric.isReps && entry.endsWith('+')) entry = entry.fullReps() }.semantics {
-                        contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
-                            (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: "")
-                        customActions = rowActions
-                        if (invalid) error(when {
-                            missing -> "Logged set needs a value. Enter it or mark the set incomplete"
-                            metric.isReps -> "Enter a whole number from 1 to 9999"
-                            else -> "Enter a valid ${metric.label(prefs.pounds, prefs.distanceImperial)} value"
-                        })
-                    },
-                    isError = invalid,
-                    supportingText = if (invalid) {
-                        { Text(if (missing) "Required" else if (metric.isReps) "Use 1–9999" else "Invalid value") }
-                    } else null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
-                    visualTransformation = if (metric.isReps) PartialsBeside(MaterialTheme.colorScheme.onSurfaceVariant) else VisualTransformation.None,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-.4).sp),
-                    shape = RoundedCornerShape(10.dp),
-                    field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, ready, stableComplete) },
+                        .onFocusChanged { if (!it.hasFocus && metric.isReps && entry.endsWith('+')) entry = entry.fullReps() },
+                    actions = rowActions,
                     placeholder = lastTime?.takeIf { text.isBlank() },
+                    field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, ready, stableComplete) },
                 )
             }
         }
@@ -247,10 +210,7 @@ internal fun SetRow(
         "Remove set?", "This removes the set and its logged values.", "Remove",
         { panel = SetPanel.Closed }, { focus.clearFocus(); if (onDelete()) panel = SetPanel.Closed },
     )
-    (panel as? SetPanel.Kind)?.let { (kind, warmup) -> ConfirmDialog(
-        "Remove Myo components?", "Changing this set type removes its additional component values on both sides. The main set is kept.",
-        "Change set type", { panel = SetPanel.Closed }, { if (onKind(kind, warmup)) panel = SetPanel.Closed },
-    ) }
+    (panel as? SetPanel.Kind)?.let { (kind, warmup) -> LosePartsDialog({ panel = SetPanel.Closed }) { if (onKind(kind, warmup)) panel = SetPanel.Closed } }
 }
 
 private sealed interface SetPanel : java.io.Serializable {

@@ -1,7 +1,6 @@
 {
  "boxed-control": {
   "Exercises.kt": 1,
-  "PastWorkoutEditor.kt": 1,
   "features/exercises/ExerciseLibraryFilters.kt": 1,
   "features/nutrition/FoodSearchScreen.kt": 1,
   "features/workout/session/RestDock.kt": 1
@@ -13,6 +12,7 @@
   "Shortcuts.kt": 1,
   "features/exercises/GuideControls.kt": 1
  },
+ "loud-message": {},
  "machinery-words": {},
  "numeric-date": {},
  "outline": {

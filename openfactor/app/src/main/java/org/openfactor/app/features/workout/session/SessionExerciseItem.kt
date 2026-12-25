@@ -11,10 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun SessionExerciseItem(
@@ -112,18 +110,7 @@ internal fun SessionExerciseItem(
                     vm.commands.saveExerciseTargets(se.id, values, rest)
                     panel = ExercisePanel.NONE
                 }
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Set", Modifier.width(40.dp), color = OF.muted, fontSize = 12.sp)
-                if (showTargets) Text("Target", Modifier.width(48.dp), color = OF.muted, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                metrics.forEach { metric ->
-                    Text(metric.label(data.preferences.pounds, data.preferences.distanceImperial), Modifier.weight(if (metric.isLoad) 1.3f else 1f), color = OF.muted, fontSize = 12.sp, textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.width(48.dp))
-            }
+            SetColumns(metrics, data.preferences, showTargets)
             // Past the page margin before anything clips, so a logged set is a stripe across the whole screen.
             Column(Modifier.bleed().settleSize()) {
             logicalSets.forEachIndexed { index, group ->

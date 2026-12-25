@@ -42,7 +42,6 @@ internal fun BodyNumberField(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BodyDateField(value: String, onChange: (String) -> Unit) {
     var picking by remember { mutableStateOf(false) }
@@ -59,29 +58,27 @@ internal fun BodyDateField(value: String, onChange: (String) -> Unit) {
         }
         Icon(Icons.Rounded.CalendarMonth, null, tint = OF.muted)
     }
-    if (picking) {
-        val state =
-            rememberDatePickerState(
-                initialSelectedDateMillis =
-                    parsed?.takeIf { it.year in 1900..2100 }?.toEpochDay()?.times(86_400_000)
-            )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton({
-                    state.selectedDateMillis?.let {
-                        onChange(LocalDate.ofEpochDay(it / 86_400_000).toString())
-                    }
-                    picking = false
-                }) {
-                    Text("Set date")
-                }
-            },
-            dismissButton = { TextButton({ picking = false }) { Text("Cancel") } },
-        ) {
-            DatePicker(state)
-        }
-    }
+    if (picking) DayPicker(parsed, null, { picking = false }) { onChange(it.toString()); picking = false }
+}
+
+/** A day is chosen, not spelled. After [latest] there is nothing to choose. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DayPicker(day: LocalDate?, latest: LocalDate?, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = day?.takeIf { it.year in 1900..2100 }?.toEpochDay()?.times(86_400_000),
+        selectableDates = remember(latest) {
+            if (latest == null) DatePickerDefaults.AllDates else object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis / 86_400_000 <= latest.toEpochDay()
+                override fun isSelectableYear(year: Int) = year <= latest.year
+            }
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton({ state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / 86_400_000)) } ?: onDismiss() }) { Text("Set date") } },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+    ) { DatePicker(state) }
 }
 
 @Composable

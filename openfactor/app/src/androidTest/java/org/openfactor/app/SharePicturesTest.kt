@@ -66,6 +66,8 @@ class SharePicturesTest {
     private val huge = workout("Full body", List(22) { at -> lift("${at % 7}", 20.0 + at * 4, 12, 10, 8).copy(id = "e$at") }.mapIndexed { at, entry -> if (at < 7) entry else entry.copy(exerciseId = "more$at", exerciseName = names[at % 7] + " " + at) })
     private val bare = workout("Calisthenics and a run", listOf(lift("pull", null, 12, 10, 8), SessionExercise(exerciseId = "plank", sets = List(2) { LoggedSet(durationSeconds = 95.0, completed = true) }),
         SessionExercise(exerciseId = "run", sets = listOf(LoggedSet(distanceMeters = 5000.0, durationSeconds = 1500.0, completed = true)))))
+    /** As many sets as a receipt still prints, and an exercise nothing was done in. */
+    private val long = workout("Ten by four", List(9) { at -> lift("long$at", 102.5 + at, 12, 11, 10, 9, partials = 3).copy(exerciseName = names[at % 7]) } + lift("6", 60.0, 0, 0))
     private val timed = workout("Planks", listOf(SessionExercise(exerciseId = "plank", sets = listOf(LoggedSet(durationSeconds = 95.0, completed = true)))))
 
     private var shown by mutableStateOf<Shown?>(null)
@@ -98,7 +100,7 @@ class SharePicturesTest {
         fun flat(plane: SharePlane) = plane.ground(dark)
         fun over(plane: SharePlane) = flat(SharePlane.NIGHT).let { ShareGround(it.colour, Color.White, Color.White, it.palette, photo, around = flat(plane)) }
         val workouts = mapOf("pull" to pull.posted(catalog, before + pull, false), "single" to single.posted(catalog, emptyList(), true), "huge" to huge.posted(catalog, emptyList(), false),
-            "bare" to bare.posted(catalog, listOf(bare, pull.copy(id = "o", startedAt = pull.startedAt - 86_400_000)), false), "timed" to timed.posted(catalog, emptyList(), false))
+            "bare" to bare.posted(catalog, listOf(bare, pull.copy(id = "o", startedAt = pull.startedAt - 86_400_000)), false), "timed" to timed.posted(catalog, emptyList(), false), "long" to long.posted(catalog, emptyList(), false))
         for ((name, workout) in workouts) for ((at, style) in workout.styles(mapOf("Lats" to 1.0), MuscleDrawings.included(context)).withIndex()) {
             if (only != null && style.name !in only) continue
             for (shape in ShareShape.entries) {

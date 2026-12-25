@@ -31,7 +31,7 @@ private val Paper = 292.dp
 private const val TEETH = 32
 /** With more exercises or sets than this the sets are too small to read, and only the names and their sums stay. */
 private const val WITH_SETS = 10
-private const val MOST_SETS = 90
+private const val MOST_SETS = 40
 private const val LINES = 24
 private const val SHADOW = 28
 
@@ -69,7 +69,7 @@ internal fun ReceiptCard(workout: PostedWorkout, shape: ShareShape, ground: Shar
                 Text(exercise.name, Modifier.weight(1f), ink, style = print(12f, FontWeight.Bold), maxLines = if (sets) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Text(exercise.sum, color = ink, style = print(12f, FontWeight.Bold), maxLines = 1)
             }
-            if (sets) Text(exercise.sets.joinToString("  ") { it.said }, Modifier.fillMaxWidth(), paper.muted, style = print(11f, FontWeight.Normal))
+            if (sets && exercise.sets.isNotEmpty()) Text(exercise.sets.joinToString("  ") { it.said }, Modifier.fillMaxWidth(), paper.muted, style = print(11f, FontWeight.Normal))
         }
         if (shown.size < workout.exercises.size) Text("and ${workout.exercises.size - shown.size} more", Modifier.fillMaxWidth(), ink, style = print(12f, FontWeight.Bold))
         Perforation(ink)
