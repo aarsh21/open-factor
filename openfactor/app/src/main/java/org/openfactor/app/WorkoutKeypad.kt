@@ -15,7 +15,7 @@ import androidx.compose.ui.layout.boundsInRoot
  * focus.clearFocus() (completion, tab switch, Finish, leaving) also closes the keypad.
  */
 @Stable
-internal class WorkoutKeypad {
+internal class WorkoutKeypad(/** The workout is over: a set is put right, not logged. */ val correcting: Boolean = false) {
     private val fields = HashMap<KeypadTarget, KeypadFieldNode>()
     private sealed interface Focus {
         data class Hidden(val last: KeypadFieldNode? = null) : Focus
@@ -30,7 +30,7 @@ internal class WorkoutKeypad {
     private var metrics by mutableStateOf(emptyList<SetMetric>())
 
     val open get() = target != null
-    val next get() = target?.let { nextKeypadTarget(rows, metrics, it) }
+    val next get() = target?.let { editing?.node?.following ?: nextKeypadTarget(rows, metrics, it) }
 
     fun order(groups: List<LogicalSet>, metrics: List<SetMetric>) {
         rows = groups.flatMap { it.logs }
@@ -112,6 +112,7 @@ internal class KeypadFieldNode(val target: KeypadTarget) {
     var countingPartials by mutableStateOf(false)
     var completed by mutableStateOf(false)
     var canLog by mutableStateOf(false)
+    var following by mutableStateOf<KeypadTarget?>(null)
 }
 
 /** What a set row tells its metric field when the keypad is on. */
@@ -123,4 +124,6 @@ internal data class KeypadField(
     val completed: Boolean,
     val canLog: Boolean,
     val onLog: () -> Boolean,
+    /** Where Next leads, for a page that knows. Otherwise the next value of the set, then the next set to log. */
+    val next: KeypadTarget? = null,
 )

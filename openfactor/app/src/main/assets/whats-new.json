@@ -1,4 +1,9 @@
 [
+  {"version": "0.25.0", "date": "2026-12-26", "changes": [
+    {"title": "Fix a finished workout", "text": "Editing one now works like logging one: tap a number, type, done."},
+    {"title": "See what you changed", "text": "Changed numbers turn blue, and the workout redraws itself as you type."},
+    {"title": "Undo while editing", "text": "Take out a set or an exercise by mistake and bring it straight back."}
+  ]},
   {"version": "0.24.0", "date": "2026-12-26", "changes": [
     {"title": "Twelve new share pictures", "text": "Your workout as flowers, a vinyl, a city or a receipt. The old ones stay."},
     {"title": "Choose by looking", "text": "Small pictures of your own workout replace the row of names."},

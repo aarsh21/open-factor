@@ -75,9 +75,10 @@ internal fun KeypadTextField(
     /** A faint hint while empty, such as last time's value; entered only when the lifter logs the row. */
     placeholder: String? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    ink: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val interactions = remember { MutableInteractionSource() }
-    val ink = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    val inked = textStyle.copy(color = ink)
     val cursor = SolidColor(MaterialTheme.colorScheme.onSurface)
     val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
         { Text(visualTransformation.filter(AnnotatedString(text)).text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal), maxLines = 1) }
@@ -88,7 +89,7 @@ internal fun KeypadTextField(
         BasicTextField(
             if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length)),
             { next -> typed = next; if (next.text != value) onValueChange(next.text) }, modifier.defaultMinSize(minHeight = 56.dp), singleLine = singleLine, interactionSource = interactions,
-            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = ink, cursorBrush = cursor, visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = inked, cursorBrush = cursor, visualTransformation = visualTransformation,
             decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
         return
@@ -107,6 +108,7 @@ internal fun KeypadTextField(
         node.unit = field.metric.label(field.prefs.pounds, field.prefs.distanceImperial)
         node.completed = field.completed
         node.canLog = field.canLog
+        node.following = field.next
     }
     DisposableEffect(keypad, node) {
         keypad.register(node)
@@ -123,7 +125,7 @@ internal fun KeypadTextField(
                 .onFocusChanged { if (it.hasFocus) keypad.focused(node) else keypad.blurred(node) }
                 .onPlaced { node.coordinates = it },
             singleLine = singleLine, interactionSource = interactions, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-            textStyle = ink, cursorBrush = cursor, visualTransformation = visualTransformation,
+            textStyle = inked, cursorBrush = cursor, visualTransformation = visualTransformation,
             decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
     }

@@ -31,6 +31,8 @@ RULES = {
     "boxed-control": Rule(r"\b(?:Card|ElevatedCard|OutlinedCard|OutlinedButton|OutlinedIconButton|OutlinedTextField|ElevatedButton|FilledTonalButton|"
                           r"SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow|FilterChip|AssistChip|InputChip|SuggestionChip)\s*[({]",
                           "Put content on the page. Use PrimaryAction, QuietAction, ChoiceChip, SegmentedChoice or InputField", allowed=r"features/ui/Fields\.kt"),
+    "boxed-set": Rule(r"\b(?:InputField|TextField|BasicTextField|Checkbox)\s*\(", "A set is one row of bare numbers, logged or corrected: SetCell for each, and a tick",
+                      only=r"features/workout/(?:edit/|session/Set)"),
     "outline": Rule(r"(?<!\w)border\s*\(|\bBorderStroke\s*\(", "Group with type size, space or one Rule(), without an outline"),
     "hex-colour": Rule(r"\bColor\s*\(\s*0x|\bColor\.(?:Red|Green|Blue|Yellow|Cyan|Magenta|Gray|DarkGray|LightGray)\b",
                        "Take the colour from OF or OF.palette", allowed=r"Palette\.kt"),

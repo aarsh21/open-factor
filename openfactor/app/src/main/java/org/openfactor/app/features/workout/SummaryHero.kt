@@ -58,7 +58,7 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
     Column(Modifier.testTag("summary-hero").bleed().fillMaxWidth().then(if (celebrate) Modifier.background(OF.complete).padding(top = 20.dp, bottom = 22.dp) else Modifier)
         .padding(horizontal = Gutter)) {
         if (celebrate) FinishedMark()
-        WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename)
+        WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename = onRename)
         Text(w.localDate().dayTitle(today), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
         // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
         Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {

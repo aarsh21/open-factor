@@ -173,6 +173,12 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onDiscard = { runPersistenceAction { ctx.vm.commands.discardPastWorkoutEdit(); actions.go(screen.returnTo) } },
                 onSave = ctx.vm.commands::savePastWorkoutEdit,
                 onSaved = { actions.go(screen.returnTo) },
+                onRemoved = { label, before, after ->
+                    ctx.offerUndo("$label removed", { it.pastWorkoutEdit?.edited == after }) {
+                        runPersistenceAction { ctx.vm.commands.editPastWorkout { now -> if (now == after) before else now } }
+                    }
+                },
+                onBottomInset = { ctx.ui.sessionInset = it },
             )
         } ?: run { LaunchedEffect(Unit) { actions.go(AppScreen.History) } }
         AppScreen.Templates -> ctx.routeState.SaveableStateProvider("template-library") {

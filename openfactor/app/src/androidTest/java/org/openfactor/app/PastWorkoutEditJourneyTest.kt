@@ -17,7 +17,7 @@ class PastWorkoutEditJourneyTest {
     private fun await(text: String) = compose.waitUntil(15_000) {
         runCatching { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     }
-    @Test fun confirmedWarmupConversionClearsOnlyTheEffortErrorsForRemovedFields() {
+    @Test fun confirmedWarmupConversionKeepsWhatIsWrongWithTheSetItself() {
         val store = WorkoutStore(context)
         val before = store.load()
         var scenario: ActivityScenario<MainActivity>? = null
@@ -34,27 +34,24 @@ class PastWorkoutEditJourneyTest {
             scenario = ActivityScenario.launch(MainActivity::class.java)
             await("Edit workout")
             val left = "Edit ${bench.title} Set 1 · Left · Myo"
-            val right = "Edit ${bench.title} Set 1 · Right · Myo"
-            compose.onNodeWithContentDescription("$left RIR").performScrollTo().performTextReplacement("bad")
-            compose.onNodeWithContentDescription("$right RIR").performScrollTo().performTextReplacement("bad")
             compose.onNodeWithContentDescription("$left Weight").performScrollTo().performTextReplacement("bad")
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithText("Save").assertDoesNotExist()
             fun markWarmup() {
                 compose.onNodeWithContentDescription("Options for ${bench.title} Set 1 · Left · Myo").performScrollTo().performClick()
-                compose.onNodeWithText("Mark as warmup").performClick()
+                compose.onNodeWithText("Mark as warm-up").performClick()
                 await("Remove Myo components?")
             }
             markWarmup()
             compose.onNodeWithText("Cancel").performClick()
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithText("Save").assertDoesNotExist()
             markWarmup()
             compose.onNodeWithText("Change set type").performClick()
             // Weight remains editable, so its invalid raw text must still block Save.
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithText("Save").assertDoesNotExist()
             // A warm-up is a standard set, as in the live logger.
             compose.onNodeWithContentDescription("Edit ${bench.title} Warm-up 1 · Left Weight")
                 .performScrollTo().assertTextContains("bad").performTextReplacement("40")
-            compose.onNodeWithText("Save").assertIsEnabled()
+            compose.onNodeWithText("Save").assertIsDisplayed()
             assertEquals(saved, store.load().history.single())
             compose.onNodeWithText("Save").performClick()
             await("Workout complete")
@@ -89,7 +86,7 @@ class PastWorkoutEditJourneyTest {
             val options = "Options for ${bench.title} Set 1 · Left · Myo"
             fun markWarmup() {
                 compose.onNodeWithContentDescription(options).performScrollTo().performClick()
-                compose.onNodeWithText("Mark as warmup").performClick()
+                compose.onNodeWithText("Mark as warm-up").performClick()
                 await("Remove Myo components?")
             }
             markWarmup()
@@ -107,7 +104,7 @@ class PastWorkoutEditJourneyTest {
                 assertEquals(saved, store.load().history.single())
                 assertEquals(active, store.load().active)
             }
-            compose.onNodeWithText("Save").assertIsEnabled().performClick()
+            compose.onNodeWithText("Save").performClick()
             await("Workout complete")
             compose.runOnIdle {
                 val data = store.load()
@@ -139,12 +136,12 @@ class PastWorkoutEditJourneyTest {
             await("Edit workout")
             val weight = "Edit Barbell Bench Press Set 1 Weight"
             compose.onNodeWithContentDescription(weight).performScrollTo().performTextReplacement("wrong")
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithText("Save").assertDoesNotExist()
             compose.onNodeWithContentDescription(weight).performTextReplacement("60")
-            // Partial reps have their own field here: "8+3" is never quietly eight reps.
+            // Half a rep is no number of reps, and is never quietly rounded.
             val reps = "Edit Barbell Bench Press Set 1 Reps"
-            compose.onNodeWithContentDescription(reps).performScrollTo().performTextReplacement("8+3")
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithContentDescription(reps).performScrollTo().performTextReplacement("8.5")
+            compose.onNodeWithText("Save").assertDoesNotExist()
             compose.onNodeWithContentDescription(reps).performTextReplacement("8")
             compose.runOnIdle {
                 assertEquals(40.0, store.load().history.single().exercises.single().sets.single().weightKg!!, .001)
@@ -154,7 +151,7 @@ class PastWorkoutEditJourneyTest {
             scenario.recreate()
             await("Edit workout")
             compose.onNodeWithContentDescription(weight).performScrollTo().assertTextContains("60")
-            compose.onNodeWithText("Save").assertIsEnabled().performClick()
+            compose.onNodeWithText("Save").performClick()
             await("Workout complete")
             compose.runOnIdle {
                 val data = store.load()
@@ -175,6 +172,63 @@ class PastWorkoutEditJourneyTest {
                 assertEquals(active, store.load().active)
                 assertNull(store.load().pastWorkoutEdit)
             }
+        } finally { scenario?.close(); store.save(before) }
+    }
+
+    /** What most people come here for: a weight typed wrong, a set forgotten, a set too many. */
+    @Test fun aWeightIsFixedASetAddedAndOneRemovedAndTheFinishedWorkoutSaysSo() {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        var scenario: ActivityScenario<MainActivity>? = null
+        try {
+            val catalog = context.assets.open("catalog.json").bufferedReader().use { DataCodec.catalog(it.readText()) }
+            val bench = catalog.first { it.name.equals("Barbell bench press", true) }
+            val now = System.currentTimeMillis()
+            fun set(id: String, kg: Double, reps: Int) = LoggedSet(id = id, weightKg = kg, reps = reps, completed = true)
+            val saved = Workout(id = "journey", name = "Push day", startedAt = now - 120000, finishedAt = now,
+                exercises = listOf(SessionExercise(id = "bench", exerciseId = bench.id, sets = listOf(set("a", 600.0, 8), set("b", 62.5, 7).copy(partialReps = 3, rir = 1), set("c", 20.0, 1)))))
+            store.save(AppData(history = listOf(saved), pastWorkoutEdit = PastWorkoutEdit(saved), onboarding = OnboardingState(completed = true)))
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            await("Edit workout")
+            fun sets() = store.load().pastWorkoutEdit!!.edited.exercises.single().sets
+            // With nothing changed there is nothing to save.
+            compose.onNodeWithText("Save").assertDoesNotExist()
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 1 Weight").performScrollTo().performTextReplacement("60")
+            compose.onNodeWithText("Done").performClick()
+
+            compose.onNodeWithContentDescription("Options for ${bench.title} Set 3").performScrollTo().performClick()
+            compose.onNodeWithText("Remove set").performClick()
+            await("Undo")
+            compose.waitUntil(5_000) { sets().map { it.id } == listOf("a", "b") }
+            compose.onNodeWithText("Undo").performClick()
+            compose.waitUntil(5_000) { sets().map { it.id } == listOf("a", "b", "c") }
+            compose.onNodeWithContentDescription("Options for ${bench.title} Set 3").performScrollTo().performClick()
+            compose.onNodeWithText("Remove set").performClick()
+            compose.waitUntil(5_000) { sets().map { it.id } == listOf("a", "b") }
+
+            compose.onNodeWithText("Add set").performScrollTo().performClick()
+            compose.waitUntil(5_000) { sets().size == 3 }
+            // An added set was done like the one before it, and its weight is ready to be typed over.
+            assertTrue(sets().last().completed)
+            compose.waitUntil(5_000) { runCatching { compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Weight").assertIsFocused() }.isSuccess }
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Weight").performTextReplacement("65")
+            compose.onNodeWithContentDescription("Edit ${bench.title} Set 3 Reps").performScrollTo().performTextReplacement("5")
+            compose.onNodeWithText("Done").performClick()
+
+            // Reps left are rated on a sheet, where nothing but a rating can be given.
+            compose.onNodeWithContentDescription("${bench.title} Set 1 reps left: not noted").performScrollTo().performClick()
+            compose.onNode(hasText("2") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+            compose.waitUntil(5_000) { sets().first().rir == 2 }
+
+            assertEquals(saved, store.load().history.single())
+            compose.onNodeWithText("Save").performClick()
+            await("Workout complete")
+            val after = store.load().history.single()
+            assertEquals(listOf(Triple(60.0, 8, 2), Triple(62.5, 7, 1), Triple(65.0, 5, null)), after.exercises.single().sets.map { Triple(it.weightKg!!, it.reps!!, it.rir) })
+            assertEquals(3, after.exercises.single().sets[1].partialReps)
+            assertEquals(saved.copy(exercises = after.exercises), after)
+            assertNull(store.load().pastWorkoutEdit)
+            compose.onAllNodesWithText("65", substring = true).onFirst().assertExists()
         } finally { scenario?.close(); store.save(before) }
     }
 }

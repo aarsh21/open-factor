@@ -49,4 +49,86 @@ class PastWorkoutEditTest {
         assertNull(DataCodec.decode(DataCodec.encode(AppData(history = listOf(saved)))).pastWorkoutEdit)
         assertEquals(LocalDate.of(2026, 1, 11), java.time.Instant.ofEpochMilli(next.startedAt).atZone(ZoneOffset.UTC).toLocalDate())
     }
+
+    /** Every field filled in: what the page has no place for has to come out as it went in. */
+    @Test fun oneCorrectedWeightLeavesEverythingElseAsItWas() {
+        val full = LoggedSet(id = "left", weightKg = 40.5, reps = 8, rir = 1, completed = true, targetRepsMin = 6, targetRepsMax = 10, targetRir = 2,
+            kind = SetKind.MYO, side = SetSide.LEFT, partialReps = 3)
+        val sets = listOf(full, full.copy(id = "right", side = SetSide.RIGHT, pairId = "left"),
+            full.copy(id = "more", segmentOf = "left", rir = null), full.copy(id = "more-right", side = SetSide.RIGHT, pairId = "more", segmentOf = "left"),
+            LoggedSet(id = "timed", weightKg = 10.0, reps = 5, durationSeconds = 32.5, distanceMeters = 12.0, assistanceKg = 4.0, completed = true),
+            LoggedSet(id = "planned", targetRepsMin = 6))
+        val whole = saved.copy(notes = "Kept", routineId = "routine", gymId = "gym", pausedDurationMs = 4_000, exercises = listOf(
+            SessionExercise(id = "entry", exerciseId = "press", sets = sets, notes = "Slow", restSeconds = 90, supersetId = "pair",
+                reviewedEffortSetIds = setOf("left"), lastNoteDismissed = true, exerciseName = "Press"),
+            SessionExercise(id = "gone", exerciseId = "not-in-the-catalog", sets = listOf(LoggedSet(id = "lone", reps = 12, completed = true)), exerciseName = "Sled", supersetId = "pair",
+                fallbackMetrics = listOf(SetMetric.REPS)),
+        ))
+        val edit = PastWorkoutEdit(whole)
+        val metrics = edit.metrics(whole.exercises[0], exercise)
+        fun Workout.corrected() = copy(exercises = exercises.map { entry -> entry.copy(sets = entry.sets.map {
+            if (it.id == "right") it.withCorrected(SetMetric.WEIGHT, "42.5", metrics, pounds = false) else it
+        }) })
+        val restored = DataCodec.decode(DataCodec.encode(AppData(history = listOf(whole), pastWorkoutEdit = edit.copy(edited = whole.corrected()))))
+        val after = restored.commitPastWorkoutEdit(listOf(exercise)).history.single()
+        assertEquals(42.5, after.exercises[0].sets[1].weightKg!!, .0)
+        assertEquals(DataCodec.decode(DataCodec.encode(AppData(history = listOf(whole)))).history.single(),
+            after.copy(exercises = after.exercises.map { entry -> entry.copy(sets = entry.sets.map { if (it.id == "right") it.copy(weightKg = 40.5) else it }) }))
+        // An exercise nobody here has heard of keeps the columns it came with.
+        assertEquals(listOf(SetMetric.REPS), edit.metrics(whole.exercises[1], null))
+    }
+
+    @Test fun theFirstWrongValueIsTheTopmostAndNeverOneThatIsOnlyUnfinished() {
+        val catalog = mapOf(exercise.id to exercise)
+        fun edit(vararg sets: LoggedSet) = PastWorkoutEdit(saved, saved.copy(exercises = listOf(saved.exercises.single().copy(sets = sets.toList()))))
+        val good = LoggedSet(id = "good", weightKg = 40.0, reps = 8, completed = true)
+        assertNull(edit(good).firstWrongValue(catalog))
+        // A set that was not done owes nobody a number.
+        assertNull(edit(good, LoggedSet(id = "planned")).firstWrongValue(catalog))
+        assertEquals(EditedValue("entry", "bad", SetMetric.REPS), edit(good, good.copy(id = "bad", reps = null), good.copy(id = "worse", weightKg = null)).firstWrongValue(catalog))
+        val typed = EditedValue("entry", "good", SetMetric.WEIGHT)
+        assertEquals(typed, edit(good).firstWrongValue(catalog, setOf(typed)))
+        // What was typed into a set that is gone keeps nobody from saving.
+        assertNull(edit(good).firstWrongValue(catalog, setOf(typed.copy(setId = "removed"))))
+    }
+
+    @Test fun aSetFilledInAfterwardsWasDoneButErasingANumberNeverUndoesOne() {
+        val metrics = listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val half = LoggedSet().withCorrected(SetMetric.WEIGHT, "40", metrics, pounds = false)
+        assertFalse(half.completed)
+        val whole = half.withCorrected(SetMetric.REPS, "8+3", metrics, pounds = false)
+        assertTrue(whole.completed)
+        assertEquals(8 to 3, whole.reps to whole.partialReps)
+        val erased = whole.withCorrected(SetMetric.REPS, "", metrics, pounds = false)
+        assertTrue(erased.completed)
+        assertNull(erased.reps)
+    }
+
+    @Test fun aForgottenSetWasDoneWhenItsNumbersAreKnown() {
+        val metrics = listOf(SetMetric.WEIGHT, SetMetric.REPS)
+        val added = saved.exercises.single().withForgottenSet(metrics).sets
+        assertEquals(2, added.size)
+        assertEquals(Triple(40.0, 8, true), added.last().let { Triple(it.weightKg, it.reps, it.completed) })
+        assertFalse(SessionExercise(exerciseId = "press", sets = emptyList()).withForgottenSet(metrics).sets.single().completed)
+        // A set nobody did stays that way when another is added.
+        assertFalse(saved.exercises.single().copy(sets = listOf(LoggedSet(id = "planned", weightKg = 40.0, reps = 8))).withForgottenSet(metrics).sets.first().completed)
+    }
+
+    @Test fun partialsWithoutFullRepsAreShownNotHidden() {
+        assertEquals("7+3", SetMetric.REPS.shown(LoggedSet(reps = 7, partialReps = 3), false))
+        assertEquals("+3", SetMetric.REPS.shown(LoggedSet(partialReps = 3), false))
+        assertEquals("", SetMetric.REPS.shown(LoggedSet(), false))
+        assertEquals("", SetMetric.WEIGHT.shown(LoggedSet(partialReps = 3), false))
+    }
+
+    @Test fun effortComparesTheSetsOfOneExerciseAndLeavesOutWhatIsUnknown() {
+        fun efforts(vararg sets: LoggedSet) = SessionExercise(exerciseId = "press", sets = sets.toList()).efforts()
+        assertEquals(listOf(.5f, 1f, null), efforts(LoggedSet(weightKg = 50.0, reps = 5, completed = true), LoggedSet(weightKg = 50.0, reps = 10, completed = true),
+            LoggedSet(weightKg = 90.0, reps = 10)))
+        assertEquals(listOf(1f, null), efforts(LoggedSet(weightKg = 50.0, reps = 5, completed = true), LoggedSet(reps = 10, completed = true)))
+        assertEquals(listOf(.5f, 1f), efforts(LoggedSet(reps = 5, completed = true), LoggedSet(reps = 10, completed = true)))
+        assertEquals(listOf(1f, .5f), efforts(LoggedSet(durationSeconds = 60.0, completed = true), LoggedSet(durationSeconds = 30.0, completed = true)))
+        assertEquals(listOf<Float?>(null), efforts(LoggedSet(completed = true)))
+        assertEquals(emptyList<Float?>(), efforts())
+    }
 }

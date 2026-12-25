@@ -51,7 +51,12 @@ import kotlinx.coroutines.launch
 
 /** Sits below the session list, so the list's viewport (not an overlay) shrinks by the keypad height. */
 @Composable
-internal fun WorkoutKeypadPanel(keypad: WorkoutKeypad, onHide: () -> Unit) {
+internal fun WorkoutKeypadPanel(
+    keypad: WorkoutKeypad,
+    /** One quiet thing beside the name of what is typed. */
+    beside: @Composable (KeypadTarget) -> Unit = {},
+    onHide: () -> Unit,
+) {
     val open = keypad.open
     BackHandler(open, onHide)
     val margin = with(LocalDensity.current) { 24.dp.toPx() }
@@ -71,12 +76,12 @@ internal fun WorkoutKeypadPanel(keypad: WorkoutKeypad, onHide: () -> Unit) {
             fadeOut(tween(AppMotion.Quick, easing = AppMotion.EaseOut)) else ExitTransition.None,
         label = "workout keypad",
     ) {
-        keypad.shown?.let { KeypadKeys(keypad, it, onHide) }
+        keypad.shown?.let { KeypadKeys(keypad, it, onHide, beside) }
     }
 }
 
 @Composable
-private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () -> Unit) {
+private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () -> Unit, beside: @Composable (KeypadTarget) -> Unit) {
     val feel = LocalFeel.current
     val tick = { feel.play(Touch.KEY) }
     fun stepField(key: KeypadKey) {
@@ -103,6 +108,7 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
             ) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (node.countingPartials) "Partial reps" else node.unit, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = OF.muted)
+                    beside(node.target)
                     val hide = remember { MutableInteractionSource() }
                     IconButton({ tick(); onHide() }, Modifier.focusProperties { canFocus = false }.pressFeedback(hide), interactionSource = hide) {
                         Icon(Icons.Rounded.KeyboardHide, "Hide keypad")
@@ -125,7 +131,9 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
                 }
                 KeyRow {
                     digit(7); digit(8); digit(9)
-                    KeypadButton(if (hasNext) "Next field" else "Done", keyHeight, tone = KeyTone.Function,
+                    // While correcting, Done has a key of its own.
+                    if (keypad.correcting && !hasNext) Spacer(Modifier.weight(1f))
+                    else KeypadButton(if (hasNext) "Next field" else "Done", keyHeight, tone = KeyTone.Function,
                         onClick = { tick(); if (!keypad.advance()) onHide() }) { KeyLabel(if (hasNext) "Next" else "Done") }
                 }
                 KeyRow {
@@ -142,7 +150,8 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
                         Icon(Icons.AutoMirrored.Rounded.Backspace, null, Modifier.size(22.dp))
                     }
                     val logged = node.completed
-                    KeypadButton(if (logged) "Set logged" else "Log set", keyHeight, tone = KeyTone.Primary,
+                    if (keypad.correcting && (logged || !node.canLog)) KeypadButton("Done", keyHeight, tone = KeyTone.Primary, onClick = { tick(); onHide() }) { KeyLabel("Done") }
+                    else KeypadButton(if (logged) "Set logged" else "Log set", keyHeight, tone = KeyTone.Primary,
                         enabled = !logged && node.canLog, onClick = { if (!keypad.log()) onHide() }) {
                         Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             // Large text: the label matters more than the icon on a quarter-width key.

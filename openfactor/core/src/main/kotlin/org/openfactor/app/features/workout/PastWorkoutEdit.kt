@@ -30,10 +30,58 @@ fun Workout.pastEditError(catalog: List<Exercise>, today: LocalDate = LocalDate.
     val known = catalog.associateBy { it.id }
     for (entry in exercises) {
         try { entry.validateSetLinks() } catch (_: IllegalArgumentException) { return "A linked set is incomplete. Restore or remove its group." }
-        val metrics = (original.exercises.find { it.id == entry.id } ?: entry).metrics(known[entry.exerciseId])
+        val metrics = PastWorkoutEdit(original, this).metrics(entry, known[entry.exerciseId])
         if (entry.sets.any { it.completed && !it.canComplete(metrics) }) return "Check the highlighted values in completed sets."
     }
     return null
+}
+
+/** One number on the page: a set's id is its own only within its exercise. */
+data class EditedValue(val entryId: String, val setId: String, val metric: SetMetric) : java.io.Serializable
+
+/** The columns an exercise was saved with, so that correcting it never takes one away. */
+fun PastWorkoutEdit.metrics(entry: SessionExercise, exercise: Exercise?): List<SetMetric> =
+    (original.exercises.find { it.id == entry.id } ?: entry).metrics(exercise)
+
+/** The first value that keeps the workout from being saved, from the top of the page. [unread] is what was typed and is no number. */
+fun PastWorkoutEdit.firstWrongValue(catalog: Map<String, Exercise>, unread: Set<EditedValue> = emptySet()): EditedValue? =
+    edited.exercises.firstNotNullOfOrNull { entry ->
+        val metrics = metrics(entry, catalog[entry.exerciseId])
+        entry.keypadRows().firstNotNullOfOrNull { set ->
+            metrics.map { EditedValue(entry.id, set.id, it) }.firstOrNull { value ->
+                value in unread || set.completed && value.metric.value(set)?.let(value.metric::valid) != true
+            }
+        }
+    }
+
+/** A number typed over a saved one. The workout is over, so a set somebody fills in was done, as soon as nothing of it is missing. */
+fun LoggedSet.withCorrected(metric: SetMetric, text: String, metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean = false): LoggedSet =
+    withTypedActual(metric, text, pounds, distanceImperial).let { if (it.canComplete(metrics)) it.copy(completed = true) else it }
+
+/** A forgotten set is added to a workout that is over, so it was done, as soon as its numbers are known. */
+fun SessionExercise.withForgottenSet(metrics: List<SetMetric>, warmup: Boolean = false): SessionExercise {
+    val before = sets.mapTo(HashSet()) { it.id }
+    return withNewSet(warmup).let { entry -> entry.copy(sets = entry.sets.map { if (it.id !in before && it.canComplete(metrics)) it.copy(completed = true) else it }) }
+}
+
+/** What a set's field says. Partials without full reps are said too: what cannot be seen would be lost without a word. */
+fun SetMetric.shown(set: LoggedSet, pounds: Boolean, distanceImperial: Boolean = false): String =
+    entry(set, pounds, distanceImperial).ifEmpty { set.partialReps?.takeIf { isReps }?.let { "+$it" }.orEmpty() }
+
+/**
+ * How much was done in every set, from 0 to 1 of the most in its exercise: weight times reps, or reps, or time, or distance.
+ * Missing for a set that was not done, or that nothing is known about.
+ */
+fun SessionExercise.efforts(): List<Float?> {
+    val done = keypadRows()
+    val measures = listOf<(LoggedSet) -> Double?>(
+        { set -> set.weightKg?.takeIf { it > 0 }?.let { kg -> set.reps?.let { kg * it } } },
+        { it.reps?.toDouble() }, { it.durationSeconds }, { it.distanceMeters },
+    )
+    val measure = measures.firstOrNull { measure -> done.any { it.completed && (measure(it) ?: 0.0) > 0 } } ?: return done.map { null }
+    val all = done.map { set -> measure(set)?.takeIf { set.completed && it > 0 } }
+    val most = all.filterNotNull().max()
+    return all.map { it?.let { value -> (value / most).toFloat() } }
 }
 
 fun AppData.commitPastWorkoutEdit(catalog: List<Exercise>): AppData {
