@@ -78,8 +78,16 @@ class SharePicturesLayoutTest {
         }
     }
 
+    @Test fun noRoofInTheCityIsCutOff() {
+        for (streets in listOf(List(4) { List(3) { 12 } }, List(5) { List(4) { 10 } }, listOf(listOf(3, 20), listOf(0)), listOf(listOf(0)))) {
+            val height = cityHeight(streets, 100f, 20f)
+            val most = streets.maxOf { it.max() }
+            streets.forEachIndexed { y, sets -> sets.forEachIndexed { x, reps -> assertTrue("$streets", height * (if (reps == 0) .45f else reps / most.toFloat()) <= 100.1f + (x + y) * 20f) } }
+        }
+    }
+
     @Test fun onlyWhatAWorkoutCanBeIsOffered() {
-        fun of(vararg exercises: PostedExercise) = PostedWorkout("Push", null, Headline("30", "reps"), 30, 0, exercises.toList(), 40, PostedMonth(java.time.YearMonth.of(2026, 12), mapOf(4 to null), 4, 1)).styles(emptyMap(), true)
+        fun of(vararg exercises: PostedExercise) = PostedWorkout("Push", null, Headline("30", "reps"), 30, 0, 4, emptyList(), exercises.toList(), 40, PostedMonth(java.time.YearMonth.of(2026, 12), mapOf(4 to null), 4, 1)).styles(emptyMap(), true)
         val dips = PostedExercise("Dips", "12 reps", false, List(4) { PostedSet(12) })
         val press = PostedExercise("Press", "60 × 5", false, List(2) { PostedSet(5, 0, 60.0) }, heaviestKg = 60.0, heaviest = "60")
         assertEquals("without a weight there is no plate, no cut and nothing bold", emptySet<ShareStyle>(), of(dips).toSet() intersect setOf(ShareStyle.PLATES, ShareStyle.CUTS, ShareStyle.BOLD))

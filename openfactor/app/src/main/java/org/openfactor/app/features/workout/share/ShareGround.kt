@@ -61,6 +61,9 @@ internal class ShareGround(
     /** Black, or nearly white: a ground that any colour can stand on. */
     val neutral get() = dark || colour.luminance() > .8f
 
+    /** The darkest of what is drawn on it, made of the ground's own colour. */
+    val deep: Color get() = if (neutral) ink else palette.onPrimary
+
     /** What stands out from everything drawn in [figure]: a set that was a record. */
     val mark: Color get() = when {
         photo != null -> lerp(palette.accent, Color.White, .3f)

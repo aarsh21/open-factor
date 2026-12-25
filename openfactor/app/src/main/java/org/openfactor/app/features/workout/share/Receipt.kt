@@ -29,21 +29,22 @@ import androidx.compose.ui.unit.sp
 
 private val Paper = 292.dp
 private const val TEETH = 32
-/** With more than this the sets are too small to read, and only the names and their sums stay. */
+/** With more exercises or sets than this the sets are too small to read, and only the names and their sums stay. */
 private const val WITH_SETS = 10
+private const val MOST_SETS = 90
 private const val LINES = 24
 private const val SHADOW = 28
 
 private fun print(size: Float, weight: FontWeight = FontWeight.Medium) =
     TextStyle(fontFamily = AppFonts.mono, fontSize = size.sp, lineHeight = (size * 1.3f).sp, letterSpacing = (-.02f * size).sp, fontWeight = weight)
 
-/** Everything that was done, printed: every set, what each exercise comes to, and the workout itself as the barcode. Over a photo it lies in the corner. */
+/** Everything that was done, printed: every set while it can be read, what each exercise comes to, and the workout itself as the barcode. Over a photo it lies in the corner. */
 @Composable
 internal fun ReceiptCard(workout: PostedWorkout, shape: ShareShape, ground: ShareGround, built: () -> Float) = Ground(ground, NoShade) {
     val photo = ground.photo != null
     val room = shape.height - shape.top - shape.bottom + if (photo) 0.dp else 16.dp
     val paper = AppPalette.MONO.colors(dark = false)
-    val sets = workout.exercises.size <= WITH_SETS
+    val sets = workout.exercises.size <= WITH_SETS && workout.exercises.sumOf { it.sets.size } <= MOST_SETS
     val shown = if (workout.exercises.size <= LINES) workout.exercises else workout.exercises.take(LINES - 1)
     Column(Modifier.layout { measurable, room_ ->
         val sheet = measurable.measure(Constraints.fixedWidth(Paper.roundToPx()))
@@ -68,7 +69,7 @@ internal fun ReceiptCard(workout: PostedWorkout, shape: ShareShape, ground: Shar
                 Text(exercise.name, Modifier.weight(1f), ink, style = print(12f, FontWeight.Bold), maxLines = if (sets) 2 else 1, overflow = TextOverflow.Ellipsis)
                 Text(exercise.sum, color = ink, style = print(12f, FontWeight.Bold), maxLines = 1)
             }
-            if (sets) Text(exercise.sets.joinToString("  ") { it.said }, Modifier.fillMaxWidth(), paper.muted, style = print(11f, FontWeight.Normal), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (sets) Text(exercise.sets.joinToString("  ") { it.said }, Modifier.fillMaxWidth(), paper.muted, style = print(11f, FontWeight.Normal))
         }
         if (shown.size < workout.exercises.size) Text("and ${workout.exercises.size - shown.size} more", Modifier.fillMaxWidth(), ink, style = print(12f, FontWeight.Bold))
         Perforation(ink)

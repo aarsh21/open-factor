@@ -25,13 +25,15 @@ import kotlin.math.sqrt
 /** Two streets seen from above at the angle every drawn city has. */
 private const val ACROSS = .866f
 private const val DOWN = .5f
+private val SKY = 14.dp
+private const val UNCOUNTED = .45f
 
 /** Everything that was lifted, as the city it built: a street for every exercise, a tower for every set, a floor for every rep. The heavier the set, the wider it stands. */
 @Composable
 internal fun CityCard(workout: PostedWorkout, shape: ShareShape, ground: ShareGround, built: () -> Float) = Ground(ground) {
     val story = shape == ShareShape.STORY
     val photo = ground.photo != null
-    // What a story app covers at the top is sky; over a photo the city stands in the lower half.
+    // Over a photo the city stands in the lower half.
     val foot = shape.height - shape.bottom - if (story) 112.dp else 92.dp
     val tallest = if (photo) shape.height * .2f else shape.height * if (story) .40f else .34f
     Canvas(Modifier.fillMaxSize().clipToBounds()) { city(workout.exercises.map { it.sets }.filter { it.isNotEmpty() }, ground, foot.toPx(), tallest.toPx(), if (photo) .8f else 1f, built()) }
@@ -51,7 +53,13 @@ private class Faces(val top: Color, val left: Color, val right: Color) {
 private fun ShareGround.faces(): Faces = when {
     photo != null || dark -> palette.accent.let { Faces(lerp(it, Color.White, .58f), it, lerp(it, Color.Black, .58f)) }
     neutral -> Faces(lerp(ink, colour, .84f), lerp(ink, colour, .26f), ink)
-    else -> Faces(lerp(colour, Color.White, .66f), lerp(colour, ink, .52f), ink)
+    else -> Faces(lerp(colour, Color.White, .66f), lerp(colour, deep, .52f), deep)
+}
+
+/** How tall the tallest tower may be, when the one furthest back has [sky] above it and every step nearer adds [step]. What nobody counted is nearly half as tall. */
+internal fun cityHeight(streets: List<List<Int>>, sky: Float, step: Float): Float {
+    val most = streets.maxOf { it.max() }
+    return streets.flatMapIndexed { y, sets -> sets.mapIndexed { x, reps -> (sky + (x + y) * step) / if (reps == 0) UNCOUNTED else reps / most.toFloat() } }.min()
 }
 
 private fun DrawScope.city(streets: List<List<PostedSet>>, ground: ShareGround, foot: Float, tallest: Float, share: Float, built: Float) {
@@ -60,10 +68,13 @@ private fun DrawScope.city(streets: List<List<PostedSet>>, ground: ShareGround, 
     val heaviest = sets.mapNotNull { it.weightKg }.maxOrNull()
     val most = sets.maxOf { it.all }.takeIf { it > 0 }
     val long = streets.maxOf { it.size }
-    val block = ((size.width * share + 60.dp.toPx()) / ((long + streets.size) * ACROSS)).coerceAtMost(84.dp.toPx())
-    val floor = if (most == null) 0f else (tallest / most).coerceAtMost(block * .5f)
+    // The ground never takes so much that nothing is left to build in.
+    val block = minOf((size.width * share + 60.dp.toPx()) / ((long + streets.size) * ACROSS), 84.dp.toPx(), foot * .55f / ((long + streets.size) * DOWN))
     val middle = size.width / 2 - (long - streets.size) * block * ACROSS / 2
     val back = foot - (long + streets.size) * block * DOWN
+    // No roof is cut off, however far back it stands.
+    val height = cityHeight(streets.map { sets -> sets.map { it.all } }, back - SKY.toPx(), block * DOWN).coerceAtMost(tallest)
+    val floor = if (most == null) 0f else (height / most).coerceAtMost(block * .5f)
     fun at(x: Float, y: Float, up: Float) = Offset(middle + (x - y) * block * ACROSS, back + (x + y) * block * DOWN - up)
     val whole = ground.faces()
     val faint = whole.faint(ground.colour)
@@ -80,7 +91,7 @@ private fun DrawScope.city(streets: List<List<PostedSet>>, ground: ShareGround, 
             face(faces.top, at(x + side, y + side, to), at(near, y + side, to), at(near, far, to), at(x + side, far, to))
         }
         // Timed or measured: one solid block, as high as half the tallest.
-        if (set.all == 0) storey(0f, maxOf(tallest * .45f * risen, 1f), whole)
+        if (set.all == 0) storey(0f, maxOf(height * UNCOUNTED * risen, 1f), whole)
         else repeat((set.all * risen).toInt()) { rep ->
             val gap = (floor * .15f).coerceIn(1f, 2.2.dp.toPx())
             storey(rep * floor, (rep + 1) * floor - gap, if (rep < (set.reps ?: 0)) whole else faint)

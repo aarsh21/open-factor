@@ -121,12 +121,32 @@ class PostedWorkoutTest {
         assertEquals(listOf("Bench Press" to "60 × 5", "Dips" to "9 reps"), list.map { it.name to it.best })
     }
 
+    @Test fun aPictureCountsSetsAsTheFinishedWorkoutDoes() {
+        val left = set(20.0, 8).copy(id = "l", side = SetSide.LEFT)
+        val both = workout(sets("row", set(10.0, 5, warmup = true), left, left.copy(id = "r", side = SetSide.RIGHT, pairId = "l")))
+        assertEquals(2, both.completedSets())
+        assertEquals(2, both.posted(catalog, emptyList(), false).sets)
+    }
+
+    @Test fun theTotalStandsOnWhatWasLoggedInItsOrder() {
+        val posted = workout(sets("press", set(60.0, 5)), sets("dips", set(reps = 9, partials = 2)), sets("press", set(60.0, 4)), sets("row", set(10.0, 12, warmup = true))).posted(catalog, emptyList(), false)
+        assertEquals("one that was done twice is there twice, and a warm-up is not", listOf(listOf(PostedSet(5)), listOf(PostedSet(9, 2)), listOf(PostedSet(4))), posted.columns)
+        assertEquals(listOf(2, 1, 1), posted.exercises.map { it.sets.size })
+    }
+
+    @Test fun nothingIsDrawnForASetOfNoReps() {
+        val one = workout(sets("press", set(100.0, 0), set(60.0, 5), set(60.0, 0, 2))).posted(catalog, emptyList(), false).exercises.single()
+        assertEquals(listOf(5, 2), one.sets.map { it.all })
+        assertEquals(60.0, one.heaviestKg!!, 0.0)
+    }
+
     @Test fun aWayUpIsStepsAndEndsAtTheTop() {
         assertEquals("the same weight again is no step", listOf(120.0, 110.0, 100.0), listOf(100.0, 100.0, 110.0, 110.0, 120.0).steps())
         assertEquals("a bad day between is part of it", listOf(120.0, 105.0, 110.0), listOf(110.0, 105.0, 120.0).steps())
         assertEquals("it was heavier before", emptyList<Double>(), listOf(100.0, 130.0, 120.0).steps())
         assertEquals("one weight leads nowhere", emptyList<Double>(), listOf(100.0, 100.0).steps())
         assertEquals(List(9) { 50.0 - it }, List(20) { 31.0 + it }.steps())
+        assertEquals("heavier long ago, before the steps that fit", emptyList<Double>(), (listOf(200.0) + List(12) { 100.0 + it }).steps())
     }
 
     @Test fun setsAreSaidAsShortAsTheyFitOnAReceipt() {

@@ -51,8 +51,7 @@ internal fun GlassCard(workout: PostedWorkout, shape: ShareShape, ground: ShareG
     }
     if (photo) Canvas(Modifier.fillMaxSize()) { blend(PhotoShade, Rect(Offset.Zero, size), vertical = true) }
     Signature(workout.name, ground.ink, Modifier.padding(top = shape.top))
-    val sets = workout.exercises.sumOf { it.sets.size }
-    Foot(workout.total, "$sets sets", shape, ground, figure = photo)
+    Foot(workout.total, "${workout.sets} ${if (workout.sets == 1) "set" else "sets"}", shape, ground, figure = photo)
 }
 
 private fun DrawScope.glass(exercises: List<List<PostedSet>>, pane: Pane, built: Float, behind: DrawScope.() -> Unit) {

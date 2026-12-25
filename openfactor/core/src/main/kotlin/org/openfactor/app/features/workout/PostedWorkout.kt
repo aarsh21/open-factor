@@ -60,6 +60,10 @@ data class PostedWorkout(
     /** Whole reps of the working sets. */
     val reps: Int,
     val records: Int,
+    /** As many as the finished workout says: two sides or a cluster are one. */
+    val sets: Int,
+    /** The working sets as they were logged, one list per entry: an exercise that was done twice is there twice. */
+    val columns: List<List<PostedSet>>,
     /** Everything that was done, in order, each exercise once. */
     val exercises: List<PostedExercise>,
     val minutes: Long,
@@ -83,20 +87,23 @@ fun Workout.posted(catalog: Map<String, Exercise>, history: List<Workout>, pound
             reps > 0 -> Headline("$reps", if (reps == 1) "rep" else "reps")
             else -> Headline("$minutes", if (minutes == 1L) "minute" else "minutes")
         },
-        reps = reps, records = records.size,
+        reps = reps, records = records.size, sets = completedSets(),
+        columns = logs.map { sets -> sets.map { PostedSet(it.reps, it.partialReps ?: 0) } },
         exercises = exercises.filter { entry -> entry.sets.any { it.completed } }.groupBy { it.exerciseId }.map { (id, entries) ->
             val metrics = entries.first().metrics(catalog[id])
             // Without a working set, what was warmed up with is what was done.
             val done = entries.flatMap { it.workingLogs() }.ifEmpty { entries.flatMap { it.sets }.filter { it.completed } }
             val moved = copy(exercises = entries).volumeKg().takeIf { it > 0 }
+            // Nothing was done in a set of no reps, so there is nothing to draw.
+            val drawn = done.filterNot { it.reps == 0 && (it.partialReps ?: 0) == 0 }
             val best = done.bestInWords(metrics, pounds, distanceImperial)
             // A heavier piece of a longer set is not what the exercise was done with; without a set that counts, whatever was lifted.
-            val heaviest = done.filter { it.countsForStrength() }.ifEmpty { done }.mapNotNull { it.weightKg }.maxOrNull()?.takeIf { it > 0 }
+            val heaviest = drawn.filter { it.countsForStrength() }.ifEmpty { drawn }.mapNotNull { it.weightKg }.maxOrNull()?.takeIf { it > 0 }
             val counted = done.sumOf { it.reps ?: 0 }
             PostedExercise(catalog[id]?.title ?: entries.first().exerciseName ?: "Exercise",
                 // A trophy stands beside the set that earned it, the one the finished workout names too.
                 records[id]?.value?.let { "${it.weightKg.displayWeight(pounds)} × ${it.reps}" } ?: best, id in records,
-                done.map { it.posted(metrics, pounds, distanceImperial) }.marked(records[id]?.value?.weightKg, records[id]?.value?.reps), moved,
+                drawn.map { it.posted(metrics, pounds, distanceImperial) }.marked(records[id]?.value?.weightKg, records[id]?.value?.reps), moved,
                 moved?.displayVolume(pounds, pictureLocale())?.removeSuffix(unit)?.trim() ?: if (counted > 0) "$counted ${if (counted == 1) "rep" else "reps"}" else best,
                 heaviest, heaviest?.displayWeight(pounds))
         }.shortNames(),
@@ -159,8 +166,9 @@ private const val STEPS = 9
 
 /** The way up to today's weight, in steps: the same weight again is no step, and a lift that was heavier before is not the top of anything. */
 internal fun List<Double>.steps(): List<Double> {
+    if (isEmpty() || last() < max()) return emptyList()
     val steps = filterIndexed { at, kg -> at == 0 || kg != this[at - 1] }.takeLast(STEPS).asReversed()
-    return steps.takeIf { it.size > 1 && it.first() == it.max() }.orEmpty()
+    return steps.takeIf { it.size > 1 }.orEmpty()
 }
 
 /** The heaviest new record; without one, the heaviest set of the day. */

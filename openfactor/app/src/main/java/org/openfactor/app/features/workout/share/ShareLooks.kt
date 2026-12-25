@@ -44,7 +44,7 @@ internal enum class SharePlane(val label: String, private val palette: AppPalett
         // The app after dark: white words and the number in its own colour.
         NIGHT -> own.takeIf { it.isDark }.let { it ?: AppPalette.CHARCOAL.colors(dark = true) }.let { night -> ShareGround(night.background, night.content, night.accent, night) }
         PAPER -> AppPalette.MONO.colors(dark = false).let { ShareGround(it.background, it.content, it.content, own) }
-        else -> palette!!.colors(dark = true).let { ShareGround(it.accent, it.onPrimary, it.onPrimary, it) }
+        else -> palette!!.colors(dark = true).let { ShareGround(it.accent, it.onFood, it.onFood, it) }
     }
 
     companion object {

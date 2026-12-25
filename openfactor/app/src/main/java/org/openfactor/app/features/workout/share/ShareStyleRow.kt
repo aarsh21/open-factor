@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 private val Small = 62.dp
@@ -58,7 +59,8 @@ internal fun ShareStyleRow(styles: List<ShareStyle>, pages: PagerState, shape: S
         // The one in front stands in the middle, with what comes before and after it on both sides.
         val aside = with(LocalDensity.current) { (Gutter - 6.dp - (maxWidth - cell) / 2).roundToPx() }
         LaunchedEffect(pages, list, aside) {
-            snapshotFlow { pages.targetPage }.collect { page -> withFrameNanos { }; if (motion) list.animateScrollToItem(page, aside) else list.scrollToItem(page, aside) }
+            // The latest one only: a finger on the row stops it for this picture, not for the next.
+            snapshotFlow { pages.targetPage }.collectLatest { page -> withFrameNanos { }; if (motion) list.animateScrollToItem(page, aside) else list.scrollToItem(page, aside) }
         }
         LazyRow(Modifier.fillMaxWidth().testTag("share-styles").selectableGroup(), list, PaddingValues(horizontal = Gutter - 6.dp)) {
             itemsIndexed(styles, { _, style -> style }) { at, style ->

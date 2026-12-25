@@ -57,12 +57,12 @@ private class BoldType(context: Context) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = sans; textSize = 100f; letterSpacing = -.035f; fontVariationSettings = "'wght' $weight" }
     }
 
-    /** Every name as bold as it was heavy, and after it how heavy that was. What had no weight is as thin as type gets and has no number. */
+    /** Every name as bold as it was heavy, and after it how heavy that was. What had no weight is as thin as type gets and has no number. Only a number that is the record itself has its colour. */
     fun words(exercises: List<PostedExercise>, rest: Int): List<BoldWord> {
         val heaviest = exercises.mapNotNull { it.heaviestKg }.maxOrNull() ?: 1.0
         return exercises.flatMap { one ->
             val paint = sans(100 + (80 * (one.heaviestKg ?: 0.0) / heaviest).roundToInt() * 10)
-            one.name.split(' ').filter { it.isNotEmpty() }.map { BoldWord(it, paint, false) } + listOfNotNull(one.heaviest?.let { BoldWord(it, serif, one.record) })
+            one.name.split(' ').filter { it.isNotEmpty() }.map { BoldWord(it, paint, false) } + listOfNotNull(one.heaviest?.let { BoldWord(it, serif, one.sets.any { set -> set.record && set.weightKg == one.heaviestKg }) })
         } + if (rest > 0) "and $rest more".split(' ').map { BoldWord(it, serif, false) } else emptyList()
     }
 }

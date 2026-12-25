@@ -57,7 +57,7 @@ internal fun taper(lines: Int, height: Float, least: Float): List<Float> {
 }
 
 /**
- * One lift. The weights that led to it stand under it like the ground it was built on; without a way up it is there once for every rep.
+ * One lift. The weights that led to it stand under it like the ground it was built on; without a way up it is there once for every rep, or as often as can be told apart.
  * Over a photo the number itself is the window the photo is seen through.
  */
 @Composable
@@ -76,7 +76,7 @@ internal fun LayersCard(name: String, best: BestLift, shape: ShareShape, ground:
             val below = if (ground.photo != null) shape.bottom else 0.dp
             Canvas(Modifier.weight(1f).fillMaxWidth().padding(top = if (story) 16.dp else 12.dp, bottom = below)) {
                 if (ground.photo != null) window(best.headline.figure, type, ground, story, shape, below.toPx(), built())
-                else strata(best.steps.ifEmpty { List(best.reps) { best.headline.figure } }, type, plane, built())
+                else strata(best.steps.ifEmpty { List(best.reps.coerceIn(1, (size.height / 6.dp.toPx()).toInt().coerceAtLeast(1))) { best.headline.figure } }, type, plane, built())
             }
         }
     }

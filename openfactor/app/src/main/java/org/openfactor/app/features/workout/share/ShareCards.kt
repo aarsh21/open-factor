@@ -71,7 +71,7 @@ internal fun TotalCard(workout: PostedWorkout, shape: ShareShape, ground: ShareG
     } else {
         Spacer(Modifier.height(if (shape == ShareShape.STORY) 64.dp else 34.dp))
         BigHeadline(workout.total, ground)
-        RepBricks(workout.exercises.map { it.sets }.filter { it.isNotEmpty() }, ground.figure, Modifier.padding(top = 28.dp).weight(1f).fillMaxWidth(), built)
+        RepBricks(workout.columns, ground.figure, Modifier.padding(top = 28.dp).weight(1f).fillMaxWidth(), built)
     }
 }
 

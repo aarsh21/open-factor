@@ -119,7 +119,7 @@ private const val TURN = 47f
 
 /** Black and paper carry every colour the app has. On a colour the flowers are cut from that colour and its ink. */
 private fun ShareGround.flowerColours(): List<List<Color>> {
-    if (!neutral) return listOf(listOf(ink, lerp(colour, Color.White, .78f), lerp(colour, ink, .42f)))
+    if (!neutral) return listOf(listOf(deep, lerp(colour, Color.White, .78f), lerp(colour, deep, .42f)))
     fun of(palette: AppPalette) = palette.colors(dark = true)
     val (blue, yellow) = of(AppPalette.CHARCOAL).let { it.accent to it.food }
     val (orange, sand, pink) = of(AppPalette.EMBER).let { Triple(it.accent, it.complete, it.error) }

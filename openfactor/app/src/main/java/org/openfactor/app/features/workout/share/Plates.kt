@@ -60,8 +60,8 @@ private class Metal(val base: Color, val light: Color, val deep: Color) {
 private fun metals(ground: ShareGround): Pair<Metal, Metal> {
     val photo = ground.photo != null
     val coloured = photo || ground.dark
-    val base = if (photo) lerp(Color.White, Color.Black, .08f) else if (coloured) ground.figure else lerp(ground.ink, ground.colour, .08f)
-    val plain = Metal(base, if (coloured) lerp(base, Color.White, .6f) else lerp(ground.ink, ground.colour, .62f), lerp(base, Color.Black, if (coloured) .5f else .3f))
+    val base = if (photo) lerp(Color.White, Color.Black, .08f) else if (coloured) ground.figure else lerp(ground.deep, ground.colour, .08f)
+    val plain = Metal(base, if (coloured) lerp(base, Color.White, .6f) else lerp(ground.deep, ground.colour, .62f), lerp(base, Color.Black, if (coloured) .5f else .3f))
     val mark = if (photo) ground.palette.accent else ground.mark
     return plain to Metal(mark, lerp(mark, Color.White, if (photo) .6f else .8f), lerp(mark, Color.Black, .32f))
 }

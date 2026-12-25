@@ -83,7 +83,9 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     val chosen = rememberSharePhoto(photo, look) { photo = null; problem = "That photo couldn’t be opened. Choose another one." }
     val own = OF.palette
     val flat = remember(plane, own) { plane.ground(own) }
-    val ground = chosen.picture?.let { picture -> SharePlane.NIGHT.ground(own).let { ShareGround(it.colour, Color.White, Color.White, it.palette, picture, chosen::place, around = flat) } } ?: flat
+    val picture = chosen.picture
+    // Kept until it is another one, or every small picture would be drawn again with each page that is turned.
+    val ground = remember(picture, flat, own, chosen) { picture?.let { behind -> SharePlane.NIGHT.ground(own).let { ShareGround(it.colour, Color.White, Color.White, it.palette, behind, chosen::place, around = flat) } } ?: flat }
     val built = remember { Animatable(if (motion) 0f else 1f) }
     // Read before anyone gets to the picture that is made of it.
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { MuscleDrawings.loadShapes(context) } }

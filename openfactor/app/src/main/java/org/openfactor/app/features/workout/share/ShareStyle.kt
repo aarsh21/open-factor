@@ -15,8 +15,9 @@ internal fun PostedWorkout.styles(muscles: Map<String, Double>, bodies: Boolean)
         ShareStyle.BEST, ShareStyle.LAYERS -> best != null
         // Every petal is a rep.
         ShareStyle.FLOWERS -> reps > 0
-        ShareStyle.VINYL, ShareStyle.RECEIPT, ShareStyle.EXERCISES -> exercises.isNotEmpty()
-        ShareStyle.TOTAL, ShareStyle.CITY -> true
+        ShareStyle.RECEIPT, ShareStyle.EXERCISES -> exercises.isNotEmpty()
+        ShareStyle.VINYL, ShareStyle.CITY -> exercises.any { it.sets.isNotEmpty() }
+        ShareStyle.TOTAL -> true
         ShareStyle.PLATES, ShareStyle.CUTS -> exercises.any { it.heaviestKg != null }
         // One pane is a window, not ribbed glass.
         ShareStyle.GLASS -> exercises.sumOf { it.sets.size } >= FLUTES
