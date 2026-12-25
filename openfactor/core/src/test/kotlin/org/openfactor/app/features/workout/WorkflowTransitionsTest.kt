@@ -32,6 +32,7 @@ class WorkflowTransitionsTest {
         assertFalse(commands.openFromHistory(old))
         assertEquals(listOf(newer), commands.data.value.history)
         assertEquals(HistoryAction.REPEAT, commands.data.value.historyAction(newer))
+        assertEquals("a new name is not another workout", HistoryAction.REPEAT, commands.data.value.historyAction(newer.copy(name = "Before")))
         assertTrue(commands.openFromHistory(newer))
         val active = commands.data.value.active
         assertEquals(HistoryAction.RESUME, commands.data.value.historyAction(newer))
@@ -86,10 +87,5 @@ class WorkflowTransitionsTest {
         assertThrows(IllegalArgumentException::class.java) { data.withTemplateNote(duplicate.id, "two", "note") }
         val edited = data.withTemplateNote(legacy.id, "one", "note")
         assertEquals(PrescriptionSource.EXPLICIT, edited.routines.first().prescriptionSource)
-        val planned = PlannedExercise(exerciseId = "one")
-        val first = ProgramDeload.FIRST
-        assertEquals(DeloadSelection.MissingMetrics, planned.deloadSelection(first, null))
-        val override = CycleTarget(skip = true)
-        assertEquals(DeloadSelection.Override(override), planned.copy(deloadTargets = mapOf(first to override)).deloadSelection(first, null))
     }
 }

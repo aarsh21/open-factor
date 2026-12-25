@@ -14,52 +14,52 @@ import xml.etree.ElementTree as ET
 import android_offline_contract as contract
 import android_offline_device as device
 import android_offline_suite as suite
-import android_program_smoke as program
+import android_smoke_ui as ui
 
 
 class SmokeImportsTest(unittest.TestCase):
-    def test_program_and_onboarding_import_without_parsing_arguments_or_touching_a_device(self):
+    def test_helpers_and_onboarding_import_without_parsing_arguments_or_touching_a_device(self):
         code = (
             'import sys; sys.path.insert(0, sys.argv[1]); '
-            'import android_program_smoke, android_onboarding_smoke; '
-            "assert not hasattr(android_program_smoke, 'a')"
+            'import android_smoke_ui, android_onboarding_smoke; '
+            "assert not hasattr(android_smoke_ui, 'a')"
         )
         result = subprocess.run([sys.executable, '-I', '-c', code, str(Path(__file__).resolve().parent)],
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual('', result.stdout)
 
-    def test_onboarding_reuses_the_program_helpers_instead_of_executing_source_text(self):
+    def test_onboarding_reuses_the_shared_helpers_instead_of_executing_source_text(self):
         onboarding = importlib.import_module('android_onboarding_smoke')
         for name in ['adb', 'bounds', 'capture', 'configure', 'enter', 'find', 'launch', 'nodes', 'state', 'tap']:
-            self.assertIs(getattr(program, name), getattr(onboarding, name))
+            self.assertIs(getattr(ui, name), getattr(onboarding, name))
 
     def test_configure_preserves_the_cli_arguments_and_validates_the_emulator_serial(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(program, 'a', None, create=True):
+        with tempfile.TemporaryDirectory() as directory, patch.object(ui, 'a', None, create=True):
             output = Path(directory) / 'evidence'
             with patch.object(sys, 'argv', ['smoke', '--serial', 'emulator-5554', '--output', str(output)]):
-                args = program.configure('test smoke')
+                args = ui.configure('test smoke')
             self.assertEqual('emulator-5554', args.serial)
             self.assertEqual(output, args.output)
-            self.assertIs(args, program.a)
+            self.assertIs(args, ui.a)
             self.assertTrue(output.is_dir())
             for serial in ['physical-device', 'emulator-not-a-port']:
                 with self.subTest(serial=serial), patch.object(sys, 'argv', [
                     'smoke', '--serial', serial, '--output', str(output)
                 ]), patch.object(sys, 'stderr', io.StringIO()), self.assertRaises(SystemExit) as error:
-                    program.configure()
+                    ui.configure()
                 self.assertEqual(2, error.exception.code)
 
     def test_tap_preserves_clip_safety_checks_and_coordinate_calculation(self):
         node = ET.Element('node', bounds='[10,20][110,80]')
-        with patch.object(program, 'ensure_visible') as visible, patch.object(program, 'find', return_value=[node]), patch.object(program, 'adb') as adb:
-            program.tap('Save')
+        with patch.object(ui, 'ensure_visible') as visible, patch.object(ui, 'find', return_value=[node]), patch.object(ui, 'adb') as adb:
+            ui.tap('Save')
             visible.assert_called_once_with('Save', 'text', False)
             adb.assert_called_once_with('shell', 'input', 'tap', '60', '50')
         node.set('bounds', '[10,20][110,25]')
-        with patch.object(program, 'ensure_visible'), patch.object(program, 'find', return_value=[node]), patch.object(program, 'adb') as adb:
+        with patch.object(ui, 'ensure_visible'), patch.object(ui, 'find', return_value=[node]), patch.object(ui, 'adb') as adb:
             with self.assertRaisesRegex(AssertionError, 'clipped'):
-                program.tap('Save')
+                ui.tap('Save')
             adb.assert_not_called()
 
 

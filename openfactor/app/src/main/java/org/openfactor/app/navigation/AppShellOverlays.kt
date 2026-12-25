@@ -1,10 +1,7 @@
 package org.openfactor.app
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -32,33 +29,6 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
         }
         is AppScreen -> Unit
     }
-    if (navigator.programExitRequested)
-        AlertDialog(
-            onDismissRequest = { navigator.cancelProgramExit() },
-            title = { Text("Leave program draft?") },
-            text = {
-                Text(
-                    "Keep the draft to continue later, or discard these unsaved changes. Saved programs stay unchanged."
-                )
-            },
-            confirmButton = {
-                TextButton({
-                    navigator.leaveProgramDraft()
-                }) {
-                    Text("Keep draft")
-                }
-            },
-            dismissButton = {
-                TextButton({
-                    runPersistenceAction {
-                        vm.commands.discardProgramDraft()
-                        navigator.leaveProgramDraft()
-                    }
-                }) {
-                    Text("Discard draft")
-                }
-            },
-        )
     if (ui.overlay == ShellOverlay.GOALS) FoodGoals(ctx) { ui.overlay = ShellOverlay.NONE }
     if (ui.overlay == ShellOverlay.UPDATES) UpdateScreen(vm.updates) { ui.overlay = ShellOverlay.NONE }
     else UpdateOffer(vm.updates, mayAsk = ui.overlay == ShellOverlay.NONE && data.active == null && navigator.destination is AppScreen.Root) { ui.overlay = ShellOverlay.UPDATES }

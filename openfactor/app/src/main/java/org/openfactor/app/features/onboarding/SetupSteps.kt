@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
 
 /** One half of the app, as a plane it fills when chosen and a stripe on the edge when not. */
 @Composable
@@ -94,7 +95,7 @@ internal fun WeekStep(stage: SetupStage, draft: ProfileSetupDraft, named: Boolea
                     .semantics { contentDescription = DayOfWeek.of(day + 1).getDisplayName(TextStyle.FULL, locale); stateDescription = if (!on) "Rest" else workout.takeIf { named } ?: "Training" }) {
                     val size = with(LocalDensity.current) { (maxWidth * .6f).coerceAtMost(40.dp).toSp() }
                     if (named && workout != null) OnPlane({ stage.training[day].value }, MaterialTheme.colorScheme.onPrimary, Color.Transparent, Modifier.fillMaxSize()) { ink ->
-                        Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.padding(top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.BottomCenter) {
                             Text(workout, Modifier.clearAndSetSemantics { }.upright(), color = ink, maxLines = 1, softWrap = false,
                                 style = PosterTitle.copy(fontSize = size, letterSpacing = 0.sp))
                         }
@@ -113,10 +114,13 @@ internal fun WeekStep(stage: SetupStage, draft: ProfileSetupDraft, named: Boolea
     }
 }
 
-/** Reads upwards, the way a spine does. */
+/** Reads upwards, the way a spine does, and gets smaller before a letter would be cut. */
 private fun Modifier.upright() = layout { measurable, constraints ->
-    val text = measurable.measure(Constraints(maxWidth = constraints.maxHeight))
-    layout(text.height, text.width) {
-        text.placeWithLayer((text.height - text.width) / 2, (text.width - text.height) / 2) { rotationZ = -90f }
+    val text = measurable.measure(Constraints())
+    val scale = if (constraints.hasBoundedHeight) (constraints.maxHeight / text.width.coerceAtLeast(1).toFloat()).coerceAtMost(1f) else 1f
+    val wide = (text.height * scale).roundToInt()
+    val high = (text.width * scale).roundToInt()
+    layout(wide, high) {
+        text.placeWithLayer((wide - text.width) / 2, (high - text.height) / 2) { rotationZ = -90f; scaleX = scale; scaleY = scale }
     }
 }

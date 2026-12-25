@@ -144,6 +144,150 @@ class SyncStorageTest {
         assertEquals("", fixed.getJSONObject(0).getJSONObject("workout").optString("notes"))
     }
 
+    @Test fun aRetrySaysTheSameThingAfterTheServerLearnedAboutPartialReps() = fixture { store, _ ->
+        val done = workout.copy(exercises = listOf(SessionExercise(exerciseId = "row", sets = listOf(
+            LoggedSet(id = "with", weightKg = 40.0, reps = 8, partialReps = 3, completed = true), LoggedSet(id = "without", weightKg = 40.0, reps = 8, completed = true)))))
+        store.save(data.copy(history = listOf(done)))
+        val ledger = store.ledger
+        fun sets(batch: org.json.JSONArray) = (0 until batch.length()).map(batch::getJSONObject).single { it.getString("id") == done.id }.getJSONObject("workout").syncedSets()
+        val first = ledger.batch(session, partialReps = false)
+        assertTrue("an older server refuses the field, even empty", sets(first).none { it.has("partialReps") })
+        assertEquals(first.toString(), ledger.batch(session, partialReps = true).toString())
+        ledger.acknowledge(session, first, result(first, 1))
+        store.save(data.copy(history = listOf(done.copy(name = "Again"))))
+        val again = sets(ledger.batch(session))
+        assertEquals(3, again[0].getInt("partialReps"))
+        assertFalse("nothing is known of the other one, so nothing is said", again[1].has("partialReps"))
+    }
+
+    @Test fun partialRepsAreOnlySaidToBeGoneWhereSomebodyRemovedThem() = fixture { store, _ ->
+        val ledger = store.ledger
+        fun with(partials: Int?, name: String) = workout.copy(name = name, exercises = listOf(SessionExercise(id = "e", exerciseId = "row", sets = listOf(
+            LoggedSet(id = "s", weightKg = 40.0, reps = 8, partialReps = partials, completed = true)))))
+        var version = 0L
+        fun sent(next: Workout): JSONObject {
+            store.save(data.copy(history = listOf(next)))
+            val batch = ledger.batch(session)
+            ledger.acknowledge(session, batch, result(batch, ++version))
+            return batch.getJSONObject(0).getJSONObject("workout").syncedSets().single()
+        }
+        ledger.batch(session).let { ledger.acknowledge(session, it, result(it, ++version)) }
+        assertFalse(sent(with(null, "Never counted")).has("partialReps"))
+        assertEquals(3, sent(with(3, "Counted")).getInt("partialReps"))
+        assertTrue(sent(with(null, "Removed")).let { it.has("partialReps") && it.isNull("partialReps") })
+        assertTrue("whoever missed that one hears it from the next", sent(with(null, "Renamed")).let { it.has("partialReps") && it.isNull("partialReps") })
+        assertEquals(2, sent(with(2, "Counted again")).getInt("partialReps"))
+
+        // Another phone took them out. This one passes it on, and what an older app leaves out changes nothing.
+        fun receive(name: String, change: (JSONObject) -> Unit) {
+            val body = DataCodec.workoutDocument(with(null, name)).also { it.syncedSets().forEach(change) }
+            val page = ledger.page(session, JSONObject().put("cursor", version + 1).put("changes", JSONArray().put(JSONObject().put("id", workout.id).put("version", ++version).put("workout", body))))
+            val now = store.load()
+            ledger.install(page) { store.save(now.copy(history = page.merged(now))) }
+        }
+        receive("By an older app") { it.remove("partialReps") }
+        assertEquals(2, store.load().history.single().exercises.single().sets.single().partialReps)
+        receive("Taken out") { it.put("partialReps", JSONObject.NULL) }
+        assertNull(store.load().history.single().exercises.single().sets.single().partialReps)
+        receive("By an older app again") { it.remove("partialReps") }
+        assertTrue(sent(with(null, "Renamed here")).let { it.has("partialReps") && it.isNull("partialReps") })
+
+        // Two phones save the same thing at once, and the other one knew that they had been taken out.
+        fun collide(next: Workout, partials: Any?, before: () -> Unit = {}): JSONObject {
+            store.save(data.copy(history = listOf(next)))
+            val batch = ledger.batch(session)
+            before()
+            val op = batch.getJSONObject(0)
+            val theirs = JSONObject(op.getString("workout")).also { body -> body.syncedSets().forEach { if (partials == Unit) it.remove("partialReps") else it.put("partialReps", partials) } }
+            ledger.acknowledge(session, batch, JSONArray().put(JSONObject().put("opId", op.getString("opId")).put("status", "conflict").put("version", ++version).put("workout", theirs)))
+            assertTrue(ledger.conflicts().isEmpty())
+            return op.getJSONObject("workout").syncedSets().single()
+        }
+        sent(with(4, "Counted anew"))
+        receive("Never heard of it") { it.put("reps", 9) }
+        assertFalse(collide(with(null, "Both renamed it"), JSONObject.NULL).has("partialReps"))
+        assertTrue(sent(with(null, "Renamed after that")).let { it.has("partialReps") && it.isNull("partialReps") })
+        // What was counted here in the meantime is newer.
+        collide(with(null, "Both again"), JSONObject.NULL) { store.save(data.copy(history = listOf(with(5, "Counted meanwhile")))) }
+        assertEquals(5, ledger.batch(session).also { ledger.acknowledge(session, it, result(it, ++version)) }.getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+        assertFalse(sent(with(5, "Only renamed")).isNull("partialReps"))
+
+        // An older app saved the same without them: they still go up, and nobody is asked to choose.
+        collide(with(6, "Theirs says nothing"), Unit)
+        assertEquals(1, ledger.pending())
+        assertEquals(6, ledger.batch(session).also { ledger.acknowledge(session, it, result(it, ++version)) }.getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+        store.save(data.copy(history = listOf(with(7, "Waiting"))))
+        receive("Waiting") { it.remove("partialReps") }
+        assertTrue(ledger.conflicts().isEmpty())
+        assertEquals(7, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+    }
+
+    private fun counted(partials: Int?, name: String = "Mine", reps: Int = 8) = workout.copy(name = name, exercises = listOf(SessionExercise(id = "e", exerciseId = "row",
+        sets = listOf(LoggedSet(id = "s", weightKg = 40.0, reps = reps, partialReps = partials, completed = true)))))
+    private fun conflict(batch: JSONArray, theirs: Workout) = result(batch, 5, "conflict").also { it.getJSONObject(0).put("workout", DataCodec.workoutDocument(theirs)) }
+
+    @Test fun theChosenVersionWithoutPartialRepsSaysThatThereAreNone() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(null))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session)
+        ledger.acknowledge(session, batch, conflict(batch, counted(3)))
+        val page = ledger.resolve(session, ledger.conflicts().single(), keep = true)
+        ledger.install(page) { store.save(store.load()) }
+        assertTrue(ledger.conflicts().isEmpty())
+        val op = ledger.batch(session).getJSONObject(0)
+        assertEquals(5, op.getInt("baseVersion"))
+        assertTrue(op.getJSONObject("workout").syncedSets().single().let { it.has("partialReps") && it.isNull("partialReps") })
+    }
+
+    @Test fun aVersionToChooseFromHasEverythingAnOlderServerWasNotTold() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        ledger.acknowledge(session, batch, conflict(batch, counted(null, reps = 9)))
+        assertEquals(3, ledger.conflicts().single().local!!.exercises.single().sets.single().partialReps)
+        ledger.install(ledger.resolve(session, ledger.conflicts().single(), keep = true)) { store.save(store.load()) }
+        // Too large for that server is no reason to forget them either.
+        ledger.rejectedSize(session, ledger.batch(session, partialReps = false).getJSONObject(0))
+        assertTrue(ledger.oversized())
+        store.save(data.copy(history = listOf(counted(3, "Shorter"))))
+        assertEquals(3, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+    }
+
+    @Test fun partialRepsTakenOutWhileAnUploadWithoutThemWasLostAreAskedAbout() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        val theirs = conflict(batch, counted(null))
+        theirs.getJSONObject(0).getJSONObject("workout").syncedSets().single().put("partialReps", JSONObject.NULL)
+        ledger.acknowledge(session, batch, theirs)
+        assertEquals(3, ledger.conflicts().single().local!!.exercises.single().sets.single().partialReps)
+    }
+
+    @Test fun anOlderServerWithTheSameWorkoutIsNoReasonToAsk() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        ledger.acknowledge(session, batch, conflict(batch, counted(null)))
+        assertTrue(ledger.conflicts().isEmpty())
+        ledger.batch(session, partialReps = false).let { ledger.acknowledge(session, it, result(it, 6)) }
+        assertEquals(0, ledger.pending())
+    }
+
+    @Test fun aLedgerFromTheLastReleaseIsOpenedWithItsWaitingChanges() {
+        val name = "test-${newId()}"
+        context.openOrCreateDatabase("$name-sync.db", 0, null).use { old ->
+            old.execSQL("CREATE TABLE state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), snapshot TEXT NOT NULL, session TEXT, cursor INTEGER NOT NULL DEFAULT 0, synced INTEGER)")
+            old.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0)")
+            old.execSQL("INSERT INTO state(singleton,snapshot,session) VALUES(1,'{}',?)", arrayOf(session))
+            old.execSQL("INSERT INTO records(id,version,dirty) VALUES('gone',4,'null')")
+            old.version = 2
+        }
+        val ledger = SyncLedger(context, name)
+        try {
+            assertEquals("gone", ledger.batch(session).getJSONObject(0).getString("id"))
+        } finally { ledger.close(); context.deleteDatabase("$name-sync.db") }
+    }
+
     @Test fun onlyARejectedFlightCanYieldToANewerEdit() = fixture { store, _ ->
         val ledger = store.ledger
         val first = ledger.batch(session).getJSONObject(0)

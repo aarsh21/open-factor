@@ -37,12 +37,17 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 
 data class WorkoutExerciseProgress(val complete: Int, val total: Int) {
     val label: String get() = if (total == 0) "No working sets" else "$complete / $total sets"
@@ -92,13 +97,24 @@ fun WorkoutExerciseSelector(
     selected: SessionExercise?,
     onSelect: (String) -> Unit,
     onAdd: () -> Unit,
+    /** Puts an exercise at a place in the workout; false when it could not be saved. */
+    onPlace: (String, Int) -> Boolean,
 ) {
     val byId = remember(exercises) { exercises.associateBy { it.id } }
     val motion = LocalAppMotionEnabled.current
     val listState = rememberLazyListState()
-    val position = workout.exercises.indexOfFirst { it.id == selected?.id }
-    val links = remember(workout.exercises) { workout.supersetLinks() }
-    LaunchedEffect(workout.id, selected?.id, workout.exercises.map { it.id }) {
+    val ids = remember(workout.exercises) { workout.exercises.map { it.id } }
+    val reorder = rememberStripReorder(listState, workout.id, ids, onPlace)
+    val order = reorder.order?.takeIf { it.size == ids.size }
+    val shown = remember(workout.exercises, order) {
+        if (order == null) workout.exercises
+        else workout.exercises.associateBy { it.id }.let { entries -> order.mapNotNull(entries::get) }.takeIf { it.size == ids.size } ?: workout.exercises
+    }
+    val position = shown.indexOfFirst { it.id == selected?.id }
+    val links = remember(shown) { workout.copy(exercises = shown).supersetLinks() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // Not when they only change places: the strip stays where the finger left it.
+    LaunchedEffect(workout.id, selected?.id, ids.size) {
         if (position < 0) return@LaunchedEffect
         val layout = listState.layoutInfo
         val item = layout.visibleItemsInfo.firstOrNull { it.index == position }
@@ -112,11 +128,13 @@ fun WorkoutExerciseSelector(
     // the selection itself is already committed and the session body swaps instantly.
     val indicator = remember(workout.id) { Animatable(position.toFloat()) }
     LaunchedEffect(workout.id, position) {
-        if (motion && position >= 0 && indicator.value >= 0f)
+        // The one in the hand carries the mark with it.
+        if (motion && position >= 0 && indicator.value >= 0f && reorder.lifted != selected?.id)
             indicator.animateTo(position.toFloat(), tween(AppMotion.Quick, easing = AppMotion.EaseOut))
         else indicator.snapTo(position.toFloat())
     }
     val indicatorColor = MaterialTheme.colorScheme.onSurface
+    Box {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             state = listState,
@@ -127,7 +145,8 @@ fun WorkoutExerciseSelector(
                 val layout = listState.layoutInfo
                 val first = layout.visibleItemsInfo.firstOrNull() ?: return@drawWithContent
                 if (at < 0f) return@drawWithContent
-                val left = first.offset - layout.viewportStartOffset + (at - first.index) * first.size
+                val start = first.offset - layout.viewportStartOffset + (at - first.index) * first.size + reorder.shift(selected?.id)
+                val left = if (rtl) size.width - start - first.size else start
                 val width = 16.dp.toPx()
                 val height = 3.dp.toPx()
                 // Drawn outside the list's own clip: an offscreen selection must not paint over Add.
@@ -142,7 +161,7 @@ fun WorkoutExerciseSelector(
             },
             contentPadding = PaddingValues(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
         ) {
-            itemsIndexed(workout.exercises, key = { _, entry -> entry.id }) { index, entry ->
+            itemsIndexed(shown, key = { _, entry -> entry.id }) { index, entry ->
                 val exercise = byId[entry.exerciseId]
                 val title = exercise?.title ?: "Exercise"
                 val current = entry.id == selected?.id
@@ -152,22 +171,28 @@ fun WorkoutExerciseSelector(
                     .filter { it.supersetId == entry.supersetId && it.id != entry.id }
                     .joinToString(" and ") { byId[it.exerciseId]?.title ?: "Exercise" } else ""
                 val press = remember { MutableInteractionSource() }
+                val lifted = reorder.lifted == entry.id
                 NavigatorItem(
                     exercise = exercise,
                     progress = progress,
                     current = current,
                     link = link,
-                    title = title,
-                    description = "Select $title, ${index + 1} of ${workout.exercises.size}, " +
+                    lifted = lifted,
+                    moves = listOfNotNull(
+                        if (index > 0) CustomAccessibilityAction("Move $title earlier") { onPlace(entry.id, index - 1) } else null,
+                        if (index < shown.lastIndex) CustomAccessibilityAction("Move $title later") { onPlace(entry.id, index + 1) } else null,
+                    ),
+                    description = "Select $title, ${index + 1} of ${shown.size}, " +
                         "${progress.complete} of ${progress.total} working sets complete" +
                         (if (partners.isNotEmpty()) ", superset with $partners" else ""),
                     press = press,
                     onClick = { onSelect(entry.id) },
-                    modifier = Modifier.animateItem(
+                    hold = Modifier.liftToReorder(reorder, entry.id),
+                    modifier = Modifier.zIndex(if (lifted) 1f else 0f).animateItem(
                         fadeInSpec = if (motion) tween(AppMotion.State, easing = AppMotion.EaseOut) else null,
-                        placementSpec = if (motion) tween(AppMotion.State, easing = AppMotion.EaseOut) else null,
+                        placementSpec = if (motion && !lifted) tween(AppMotion.State, easing = AppMotion.EaseOut) else null,
                         fadeOutSpec = null,
-                    ),
+                    ).liftedOffStrip(reorder, entry.id),
                 )
             }
         }
@@ -175,19 +200,22 @@ fun WorkoutExerciseSelector(
             Icon(Icons.Rounded.Add, "Add exercise")
         }
     }
+    LiftedName(reorder) { id -> shown.find { it.id == id }?.let { byId[it.exerciseId]?.title ?: it.exerciseName } ?: "Exercise" }
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NavigatorItem(
     exercise: Exercise?,
     progress: WorkoutExerciseProgress,
     current: Boolean,
     link: SupersetLink,
-    title: String,
+    lifted: Boolean,
+    moves: List<CustomAccessibilityAction>,
     description: String,
     press: MutableInteractionSource,
     onClick: () -> Unit,
+    hold: Modifier,
     modifier: Modifier = Modifier,
 ) {
     val motion = LocalAppMotionEnabled.current
@@ -205,85 +233,82 @@ private fun NavigatorItem(
     val pending = if (current) onSurface.copy(alpha = .4f) else trackLine
     val complete = OF.green
     val background = OF.background
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(title) } },
-        state = rememberTooltipState(),
-        modifier = modifier,
+    val plate = OF.elevated
+    Box(
+        modifier
+            .size(NavigatorSlot, NavigatorRing + 4.dp)
+            .drawBehind {
+                // In the hand it floats over its neighbours, so it brings a surface of its own.
+                if (lifted) drawCircle(plate, size.height / 2f + 2.dp.toPx())
+                if (!link.grouped || lifted) return@drawBehind
+                // Superset members share one tonal track; adjacent items meet edge to edge.
+                val inset = 1.dp.toPx()
+                val radius = CornerRadius(size.height / 2f)
+                val none = CornerRadius.Zero
+                drawPath(Path().apply {
+                    addRoundRect(RoundRect(
+                        left = if (link.joinsPrevious) 0f else inset, top = 0f,
+                        right = if (link.joinsNext) size.width else size.width - inset, bottom = size.height,
+                        topLeftCornerRadius = if (link.joinsPrevious) none else radius,
+                        bottomLeftCornerRadius = if (link.joinsPrevious) none else radius,
+                        topRightCornerRadius = if (link.joinsNext) none else radius,
+                        bottomRightCornerRadius = if (link.joinsNext) none else radius,
+                    ))
+                }, track)
+            }
+            .selectable(
+                selected = current,
+                interactionSource = press,
+                indication = ripple(bounded = false, radius = NavigatorRing / 2),
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .then(hold)
+            .pressFeedback(press)
+            .semantics { contentDescription = description; customActions = moves },
+        contentAlignment = Alignment.Center,
     ) {
+        Canvas(Modifier.size(NavigatorRing)) {
+            val stroke = NavigatorStroke.toPx()
+            val radius = (size.minDimension - stroke) / 2f
+            val arcSize = Size(radius * 2, radius * 2)
+            val topLeft = Offset(center.x - radius, center.y - radius)
+            val total = progress.total
+            if (total == 0) {
+                drawCircle(trackLine, radius, style = Stroke(stroke))
+                return@Canvas
+            }
+            val slice = 360f / total
+            val capDegrees = Math.toDegrees((stroke / radius).toDouble()).toFloat()
+            val gap = if (total == 1) 0f else minOf(capDegrees + 8f, slice * .5f) * (1f - closed.value)
+            val sweep = slice - gap
+            val cap = if (gap > 0f) StrokeCap.Round else StrokeCap.Butt
+            // Round caps grow each arc by half the stroke at either end; inset the drawn sweep.
+            val capInset = if (cap == StrokeCap.Round) capDegrees * (1f - closed.value) else 0f
+            for (i in 0 until total) {
+                val start = -90f + i * slice + gap / 2f + capInset / 2f
+                val length = (sweep - capInset).coerceAtLeast(.1f)
+                drawArc(pending, start, length, false, topLeft, arcSize, style = Stroke(stroke, cap = cap))
+                val f = (fill.value - i).coerceIn(0f, 1f)
+                if (f > 0f) drawArc(complete, start, length * f, false, topLeft, arcSize, style = Stroke(stroke, cap = cap))
+            }
+        }
         Box(
-            Modifier
-                .size(NavigatorSlot, NavigatorRing + 4.dp)
-                .drawBehind {
-                    if (!link.grouped) return@drawBehind
-                    // Superset members share one tonal track; adjacent items meet edge to edge.
-                    val inset = 1.dp.toPx()
-                    val radius = CornerRadius(size.height / 2f)
-                    val none = CornerRadius.Zero
-                    drawPath(Path().apply {
-                        addRoundRect(RoundRect(
-                            left = if (link.joinsPrevious) 0f else inset, top = 0f,
-                            right = if (link.joinsNext) size.width else size.width - inset, bottom = size.height,
-                            topLeftCornerRadius = if (link.joinsPrevious) none else radius,
-                            bottomLeftCornerRadius = if (link.joinsPrevious) none else radius,
-                            topRightCornerRadius = if (link.joinsNext) none else radius,
-                            bottomRightCornerRadius = if (link.joinsNext) none else radius,
-                        ))
-                    }, track)
-                }
-                .selectable(
-                    selected = current,
-                    interactionSource = press,
-                    indication = ripple(bounded = false, radius = NavigatorRing / 2),
-                    role = Role.Tab,
-                    onClick = onClick,
-                )
-                .pressFeedback(press)
-                .semantics { contentDescription = description },
+            Modifier.size(NavigatorPhoto).clip(CircleShape).alpha(if (progress.done && !current) .55f else 1f)
+                .clearAndSetSemantics { },
+        ) {
+            if (exercise != null) ExerciseImage(exercise, Modifier.fillMaxSize())
+            else Box(Modifier.fillMaxSize().background(OF.elevated))
+        }
+        // The finished badge settles in from slightly smaller, never from nothing.
+        // Always composed; the animation is read only while drawing, so a closing ring never recomposes.
+        Box(
+            Modifier.align(Alignment.Center).offset(14.dp, 14.dp).size(17.dp)
+                .graphicsLayer { val badge = closed.value; alpha = badge; scaleX = .8f + .2f * badge; scaleY = .8f + .2f * badge }
+                .clip(CircleShape).background(complete).border(2.dp, background, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.size(NavigatorRing)) {
-                val stroke = NavigatorStroke.toPx()
-                val radius = (size.minDimension - stroke) / 2f
-                val arcSize = Size(radius * 2, radius * 2)
-                val topLeft = Offset(center.x - radius, center.y - radius)
-                val total = progress.total
-                if (total == 0) {
-                    drawCircle(trackLine, radius, style = Stroke(stroke))
-                    return@Canvas
-                }
-                val slice = 360f / total
-                val capDegrees = Math.toDegrees((stroke / radius).toDouble()).toFloat()
-                val gap = if (total == 1) 0f else minOf(capDegrees + 8f, slice * .5f) * (1f - closed.value)
-                val sweep = slice - gap
-                val cap = if (gap > 0f) StrokeCap.Round else StrokeCap.Butt
-                // Round caps grow each arc by half the stroke at either end; inset the drawn sweep.
-                val capInset = if (cap == StrokeCap.Round) capDegrees * (1f - closed.value) else 0f
-                for (i in 0 until total) {
-                    val start = -90f + i * slice + gap / 2f + capInset / 2f
-                    val length = (sweep - capInset).coerceAtLeast(.1f)
-                    drawArc(pending, start, length, false, topLeft, arcSize, style = Stroke(stroke, cap = cap))
-                    val f = (fill.value - i).coerceIn(0f, 1f)
-                    if (f > 0f) drawArc(complete, start, length * f, false, topLeft, arcSize, style = Stroke(stroke, cap = cap))
-                }
-            }
-            Box(
-                Modifier.size(NavigatorPhoto).clip(CircleShape).alpha(if (progress.done && !current) .55f else 1f)
-                    .clearAndSetSemantics { },
-            ) {
-                if (exercise != null) ExerciseImage(exercise, Modifier.fillMaxSize())
-                else Box(Modifier.fillMaxSize().background(OF.elevated))
-            }
-            // The finished badge settles in from slightly smaller, never from nothing.
-            // Always composed; the animation is read only while drawing, so a closing ring never recomposes.
-            Box(
-                Modifier.align(Alignment.Center).offset(14.dp, 14.dp).size(17.dp)
-                    .graphicsLayer { val badge = closed.value; alpha = badge; scaleX = .8f + .2f * badge; scaleY = .8f + .2f * badge }
-                    .clip(CircleShape).background(complete).border(2.dp, background, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Check, null, Modifier.size(11.dp), tint = OF.onComplete)
-            }
+            Icon(Icons.Rounded.Check, null, Modifier.size(11.dp), tint = OF.onComplete)
         }
     }
 }

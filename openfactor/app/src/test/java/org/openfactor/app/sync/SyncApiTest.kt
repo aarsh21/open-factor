@@ -8,6 +8,17 @@ import org.junit.Test
 
 class SyncApiTest {
     @Test
+    fun partialRepsAreLeftOutForAServerThatWouldRefuseThem() {
+        val sent = JSONArray("""[{"opId":"a","id":"w","baseVersion":0,"workout":{"exercises":[{"sets":[{"id":"s","reps":8,"partialReps":3}]}]}},{"opId":"b","id":"x","baseVersion":2,"workout":null}]""")
+        val before = sent.toString()
+        val stripped = sent.withoutPartialReps()
+        val set = stripped.getJSONObject(0).getJSONObject("workout").getJSONArray("exercises").getJSONObject(0).getJSONArray("sets").getJSONObject(0)
+        assertTrue(!set.has("partialReps") && set.getInt("reps") == 8)
+        assertTrue(stripped.getJSONObject(1).isNull("workout"))
+        assertEquals("the queued operation keeps them", before, sent.toString())
+    }
+
+    @Test
     fun serverAddressNormalizationAcceptsHttpsOriginsOnly() {
         assertEquals("https://sync.example.com", normalizeSyncServer("https://sync.example.com"))
         assertEquals("https://sync.example.com", normalizeSyncServer("  HTTPS://Sync.Example.COM/  "))

@@ -274,12 +274,11 @@ class WorkoutCommands(
     }
 
     fun moveSessionExercise(id: String, offset: Int) = editActive { w ->
-        val index = w.exercises.indexOfFirst { it.id == id }
-        val target = index + offset
-        if (index < 0 || target !in w.exercises.indices) w else w.copy(exercises = w.exercises.toMutableList().apply {
-            add(target, removeAt(index))
-        })
+        w.withExerciseMoved(id, w.exercises.indexOfFirst { it.id == id } + offset)
     }
+
+    /** A drop: the exercise lands at [index] in one saved change, however many it passed on the way. */
+    fun placeSessionExercise(id: String, index: Int) = editActive { it.withExerciseMoved(id, index) }
 
     private fun editSessionExercise(id: String, block: (SessionExercise) -> SessionExercise) = editActive { w ->
         w.copy(exercises = w.exercises.map { if (it.id == id) block(it).validateSetLinks() else it })
@@ -350,7 +349,7 @@ class WorkoutCommands(
     fun workoutNotes(notes: String) = editActive { it.copy(notes = notes) }
 
     fun discard(expectedId: String? = null) = update {
-        if (expectedId == null || it.active?.id == expectedId) it.copy(active = null) else it
+        if (expectedId == null || it.active?.id == expectedId) it.copy(active = null, startedPlace = null) else it
     }
 
     fun finish(saveTemplate: Boolean = false, expectedWorkoutId: String? = null): String? {
@@ -364,6 +363,9 @@ class WorkoutCommands(
             val now = nowMillis()
             data.copy(
                 active = null,
+                startedPlace = null,
+                splitPlace = data.startedPlace?.takeIf { it.workoutId == workout.id } ?: data.splitPlace,
+                nextSplitId = data.nextSplitId.takeIf { data.routines.none { it.id == workout.templateId } },
                 history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
                     exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty()) it else it.copy(fallbackMetrics = emptyList()) })) + data.history,
                 routines = if (saveTemplate) data.routines + Routine(name = workout.name.trim().ifBlank { "Routine" },

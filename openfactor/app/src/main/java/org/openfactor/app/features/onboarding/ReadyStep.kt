@@ -51,7 +51,7 @@ internal fun ReadyStep(stage: SetupStage, draft: ProfileSetupDraft, data: AppDat
             if (!both) Modifier.semantics(mergeDescendants = true) { }
             else Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = label, role = Role.Button) { onStart(food) }), headline)
     }
-    if (draft.trains) half(stage::trainingPlane, MaterialTheme.colorScheme.onPrimary, draft.firstDay(today, locale), counted(draft.weeklyGoal, "workout") + " a week", "Start training", false) { ink ->
+    if (draft.trains) half(stage::trainingPlane, MaterialTheme.colorScheme.onPrimary, draft.firstDay(today, locale), if (draft.days.isEmpty()) "" else counted(draft.weeklyGoal, "workout") + " a week", "Start training", false) { ink ->
         FitText(draft.firstWorkout(data), PosterTitle.copy(fontSize = size), color = ink)
     }
     if (draft.eats) goal.kcal.let { kcal ->

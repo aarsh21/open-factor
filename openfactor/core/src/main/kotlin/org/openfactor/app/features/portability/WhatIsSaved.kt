@@ -10,7 +10,6 @@ fun AppData.whatIsSaved(): List<String> = listOf(
     progressPhotos.sumOf { it.photos.size } to ("progress photo" to "progress photos"),
     healthConnect.dailySteps.size to ("day of steps" to "days of steps"),
     routines.size to ("template" to "templates"),
-    programs.size to ("program" to "programs"),
     customExercises.size to ("exercise of your own" to "exercises of your own"),
 ).filter { it.first > 0 }.map { (count, name) -> "%,d ".format(java.util.Locale.ROOT, count) + if (count == 1) name.first else name.second }
 

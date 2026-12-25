@@ -104,6 +104,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     private fun prepareLibrary(snapshot: LoadedExerciseLibrary) {
         runPersistenceAction { commands.ensureDefaultGym(snapshot.equipment.prefill("everything")) }
+        runPersistenceAction { commands.programsAsSplits() }
         _libraryReady.value = true
     }
 
@@ -216,9 +217,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun restore(backup: PreparedPhotoBackup) {
         val decoded = backup.data
-        val restored = if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
+        val restored = (if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
             GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
-        )) else decoded
+        )) else decoded).withProgramsAsSplits()
         commands.withSnapshot {
             store.ledger.restore {
                 commands.replaceData(restored) {

@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalView
 internal enum class Touch {
     /** A key or a step on a stepper. */
     KEY,
+    /** Picked up, and held until the finger lets go. */
+    LIFTED,
     /** Logged: a light touch, then a firm one, like a weight set down. */
     LOGGED,
     /** Taken back: the light half only. */
@@ -63,6 +65,7 @@ private class PhoneFeel(private val context: Context, private val view: View) : 
     override fun play(touch: Touch) {
         // Keys are the system's own: people already know how their keyboard feels.
         if (touch == Touch.KEY) { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); return }
+        if (touch == Touch.LIFTED) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); return }
         val motor = vibrator ?: return
         // A phone that refuses to vibrate must never cost anyone the record they just made.
         runCatching {
@@ -85,7 +88,7 @@ private class PhoneFeel(private val context: Context, private val view: View) : 
             Touch.LOGGED -> addPrimitive(PRIMITIVE_TICK, .5f).addPrimitive(PRIMITIVE_CLICK, 1f, 60)
             Touch.FOUND -> addPrimitive(PRIMITIVE_CLICK, .8f).addPrimitive(PRIMITIVE_CLICK, .8f, 90)
             Touch.FINISHED -> addPrimitive(PRIMITIVE_TICK, .6f).addPrimitive(PRIMITIVE_CLICK, .6f, 110).addPrimitive(PRIMITIVE_CLICK, 1f, 130)
-            Touch.UNDONE, Touch.KEY -> addPrimitive(PRIMITIVE_TICK, .7f)
+            Touch.UNDONE, Touch.KEY, Touch.LIFTED -> addPrimitive(PRIMITIVE_TICK, .7f)
         }
     }.compose()
 

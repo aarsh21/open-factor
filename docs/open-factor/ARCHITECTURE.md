@@ -6,7 +6,7 @@ Optional [history sync](SYNC.md) uses a Go server with SQLite. It is disabled un
 
 ## Ownership and dependency direction
 
-- `openfactor/core`: JVM Kotlin product code, organized under `features/<owner>`. It owns authoritative models/codecs, workout commands, program generation, training calculations, persistence ordering/status, and automatic Health Connect synchronization policy. It has no Android, Compose, asset, or application-project dependency.
+- `openfactor/core`: JVM Kotlin product code, organized under `features/<owner>`. It owns authoritative models/codecs, workout commands, splits and the conversion of old programs, training calculations, persistence ordering/status, and automatic Health Connect synchronization policy. It has no Android, Compose, asset, or application-project dependency.
 - `openfactor/app`: Android composition and presentation. The application owns library loading; `features/workout/android/WorkoutViewModel.kt` supplies storage, catalog/equipment capabilities, photo validation, notifications, coroutine lifetime and screen-facing controllers. `commands` is the actual `WorkoutCommands` instance, not a forwarded copy of its operation catalog.
 - `app/navigation`: sealed destination payloads, versioned state saving, navigation workflow state and motion. Required record IDs and caller destinations travel together. System windows, predictive-back gesture observation and root composition remain app-owned.
 - `app/features/health/android`: lifecycle/provider attachment only. `HealthConnectForegroundSyncController` in core owns the date window, once-per-visit policy, cancellation, supersession, and commit eligibility.

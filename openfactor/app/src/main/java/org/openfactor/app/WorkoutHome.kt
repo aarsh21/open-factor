@@ -27,13 +27,13 @@ fun WorkoutHome(
     onResume: () -> Unit,
     onExercise: (String) -> Unit,
     onRoutine: (Routine) -> Unit,
+    onUpNext: (UpNext) -> Unit,
     onNewRoutine: () -> Unit,
     onTemplates: () -> Unit,
     onEditRoutine: (Routine) -> Unit,
     onDeleteRoutine: (String) -> Unit,
     onHistory: () -> Unit,
     onOpenWorkout: (String) -> Unit,
-    onPrograms: () -> Unit,
     onDraft: () -> Unit,
 ) {
     var delete by remember { mutableStateOf<Routine?>(null) }
@@ -41,7 +41,7 @@ fun WorkoutHome(
     val week = remember(data.active, data.history, exercises, today) { data.trainingWeek(exercises, today = today) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val recent = remember(data.history) { recentWorkouts(data.history) }
-    val next = remember(data.history, data.routines, data.templateSplits) { data.upNext() }
+    val next = remember(data.history, data.routines, data.templateSplits, data.nextSplitId, data.splitPlace) { data.upNext() }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 112.dp),
@@ -55,15 +55,12 @@ fun WorkoutHome(
         item {
             val active = data.active
             if (active != null) ActiveWorkoutPoster(active, catalog, onResume)
-            else if (next != null) UpNextPoster(next, catalog, today) { onRoutine(next.routine) }
+            else if (next != null) UpNextPoster(next, catalog, today) { onUpNext(next) }
             else OpenDayPoster(today, onStart)
         }
         item {
             Column(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (data.active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.weight(1f))
-                    QuietAction("Programs", Icons.Rounded.CalendarMonth, onPrograms, Modifier.weight(1f))
-                }
+                if (data.active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.fillMaxWidth())
                 if (data.workoutDraft != null && data.active == null)
                     QuietAction("Continue workout draft", Icons.Rounded.Edit, onDraft, Modifier.fillMaxWidth())
             }
@@ -76,7 +73,7 @@ fun WorkoutHome(
                 QuietAction("Create template", null, onNewRoutine, Modifier.weight(1f))
             }
         }
-        items(data.routines.take(HomeTemplates), key = { it.id }) { routine ->
+        items(data.routines.take(HomeTemplates), key = { "routine-${it.id}" }) { routine ->
             TemplateRow(routine, catalog, data.active == null, { onRoutine(routine) }, onExercise,
                 { onEditRoutine(routine) }, { delete = routine }, Modifier.itemMotion(this))
         }
@@ -104,8 +101,7 @@ fun WorkoutHome(
     }
     delete?.let { routine ->
         ConfirmDialog("Delete ${routine.name}?", "Your saved workouts stay in History.", "Delete", { delete = null }, {
-            onDeleteRoutine(routine.id)
-            delete = null
+            runPersistenceAction { onDeleteRoutine(routine.id); delete = null }
         })
     }
 }

@@ -116,6 +116,7 @@ fun WorkoutSession(
             workout, exercises, selected,
             onSelect = { focus.clearFocus(); runPersistenceAction { vm.commands.selectExercise(it) } },
             onAdd = { focus.clearFocus(); onAdd() },
+            onPlace = { id, index -> runPersistenceAction { vm.commands.placeSessionExercise(id, index) } },
         )
         LazyColumn(
             Modifier.weight(1f).keypadOutsideTap(keypad) { focus.clearFocus() },

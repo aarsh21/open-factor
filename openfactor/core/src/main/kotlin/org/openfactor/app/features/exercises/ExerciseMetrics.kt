@@ -49,8 +49,9 @@ enum class SetMetric(val catalogName: String) {
         else -> value > 0.0
     }
 
+    /** Reps may carry partials, as in "8+3"; the value is the full reps. */
     fun parse(text: String, pounds: Boolean, distanceImperial: Boolean = false): Double? =
-        text.replace(',', '.').toDoubleOrNull()?.let { entered ->
+        (if (isReps && text.partialsAreValid()) text.fullReps() else text).replace(',', '.').toDoubleOrNull()?.let { entered ->
             when {
                 isLoad && pounds -> entered / 2.2046226218
                 this == DISTANCE_LONG && distanceImperial -> entered * 1609.344
@@ -107,12 +108,12 @@ fun SessionExercise.metrics(exercise: Exercise?): List<SetMetric> {
 
 fun LoggedSet.canComplete(metrics: List<SetMetric>): Boolean =
     metrics.all { metric -> metric.value(this)?.let(metric::valid) == true } &&
-        (rir == null || rir in 0..10)
+        (rir == null || rir in 0..10) && (partialReps == null || partialReps in 1..MAX_PARTIAL_REPS)
 
 fun LoggedSet.describe(metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean = false): String =
     (metrics.mapNotNull { metric ->
         metric.display(this, pounds, distanceImperial).takeIf { it.isNotEmpty() }
-            ?.let { "$it ${metric.label(pounds, distanceImperial)}" }
+            ?.let { "$it ${metric.label(pounds, distanceImperial)}" + if (metric.isReps && partialReps != null) " + $partialReps partial" else "" }
     } + listOfNotNull(rir?.let { "$it RIR" })).joinToString(" · ").ifEmpty { "Completed" }
 
 fun LoggedSet.targetDescription(): String = buildList {

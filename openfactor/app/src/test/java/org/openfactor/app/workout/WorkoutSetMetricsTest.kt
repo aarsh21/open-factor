@@ -42,12 +42,7 @@ class WorkoutSetMetricsTest {
         assertEquals(1, entry.sets.size)
         assertNull(entry.sets.single().reps)
         assertNull(entry.sets.single().weightKg)
-        val program = TrainingProgram(name = "Plan", cycleCount = 1, days = listOf(
-            ProgramDay(id = "day", exercises = listOf(PlannedExercise(
-                exerciseId = "press", cycles = listOf(CycleTarget(sets = listOf(SetTarget(repsMin = 7, repsMax = 11)))),
-            ))),
-        ))
-        val set = program.toWorkout("day", 0, 1000)!!.exercises.single().sets.single()
+        val set = Routine(name = "Plan", exerciseIds = listOf("press"), prescriptions = listOf(TemplateExercise("press", 1, 7, 11))).toWorkout(1000).exercises.single().sets.single()
         assertNull(set.reps)
         assertEquals(7, set.targetRepsMin)
         assertEquals(11, set.targetRepsMax)

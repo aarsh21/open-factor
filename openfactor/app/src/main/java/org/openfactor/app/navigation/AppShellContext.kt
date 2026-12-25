@@ -36,5 +36,9 @@ internal class AppScreenActions(
     fun openExercise(id: String) = ctx.navigator.openExercise(id, screen)
     fun openCustom() = ctx.navigator.openCustom(screen)
     fun editTemplate(routine: Routine? = null) = ctx.navigator.editTemplate(routine?.id, newId(), screen)
+    fun deleteTemplate(id: String) {
+        val removal = ctx.vm.commands.deleteRoutine(id) ?: return
+        ctx.offerUndo("${removal.routine.name} deleted", { it.canUndoRoutineRemoval(removal) }) { runPersistenceAction { ctx.vm.commands.undoRoutineRemoval(removal) } }
+    }
     fun pickExercise(id: String) = ctx.navigator.pickExercise(id, screen, ctx.navigationWorkouts)
 }

@@ -288,7 +288,7 @@ try:
     launch(); assert state() == final and photo_bytes(state()) == assets
     # Quick-log forms retain the actual caller; history edits retain Body Data.
     # Root-specific labels differ, so an unconditional Dashboard/Body Data return fails.
-    for root, label, method in [('Settings','GENERAL','close'), ('Workout','Active Program','back'), ('Exercises','Search exercises','scrim'), ('Dashboard','Customize Dashboard','drag')]:
+    for root, label, method in [('Settings','GENERAL','close'), ('Workout','Templates','back'), ('Exercises','Search exercises','scrim'), ('Dashboard','Customize Dashboard','drag')]:
         launch(); tap(root, last=True)
         tap('Shortcuts', 'content-desc'); tap('Log Photos'); target('Progress Photos')
         if root == 'Settings':

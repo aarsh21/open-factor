@@ -6,7 +6,9 @@ package org.openfactor.app
  * re-arms rest, auto-advance or effort prompts, and the row shows an error until it is valid again.
  */
 fun LoggedSet.withTypedActual(metric: SetMetric, text: String, pounds: Boolean, distanceImperial: Boolean = false): LoggedSet =
-    metric.update(this, metric.parse(text, pounds, distanceImperial))
+    metric.update(this, metric.parse(text, pounds, distanceImperial)).let { set ->
+        if (metric.isReps) set.copy(partialReps = if (set.reps == null) null else text.partialReps()) else set
+    }
 
 /** A logged set whose actuals were erased or made invalid after logging; it must be fixed before Finish. */
 fun LoggedSet.needsCorrection(metrics: List<SetMetric>): Boolean = completed && !canComplete(metrics)

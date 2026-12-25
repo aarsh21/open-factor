@@ -53,7 +53,7 @@ fun ExerciseSettingsScreen(
                         )
                         ListItem(
                             headlineContent = { Text("Do not recommend") },
-                            supportingContent = { Text("Keep this exercise in Deprioritized. Automatic program generation is not available yet.") },
+                            supportingContent = { Text("Keep this exercise in Deprioritized.") },
                             leadingContent = { Icon(Icons.Rounded.Block, null) },
                             trailingContent = { Switch(defaults.doNotRecommend, null) },
                             modifier = Modifier.toggleable(defaults.doNotRecommend, role = Role.Switch) {
@@ -102,7 +102,7 @@ fun ExerciseSettingsScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 ) { Text("Remove all exercise level overrides") }
                 Text(
-                    "Rest timer changes apply to new entries. Program rest targets take priority. Existing entries keep their workout notes and timers. Exercise notes stay pinned to the exercise, separate from workout history.",
+                    "Rest timer changes apply to new entries. Template rest targets take priority. Existing entries keep their workout notes and timers. Exercise notes stay pinned to the exercise, separate from workout history.",
                     Modifier.padding(vertical = 16.dp), color = OF.muted,
                     style = MaterialTheme.typography.bodyMedium,
                 )

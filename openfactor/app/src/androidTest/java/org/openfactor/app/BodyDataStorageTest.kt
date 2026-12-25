@@ -39,14 +39,12 @@ class BodyDataStorageTest {
                             )
                         ),
                 )
-            val program = TrainingProgram(name = "Synthetic preserved program")
+            val program = TrainingProgram(name = "Synthetic preserved program", asSplit = true)
             val training =
                 before.copy(
                     active = workout,
                     history = listOf(workout.copy(id = "finished")),
                     programs = listOf(program),
-                    activeProgramId = program.id,
-                    programDraft = program.copy(id = "draft"),
                     workoutDraft =
                         WorkoutDraft(
                             name = "Synthetic preserved composition",

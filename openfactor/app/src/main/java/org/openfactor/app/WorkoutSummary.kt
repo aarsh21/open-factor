@@ -6,17 +6,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -29,27 +35,34 @@ fun WorkoutSummary(
     onDelete: () -> Unit,
     repeatLabel: String = "Repeat workout",
     onEdit: (() -> Unit)? = null,
+    onRename: ((String) -> Unit)? = null,
     /** Saved history, for records this workout set over earlier ones. */
     history: List<Workout> = emptyList(),
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
     onDone: (() -> Unit)? = null,
+    onBottomInset: (Dp) -> Unit = {},
 ) {
-    var delete by remember(w) { mutableStateOf(false) }
+    var share by rememberSaveable(w.id) { mutableStateOf(false) }
+    // Asked about this very workout, whatever it is called by the time they answer.
+    var delete by remember(w.copy(name = "")) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }
     val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
-    Column(Modifier.fillMaxSize()) {
-        PageHeading("Workout complete", onBack, actions = {
-            if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
-            IconButton({ delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
+    val focus = LocalFocusManager.current
+    // A name that is still being typed is kept before anything else is done with the workout.
+    fun first(action: () -> Unit): () -> Unit = { focus.clearFocus(); action() }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        PageHeading("Workout complete", first(onBack), actions = {
+            if (onEdit != null) IconButton(first(onEdit)) { Icon(Icons.Rounded.Edit, "Edit workout") }
+            IconButton(first { delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
         })
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item { SummaryHero(w, compared, prefs, celebrate = onDone != null) }
+            item { SummaryHero(w, compared, prefs, celebrate = onDone != null, onRename) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
             item { Text("Workout details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
             items(trained, key = { it.id }) { entry ->
@@ -66,10 +79,14 @@ fun WorkoutSummary(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-            if (onDone != null) PrimaryAction("Done", onDone) else PrimaryAction(repeatLabel, onRepeat)
+        val density = LocalDensity.current
+        Row(Modifier.onSizeChanged { onBottomInset(with(density) { it.height.toDp() }) }.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            QuietCompanion("Share", Icons.Rounded.Share, first { share = true })
+            if (onDone != null) PrimaryAction("Done", first(onDone), Modifier.weight(1f)) else PrimaryAction(repeatLabel, first(onRepeat), Modifier.weight(1f))
         }
     }
+    if (share) ShareWorkoutPage(w, catalog, history, prefs) { share = false }
     if (delete) ConfirmDialog(
         "Delete workout?", "This permanently removes this workout from your local history.", "Delete",
         { delete = false }, onDelete,
@@ -152,7 +169,7 @@ private fun SummarySetRow(
             color = OF.muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
         else {
             metrics.forEach { metric ->
-                Text(metric.display(log, prefs.pounds, prefs.distanceImperial).ifEmpty { "—" }, Modifier.weight(1f),
+                Text(metric.entry(log, prefs.pounds, prefs.distanceImperial).ifEmpty { "—" }.withQuietPartials(OF.muted), Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
             }
             if (metrics.isEmpty()) Text("Completed", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)

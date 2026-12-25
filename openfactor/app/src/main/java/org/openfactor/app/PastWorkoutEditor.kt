@@ -31,13 +31,13 @@ fun PastWorkoutEditor(
     val prefs = data.preferences
     var panel by rememberSaveable(workout.id) { mutableStateOf<PastPanel>(PastPanel.Edit) }
     var saveError by remember { mutableStateOf<String?>(null) }
-    var invalidInputs by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var invalidInputs by remember { mutableStateOf<Map<PastField, Boolean>>(emptyMap()) }
     var date by rememberSaveable(workout.id) { mutableStateOf(workout.localDate().toString()) }
     val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
-    val setIds = workout.exercises.flatMap { it.sets }.mapTo(HashSet()) { it.id }
+    val setIds = workout.exercises.flatMapTo(HashSet()) { entry -> entry.sets.map { entry.id to it.id } }
     val error = workout.pastEditError(catalog, original = edit.original) ?: when {
         parsedDate == null -> "Enter a valid date."
-        invalidInputs.any { it.key.substringBefore(':') in setIds && it.value } -> "Check the highlighted set values."
+        invalidInputs.any { (field, invalid) -> invalid && field.entry to field.set in setIds } -> "Check the highlighted set values."
         else -> null
     }
     fun leave() { if (edit.edited != edit.original) panel = PastPanel.Discard else onDiscard() }
@@ -92,13 +92,13 @@ fun PastWorkoutEditor(
                                 val label = listOfNotNull(if (log.warmup) "Warm-up $number" else "Set $number", log.side?.label,
                                     if (component > 0) "Myo $component" else if (log.kind != SetKind.STANDARD) log.kind.label else null).joinToString(" · ")
                                 PastSetEditor(title, label, log, metrics, prefs, hasExtras = group.components.size > 1,
-                                    onInvalid = { key, invalid -> invalidInputs = invalidInputs + (key to invalid) },
+                                    onInvalid = { field, invalid -> invalidInputs = invalidInputs + (PastField(session.id, log.id, field) to invalid) },
                                     onChange = { next -> entry(session.id) { it.copy(sets = it.sets.map { s -> if (s.id == log.id) next else s }) } },
                                     onRemove = { entry(session.id) { it.withoutSet(log.id) } },
                                     onWarmup = {
                                         if (!log.warmup) {
                                             // Effort inputs disappear for the whole logical warmup, including both sides.
-                                            invalidInputs = invalidInputs - group.logs.map { "${it.id}:RIR" }.toSet()
+                                            invalidInputs = invalidInputs - group.logs.map { PastField(session.id, it.id, "RIR") }.toSet()
                                         }
                                         entry(session.id) { it.withWarmupToggled(log.id) }
                                     })
@@ -166,11 +166,13 @@ private fun PastSetEditor(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             metrics.forEach { metric -> key(set.id, metric) {
                 var text by rememberSavedText(set.id, metric, prefs.pounds, prefs.distanceImperial) { metric.display(set, prefs.pounds, prefs.distanceImperial) }
-                val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
-                SideEffect { onInvalid("${set.id}:${metric.name}", invalid) }
+                // Partial reps have a field of their own here, so "8+3" is a mistake and not eight reps.
+                fun read(value: String) = if (metric.isReps && value.hasPartials()) null else metric.parse(value, prefs.pounds, prefs.distanceImperial)
+                val invalid = (text.isNotBlank() || set.completed) && read(text) == null
+                SideEffect { onInvalid(metric.name, invalid) }
                 InputField(text, { value ->
                     text = value
-                    val parsed = metric.parse(value, prefs.pounds, prefs.distanceImperial)
+                    val parsed = read(value)
                     if (value.isBlank() || parsed != null) onChange(metric.update(set, parsed))
                 },
                     Modifier.weight(1f).semantics { contentDescription = "Edit $exercise $label ${metric.catalogName}" },
@@ -178,18 +180,9 @@ private fun PastSetEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal))
             } }
         }
-        if (!set.warmup && metrics.any { it.isReps }) {
-            var effort by rememberSavedText(set.id, set.rir) { set.rir?.toString().orEmpty() }
-            val invalid = effort.isNotBlank() && effort.toIntOrNull()?.let { it in 0..10 } != true
-            SideEffect { onInvalid("${set.id}:RIR", invalid) }
-            InputField(effort, { value ->
-                effort = value
-                val parsed = value.toIntOrNull()?.takeIf { it in 0..10 }
-                if (value.isBlank() || parsed != null) onChange(set.copy(rir = parsed))
-            },
-                Modifier.fillMaxWidth().semantics { contentDescription = "Edit $exercise $label RIR" }, label = { Text("Reps left (optional)") }, singleLine = true,
-                isError = invalid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (metrics.any { it.isReps }) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PastCountField("$exercise $label", "Partial reps", "partial reps", set.id, set.partialReps, 1..MAX_PARTIAL_REPS, Modifier.weight(1f), onInvalid) { onChange(set.copy(partialReps = it)) }
+            if (!set.warmup) PastCountField("$exercise $label", "Reps left", "RIR", set.id, set.rir, 0..10, Modifier.weight(1f), onInvalid) { onChange(set.copy(rir = it)) }
         }
         HorizontalDivider(Modifier.padding(top = 8.dp), color = OF.line)
     }
@@ -198,6 +191,26 @@ private fun PastSetEditor(
         "Change set type", { setPanel = PastSetPanel.NONE }, { setPanel = PastSetPanel.NONE; onWarmup() },
     )
 }
+
+/** A count that may be left empty, saved only while it makes sense. */
+@Composable
+private fun PastCountField(
+    row: String, label: String, name: String, setId: String, count: Int?, allowed: IntRange, modifier: Modifier,
+    onInvalid: (String, Boolean) -> Unit, onCount: (Int?) -> Unit,
+) {
+    var text by rememberSavedText(setId, name, count) { count?.toString().orEmpty() }
+    val invalid = text.isNotBlank() && text.toIntOrNull()?.let { it in allowed } != true
+    SideEffect { onInvalid(name, invalid) }
+    InputField(text, { value ->
+        text = value
+        val parsed = value.toIntOrNull()?.takeIf { it in allowed }
+        if (value.isBlank() || parsed != null) onCount(parsed)
+    }, modifier.semantics { contentDescription = "Edit $row $name" }, label = { Text(label) }, singleLine = true, isError = invalid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+}
+
+/** One value on this page. A set's id is its own only within its exercise. */
+private data class PastField(val entry: String, val set: String, val name: String)
 
 private sealed interface PastPanel : java.io.Serializable {
     data object Edit : PastPanel

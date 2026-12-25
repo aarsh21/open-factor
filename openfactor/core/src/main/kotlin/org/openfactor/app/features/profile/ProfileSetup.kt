@@ -83,7 +83,7 @@ data class ProfileSetupDraft(
         val kg = weightKg() ?: return null
         val cm = heightCm() ?: return null
         val years = age()?.takeIf { GoalPlanner.fits(kg, cm, it) } ?: return null
-        return GoalPlanner(kg, cm, years, gender, day, steps, if (trains) weeklyGoal else 0)
+        return GoalPlanner(kg, cm, years, gender, day, steps, if (trains && days.isNotEmpty()) weeklyGoal else 0)
     }
     /** What the goal is worked out for: the wish, or holding steady where losing more would be too much. */
     fun plannedAim(planner: GoalPlanner): BodyAim = (aim ?: BodyAim.HOLD).takeIf { planner.can(it, pounds) } ?: BodyAim.HOLD
@@ -118,6 +118,10 @@ data class ProfileSetupDraft(
     }
     /** The goal is the days: nobody is asked the same thing twice. */
     fun withDays(chosen: Set<Int>) = copy(days = chosen, weeklyGoal = chosen.size.coerceAtLeast(1))
+    /** No days is no weekly goal and no ready-made week: templates are waiting whenever they are wanted. */
+    fun withoutWeek() = copy(days = emptySet())
+    /** The same without naming the days. Zero is no goal. */
+    fun withWeeklyGoal(count: Int) = withDays(if (count <= 0) emptySet() else spreadDays(count))
     fun nameError(): String? = when {
         name.trim().length > 60 -> "Keep your name to 60 characters."
         else -> null
@@ -252,6 +256,8 @@ fun AppData.profileSetupDraft(today: LocalDate = LocalDate.now()): ProfileSetupD
         gender = old.gender, pounds = p.pounds, heightInFeet = false,
         weightText = current?.weightKg?.bodyWeightNumber(p.pounds, 3) ?: legacyWeight?.bodyWeightNumber(p.pounds, 3).orEmpty(),
         heightText = height?.bodyNumber(3).orEmpty(), weeklyGoal = p.weeklyWorkoutGoal ?: 3,
+        // Someone who has no goal is not given one by saving something else.
+        days = if (old.completed && p.weeklyWorkoutGoal == null) emptySet() else spreadDays(p.weeklyWorkoutGoal ?: 3),
         rateEffort = p.rateEffortAfterExercise, autoRest = p.autoRest, restSeconds = p.restSeconds,
         weightEdited = current == null && legacyWeight != null && !old.completed,
         weightSourceDate = current?.date?.toString(), weightSourceId = current?.id,
@@ -267,7 +273,7 @@ fun AppData.withProfileSetup(draft: ProfileSetupDraft, today: LocalDate = LocalD
     require(draft.validationError() == null) { draft.validationError().orEmpty() }
     val updated = copy(
         preferences = preferences.copy(displayName = draft.name.trim().ifEmpty { preferences.displayName }, pounds = draft.pounds,
-            heightInFeet = draft.heightInFeet, weeklyWorkoutGoal = draft.weeklyGoal,
+            heightInFeet = draft.heightInFeet, weeklyWorkoutGoal = draft.weeklyGoal.takeIf { draft.trains && draft.days.isNotEmpty() },
             rateEffortAfterExercise = draft.rateEffort, autoRest = draft.autoRest, restSeconds = draft.restSeconds),
         onboarding = onboarding.copy(completed = true, deferred = false, step = 0,
             name = draft.name.trim(), pounds = draft.pounds, gender = draft.gender,

@@ -42,25 +42,24 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
             // while it slides away, instead of flashing "In progress" on the way out.
             val held = remember { arrayOf(ctx.data) }
             if (ctx.navigator.contentScreen is AppScreen.Root) held[0] = ctx.data
+            fun start(routine: Routine, splitId: String? = null, day: Int = 0) = runPersistenceAction {
+                val failure = ctx.vm.commands.startRoutine(routine.id, splitId, day)
+                if (failure == null) actions.go(AppScreen.Session())
+                else ctx.scope.launch { ctx.snackbar.showSnackbar(failure) }
+            }
             WorkoutHome(
                 held[0],
                 ctx.exercises,
                 onStart = { runPersistenceAction { ctx.navigator.startWorkout(ctx.navigationWorkouts, screen) } },
                 onResume = { actions.go(AppScreen.Session()) },
                 onExercise = actions::openExercise,
-                onRoutine = { r ->
-                    runPersistenceAction {
-                        val failure = ctx.vm.commands.startRoutine(r.id)
-                        if (failure == null) actions.go(AppScreen.Session())
-                        else ctx.scope.launch { ctx.snackbar.showSnackbar(failure) }
-                    }
-                },
+                onRoutine = { start(it) },
+                onUpNext = { start(it.routine, it.splitId, it.day) },
                 onNewRoutine = { actions.editTemplate() },
                 onTemplates = { actions.go(AppScreen.Templates) },
                 onEditRoutine = { actions.editTemplate(it) },
-                onDeleteRoutine = ctx.vm.commands::deleteRoutine,
+                onDeleteRoutine = actions::deleteTemplate,
                 onDraft = { actions.go(AppScreen.WorkoutDraft) },
-                onPrograms = { actions.go(AppScreen.Programs) },
                 onHistory = { actions.go(AppScreen.History) },
                 onOpenWorkout = { actions.go(AppScreen.HistoryDetail(it, screen)) },
             )

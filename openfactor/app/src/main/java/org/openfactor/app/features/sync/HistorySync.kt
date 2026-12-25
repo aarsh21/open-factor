@@ -65,16 +65,26 @@ private fun Exception.retryable() = when (this) {
 
 private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     val api = SyncApi(session.server, session.token)
-    if (api.info() != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
+    val server = api.info()
+    if (server.id != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
     var mode = UploadMode.BATCH
+    var acceptedWithout: String? = null
     while (true) {
         currentCoroutineContext().ensureActive()
-        val waiting = ledger.batch(session.sessionId)
+        val waiting = ledger.batch(session.sessionId, server.acceptsPartialReps)
         val batch = mode.select(waiting)
         if (batch.length() == 0) break
+        val withPartials = server.acceptsPartialReps && batch.getJSONObject(0).getString("opId") != acceptedWithout
         val results = try {
-            api.push(session.generation, batch)
+            // What was frozen for a server that has since gone back to an older version is the only batch this changes.
+            api.push(session.generation, if (withPartials) batch else batch.withoutPartialReps())
         } catch (failure: SyncHttpException) {
+            if (failure.code == "operation_id_reuse" && withPartials) {
+                // It was accepted while the server was an older version, and the answer was lost: what that version was sent is what it has.
+                if (batch.length() == 1) acceptedWithout = batch.getJSONObject(0).getString("opId")
+                mode = UploadMode.SINGLE
+                continue
+            }
             if (failure.status != 413) throw failure
             // A batch refusal says nothing about which workout was too large. Retry unchanged,
             // individually; only a single rejected operation goes back to pending.
@@ -207,7 +217,7 @@ internal class HistorySync(
         check(session == null && preview == null)
         if (store.hasRecoveryPayloads()) throw RecoveryPending()
         val api = SyncApi(server)
-        val identity = api.info()
+        val identity = api.info().id
         val login = api.login(username.trim(), password, Build.MODEL.take(64).ifBlank { "Android" })
         val client = SyncApi(api.server, login.token)
         val candidate = try {
@@ -338,6 +348,11 @@ internal class HistorySync(
             state.update { s -> s.copy(error = "Disconnected locally. Revoke this device from another phone when online.") }
         }
     }
+}
+
+/** For a server that cannot store them: the partials stay on this phone and everything else still syncs. */
+internal fun org.json.JSONArray.withoutPartialReps(): org.json.JSONArray = org.json.JSONArray(toString()).also { operations ->
+    repeat(operations.length()) { operations.getJSONObject(it).optJSONObject("workout")?.syncedSets()?.forEach { set -> set.remove("partialReps") } }
 }
 
 internal enum class UploadMode {

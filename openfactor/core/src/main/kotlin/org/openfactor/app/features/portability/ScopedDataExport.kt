@@ -28,8 +28,7 @@ enum class ExportCategory(val key: String, val label: String, val group: String)
     WORKOUT_LOG_NOTES("workoutLogNotes", "Workout notes", "Training"),
     EXERCISES("exercises", "Sets by exercise", "Training"),
     MUSCLE_GROUPS("muscleGroups", "Sets by muscle", "Training"),
-    WORKOUTS("workouts", "Templates", "Training"),
-    TRAINING_PROGRAMS("trainingPrograms", "Programs", "Training"),
+    WORKOUTS("workouts", "Templates and splits", "Training"),
     CUSTOM_EXERCISES("customExercises", "Your own exercises", "Training"),
     FOOD_LOG("foodLog", "Food log", "Food"),
     OWN_FOODS("ownFoods", "Your own foods and meals", "Food"),
@@ -74,7 +73,6 @@ object ScopedDataExport {
             } else emptyList(),
             scaleWeights = if (ExportCategory.SCALE_WEIGHT in chosen) data.scaleWeights.filter { includes(it.date) } else emptyList(),
             bodyMeasurements = if (ExportCategory.BODY_METRICS in chosen) data.bodyMeasurements.filter { includes(it.date) } else emptyList(),
-            programs = if (ExportCategory.TRAINING_PROGRAMS in chosen) data.programs else emptyList(),
             routines = if (ExportCategory.WORKOUTS in chosen) data.routines else emptyList(),
             templateSplits = if (ExportCategory.WORKOUTS in chosen) data.templateSplits else emptyList(),
             customExercises = if (ExportCategory.CUSTOM_EXERCISES in chosen) data.customExercises else emptyList(),
@@ -85,7 +83,6 @@ object ScopedDataExport {
             when (category) {
                 ExportCategory.SCALE_WEIGHT -> payload.put(category.key, encoded.getJSONArray("scaleWeights"))
                 ExportCategory.BODY_METRICS -> payload.put(category.key, encoded.getJSONArray("bodyMeasurements"))
-                ExportCategory.TRAINING_PROGRAMS -> payload.put(category.key, encoded.getJSONArray("programs"))
                 ExportCategory.WORKOUTS -> {
                     payload.put(category.key, encoded.getJSONArray("routines"))
                     if (data.templateSplits.isNotEmpty()) payload.put("templateSplits", encoded.getJSONArray("templateSplits"))

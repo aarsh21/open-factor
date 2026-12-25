@@ -115,7 +115,7 @@ def back():
 
 
 def training(data):
-    return {k: data.get(k) for k in ('active', 'history', 'routines', 'programs', 'activeProgramId', 'programDraft', 'workoutDraft', 'gyms')}
+    return {k: data.get(k) for k in ('active', 'history', 'routines', 'templateSplits', 'workoutDraft', 'gyms')}
 
 
 def settings():

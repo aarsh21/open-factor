@@ -36,6 +36,9 @@ func TestHealthInfoAndJSONErrors(t *testing.T) {
 	if info["version"] != float64(1) || !strings.HasPrefix(info["serverId"].(string), "srv_") {
 		t.Fatalf("info body = %#v", info)
 	}
+	if accepts, _ := info["accepts"].([]any); len(accepts) != 1 || accepts[0] != "partialReps" {
+		t.Fatalf("info accepts = %#v", info["accepts"])
+	}
 	if infoRec.Header().Get("Cache-Control") != "no-store" ||
 		infoRec.Header().Get("X-Content-Type-Options") != "nosniff" ||
 		infoRec.Header().Get("X-Request-Id") == "" {

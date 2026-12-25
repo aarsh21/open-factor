@@ -107,6 +107,9 @@ func TestValidationRejectsInvalidWorkoutFields(t *testing.T) {
 		{"rir out of range", func(w map[string]any) {
 			w["exercises"].([]any)[0].(map[string]any)["sets"].([]any)[0].(map[string]any)["rir"] = 11
 		}},
+		{"partialReps out of range", func(w map[string]any) {
+			w["exercises"].([]any)[0].(map[string]any)["sets"].([]any)[0].(map[string]any)["partialReps"] = 0
+		}},
 		{"targetRir out of range", func(w map[string]any) {
 			w["exercises"].([]any)[0].(map[string]any)["sets"].([]any)[0].(map[string]any)["targetRir"] = 11
 		}},

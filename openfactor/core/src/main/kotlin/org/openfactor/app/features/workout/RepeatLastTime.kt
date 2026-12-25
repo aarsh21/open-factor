@@ -9,7 +9,8 @@ fun LoggedSet.withLastTime(previous: LoggedSet?, metrics: List<SetMetric>): Logg
     if (completed || previous == null) this
     else metrics.fold(this) { set, metric ->
         val last = metric.value(previous)
-        if (metric.value(set) == null && last != null && metric.valid(last)) metric.update(set, last) else set
+        if (metric.value(set) != null || last == null || !metric.valid(last)) set
+        else metric.update(set, last).let { if (metric.isReps) it.copy(partialReps = previous.partialReps) else it }
     }
 
 /** Fills the row from [previous] and logs it in one change; unchanged when values are still missing. */

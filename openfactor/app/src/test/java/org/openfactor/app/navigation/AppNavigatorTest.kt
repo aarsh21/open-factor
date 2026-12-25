@@ -18,7 +18,6 @@ class AppNavigatorTest {
         override fun startEmptySession() { operations += "start"; hasActiveWorkout = true }
         override fun addSessionExercise(exerciseId: String) { operations += "session:$exerciseId" }
         override fun addDraftExercise(exerciseId: String) { operations += "draft:$exerciseId" }
-        override fun addProgramExercise(dayId: String, exerciseId: String) { operations += "program:$dayId:$exerciseId" }
     }
 
     @Test fun saverRoundTripsEveryDestinationAndPayload() {
@@ -27,9 +26,7 @@ class AppNavigatorTest {
         val gyms = AppScreen.Gyms(AppScreen.Session())
         val destinations = listOf(
             root, AppScreen.Profile, AppScreen.BodyData, AppScreen.BodyCharts,
-            AppScreen.WeightEntry(""), AppScreen.WeightEntry("scale-id"), AppScreen.Programs,
-            AppScreen.ProgramSetup, AppScreen.ProgramEditor("day-A"),
-            AppScreen.ProgramPicker("day-B", AppScreen.ProgramEditor("day-B")), gyms,
+            AppScreen.WeightEntry(""), AppScreen.WeightEntry("scale-id"), gyms,
             AppScreen.Gym("gym-id", gyms), AppScreen.Levels, exercise,
             AppScreen.ExerciseSettings("bench", exercise), AppScreen.SessionPicker,
             AppScreen.SwapPicker("entry-7"), AppScreen.CustomExercise(root),
@@ -64,26 +61,24 @@ class AppNavigatorTest {
         assertNull(AppNavigatorSaver.restore("history"))
         assertNull(AppNavigatorSaver.restore(listOf(1, "WORKOUT", "false", "history")))
         val invalid = listOf(
-            arrayListOf<String>(), arrayListOf("2", "WORKOUT", "false", "history"),
-            arrayListOf("1", "WORKOUT", "false", "unrecognized"),
-            arrayListOf("1", "MISSING_TAB", "false", "history"),
-            arrayListOf("1", "WORKOUT", "maybe", "history"),
-            arrayListOf("1", "WORKOUT", "false", "exercise", "bench"),
-            arrayListOf("1", "WORKOUT", "false", "history", "extra"),
-            arrayListOf("1", "WORKOUT", "false", "root", "SETTINGS"),
-            arrayListOf("1", "WORKOUT", "true", "session", "false"),
-            arrayListOf("1", "WORKOUT", "false", "exercise", "", "root", "WORKOUT"),
-            arrayListOf("1", "WORKOUT", "false", "program-picker", "day", "history"),
-            arrayListOf("1", "WORKOUT", "false", "gym", "gym", "session", "false"),
-            arrayListOf("1", "WORKOUT", "false", "exercise-settings", "bench", "history"),
-            arrayListOf("1", "WORKOUT", "false", "photo-entry", "photo", "measurement-entry", "", "history"),
-            arrayListOf("1", "WORKOUT", "false", "custom", "invalid-optional", "history"),
-            arrayListOf("1", "WORKOUT", "false", "session", "true", "entry"),
-            arrayListOf("1", "WORKOUT", "false", "session", "true", "entry", ""),
-            arrayListOf("1", "SETTINGS<FOOD", "false", "root", "SETTINGS"),
-            arrayListOf("1", "FOOD<SETTINGS", "false", "root", "FOOD<SETTINGS"),
-            arrayListOf("1", "WORKOUT", "false", "food-search", "today", "LUNCH", "root", "FOOD"),
-            arrayListOf("1", "WORKOUT", "false", "food-search", "1", "LUNCH", "history"),
+            arrayListOf<String>(), arrayListOf("1", "WORKOUT", "false", "history"),
+            arrayListOf("2", "WORKOUT", "unrecognized"),
+            arrayListOf("2", "MISSING_TAB", "history"),
+            arrayListOf("2", "WORKOUT", "exercise", "bench"),
+            arrayListOf("2", "WORKOUT", "history", "extra"),
+            arrayListOf("2", "WORKOUT", "root", "SETTINGS"),
+            arrayListOf("2", "WORKOUT", "exercise", "", "root", "WORKOUT"),
+            arrayListOf("2", "WORKOUT", "programs"),
+            arrayListOf("2", "WORKOUT", "gym", "gym", "session", "false"),
+            arrayListOf("2", "WORKOUT", "exercise-settings", "bench", "history"),
+            arrayListOf("2", "WORKOUT", "photo-entry", "photo", "measurement-entry", "", "history"),
+            arrayListOf("2", "WORKOUT", "custom", "invalid-optional", "history"),
+            arrayListOf("2", "WORKOUT", "session", "true", "entry"),
+            arrayListOf("2", "WORKOUT", "session", "true", "entry", ""),
+            arrayListOf("2", "SETTINGS<FOOD", "root", "SETTINGS"),
+            arrayListOf("2", "FOOD<SETTINGS", "root", "FOOD<SETTINGS"),
+            arrayListOf("2", "WORKOUT", "food-search", "today", "LUNCH", "root", "FOOD"),
+            arrayListOf("2", "WORKOUT", "food-search", "1", "LUNCH", "history"),
         )
         invalid.forEach { assertNull("Must reject $it", AppNavigatorSaver.restore(it)) }
     }
@@ -93,7 +88,6 @@ class AppNavigatorTest {
         assertThrows(IllegalArgumentException::class.java) { AppScreen.Exercise("", root) }
         assertThrows(IllegalArgumentException::class.java) { AppScreen.SwapPicker(" ") }
         assertThrows(IllegalArgumentException::class.java) { ExerciseSwapSelection("entry", "") }
-        assertThrows(IllegalArgumentException::class.java) { AppScreen.ProgramPicker("day-A", AppScreen.ProgramEditor("day-B")) }
         assertThrows(IllegalArgumentException::class.java) {
             AppScreen.ExerciseSettings("row", AppScreen.Exercise("bench", root))
         }
@@ -101,22 +95,19 @@ class AppNavigatorTest {
         assertThrows(IllegalArgumentException::class.java) { AppScreen.CustomExercise(root, "") }
         assertThrows(IllegalArgumentException::class.java) { AppScreen.HistoryDetail("") }
         assertNull(AppNavigatorSaver.restore(arrayListOf(
-            "1", "WORKOUT", "false", "program-picker", "day-A", "program-editor", "day-B",
-        )))
-        assertNull(AppNavigatorSaver.restore(arrayListOf(
-            "1", "WORKOUT", "false", "exercise-settings", "row", "exercise", "bench", "root", "WORKOUT",
+            "2", "WORKOUT", "exercise-settings", "row", "exercise", "bench", "root", "WORKOUT",
         )))
     }
 
     @Test fun saverBoundsNestedReturnChains() {
-        val malicious = arrayListOf("1", "WORKOUT", "false")
+        val malicious = arrayListOf("2", "WORKOUT")
         repeat(40) { malicious += listOf("exercise", "bench") }
         malicious += listOf("root", "WORKOUT")
         assertNull(AppNavigatorSaver.restore(malicious))
     }
 
     @Test fun nestedDetailsKeepTheirOwnIdentityAndReturnToOriginalPicker() {
-        val picker = AppScreen.ProgramPicker("day-A", AppScreen.ProgramEditor("day-A"))
+        val picker = AppScreen.SwapPicker("entry-A")
         val navigator = AppNavigator(picker)
         navigator.openExercise("bench")
         val bench = navigator.destination as AppScreen.Exercise
@@ -157,7 +148,6 @@ class AppNavigatorTest {
 
     @Test fun pickerDispatchesEachTypedWorkflowAndRejectsQueuedSecondTap() {
         val origins = listOf(
-            AppScreen.ProgramPicker("day-2", AppScreen.ProgramEditor("day-2")),
             AppScreen.DraftPicker, AppScreen.WorkoutDraft, AppScreen.SessionPicker,
         )
         for (origin in origins) {
@@ -167,7 +157,6 @@ class AppNavigatorTest {
             navigator.pickExercise("bench", AppScreen.Exercise("bench", origin), workouts)
             navigator.pickExercise("bench", AppScreen.Exercise("bench", origin), workouts)
             val expectedOperations = when (origin) {
-                is AppScreen.ProgramPicker -> listOf("program:day-2:bench")
                 AppScreen.DraftPicker, AppScreen.WorkoutDraft -> listOf("draft:bench")
                 else -> listOf("session:bench")
             }
@@ -201,14 +190,14 @@ class AppNavigatorTest {
     }
 
     @Test fun customExerciseFromPickerReturnsAddToTheCorrectWorkflow() {
-        val picker = AppScreen.ProgramPicker("day-9", AppScreen.ProgramEditor("day-9"))
+        val picker = AppScreen.DraftPicker
         val navigator = AppNavigator(picker)
         navigator.openCustom()
         navigator.customCreated("new-exercise", navigator.destination as AppScreen.CustomExercise)
         val workouts = Workouts()
         navigator.pickExercise("new-exercise", AppScreen.Exercise("new-exercise", picker), workouts)
-        assertEquals(listOf("program:day-9:new-exercise"), workouts.operations)
-        assertEquals(picker.returnTo, navigator.destination)
+        assertEquals(listOf("draft:new-exercise"), workouts.operations)
+        assertEquals(AppScreen.WorkoutDraft, navigator.destination)
     }
 
     @Test fun departingScreenCannotRedirectCurrentScreenOrStartAWorkout() {
@@ -238,26 +227,6 @@ class AppNavigatorTest {
         assertEquals(origin, navigator.destination)
     }
 
-    @Test fun programBackRequestsConfirmationAndKeepRetainsTheTypedEditor() {
-        val editor = AppScreen.ProgramEditor("day-3")
-        val navigator = AppNavigator(editor, AppTab.SETTINGS)
-        assertNull(navigator.backDestination())
-        assertFalse(navigator.programExitRequested)
-        navigator.back()
-        assertEquals(editor, navigator.destination)
-        assertTrue(navigator.programExitRequested)
-        val copy = restored(navigator)
-        assertTrue(copy.programExitRequested)
-        copy.cancelProgramExit()
-        assertEquals(editor, copy.destination)
-        assertFalse(copy.programExitRequested)
-        copy.back()
-        copy.leaveProgramDraft()
-        assertEquals(AppScreen.Programs, copy.destination)
-        assertFalse(copy.programExitRequested)
-        assertEquals(AppScreen.Root(AppTab.SETTINGS), copy.backDestination())
-    }
-
     @Test fun measurementAndPhotoSheetsKeepExactCallerAcrossRestore() {
         val caller = AppScreen.HistoryDetail("workout", AppScreen.History)
         for (sheet in listOf(MeasurementEntry("measurement", caller), PhotoEntry("photo", caller))) {
@@ -282,8 +251,6 @@ class AppNavigatorTest {
     @Test fun sessionAndEditorUiUpdatesDoNotChangeTransitionIdentity() {
         assertEquals(AppScreen.Session().transitionKey,
             AppScreen.Session(ExerciseSwapSelection("entry", "row")).transitionKey)
-        assertEquals(AppScreen.ProgramEditor("day-A").transitionKey,
-            AppScreen.ProgramEditor("day-B").transitionKey)
         val root = AppScreen.Root()
         assertNotEquals(AppScreen.Exercise("bench", root).transitionKey,
             AppScreen.Exercise("row", root).transitionKey)

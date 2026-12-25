@@ -59,6 +59,10 @@ data class PersonalRecord(
     val previous: RecordValue,
 )
 
+/** Of one exercise's records the one worth showing: a heavier weight says more than an estimate. */
+fun List<PersonalRecord>.foremost(): PersonalRecord =
+    minBy { listOf(StrengthRecordType.HEAVIEST_WEIGHT, StrengthRecordType.ESTIMATED_ONE_REP_MAX, StrengthRecordType.BEST_SET_VOLUME).indexOf(it.type) }
+
 private const val RECORD_EPSILON = 1e-6
 
 /** Strictly larger wins; an equal value wins only if it was achieved earlier, so input order never matters. */
@@ -90,7 +94,9 @@ private fun ExerciseRecords.including(workout: Workout, set: LoggedSet): Exercis
     var next = this
     val e1rm = estimatedOneRepMaxKg(weight, reps)
     if (e1rm != null && beats(e1rm, next.estimatedOneRepMax)) next = next.copy(estimatedOneRepMax = record(e1rm))
-    if (beats(weight, next.heaviestWeight)) next = next.copy(heaviestWeight = record(weight))
+    // Of one workout's sets at the same weight, the one with more reps is the one to name.
+    fun outdoes(current: RecordValue?) = current != null && current.workoutId == workout.id && weight >= current.valueKg - RECORD_EPSILON && reps > current.reps
+    if (beats(weight, next.heaviestWeight) || outdoes(next.heaviestWeight)) next = next.copy(heaviestWeight = record(weight))
     if (beats(weight * reps, next.bestSetVolume)) next = next.copy(bestSetVolume = record(weight * reps))
     return next
 }

@@ -12,6 +12,7 @@ sealed interface KeypadKey {
         init { require(value in 0..9) }
     }
     data object Decimal : KeypadKey
+    data object Partial : KeypadKey
     data object Backspace : KeypadKey
     data object Increase : KeypadKey
     data object Decrease : KeypadKey
@@ -51,7 +52,7 @@ fun keypadEdit(
 ): KeypadEdit {
     val base = if (state.replace) "" else state.text
     return when (key) {
-        is KeypadKey.Digit -> {
+        is KeypadKey.Digit -> if (metric.isReps && base.hasPartials()) typePartial(state, key.value) else {
             val next = if (base == "0") key.value.toString() else base + key.value
             val parts = next.replace(',', '.').split('.')
             if (parts[0].length > MaxWholeDigits || (parts.size > 1 && parts[1].length > MaxFractionDigits)) state
@@ -61,10 +62,13 @@ fun keypadEdit(
             !metric.keypadDecimal || base.contains('.') || base.contains(',') -> state
             else -> KeypadEdit(base.ifEmpty { "0" } + ".", false)
         }
+        KeypadKey.Partial -> startPartials(state, metric, hint)
         KeypadKey.Backspace -> KeypadEdit(base.dropLast(1), false)
         KeypadKey.Increase, KeypadKey.Decrease -> {
             val increase = key == KeypadKey.Increase
-            val current = state.text.ifBlank { hint.orEmpty() }.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+            val shown = state.text.ifBlank { hint.orEmpty() }
+            if (metric.isReps && shown.hasPartials()) return stepPartials(shown, increase)
+            val current = shown.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
             if (current == null && !increase) return state
             val step = metric.keypadStep(pounds)
             // Snap to the step grid: 220.462 lb (a stored 100 kg) steps to 225, not 225.462.

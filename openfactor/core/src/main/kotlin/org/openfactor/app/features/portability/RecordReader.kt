@@ -105,7 +105,7 @@ internal object RecordReader {
         var id: String? = null; var rir: Int? = null; var completed = false; var warmup = false
         var repsMin: Int? = null; var repsMax: Int? = null; var targetRir: Int? = null; var assistance: Double? = null
         var duration: Double? = null; var distance: Double? = null; var kind = SetKind.STANDARD; var side: SetSide? = null
-        var pair: String? = null; var segment: String? = null
+        var pair: String? = null; var segment: String? = null; var partials: Int? = null
         fields { key ->
             when (key) {
                 "id" -> id = string()
@@ -124,10 +124,11 @@ internal object RecordReader {
                 "side" -> side = unlessNull { SetSide.valueOf(string()) }
                 "pairId" -> pair = unlessNull { string() }
                 "segmentOf" -> segment = unlessNull { string() }
+                "partialReps" -> partials = unlessNull { int() }?.also { if (it !in 1..MAX_PARTIAL_REPS) unsure() }
                 else -> skip()
             }
         }
-        return LoggedSet(id.present(), weight, reps, rir, completed, warmup, repsMin, repsMax, targetRir, assistance, duration, distance, kind, side, pair, segment)
+        return LoggedSet(id.present(), weight, reps, rir, completed, warmup, repsMin, repsMax, targetRir, assistance, duration, distance, kind, side, pair, segment, partials)
     }
 
     private fun JsonBytes.foodEntry(): FoodEntry {

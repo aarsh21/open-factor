@@ -116,6 +116,7 @@ internal fun Workout.conflictFacts(clock24Hour: Boolean): List<Pair<String, Stri
                 set.side?.label,
                 set.weightKg?.let { "$it kg" },
                 set.reps?.let { "$it reps" },
+                set.partialReps?.let { "$it partial reps" },
                 set.rir?.let { "$it RIR" },
                 set.assistanceKg?.let { "$it kg assisted" },
                 set.durationSeconds?.let { "$it s" },

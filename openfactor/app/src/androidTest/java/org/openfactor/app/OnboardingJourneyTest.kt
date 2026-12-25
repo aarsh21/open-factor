@@ -131,6 +131,32 @@ class OnboardingJourneyTest {
         }
     }
 
+    @Test fun aSplitIsNotNeededToStartTraining() = journey(AppData()) { store, activity ->
+        await("Get started")
+        compose.onNodeWithText("Get started").performClick()
+        await("What will you log?")
+        half("Food").performClick()
+        next("Pick your days")
+        compose.onNodeWithText("Not now").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("Pick your days").fetchSemanticsNodes().isEmpty() }
+        // One question back: the days are open again, and Continue waits for one.
+        activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        await("Pick your days")
+        day("Monday").assertIsOff()
+        compose.onNodeWithText("Continue").assertDoesNotExist()
+        compose.onNodeWithText("Not now").performClick()
+        if (healthConnectAvailability(context) != HealthConnectAvailability.UNAVAILABLE) { await("Health Connect"); next("Your weight") } else await("Your weight")
+        next("You’re set")
+        compose.onNodeWithText("workouts a week", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Start training").performClick()
+        await("Start workout")
+        store.load().let { data ->
+            assertTrue(data.onboarding.completed)
+            assertNull(data.preferences.weeklyWorkoutGoal)
+            assertTrue(data.routines.isEmpty() && data.templateSplits.isEmpty())
+        }
+    }
+
     @Test fun someoneWhoOnlyWantsFoodStartsOnFood() = journey(AppData()) { store, _ ->
         await("Get started")
         compose.onNodeWithText("Get started").performClick()

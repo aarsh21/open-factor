@@ -145,10 +145,10 @@ class WorkoutClientAcceptanceTest {
         assertOnlyOneStart(AppData()) { client, name -> client.start(name) }
     }
 
-    @Test fun queuedProgramStartsRecheckTheirPrerequisitesInsideTheTransaction() {
-        val plan = TrainingProgram(name = "Plan", days = listOf(ProgramDay(name = "A", exercises = listOf(PlannedExercise(exerciseId = "bench")))))
-        assertOnlyOneStart(AppData(programs = listOf(plan))) { client, _ ->
-            client.startProgramDay(plan.id, plan.days.single().id, 0)
+    @Test fun queuedTemplateStartsRecheckTheirPrerequisitesInsideTheTransaction() {
+        val template = Routine(name = "A", exerciseIds = listOf("bench"))
+        assertOnlyOneStart(AppData(routines = listOf(template), customExercises = listOf(Exercise("bench", "Bench", "Chest", "Barbell", custom = true)))) { client, _ ->
+            client.startRoutine(template.id)
         }
     }
 

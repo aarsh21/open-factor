@@ -36,8 +36,13 @@ internal data class TemplateEditorInput(val id: String, val name: String, val ta
 internal fun templateTargetSummary(input: TemplateTargetInput): String = buildString {
     append(input.sets.ifBlank { "—" }); append(if (input.sets == "1") " set" else " sets")
     if (input.min.isNotBlank() || input.max.isNotBlank()) {
-        append(" · "); append(input.min.ifBlank { input.max })
-        if (input.min.isNotBlank() && input.max.isNotBlank() && input.max != input.min) { append("–"); append(input.max) }
+        append(" · ")
+        append(when {
+            input.min.isBlank() -> "≤${input.max}"
+            input.max.isBlank() -> "${input.min}+"
+            input.max == input.min -> input.min
+            else -> "${input.min}–${input.max}"
+        })
         append(" reps")
     }
 }

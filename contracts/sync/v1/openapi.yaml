@@ -61,6 +61,7 @@ paths:
               example:
                 serverId: stable-random-server-id
                 version: 1
+                accepts: [partialReps]
   /v1/sessions:
     post:
       tags: [sessions]
@@ -316,6 +317,11 @@ components:
           type: integer
           enum: [1]
           description: Supported API version.
+        accepts:
+          type: array
+          items:
+            type: string
+          description: Optional fields added after the first v1 release that this server stores. Absent on older servers, which refuse them.
     LoginRequest:
       type: object
       required: [username, password, device]
@@ -695,3 +701,9 @@ components:
           minLength: 1
           nullable: true
           description: For Myo extra components, ID of the MYO root set.
+        partialReps:
+          type: integer
+          minimum: 1
+          maximum: 999
+          nullable: true
+          description: Partial reps after the full reps, never counted in reps. Send only to a server whose info accepts partialReps.

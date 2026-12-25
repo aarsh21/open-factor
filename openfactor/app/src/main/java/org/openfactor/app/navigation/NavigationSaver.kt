@@ -5,7 +5,7 @@ import androidx.compose.runtime.saveable.Saver
 /** Versioned, primitive-only Compose state. No Bundle/JSON/platform dependency in the model. */
 internal val AppNavigatorSaver: Saver<AppNavigator, Any> = Saver(
     save = { navigator ->
-        arrayListOf("1", navigator.root.savedName(), navigator.programExitRequested.toString()).apply {
+        arrayListOf("2", navigator.root.savedName()).apply {
             writeDestination(navigator.destination)
         }
     },
@@ -13,14 +13,12 @@ internal val AppNavigatorSaver: Saver<AppNavigator, Any> = Saver(
         runCatching {
             // Saved state may originate from an older host or a malformed registry value.
             val reader = NavigationReader(saved as List<*>)
-            require(reader.next() == "1")
+            require(reader.next() == "2")
             val root = rootNamed(reader.next())
-            val programExit = reader.next().toBooleanStrict()
             val destination = reader.destination()
             require(reader.finished)
             require(destination !is AppScreen.Root || destination == root)
-            require(!programExit || destination is AppScreen.ProgramEditor || destination == AppScreen.ProgramSetup)
-            AppNavigator(destination, root.tab, root.from).also { if (programExit) it.requestProgramExit() }
+            AppNavigator(destination, root.tab, root.from)
         }.getOrNull()
     },
 )
@@ -46,10 +44,6 @@ private fun MutableList<String>.writeDestination(destination: AppDestination) {
         AppScreen.BodyData -> add("body-data")
         AppScreen.BodyCharts -> add("body-charts")
         is AppScreen.WeightEntry -> { add("weight-entry"); add(destination.entryId) }
-        AppScreen.Programs -> add("programs")
-        AppScreen.ProgramSetup -> add("program-setup")
-        is AppScreen.ProgramEditor -> { add("program-editor"); add(destination.selectedDayId) }
-        is AppScreen.ProgramPicker -> { add("program-picker"); add(destination.dayId); child(destination.returnTo) }
         is AppScreen.Gyms -> { add("gyms"); child(destination.returnTo) }
         is AppScreen.Gym -> { add("gym"); add(destination.gymId); child(destination.returnTo) }
         AppScreen.Levels -> add("levels")
@@ -97,10 +91,6 @@ private class NavigationReader(private val values: List<*>) {
             "body-data" -> AppScreen.BodyData
             "body-charts" -> AppScreen.BodyCharts
             "weight-entry" -> AppScreen.WeightEntry(next()) // Empty identifies a new entry.
-            "programs" -> AppScreen.Programs
-            "program-setup" -> AppScreen.ProgramSetup
-            "program-editor" -> AppScreen.ProgramEditor(next())
-            "program-picker" -> AppScreen.ProgramPicker(id(), screen() as AppScreen.ProgramEditor)
             "gyms" -> AppScreen.Gyms(screen())
             "gym" -> AppScreen.Gym(id(), screen() as AppScreen.Gyms)
             "levels" -> AppScreen.Levels

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check current profile setup and floating navigation on a disposable emulator.
 
-Leaves a synthetic local profile, but preserves workout/program/body records.
+Leaves a synthetic local profile, but preserves workout/split/body records.
 Never accesses source apps or grants Health Connect access.
 Run with --serial emulator-... --output /private/evidence/path.
 """
@@ -10,7 +10,7 @@ import subprocess
 import time
 from contextlib import contextmanager
 
-from android_program_smoke import (
+from android_smoke_ui import (
     E, adb, bounds, capture, configure, enter, find, launch, nodes, state, tap,
 )
 
@@ -81,7 +81,7 @@ def clear_field(description):
 def assert_enabled(label, expected):
     # The text can be a child of the actual disabled button in UIAutomator.
     find(label)
-    root = E.fromstring(adb('shell', 'cat', '/sdcard/of-program.xml'))
+    root = E.fromstring(adb('shell', 'cat', '/sdcard/of-smoke.xml'))
     parents = {child: parent for parent in root.iter() for child in parent}
     matches = [n for n in root.iter('node') if n.get('text') == label]
     assert len(matches) == 1, (label, len(matches))
@@ -274,7 +274,7 @@ def complete_setup(before):
 
 def nav_targets(expected=None):
     nodes()
-    root = E.fromstring(adb('shell', 'cat', '/sdcard/of-program.xml'))
+    root = E.fromstring(adb('shell', 'cat', '/sdcard/of-smoke.xml'))
     parents = {child: parent for parent in root.iter() for child in parent}
     found, selected = {}, []
     for node in root.iter('node'):

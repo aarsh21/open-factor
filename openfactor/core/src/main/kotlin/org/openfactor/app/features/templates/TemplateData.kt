@@ -29,6 +29,8 @@ const val TEMPLATE_NOTE_LIMIT = 1000
 
 /** Seven slots, in order. Null is an intentional rest day, never a missing workout. */
 data class TemplateSplit(val id: String = newId(), val name: String, val days: List<String?>)
+/** One template can be several days of a week. This is the one [workoutId] was started from. */
+data class SplitPlace(val workoutId: String, val splitId: String, val day: Int)
 data class StarterTemplateDay(val name: String, val prescriptions: List<TemplateExercise>)
 data class StarterTemplateSplit(val id: String, val name: String, val days: List<StarterTemplateDay?>)
 data class MaterializedTemplateSplit(val routines: List<Routine>, val split: TemplateSplit)
@@ -94,7 +96,7 @@ fun AppData.withSavedRoutine(routine: Routine, catalog: List<Exercise>): AppData
 
 fun AppData.withStarterSplit(preset: StarterTemplateSplit, catalog: List<Exercise>): AppData {
     val materialized = preset.materialize(catalog)
-    return copy(routines = routines + materialized.routines, templateSplits = templateSplits + materialized.split)
+    return copy(routines = routines + materialized.routines, templateSplits = templateSplits + materialized.split, nextSplitId = materialized.split.id)
 }
 
 /** Legacy id-only templates gain equivalent one-set prescriptions so the note has a home. */
@@ -109,10 +111,11 @@ fun AppData.withTemplateNote(routineId: String, exerciseId: String, note: String
     return copy(routines = routines.map { if (it.id == routineId) it.copy(prescriptions = prescriptions) else it })
 }
 
-fun AppData.withStartedRoutine(id: String, catalog: List<Exercise>, now: Long): AppData {
+fun AppData.withStartedRoutine(id: String, catalog: List<Exercise>, now: Long, splitId: String? = null, day: Int = 0): AppData {
     require(active == null) { "Finish or discard the active workout first." }
     val routine = routines.find { it.id == id } ?: throw IllegalArgumentException("This template is no longer available.")
-    return copy(active = routine.toWorkout(now, exerciseDefaults, catalog).copy(routineId = routine.id))
+    val workout = routine.toWorkout(now, exerciseDefaults, catalog).copy(routineId = routine.id)
+    return copy(active = workout, startedPlace = splitId?.let { SplitPlace(workout.id, it, day) })
 }
 
 object TemplateCodec {

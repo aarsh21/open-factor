@@ -41,7 +41,7 @@ internal fun SessionExerciseItem(
     val metrics = remember(e) { e.loggingMetrics() }
     var panel by rememberSaveable(se.id) { mutableStateOf(ExercisePanel.NONE) }
     // Saveable, so a half-written note's dialog comes back after rotation or process death.
-    val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
+    val sourceRoutine = data.routines.find { it.id == workout.templateId }?.takeIf { se.exerciseId in it.exerciseIds }
     val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
     // Last time's logs, paired row by row: shown as hints in empty fields. Only the row's own ✓ accepts them.
     // The nth entry of an exercise today pairs with the nth entry of it last time.
@@ -85,8 +85,8 @@ internal fun SessionExerciseItem(
                         }, enabled = se.sets.isNotEmpty())
                         DropdownMenuItem(text = { Text("Create superset…") }, enabled = workout.exercises.size > 1, onClick = { panel = ExercisePanel.SUPERSET })
                         if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
-                        DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
-                        DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
+                        if (workout.exercises.first().id != se.id) DropdownMenuItem(text = { Text("Move earlier") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
+                        if (workout.exercises.last().id != se.id) DropdownMenuItem(text = { Text("Move later") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
                         DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { panel = ExercisePanel.REMOVE })
                     }
                 }

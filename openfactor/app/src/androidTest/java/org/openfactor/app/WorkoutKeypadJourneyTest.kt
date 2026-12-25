@@ -74,7 +74,9 @@ class WorkoutKeypadJourneyTest {
             key("Next field").performClick()
             field(1, "reps (Reps)").assertIsFocused()
             keypad().assertIsDisplayed()
-            key("Decimal point").assertIsNotEnabled()
+            // Reps have no decimals; that key counts partial reps instead.
+            key("Decimal point").assertDoesNotExist()
+            key("Add partial reps").assertIsDisplayed()
             key("1").performClick()
             key("0").performClick()
             field(1, "reps (Reps)").assertTextEquals("10")

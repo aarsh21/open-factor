@@ -102,7 +102,14 @@ func applyPushOperations(ctx context.Context, tx *sql.Tx, accountID string, oper
 		}
 		var storedWorkoutValue any
 		if !op.delete {
-			storedWorkoutValue = string(op.workoutCanonical)
+			workout, err := keepUnsaidPartialReps(op.workoutCanonical, currentWorkout.String)
+			if err != nil {
+				return nil, nil, err
+			}
+			if len(workout) > maxWorkoutBytes {
+				return nil, &apiError{status: http.StatusRequestEntityTooLarge, code: "payload_too_large"}, nil
+			}
+			storedWorkoutValue = string(workout)
 		}
 		if _, err := tx.ExecContext(
 			ctx,

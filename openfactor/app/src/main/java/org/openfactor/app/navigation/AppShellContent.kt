@@ -109,6 +109,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
                     bottom = when (currentDestination) {
                         is AppScreen.Root -> if (currentDestination.showsBar) 94.dp else 0.dp
                         is AppScreen.Session -> ctx.ui.sessionInset
+                        is AppScreen.HistoryDetail -> ctx.ui.summaryInset
                         is AppScreen.FoodSearch, is AppScreen.FoodMeal -> 76.dp // Above what the page ends with.
                         else -> 0.dp
                     }

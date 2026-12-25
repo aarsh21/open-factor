@@ -73,7 +73,7 @@ class ExerciseSelectionJourneyTest {
         compose.setContent {
             OpenFactorTheme {
                 WorkoutExerciseSelector(current, listOf(flat, incline), current.exercises.first { it.id == current.selectedExerciseId },
-                    onSelect = { current = current.copy(selectedExerciseId = it) }, onAdd = { additions++ })
+                    onSelect = { current = current.copy(selectedExerciseId = it) }, onPlace = { _, _ -> false }, onAdd = { additions++ })
             }
         }
         // The strip identifies exercises by photo and progress ring; its tabs carry the names.

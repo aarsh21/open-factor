@@ -154,10 +154,7 @@ def contract(device, ui):
         progressPhotos=[{'id': 'unrelated-photo', 'date': '2026-01-06',
                          'photos': dict(zip(['front', 'back'], assets))}],
         history=[{'id': 'retained-session', 'name': 'Unrelated saved workout', 'startedAt': 1000,
-                  'finishedAt': 73000, 'exercises': [], 'notes': 'Keep these unrelated notes'}],
-        programs=[{'id': 'retained-program', 'name': 'Unrelated plan', 'cycleCount': 3,
-                   'color': 4294913866, 'days': [{'id': 'rest', 'name': 'Rest', 'exercises': []}]}],
-        activeProgramId='retained-program')
+                  'finishedAt': 73000, 'exercises': [], 'notes': 'Keep these unrelated notes'}])
     toggles = [('Reps in reserve', 'showRir'), ('Exercise Auto-Next', 'exerciseAutoNext'),
                ('Keep Alive', 'keepAlive'), ('Workout Timer', 'showWorkoutTimer'),
                ('Bodyweight Contribution', 'showBodyweightContribution')]
@@ -243,7 +240,7 @@ def contract(device, ui):
     ui.target('Restore Backup?')
     ui.tap('Restore')
     ui.target('Restore Backup')
-    assert not any(ui.state()[key] for key in ['scaleWeights', 'bodyMeasurements', 'progressPhotos', 'history', 'programs'])
+    assert not any(ui.state()[key] for key in ['scaleWeights', 'bodyMeasurements', 'progressPhotos', 'history', 'routines'])
     assert not device.adb('shell', 'run-as', PACKAGE, 'ls', 'no_backup/progress-photos').split()
     ui.tap('Restore Backup')
     ui.choose(name)

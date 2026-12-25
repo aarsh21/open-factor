@@ -61,8 +61,8 @@ class TemplateJourneyTest {
             // Clear the floating navigation before a real touch on compact CI viewports.
             compose.onRoot().performTouchInput { swipeUp(startY = height * .65f, endY = height * .35f) }
             compose.onNodeWithText("Browse splits").assertIsDisplayed().performClick()
-            awaitText("Starter splits")
-            compose.onNodeWithText("Upper / Lower").performScrollTo().performClick()
+            awaitText("Ready-made splits")
+            lazyNode(hasText("Upper / Lower")).performClick()
             awaitText("Use split")
             compose.onNodeWithText("Day 1").assertExists()
             compose.onNodeWithContentDescription("Day 3, Rest").performClick()

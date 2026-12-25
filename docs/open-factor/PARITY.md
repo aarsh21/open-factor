@@ -96,10 +96,10 @@ starts derived or explicit deload sessions through the real caller. The local
 draft Save/Cancel policy is an adaptation. The worker's 93 JVM tests, six native
 TrainingFlow tests, and synthetic UI checks pass. Affected normal and 1.3×
 renders were inspected. Parent combined-APK acceptance remains separate. See the
-[deload contract and progression limits](PROGRESSION-DELOAD.md).
+deload contract and progression limits (removed with programs in 0.23.0).
 The selected-template materializer and deload transformation do not recover
 exercise selection, the history-dependent strength profile, or calendar placement.
-See [manual programs](PROGRAMS.md) and the private `program-recovery/REPORT.md`.
+See [splits, which replaced programs in 0.23.0](SPLITS.md), and the private `program-recovery/REPORT.md`.
 
 ## Corrupt playback-cache recovery, October 23
 

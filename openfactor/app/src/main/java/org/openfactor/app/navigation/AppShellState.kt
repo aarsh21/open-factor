@@ -30,6 +30,8 @@ internal class AppShellUiState(
     var bodyChartMetric by bodyChartMetricState
     var bodyChartRange by bodyChartRangeState
     var sessionInset by sessionInsetState
+    /** How much of a finished workout's page its buttons take, however tall its words make them. */
+    var summaryInset by mutableStateOf(0.dp)
     /** A food just created in the editor, whose amount the search page asks for next. */
     var foodToLog by foodToLogState
     /** The sentence a meal was read from, for the search it goes back to. */

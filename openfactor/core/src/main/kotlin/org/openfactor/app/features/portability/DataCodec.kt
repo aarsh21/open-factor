@@ -22,6 +22,7 @@ object DataCodec {
             .put("side", side?.name)
             .put("pairId", pairId)
             .put("segmentOf", segmentOf)
+            .put("partialReps", partialReps)
 
     private fun SessionExercise.json() =
         JSONObject()
@@ -137,6 +138,9 @@ object DataCodec {
             )
         },
         Part("templateSplits", { it.templateSplits }) { d -> JSONArray(d.templateSplits.map { TemplateCodec.encodeSplit(it) }) },
+        Part("nextSplitId", { it.nextSplitId }) { d -> d.nextSplitId },
+        Part("splitPlace", { it.splitPlace }) { d -> d.splitPlace?.let(::placeDocument) },
+        Part("startedPlace", { it.startedPlace }) { d -> d.startedPlace?.let(::placeDocument) },
         Part("favorites", { it.favorites }) { d -> JSONArray(d.favorites.toList()) },
         Part("customExercises", { it.customExercises }) { d -> JSONArray(d.customExercises.map { it.json() }) },
         Part("exerciseDefaults", { it.exerciseDefaults }) { d -> ExerciseDefaultsCodec.encode(d.exerciseDefaults) },
@@ -190,6 +194,9 @@ object DataCodec {
     // Missing legacy fields have defaults; malformed present fields must not erase saved records.
     private fun JSONObject.array(k: String) = if (has(k)) getJSONArray(k) else JSONArray()
 
+    private fun placeDocument(place: SplitPlace) = JSONObject().put("workoutId", place.workoutId).put("splitId", place.splitId).put("day", place.day)
+    private fun place(j: JSONObject) = SplitPlace(j.getString("workoutId"), j.getString("splitId"), j.getInt("day"))
+
     private fun JSONObject.optionalObject(k: String): JSONObject? =
         if (isNull(k)) null else getJSONObject(k)
 
@@ -222,6 +229,7 @@ object DataCodec {
                     side = if (s.isNull("side")) null else SetSide.valueOf(s.getString("side")),
                     pairId = if (s.isNull("pairId")) null else s.getString("pairId"),
                     segmentOf = if (s.isNull("segmentOf")) null else s.getString("segmentOf"),
+                    partialReps = if (s.isNull("partialReps")) null else s.getInt("partialReps").also { require(it in 1..MAX_PARTIAL_REPS) { "Invalid partial reps" } },
                 )
             },
             optString("notes"),
@@ -361,6 +369,9 @@ object DataCodec {
             },
             templateSplits = TemplateCodec.decodeSplits(j.array("templateSplits"), routines),
             nutrition = NutritionCodec.decode(j.optionalObject("nutrition"), foodOverride),
+            nextSplitId = if (j.isNull("nextSplitId")) null else j.getString("nextSplitId"),
+            splitPlace = j.optionalObject("splitPlace")?.let(::place),
+            startedPlace = j.optionalObject("startedPlace")?.let(::place),
         )
     }
 

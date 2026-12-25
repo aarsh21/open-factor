@@ -22,12 +22,12 @@ class GymStorageTest {
         try {
             val workout = Workout(name = "Preserved workout", exercises = listOf(SessionExercise(
                 exerciseId = "existing", notes = "Entry note", sets = listOf(LoggedSet(weightKg = 37.25, reps = 9, completed = true)))))
-            val plan = TrainingProgram(name = "Preserved plan")
+            val plan = TrainingProgram(name = "Preserved plan", asSplit = true)
             val legacyGym = GymProfile(name = "Inventory gym", equipmentIds = setOf("unknown"), weightsKg = mapOf("unknown" to listOf(0.0, 1.25)))
             val baseline = vm.data.value.copy(
                 active = workout, history = listOf(workout.copy(id = "finished")),
                 workoutDraft = WorkoutDraft(name = "Preserved draft", exercises = workout.exercises),
-                programs = listOf(plan), programDraft = plan.copy(id = "draft-plan"), activeProgramId = plan.id,
+                programs = listOf(plan),
                 exerciseDefaults = mapOf("existing" to ExerciseDefaults("Pinned", 35, true)),
                 scaleWeights = listOf(ScaleWeightRecord(weightKg = 83.125)),
                 bodyMeasurements = listOf(BodyMeasurementRecord(centimeters = mapOf(BodyMeasurement.WAIST to 87.5))),

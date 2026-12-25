@@ -12,14 +12,19 @@ import org.json.JSONObject
  * before commit can only orphan a new archive; the last committed pointer remains valid.
  * SQL NULL means no change. JSON "null" is an explicit deletion.
  */
-internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 2) {
+internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), snapshot TEXT NOT NULL, session TEXT, cursor INTEGER NOT NULL DEFAULT 0, synced INTEGER)")
-        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0, cleared TEXT, whole TEXT)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion == 1) db.execSQL("ALTER TABLE records ADD COLUMN oversized INTEGER NOT NULL DEFAULT 0")
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE records ADD COLUMN cleared TEXT")
+            // The body of a flight that had to leave something out for an older server.
+            db.execSQL("ALTER TABLE records ADD COLUMN whole TEXT")
+        }
     }
 
     private inline fun <T> transaction(action: SQLiteDatabase.() -> T): T {
@@ -61,9 +66,9 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
         if (before === after) return
         val old = before.associateByTo(mutableMapOf()) { it.id }
         require(old.size == before.size && after.map { it.id }.toSet().size == after.size)
-        fun enqueue(id: String, body: String) {
+        fun enqueue(id: String, body: String, cleared: Set<SetKey> = emptySet()) {
             execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(id))
-            execSQL("UPDATE records SET dirty=?,oversized=0 WHERE id=?", arrayOf(body, id))
+            execSQL("UPDATE records SET dirty=?,oversized=0,cleared=? WHERE id=?", arrayOf(body, cleared.stored(), id))
         }
         after.forEach { workout ->
             val previous = old.remove(workout.id)
@@ -74,11 +79,28 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                     val name = entry.exerciseName ?: names[entry.exerciseId]
                     if (name != null) entries.getJSONObject(i).put("exerciseName", name)
                 }
-                enqueue(workout.id, payload.toString())
+                val cleared = workout.withoutPartials() intersect (cleared(workout.id) + previous?.withPartials().orEmpty())
+                payload.sayWherePartialsWereRemoved(cleared)
+                enqueue(workout.id, payload.toString(), cleared)
             }
         }
         old.values.filter { it.finishedAt != null }.forEach { enqueue(it.id, "null") }
     }
+
+    private fun SQLiteDatabase.cleared(id: String): Set<SetKey> = rawQuery("SELECT cleared FROM records WHERE id=?", arrayOf(id)).use { row ->
+        if (!row.moveToFirst() || row.isNull(0)) emptySet() else JSONArray(row.getString(0)).let { keys ->
+            (0 until keys.length()).mapTo(HashSet()) { at -> keys.getJSONArray(at).let { SetKey(it.getString(0), it.getString(1)) } }
+        }
+    }
+
+    /** What is taken out now that the server's [body] is known too. What is waiting to go up is newer and has the last word. */
+    private fun SQLiteDatabase.heard(id: String, body: String): Set<SetKey> {
+        val known = clearedBy(body, cleared(id))
+        return waiting(id)?.let { clearedBy(it, known) } ?: known
+    }
+
+    private fun SQLiteDatabase.waiting(id: String): String? =
+        rawQuery("SELECT dirty FROM records WHERE id=?", arrayOf(id)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
 
     // Only the synchronous commands writer consuming this page sees the download marker.
     private sealed interface Source {
@@ -110,10 +132,15 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             if (page.fromCursor != null) check(cursor(page.session) == page.fromCursor)
             page.changes.forEach { change ->
                 execSQL("INSERT OR IGNORE INTO records(id) VALUES(?)", arrayOf(change.id))
-                val args = arrayOf<Any>(change.version, change.id)
                 when (change.decision) {
-                    Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL,oversized=0 WHERE id=?", args)
-                    Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL WHERE id=?", args)
+                    Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL,oversized=0,cleared=? WHERE id=?",
+                        arrayOf<Any?>(change.version, clearedBy(change.body, cleared(change.id)).stored(), change.id))
+                    Decision.KEEP -> {
+                        // The version without partial reps was chosen over the one with them, so it has to say that there are none.
+                        waiting(change.id)?.let { mine -> execSQL("UPDATE records SET dirty=? WHERE id=?", arrayOf(sayingWhatIsNotThere(mine, change.body), change.id)) }
+                        execSQL("UPDATE records SET version=?,conflict=NULL,cleared=? WHERE id=?",
+                        arrayOf<Any?>(change.version, heard(change.id, change.body).stored(), change.id))
+                    }
                     Decision.REVIEW -> execSQL("UPDATE records SET version=?,conflict=? WHERE id=?", arrayOf<Any>(change.version, change.body, change.id))
                 }
             }
@@ -126,7 +153,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     }
 
     /** Freeze the exact operation before putting bytes on the network; concurrent edits use dirty. */
-    fun batch(session: String): JSONArray = transaction {
+    fun batch(session: String, partialReps: Boolean = true): JSONArray = transaction {
         check(matches(session))
         val result = JSONArray()
         var bytes = 0
@@ -140,12 +167,15 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 val operation = if (!rows.isNull(2)) JSONObject(rows.getString(2)) else {
                     val body = rows.getString(3)
                     JSONObject().put("opId", newId()).put("id", id).put("baseVersion", rows.getLong(1))
-                        .put("workout", if (body == "null") JSONObject.NULL else JSONObject(body))
+                        .put("workout", if (body == "null") JSONObject.NULL else JSONObject(body).also { workout ->
+                            // A retry has to say the same thing, even when the server learned about partial reps in between.
+                            if (!partialReps) workout.syncedSets().forEach { it.remove("partialReps") }
+                        })
                 }
                 val encoded = operation.toString()
                 bytes += encoded.toByteArray().size
                 if (bytes > 900_000 && result.length() > 0) break
-                if (rows.isNull(2)) execSQL("UPDATE records SET dirty=NULL,flight=? WHERE id=?", arrayOf(encoded, id))
+                if (rows.isNull(2)) execSQL("UPDATE records SET dirty=NULL,flight=?,whole=? WHERE id=?", arrayOf(encoded, rows.getString(3).takeIf { !partialReps && it != "null" }, id))
                 result.put(operation)
             }
         }
@@ -155,7 +185,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     /** Only a definitive refusal of this single operation permits retiring its flight. */
     fun rejectedSize(session: String, operation: JSONObject) = transaction {
         check(matches(session))
-        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,?),flight=NULL WHERE id=? AND flight=?",
+        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,whole,?),flight=NULL,whole=NULL WHERE id=? AND flight=?",
             arrayOf(operation.get("workout").toString(), operation.getString("id"), operation.toString()))
     }
 
@@ -178,18 +208,21 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
             check(op.getString("opId") == result.getString("opId") && version > 0)
             // A retried response can arrive after a newer edit has already taken flight.
             // Validate ownership before either accepting the upload or creating a conflict.
-            val ownsFlight = rawQuery("SELECT 1 FROM records WHERE id=? AND flight=?", arrayOf(id, op.toString()))
-                .use { it.moveToFirst() }
-            if (!ownsFlight) return@repeat
-            val attempted = op.get("workout").toString()
+            // What is compared is all of it, not only what an older server was told.
+            val attempted = rawQuery("SELECT whole FROM records WHERE id=? AND flight=?", arrayOf(id, op.toString()))
+                .use { if (!it.moveToFirst()) return@repeat else it.getString(0) } ?: op.get("workout").toString()
             when (result.getString("status")) {
-                "ok" -> execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                "ok" -> execSQL("UPDATE records SET version=?,flight=NULL,whole=NULL WHERE id=?", arrayOf(version, id))
                 "conflict" -> {
                     val remote = result.get("workout").toString()
-                    if (decodeSyncedWorkout(remote, id) == decodeSyncedWorkout(attempted, id)) {
-                        execSQL("UPDATE records SET version=?,flight=NULL WHERE id=?", arrayOf(version, id))
+                    val sent = decodeSyncedWorkout(attempted, id)
+                    if (decodeSyncedWorkout(remote, id) == sent) {
+                        execSQL("UPDATE records SET version=?,flight=NULL,whole=NULL,cleared=? WHERE id=?", arrayOf<Any?>(version, heard(id, remote).stored(), id))
+                    } else if (decodeSyncedWorkout(remote, id, sent) == sent) {
+                        // It only lacks partial reps that its sender did not know of. They go up on top of it.
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),whole=NULL WHERE id=?", arrayOf<Any>(version, attempted, id))
                     } else {
-                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),whole=NULL,conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
                     }
                 }
                 else -> error("Unrecognized sync result")
@@ -252,8 +285,13 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                     if (exists && version <= old.getLong(0)) return@use
                     check(!exists || old.isNull(2))
                     val localDirty = exists && !old.isNull(1)
-                    val review = localDirty && decodeSyncedWorkout(old.getString(1), id) != decodeSyncedWorkout(body, id)
-                    add(RecordChange(id, version, body, if (review) Decision.REVIEW else Decision.ACCEPT))
+                    val local = if (localDirty) decodeSyncedWorkout(old.getString(1), id) else null
+                    add(RecordChange(id, version, body, when {
+                        !localDirty || local == decodeSyncedWorkout(body, id) -> Decision.ACCEPT
+                        // Its sender did not know of the partial reps here, which still have to go up.
+                        local == decodeSyncedWorkout(body, id, local) -> Decision.KEEP
+                        else -> Decision.REVIEW
+                    }))
                 }
             }
         }
@@ -270,16 +308,66 @@ internal data class SyncPage(val session: String, val changes: List<RecordChange
         val history = data.history.associateByTo(linkedMapOf()) { it.id }
         accepted.forEach {
             require(it.id != data.active?.id && it.id != data.pastWorkoutEdit?.original?.id)
-            val workout = decodeSyncedWorkout(it.body, it.id)
+            val workout = decodeSyncedWorkout(it.body, it.id, history[it.id])
             if (workout == null) history.remove(it.id) else history[it.id] = workout
         }
         return history.values.sortedByDescending { it.startedAt }
     }
 }
 
-internal fun decodeSyncedWorkout(body: String, id: String): Workout? {
+/** With [known], what this phone has of the same workout, partial reps that the sender had never heard of are kept. */
+internal fun decodeSyncedWorkout(body: String, id: String, known: Workout? = null): Workout? {
     if (body == "null") return null
-    return DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
+    val workout = DataCodec.decodeHistory("[$body]").single().also { require(it.finishedAt != null && it.id == id) }
+    // A set's id is its own only within its exercise.
+    val partials = known?.exercises.orEmpty().associate { entry -> entry.id to entry.sets.filter { it.partialReps != null }.associateBy { it.id } }
+    if (partials.values.all { it.isEmpty() }) return workout
+    val silent = JSONObject(body).syncedEntries().associate { entry ->
+        entry.getString("id") to entry.syncedSets().filterNot { it.has("partialReps") }.mapTo(HashSet()) { it.getString("id") }
+    }
+    return workout.copy(exercises = workout.exercises.map { entry ->
+        entry.copy(sets = entry.sets.map { set ->
+            // Other reps are another set: its partials went with the old count.
+            partials[entry.id]?.get(set.id)?.takeIf { set.id in silent[entry.id].orEmpty() && it.reps == set.reps }?.let { set.copy(partialReps = it.partialReps) } ?: set
+        })
+    })
+}
+
+private fun JSONObject.syncedEntries(): List<JSONObject> = getJSONArray("exercises").let { entries -> List(entries.length(), entries::getJSONObject) }
+
+/** Of a workout, or of one exercise in it. */
+internal fun JSONObject.syncedSets(): List<JSONObject> =
+    if (has("exercises")) syncedEntries().flatMap { it.syncedSets() } else getJSONArray("sets").let { sets -> List(sets.length(), sets::getJSONObject) }
+
+/** A set's id is its own only within its exercise. */
+internal data class SetKey(val entry: String, val set: String)
+
+private fun Set<SetKey>.stored(): String? = if (isEmpty()) null else JSONArray(map { JSONArray().put(it.entry).put(it.set) }).toString()
+
+private fun Workout.keys(which: (LoggedSet) -> Boolean): Set<SetKey> = exercises.flatMapTo(HashSet()) { entry -> entry.sets.filter(which).map { SetKey(entry.id, it.id) } }
+private fun Workout.withPartials() = keys { it.partialReps != null }
+private fun Workout.withoutPartials() = keys { it.partialReps == null }
+
+/**
+ * An empty field says that somebody took the partial reps out, and every phone does the same. A field that is left out says
+ * nothing: this phone may only have seen the workout through an older server, and must not take out what it never knew of.
+ */
+private fun JSONObject.sayWherePartialsWereRemoved(cleared: Set<SetKey>) = syncedEntries().forEach { entry ->
+    entry.syncedSets().forEach { if (SetKey(entry.getString("id"), it.getString("id")) in cleared) it.put("partialReps", JSONObject.NULL) }
+}
+
+/** What is known to be taken out once [body] has been accepted, by its sender or by anybody [before]. */
+private fun clearedBy(body: String, before: Set<SetKey>): Set<SetKey> = if (body == "null") emptySet() else JSONObject(body).syncedEntries().flatMapTo(HashSet()) { entry ->
+    entry.syncedSets().filter { it.isNull("partialReps") }.map { SetKey(entry.getString("id"), it.getString("id")) to it.has("partialReps") }
+        .filter { (key, said) -> said || key in before }.map { it.first }
+}
+
+/** [mine] with an empty field for every set that [theirs] counts partial reps of and it says nothing about. */
+private fun sayingWhatIsNotThere(mine: String, theirs: String): String {
+    if (mine == "null" || theirs == "null") return mine
+    fun JSONObject.sets() = syncedEntries().flatMap { entry -> entry.syncedSets().map { SetKey(entry.getString("id"), it.getString("id")) to it } }
+    val counted = JSONObject(theirs).sets().filterNot { it.second.isNull("partialReps") }.mapTo(HashSet()) { it.first }
+    return JSONObject(mine).also { body -> body.sets().forEach { (key, set) -> if (key in counted && !set.has("partialReps")) set.put("partialReps", JSONObject.NULL) } }.toString()
 }
 
 internal enum class UploadState { DETACHED, IDLE, PENDING }

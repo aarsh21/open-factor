@@ -18,7 +18,7 @@ For each exercise, three records are kept:
 | Heaviest weight | The largest weight lifted for any number of reps. |
 | Best set volume | The largest `weight × reps` in one set. |
 
-On a tie, the earlier achievement stays the record.
+On a tie, the earlier achievement stays the record. Within one workout, the heaviest weight is shown with the most reps done at it.
 
 **Personal records on the workout summary** compare the workout with saved workouts that *started before it*. Equalling a record is not a new record. An exercise with no earlier qualifying set never reports a record, so a first session doesn't fill the summary with "records". A workout logged later never hides a record that an earlier workout set at the time.
 

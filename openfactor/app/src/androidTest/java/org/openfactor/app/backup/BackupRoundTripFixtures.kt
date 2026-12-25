@@ -26,7 +26,7 @@ internal fun backupRoundTripFixture(
     val history = List(workoutCount) { backupRoundTripWorkout("history-$it", it, active = false, dense = dense) }
     val active = backupRoundTripWorkout("active", workoutCount, active = true, dense = true)
     val draftSession = backupRoundTripWorkout("composition", workoutCount + 1, active = true, dense = true)
-    val savedProgram = backupRoundTripProgram("program")
+    val savedProgram = backupRoundTripProgram("program").copy(asSplit = true)
     return AppData(
         // Ten foods a day for as long as anyone has logged them.
         nutrition = backupRoundTripNutrition(entryCount = if (workoutCount > 1000) 12_000 else 60),
@@ -136,6 +136,9 @@ internal fun backupRoundTripFixture(
             original = history.first(),
             edited = history.first().copy(name = "Unsaved edit", notes = "Edited $TEXT"),
         ),
+        nextSplitId = "split",
+        splitPlace = SplitPlace(history.first().id, "split", 2),
+        startedPlace = SplitPlace("active", "split", 4),
         templateSplits = listOf(TemplateSplit(id = "split", name = "Weekly · é", days = listOf("routine", null, "routine", null, "routine", null, null))),
     )
 }
@@ -151,6 +154,7 @@ private fun backupRoundTripWorkout(id: String, index: Int, active: Boolean, dens
                 id = "$prefix-s$row",
                 weightKg = if (exercise in listOf(1, 2) || (active && row == 4)) null else 30.123456789 + (index % 100) * 0.125 + row,
                 reps = if (exercise == 2 || (active && row == 4)) null else 6 + row,
+                partialReps = if (row == 3 && exercise == 0) 2 else null,
                 rir = if (row == 4 && exercise != 2) 0 else if (dense && exercise != 2) 2 else null,
                 completed = !active || row < 3,
                 warmup = row == 0 && exercise != 2,

@@ -27,7 +27,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = {
     'contract': ('android_offline_contract.py', []),
     'workout-media': ('android_smoke.py', ['--parity-actions', '--media']),
-    'program': ('android_program_smoke.py', []),
     'onboarding': ('android_onboarding_smoke.py', []),
     'composition': ('android_composition_smoke.py', []),
     'custom': ('android_custom_exercise_smoke.py', ['--replace-synthetic-store']),

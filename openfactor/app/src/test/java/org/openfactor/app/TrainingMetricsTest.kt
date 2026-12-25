@@ -43,13 +43,11 @@ class TrainingMetricsTest {
         )
 
     @Test
-    fun noProgramShowsRealHistoryDespiteLegacyProgramScopePreference() {
+    fun savedAndLiveWorkoutsCountWhateverTheyCameFrom() {
         val data = AppData(history = listOf(workout("saved")))
         val metrics = data.dashboardMetrics(catalog, today)
-        assertTrue(metrics.allWorkouts)
         assertEquals(TrainingTotals(1, 1, 2), metrics.totals)
         assertEquals(1, metrics.completedWorkouts)
-        assertNull(metrics.plan)
     }
 
     @Test
@@ -223,54 +221,6 @@ class TrainingMetricsTest {
         assertEquals(4, unweighted.completedWorkingSets())
         // Local volume still uses external weight only, not an invented body/assistance load.
         assertEquals(0.0, unweighted.volumeKg(), 0.0)
-    }
-
-    @Test
-    fun cyclePlanUsesExactSetsSkipsAndMusclesRatherThanUnrelatedTemplates() {
-        val cycles =
-            listOf(
-                CycleTarget(sets = List(2) { SetTarget() }),
-                CycleTarget(sets = List(5) { SetTarget() }),
-            )
-        val plan =
-            TrainingProgram(
-                id = "p",
-                name = "Plan",
-                cycleCount = 2,
-                days =
-                    listOf(
-                        ProgramDay(
-                            exercises =
-                                listOf(
-                                    PlannedExercise(exerciseId = "chin", cycles = cycles),
-                                    PlannedExercise(
-                                        exerciseId = "dip",
-                                        cycles = listOf(CycleTarget(), CycleTarget(skip = true)),
-                                    ),
-                                )
-                        ),
-                        ProgramDay(),
-                    ),
-            )
-        val data =
-            AppData(
-                programs = listOf(plan),
-                activeProgramId = "p",
-                active = workout("active", "p").copy(programCycle = 1),
-                history = listOf(workout("unrelated")),
-                routines = listOf(Routine(name = "Unrelated", exerciseIds = List(50) { "dip" })),
-            )
-        val metrics = data.dashboardMetrics(catalog, today)
-        assertFalse(metrics.allWorkouts)
-        assertEquals(TrainingTotals(1, 1, 2), metrics.totals)
-        assertEquals(TrainingTotals(5, 1, 2), metrics.plan)
-        assertEquals(1, metrics.planCycle)
-        val all =
-            data
-                .copy(preferences = Preferences(dashboardAllWorkouts = true))
-                .dashboardMetrics(catalog, today)
-        assertEquals(2, all.totals.sets)
-        assertNull(all.plan)
     }
 
     @Test

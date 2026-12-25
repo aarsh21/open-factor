@@ -2,7 +2,7 @@
 """Check pre-start composition and contextual exercise actions on a disposable emulator.
 
 Uses synthetic data only, never opens the source app. Start with no workout or
-program drafts. Captures include UI trees and actual persisted state assertions.
+split templates. Captures include UI trees and actual persisted state assertions.
 """
 import argparse
 import json
@@ -141,7 +141,7 @@ if any(n.get('text') == 'Get Started' for n in nodes()):
     tap('Set up later', last=True)
 find('Dashboard')
 before = state()
-assert not before.get('active') and not before.get('workoutDraft') and not before.get('programDraft'), 'Use a disposable empty training store'
+assert not before.get('active') and not before.get('workoutDraft'), 'Use a disposable empty training store'
 tap('Shortcuts', 'content-desc')
 tap('Empty Workout')
 capture('empty-composition')
@@ -224,38 +224,8 @@ capture('contextual-session')
 tap('Workout options', 'content-desc')
 tap('Minimize Workout')
 
-# Editing a program while a session exists must not change that session.
-open_shortcuts()
-tap('New Program')
-enter('Name', 'Synthetic Context Plan')
-tap('Next')
-tap('Next')
-tap('Add Day', prefix=True)
-tap('Add Exercises')
-tap('Create custom exercise', 'content-desc')
-find('Create Custom Exercise')
-back()
-find('Add Exercise')
-tap('Create custom exercise', 'content-desc')
-create_custom('Synthetic Plan Exercise')
-capture('program-custom-detail')
-tap('Add Exercise', last=True)
-plan = state()['programDraft']
-plan_custom = next(e['id'] for e in state()['customExercises'] if e['name'] == 'Synthetic Plan Exercise')
-assert plan['days'][-1]['exercises'][-1]['exerciseId'] == plan_custom
-assert state()['active'] == active, 'Program detail Add changed the live session'
-tap('Add Exercises')
-enter('Search exercises', 'chin-up')
-tap('Chin-Up')
-back()
-find('chin-up')
-tap('Chin-Up')
-tap('Add Exercise', last=True)
-assert len(state()['programDraft']['days'][-1]['exercises']) == 2
-assert state()['active'] == active
-capture('contextual-program')
 launch()
-assert state()['active'] == active and state()['programDraft']['id'] == plan['id']
+assert state()['active'] == active
 assert state().get('scaleWeights') == before.get('scaleWeights')
 assert state().get('bodyMeasurements') == before.get('bodyMeasurements')
 assert 'Active default network: none' in adb('shell', 'dumpsys', 'connectivity')
@@ -266,8 +236,7 @@ assert 'Active default network: none' in adb('shell', 'dumpsys', 'connectivity')
     'composition_has_no_running_session': True,
     'composition_order_and_restart_preserved': True,
     'explicit_start_clock': True,
-    'draft_session_and_program_custom_context': True,
-    'program_detail_add_preserves_live_session': True,
+    'draft_and_session_custom_context': True,
     'picker_search_back_restoration': True,
     'body_records_unchanged': True,
     'offline': True,

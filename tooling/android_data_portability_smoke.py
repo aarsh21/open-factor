@@ -182,7 +182,6 @@ fixture = json.loads(json.dumps(baseline))
 fixture['onboarding'] = {'completed': True}
 fixture['active'] = None
 fixture['workoutDraft'] = None
-fixture['programDraft'] = None
 fixture['preferences']['pounds'] = False
 fixture['preferences']['displayName'] = 'Portability Fixture'
 fixture['preferences']['dismissedTutorials'] = []
@@ -202,10 +201,6 @@ fixture.setdefault('progressPhotos', []).append({'id': 'synthetic-portability-ph
 fixture['history'] = [{'id': 'workout-'+str(offset), 'name': 'Synthetic '+str(offset),
                        'startedAt': int(adb('shell', 'date -d "'+str(today+timedelta(days=offset))+' 12:00:00" +%s').strip())*1000,
                        'finishedAt': None, 'exercises': [], 'notes': 'Synthetic notes '+str(offset)} for offset in [-7, -6, 0, 1]]
-fixture['programs'] = [{'id': key, 'name': key, 'cycleCount': 1, 'color': 4294913866,
-                        'days': [{'id': key+'-rest', 'name': 'Rest', 'exercises': []}]}
-                       for key in ['inactive-portability', 'active-portability']]
-fixture['activeProgramId'] = 'active-portability'
 try:
     adb('shell', 'settings', 'put', 'system', 'font_scale', '1.0')
     adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable')
@@ -232,8 +227,7 @@ try:
     tap('Export'); target('Save')
     name = tag+'-quick.json'; downloads.append(name); save_as(name); target('Data Export')
     quick = json.loads(adb('shell', 'cat', '/sdcard/Download/'+name))
-    assert set(quick['data']) == {'muscleGroups', 'trainingPrograms', 'workoutLog'}
-    assert [p['id'] for p in quick['data']['trainingPrograms']] == ['active-portability']
+    assert set(quick['data']) == {'muscleGroups', 'workoutLog'}
     assert [w['id'] for w in quick['data']['workoutLog']] == ['workout--6', 'workout-0']
     assert quick['data']['workoutLog'][0]['notes'] == 'Synthetic notes -6'
     assert 'schemaVersion' not in quick and state() == before
