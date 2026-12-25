@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -37,12 +39,19 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.awaitCancellation
 
 /**
@@ -65,17 +74,21 @@ internal fun KeypadTextField(
     field: KeypadField? = null,
     /** A faint hint while empty, such as last time's value; entered only when the lifter logs the row. */
     placeholder: String? = null,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val ink = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
     val cursor = SolidColor(MaterialTheme.colorScheme.onSurface)
     val hint: (@Composable () -> Unit)? = placeholder?.let { text ->
-        { Text(text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal), maxLines = 1) }
+        { Text(visualTransformation.filter(AnnotatedString(text)).text, Modifier.fillMaxWidth(), style = textStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Normal), maxLines = 1) }
     }
     if (field == null) {
+        // Text put in from outside, such as "8+" from the set menu, is continued at its end.
+        var typed by remember { mutableStateOf(TextFieldValue(value)) }
         BasicTextField(
-            value, onValueChange, modifier.defaultMinSize(minHeight = 56.dp), singleLine = singleLine, interactionSource = interactions,
-            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = ink, cursorBrush = cursor,
+            if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length)),
+            { next -> typed = next; if (next.text != value) onValueChange(next.text) }, modifier.defaultMinSize(minHeight = 56.dp), singleLine = singleLine, interactionSource = interactions,
+            keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, textStyle = ink, cursorBrush = cursor, visualTransformation = visualTransformation,
             decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
         return
@@ -90,6 +103,7 @@ internal fun KeypadTextField(
         node.onLog = field.onLog
         node.pounds = field.prefs.pounds
         node.distanceImperial = field.prefs.distanceImperial
+        node.countingPartials = field.metric.isReps && value.hasPartials()
         node.unit = field.metric.label(field.prefs.pounds, field.prefs.distanceImperial)
         node.completed = field.completed
         node.canLog = field.canLog
@@ -109,10 +123,21 @@ internal fun KeypadTextField(
                 .onFocusChanged { if (it.hasFocus) keypad.focused(node) else keypad.blurred(node) }
                 .onPlaced { node.coordinates = it },
             singleLine = singleLine, interactionSource = interactions, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
-            textStyle = ink, cursorBrush = cursor,
+            textStyle = ink, cursorBrush = cursor, visualTransformation = visualTransformation,
             decorationBox = { Cell(value, it, singleLine, isError, interactions, shape, hint, supportingText) },
         )
     }
+}
+
+/** "8+3": the full reps lead, the partials sit beside them, smaller. */
+internal data class PartialsBeside(val color: Color) : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(text.text.withQuietPartials(color), OffsetMapping.Identity)
+}
+
+internal fun String.withQuietPartials(color: Color): AnnotatedString = buildAnnotatedString {
+    append(this@withQuietPartials)
+    val mark = indexOf('+')
+    if (mark >= 0) addStyle(SpanStyle(color = color, fontSize = .74.em, letterSpacing = 0.sp), mark, length)
 }
 
 /**

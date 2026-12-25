@@ -15,6 +15,8 @@ import org.json.JSONException
 import org.json.JSONObject
 
 internal data class SyncLogin(val token: String, val sessionId: String, val accountId: String)
+/** What a server says about itself. One that is older than partial reps refuses any workout that holds them. */
+internal data class SyncServer(val id: String, val acceptsPartialReps: Boolean)
 internal data class SyncSummary(val count: Int, val generation: String)
 
 internal class SyncHttpException(val status: Int) : IOException("HTTP $status")
@@ -63,10 +65,11 @@ internal class SyncApi(server: String, val token: String = "") {
         }
     }
 
-    fun info(): String {
+    fun info(): SyncServer {
         val json = requestObject("GET", "/v1/info", authenticated = false)
         if (strictInt(json, "version") != 1) throw IOException("Unsupported server version")
-        return strictString(json, "serverId")
+        val accepts = json.optJSONArray("accepts")
+        return SyncServer(strictString(json, "serverId"), accepts != null && (0 until accepts.length()).any { accepts.opt(it) == "partialReps" })
     }
 
     fun login(username: String, password: String, device: String): SyncLogin {

@@ -3,7 +3,7 @@
 All API traffic uses HTTPS and JSON. Use Authorization: Bearer <token> except for login, info and health. Failures are non-2xx {"error":"machine_code"}. Never log bodies, Authorization, query strings, names or exercise details. IDs are strings (not necessarily UUIDs), timestamps epoch ms. Maximum HTTP request 1 MiB, one workout JSON object up to 256 KiB; maximum batch of 32 operations. Supported API version is 1.
 
 - GET /healthz and /readyz: 200 when alive and ready respectively.
-- GET /v1/info -> {"serverId":"string","version":1}. Stable random persistent serverId.
+- GET /v1/info -> {"serverId":"string","version":1,"accepts":["partialReps"]}. Stable random persistent serverId. `accepts` lists the optional fields added since the first v1 release; a server without it refuses them, so a phone leaves them out of what it uploads there.
 - POST /v1/sessions {"username":"...","password":"...","device":"Pixel"} -> {"token":"...","sessionId":"...","accountId":"..."}.
 - GET /v1/sessions -> {"sessions":[{"id":"...","device":"Pixel","createdAt":123}]}. DELETE /v1/sessions/{id} -> 204, account-scoped.
 - GET /v1/sync/summary -> {"count":42,"generation":"..."}. Generation is stable until a restore/reset. Check before initial merge and require re-consent on mismatch.

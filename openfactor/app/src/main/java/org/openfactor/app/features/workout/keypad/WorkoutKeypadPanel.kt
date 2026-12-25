@@ -19,8 +19,6 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Check
@@ -104,7 +102,7 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(node.unit, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = OF.muted)
+                    Text(if (node.countingPartials) "Partial reps" else node.unit, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.labelLarge, color = OF.muted)
                     val hide = remember { MutableInteractionSource() }
                     IconButton({ tick(); onHide() }, Modifier.focusProperties { canFocus = false }.pressFeedback(hide), interactionSource = hide) {
                         Icon(Icons.Rounded.KeyboardHide, "Hide keypad")
@@ -131,7 +129,10 @@ private fun KeypadKeys(keypad: WorkoutKeypad, node: KeypadFieldNode, onHide: () 
                         onClick = { tick(); if (!keypad.advance()) onHide() }) { KeyLabel(if (hasNext) "Next" else "Done") }
                 }
                 KeyRow {
-                    KeypadButton("Decimal point", keyHeight, enabled = metric.keypadDecimal,
+                    // Reps have no decimals: their key counts what came after the full ones, written "8+3".
+                    if (metric.isReps) KeypadButton("Add partial reps", keyHeight, tone = KeyTone.Function,
+                        onClick = { tick(); keypad.press(KeypadKey.Partial) }) { KeyLabel("+ Partial") }
+                    else KeypadButton("Decimal point", keyHeight, enabled = metric.keypadDecimal,
                         onClick = { tick(); keypad.press(KeypadKey.Decimal) }) {
                         Text(".", fontSize = 24.sp, fontWeight = FontWeight.Medium)
                     }
@@ -165,9 +166,8 @@ internal fun KeyRow(content: @Composable RowScope.() -> Unit) =
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), content = content)
 
 @Composable
-internal fun KeyLabel(text: String) = BasicText(
-    text, style = LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalContentColor.current),
-    maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
+internal fun KeyLabel(text: String) = FitText(
+    text, LocalTextStyle.current.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), Modifier.padding(horizontal = 4.dp), LocalContentColor.current,
 )
 
 /**

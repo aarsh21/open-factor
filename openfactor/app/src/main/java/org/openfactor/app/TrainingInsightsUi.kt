@@ -88,12 +88,17 @@ internal fun muscleWorkloadColor(sets: Double, ramp: PaletteColors = AppPalette.
 }
 
 /** The two body drawings, kept once read: every history row colours one. */
-private object MuscleDrawings {
+internal object MuscleDrawings {
     @Volatile var front: MuscleArt? = null
     @Volatile var back: MuscleArt? = null
 
+    private fun file(back: Boolean) = "reference/body/avatar_male_${if (back) "back" else "front"}.svg"
+
+    /** Not every build carries them. Only looks, so it is quick enough to ask while drawing a page. */
+    fun included(context: Context) = runCatching { listOf(false, true).forEach { context.assets.open(file(it)).close() } }.isSuccess
+
     fun load(context: Context, back: Boolean): MuscleArt? = runCatching {
-        MuscleArt(context.assets.open("reference/body/avatar_male_${if (back) "back" else "front"}.svg").bufferedReader().use { it.readText() })
+        MuscleArt(context.assets.open(file(back)).bufferedReader().use { it.readText() })
     }.getOrNull()?.also { if (back) this.back = it else front = it }
 }
 

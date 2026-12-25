@@ -47,6 +47,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -166,6 +167,11 @@ internal fun QuietAction(text: String, icon: ImageVector?, onClick: () -> Unit, 
         if (icon != null) { Icon(icon, null, Modifier.size(18.dp), tint = if (enabled) OF.muted else LocalContentColor.current); Spacer(Modifier.width(8.dp)) }
         FitText(text, LocalTextStyle.current, color = LocalContentColor.current, smallest = .8f)
     }
+
+/** A quiet action next to the page's main one. Large text needs the whole row for that, so this keeps only its icon. */
+@Composable
+internal fun QuietCompanion(text: String, icon: ImageVector, onClick: () -> Unit) =
+    if (LocalDensity.current.fontScale > 1.4f) RoundAction(icon, text, onClick) else QuietAction(text, icon, onClick, Modifier.widthIn(min = 112.dp))
 
 /** The second button on a page: a quiet fill that says "press me" without a line drawn around it. */
 @Composable

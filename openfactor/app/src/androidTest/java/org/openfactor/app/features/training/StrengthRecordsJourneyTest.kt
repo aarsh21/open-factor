@@ -93,8 +93,8 @@ class StrengthRecordsJourneyTest {
             compose.onAllNodesWithText("Finish").onLast().performClick()
             awaitText("Workout complete")
             await(hasTestTag("personal-records"))
-            compose.onNodeWithText("3 personal records").assertExists()
-            compose.onNodeWithContentDescription("New heaviest weight: 87.5 kg × 8. Previous best 85 kg × 8.", useUnmergedTree = true).assertExists()
+            compose.onNodeWithText("1 personal record").assertExists()
+            compose.onNodeWithContentDescription("New heaviest weight: 87.5 kg × 8. Previous best 85 kg × 8.", substring = true, useUnmergedTree = true).assertExists()
         } finally {
             activity?.close()
             store.save(before)

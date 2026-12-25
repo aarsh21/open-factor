@@ -14,9 +14,14 @@ type statusResponse struct {
 }
 
 type infoResponse struct {
-	ServerID string `json:"serverId"`
-	Version  int    `json:"version"`
+	ServerID string   `json:"serverId"`
+	Version  int      `json:"version"`
+	Accepts  []string `json:"accepts"`
 }
+
+// Fields added to v1 after its first release. A phone sends one only to a server that lists it,
+// because servers refuse fields they do not know.
+var acceptedAdditions = []string{"partialReps"}
 
 type loginRequest struct {
 	Username string `json:"username"`
@@ -57,7 +62,7 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleInfo(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, infoResponse{ServerID: s.serverID, Version: 1})
+	writeJSON(w, http.StatusOK, infoResponse{ServerID: s.serverID, Version: 1, Accepts: acceptedAdditions})
 }
 
 func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {

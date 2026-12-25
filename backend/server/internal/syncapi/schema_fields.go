@@ -48,6 +48,7 @@ var loggedSetFields = map[string]struct{}{
 	"side":            {},
 	"pairId":          {},
 	"segmentOf":       {},
+	"partialReps":     {},
 }
 
 var effortPromptFields = map[string]struct{}{

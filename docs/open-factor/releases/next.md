@@ -1,4 +1,10 @@
-The app opens sooner and answers sooner. Nothing looks or works differently.
+Move exercises by hand, count partial reps and share a workout as a picture. The app also opens and answers sooner.
+
+## New in workouts
+
+- **Move exercises by hand.** Hold an exercise in the strip at the top of a workout and drag it where you want it.
+- **Partial reps.** While typing reps, tap **+ Partial** and enter how many. The set reads `8+3`. Partials are kept in history and backups, but do not count towards volume or records.
+- **Share a workout.** Open a finished workout and tap **Share**. Choose your best lift, the total, the muscles or your own photo, as a story or a post. Send it to any app, or save it to your pictures on Android 10 or newer. Notes and gyms are never on the picture.
 
 ## What is faster
 
@@ -18,5 +24,7 @@ Workouts are now kept on the phone in small files instead of one large one, so s
 Package `org.openfactor.app`, Android 8.0 or newer. No new permissions.
 
 **Save a backup and keep it somewhere private before updating.** Install the new version over the old one. Don't uninstall first: that removes your workouts and photos.
+
+If you run your own sync server, update it too: an older one syncs everything except partial reps.
 
 Testing used Android emulators with made-up data, not a physical phone.

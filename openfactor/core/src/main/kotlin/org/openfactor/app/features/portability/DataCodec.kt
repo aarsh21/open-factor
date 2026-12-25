@@ -22,6 +22,7 @@ object DataCodec {
             .put("side", side?.name)
             .put("pairId", pairId)
             .put("segmentOf", segmentOf)
+            .put("partialReps", partialReps)
 
     private fun SessionExercise.json() =
         JSONObject()
@@ -222,6 +223,7 @@ object DataCodec {
                     side = if (s.isNull("side")) null else SetSide.valueOf(s.getString("side")),
                     pairId = if (s.isNull("pairId")) null else s.getString("pairId"),
                     segmentOf = if (s.isNull("segmentOf")) null else s.getString("segmentOf"),
+                    partialReps = if (s.isNull("partialReps")) null else s.getInt("partialReps").also { require(it in 1..MAX_PARTIAL_REPS) { "Invalid partial reps" } },
                 )
             },
             optString("notes"),

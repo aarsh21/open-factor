@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -38,38 +39,28 @@ internal fun RecordValue.describe(type: StrengthRecordType, pounds: Boolean): St
     }
 }
 
-/** Records a finished workout set, shown on its summary. Nothing renders without one. */
+/** The exercises that beat an earlier best, one line each; how each one grew is in its own history. */
 @Composable
 internal fun PersonalRecordsCard(records: List<PersonalRecord>, catalog: Map<String, Exercise>, prefs: Preferences) {
     if (records.isEmpty()) return
+    val byExercise = records.groupBy { it.exerciseId }
     OpenRows(Modifier.testTag("personal-records")) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Rounded.EmojiEvents, null, Modifier.size(26.dp), tint = OF.accent)
-                Text(
-                    if (records.size == 1) "1 personal record" else "${records.size} personal records",
-                    style = SectionStyle,
-                )
+                Text(if (byExercise.size == 1) "1 personal record" else "${byExercise.size} personal records", style = SectionStyle)
             }
-            records.groupBy { it.exerciseId }.forEach { (exerciseId, exerciseRecords) ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(catalog[exerciseId]?.title ?: "Exercise", fontWeight = FontWeight.SemiBold)
-                    exerciseRecords.forEach { record ->
-                        val now = record.value.describe(record.type, prefs.pounds)
-                        val before = record.previous.describe(record.type, prefs.pounds)
-                        Row(
-                            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                                contentDescription = "New ${record.type.label.lowercase()}: $now. Previous best $before."
-                            },
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(record.type.label, Modifier.weight(1f), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(now, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                Text("was $before", color = OF.muted, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+            byExercise.forEach { (exerciseId, exerciseRecords) ->
+                val title = catalog[exerciseId]?.title ?: "Exercise"
+                // A heavier weight says more than an estimate; whichever it was, the set that did it is shown.
+                val best = exerciseRecords.minBy { listOf(StrengthRecordType.HEAVIEST_WEIGHT, StrengthRecordType.ESTIMATED_ONE_REP_MAX, StrengthRecordType.BEST_SET_VOLUME).indexOf(it.type) }
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                    contentDescription = "$title. " + exerciseRecords.joinToString(" ") { record ->
+                        "New ${record.type.label.lowercase()}: ${record.value.describe(record.type, prefs.pounds)}. Previous best ${record.previous.describe(record.type, prefs.pounds)}."
                     }
+                }, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(best.value.describe(StrengthRecordType.HEAVIEST_WEIGHT, prefs.pounds), style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr), fontWeight = FontWeight.SemiBold)
                 }
             }
         }

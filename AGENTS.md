@@ -21,6 +21,7 @@ The owner has also asked for these:
 
 - **Easy to find is not in your face.** Something done now and then is one quiet line that opens its own page. Backing out leaves nothing open.
 - **What a person changes, changes everywhere they can see it,** at once, with Undo.
+- **A shared picture says one thing,** as big as it fits. The finished workout page stays as calm: one line per record, one comparison.
 
 ## Before calling it done
 

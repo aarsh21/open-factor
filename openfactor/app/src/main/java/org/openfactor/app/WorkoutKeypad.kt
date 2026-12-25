@@ -60,8 +60,17 @@ internal class WorkoutKeypad {
         focus = Focus.Editing(node, edit.replace)
         if (edit.text != node.text) {
             node.text = edit.text
+            node.countingPartials = node.target.metric.isReps && edit.text.hasPartials()
             node.onText(edit.text)
         }
+    }
+
+    /** The set menu's way in: the reps field opens with the next digits counting partials. */
+    fun startPartials(target: KeypadTarget): Boolean {
+        val node = fields[target] ?: return false
+        if (runCatching { node.focus.requestFocus() }.isFailure || active() !== node) return false
+        press(KeypadKey.Partial)
+        return true
     }
 
     /** False when nothing follows, so the caller hides the keypad instead. */
@@ -100,6 +109,7 @@ internal class KeypadFieldNode(val target: KeypadTarget) {
     var pounds = false
     var distanceImperial = false
     var unit by mutableStateOf("")
+    var countingPartials by mutableStateOf(false)
     var completed by mutableStateOf(false)
     var canLog by mutableStateOf(false)
 }

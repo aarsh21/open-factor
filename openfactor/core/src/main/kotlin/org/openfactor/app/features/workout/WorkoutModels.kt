@@ -47,6 +47,8 @@ data class LoggedSet(
     val side: SetSide? = null,
     val pairId: String? = null,
     val segmentOf: String? = null,
+    /** Partial reps done after the full [reps]. Never counted as full reps. */
+    val partialReps: Int? = null,
 )
 
 data class SessionExercise(
@@ -200,6 +202,15 @@ fun Workout.withEmptyWarmupSet(exerciseId: String): Workout =
         if (exercise.id != exerciseId) exercise
         else exercise.withNewSet(warmup = true)
     })
+
+/** Moves one exercise. The one on screen stays on screen, also when it was only shown for being first. */
+fun Workout.withExerciseMoved(id: String, index: Int): Workout {
+    val from = exercises.indexOfFirst { it.id == id }
+    if (from < 0 || index == from || index !in exercises.indices) return this
+    return copy(exercises = exercises.moved(from, index), selectedExerciseId = currentExerciseId())
+}
+
+fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }
 
 fun Workout.completedSets() = exercises.sumOf { it.completedLogicalSets { true } }
 

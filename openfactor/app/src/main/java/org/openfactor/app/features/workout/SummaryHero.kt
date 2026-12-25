@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -61,33 +62,32 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
         if (celebrate) FinishedMark()
         FitText(w.name, PosterTitle.copy(fontSize = 72.sp), Modifier.padding(top = if (celebrate) 14.dp else 0.dp).semantics { heading() }, ink)
         Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
-        val minutes = compared?.secondsDelta?.let { (it / 60.0).roundToLong() }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), minutes?.let { delta(it) { n -> "$n min" } },
-                ink, quiet, Modifier.weight(1f))
-            SummaryStat("Sets", w.completedSets().toString(), compared?.let { delta(it.setsDelta.toLong()) { n -> "$n" } },
-                ink, quiet, Modifier.weight(.7f), "Completed sets")
-            SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds),
-                compared?.let { delta(it.volumeDeltaKg.roundToLong()) { _ -> abs(it.volumeDeltaKg).displayVolume(prefs.pounds) } }, ink, quiet, Modifier.weight(1.2f))
+        // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
+        Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
+            SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), ink, quiet)
+            SummaryStat("Sets", w.completedSets().toString(), ink, quiet, "Completed sets")
+            SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds), ink, quiet)
         }
-        compared?.let {
-            val last = it.previous.localDate()
-            Text("Compared with ${if (last == today) "earlier today" else relativeDay(last, today).inSentence()}", Modifier.padding(top = 12.dp), color = quiet,
+        compared?.inWords(prefs.pounds)?.let { change ->
+            val last = compared.previous.localDate()
+            Text("$change than ${if (last == today) "earlier today" else relativeDay(last, today).inSentence()}", Modifier.padding(top = 12.dp), color = quiet,
                 style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
-/** Direction in words of the same weight: more time or fewer sets is not a mistake to paint red. */
-private fun delta(value: Long, format: (Long) -> String): String =
-    if (value == 0L) "same" else (if (value > 0) "+" else "−") + format(abs(value))
+/** The one difference worth a line: weight, or sets when the weight is the same. Nothing new is not worth saying. */
+private fun WorkoutComparison.inWords(pounds: Boolean): String? = when {
+    volumeDeltaKg.roundToLong() != 0L -> "${abs(volumeDeltaKg).displayVolume(pounds)} ${if (volumeDeltaKg > 0) "more" else "less"}"
+    setsDelta != 0 -> "${abs(setsDelta)} ${if (abs(setsDelta) == 1) "set" else "sets"} ${if (setsDelta > 0) "more" else "fewer"}"
+    else -> null
+}
 
 @Composable
-private fun SummaryStat(label: String, value: String, change: String?, ink: Color, quiet: Color, modifier: Modifier, spokenLabel: String = label) {
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }) {
-        FitText(value, bigFigure(30.sp).copy(letterSpacing = (-1).sp, lineHeight = 36.sp), color = ink)
-        Text(label, color = quiet, style = MaterialTheme.typography.labelLarge)
-        if (change != null) Text(change, color = quiet, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"))
+private fun SummaryStat(label: String, value: String, ink: Color, quiet: Color, spokenLabel: String = label) {
+    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }) {
+        Text(value, color = ink, style = bigFigure(30.sp).copy(letterSpacing = (-1).sp, lineHeight = 36.sp), maxLines = 1)
+        Text(label, color = quiet, maxLines = 1, style = MaterialTheme.typography.labelLarge)
     }
 }
 

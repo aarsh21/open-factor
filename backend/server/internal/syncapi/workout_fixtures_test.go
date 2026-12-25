@@ -65,7 +65,7 @@ func makeRichWorkout(id string) map[string]any {
 					},
 					map[string]any{
 						"id": "set-left", "weightKg": 32.5, "reps": 8,
-						"rir": 2, "completed": true, "warmup": false,
+						"rir": 2, "partialReps": 3, "completed": true, "warmup": false,
 						"assistanceKg": 1.25, "kind": "STANDARD", "side": "LEFT",
 					},
 					map[string]any{

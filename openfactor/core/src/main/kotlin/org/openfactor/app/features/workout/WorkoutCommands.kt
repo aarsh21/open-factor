@@ -274,12 +274,11 @@ class WorkoutCommands(
     }
 
     fun moveSessionExercise(id: String, offset: Int) = editActive { w ->
-        val index = w.exercises.indexOfFirst { it.id == id }
-        val target = index + offset
-        if (index < 0 || target !in w.exercises.indices) w else w.copy(exercises = w.exercises.toMutableList().apply {
-            add(target, removeAt(index))
-        })
+        w.withExerciseMoved(id, w.exercises.indexOfFirst { it.id == id } + offset)
     }
+
+    /** A drop: the exercise lands at [index] in one saved change, however many it passed on the way. */
+    fun placeSessionExercise(id: String, index: Int) = editActive { it.withExerciseMoved(id, index) }
 
     private fun editSessionExercise(id: String, block: (SessionExercise) -> SessionExercise) = editActive { w ->
         w.copy(exercises = w.exercises.map { if (it.id == id) block(it).validateSetLinks() else it })

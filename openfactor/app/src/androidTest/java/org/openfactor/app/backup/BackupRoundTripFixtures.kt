@@ -151,6 +151,7 @@ private fun backupRoundTripWorkout(id: String, index: Int, active: Boolean, dens
                 id = "$prefix-s$row",
                 weightKg = if (exercise in listOf(1, 2) || (active && row == 4)) null else 30.123456789 + (index % 100) * 0.125 + row,
                 reps = if (exercise == 2 || (active && row == 4)) null else 6 + row,
+                partialReps = if (row == 3 && exercise == 0) 2 else null,
                 rir = if (row == 4 && exercise != 2) 0 else if (dense && exercise != 2) 2 else null,
                 completed = !active || row < 3,
                 warmup = row == 0 && exercise != 2,

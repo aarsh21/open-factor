@@ -85,8 +85,8 @@ internal fun SessionExerciseItem(
                         }, enabled = se.sets.isNotEmpty())
                         DropdownMenuItem(text = { Text("Create superset…") }, enabled = workout.exercises.size > 1, onClick = { panel = ExercisePanel.SUPERSET })
                         if (se.supersetId != null) DropdownMenuItem(text = { Text("Leave superset") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.leaveSuperset(se.id) } })
-                        DropdownMenuItem(text = { Text("Move earlier") }, enabled = workout.exercises.first().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
-                        DropdownMenuItem(text = { Text("Move later") }, enabled = workout.exercises.last().id != se.id, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
+                        if (workout.exercises.first().id != se.id) DropdownMenuItem(text = { Text("Move earlier") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, -1) } })
+                        if (workout.exercises.last().id != se.id) DropdownMenuItem(text = { Text("Move later") }, onClick = { panel = ExercisePanel.NONE; runPersistenceAction { vm.commands.moveSessionExercise(se.id, 1) } })
                         DropdownMenuItem(text = { Text("Remove exercise") }, onClick = { panel = ExercisePanel.REMOVE })
                     }
                 }

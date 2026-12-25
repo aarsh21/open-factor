@@ -65,7 +65,8 @@ private fun Exception.retryable() = when (this) {
 
 private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     val api = SyncApi(session.server, session.token)
-    if (api.info() != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
+    val server = api.info()
+    if (server.id != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
     var mode = UploadMode.BATCH
     while (true) {
         currentCoroutineContext().ensureActive()
@@ -73,7 +74,7 @@ private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
         val batch = mode.select(waiting)
         if (batch.length() == 0) break
         val results = try {
-            api.push(session.generation, batch)
+            api.push(session.generation, if (server.acceptsPartialReps) batch else batch.withoutPartialReps())
         } catch (failure: SyncHttpException) {
             if (failure.status != 413) throw failure
             // A batch refusal says nothing about which workout was too large. Retry unchanged,
@@ -207,7 +208,7 @@ internal class HistorySync(
         check(session == null && preview == null)
         if (store.hasRecoveryPayloads()) throw RecoveryPending()
         val api = SyncApi(server)
-        val identity = api.info()
+        val identity = api.info().id
         val login = api.login(username.trim(), password, Build.MODEL.take(64).ifBlank { "Android" })
         val client = SyncApi(api.server, login.token)
         val candidate = try {
@@ -338,6 +339,12 @@ internal class HistorySync(
             state.update { s -> s.copy(error = "Disconnected locally. Revoke this device from another phone when online.") }
         }
     }
+}
+
+/** For a server that cannot store them: the partials stay on this phone and everything else still syncs. */
+internal fun org.json.JSONArray.withoutPartialReps(): org.json.JSONArray = org.json.JSONArray(toString()).also { operations ->
+    fun org.json.JSONArray.each(block: (org.json.JSONObject) -> Unit) = repeat(length()) { block(getJSONObject(it)) }
+    operations.each { it.optJSONObject("workout")?.getJSONArray("exercises")?.each { entry -> entry.getJSONArray("sets").each { set -> set.remove("partialReps") } } }
 }
 
 internal enum class UploadMode {

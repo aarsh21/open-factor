@@ -4,7 +4,7 @@ package org.openfactor.app
 fun AppData.onlyTypedSetValuesChanged(next: AppData, exerciseId: String, setId: String): Boolean {
     val before = active?.exercises?.find { it.id == exerciseId }?.sets?.find { it.id == setId } ?: return false
     val after = next.active?.takeIf { it.id == active?.id }?.exercises?.find { it.id == exerciseId }?.sets?.find { it.id == setId } ?: return false
-    return after.copy(weightKg = before.weightKg, reps = before.reps, assistanceKg = before.assistanceKg,
+    return after.copy(weightKg = before.weightKg, reps = before.reps, partialReps = before.partialReps, assistanceKg = before.assistanceKg,
         durationSeconds = before.durationSeconds, distanceMeters = before.distanceMeters) == before
 }
 

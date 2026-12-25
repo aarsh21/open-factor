@@ -178,18 +178,9 @@ private fun PastSetEditor(
                     keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal))
             } }
         }
-        if (!set.warmup && metrics.any { it.isReps }) {
-            var effort by rememberSavedText(set.id, set.rir) { set.rir?.toString().orEmpty() }
-            val invalid = effort.isNotBlank() && effort.toIntOrNull()?.let { it in 0..10 } != true
-            SideEffect { onInvalid("${set.id}:RIR", invalid) }
-            InputField(effort, { value ->
-                effort = value
-                val parsed = value.toIntOrNull()?.takeIf { it in 0..10 }
-                if (value.isBlank() || parsed != null) onChange(set.copy(rir = parsed))
-            },
-                Modifier.fillMaxWidth().semantics { contentDescription = "Edit $exercise $label RIR" }, label = { Text("Reps left (optional)") }, singleLine = true,
-                isError = invalid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        if (metrics.any { it.isReps }) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PastCountField("$exercise $label", "Partial reps", "partial reps", set.id, set.partialReps, 1..MAX_PARTIAL_REPS, Modifier.weight(1f), onInvalid) { onChange(set.copy(partialReps = it)) }
+            if (!set.warmup) PastCountField("$exercise $label", "Reps left", "RIR", set.id, set.rir, 0..10, Modifier.weight(1f), onInvalid) { onChange(set.copy(rir = it)) }
         }
         HorizontalDivider(Modifier.padding(top = 8.dp), color = OF.line)
     }
@@ -197,6 +188,23 @@ private fun PastSetEditor(
         "Remove Myo components?", "Marking this set as a warmup removes its additional component values on both sides. The main set is kept. Saved history changes only after Save.",
         "Change set type", { setPanel = PastSetPanel.NONE }, { setPanel = PastSetPanel.NONE; onWarmup() },
     )
+}
+
+/** A count that may be left empty, saved only while it makes sense. */
+@Composable
+private fun PastCountField(
+    row: String, label: String, name: String, setId: String, count: Int?, allowed: IntRange, modifier: Modifier,
+    onInvalid: (String, Boolean) -> Unit, onCount: (Int?) -> Unit,
+) {
+    var text by rememberSavedText(setId, name, count) { count?.toString().orEmpty() }
+    val invalid = text.isNotBlank() && text.toIntOrNull()?.let { it in allowed } != true
+    SideEffect { onInvalid("$setId:$name", invalid) }
+    InputField(text, { value ->
+        text = value
+        val parsed = value.toIntOrNull()?.takeIf { it in allowed }
+        if (value.isBlank() || parsed != null) onCount(parsed)
+    }, modifier.semantics { contentDescription = "Edit $row $name" }, label = { Text(label) }, singleLine = true, isError = invalid,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }
 
 private sealed interface PastPanel : java.io.Serializable {

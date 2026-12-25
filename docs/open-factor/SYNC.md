@@ -22,6 +22,7 @@ The operator can read the workouts, exercise names, timestamps, metrics and note
 - **Disconnect:** local history stays on the phone. Queued server operations are discarded; remote data isn't erased. If offline, revoke the old session from another device. Connecting to another account will offer to upload the local history to that account, so review the destination carefully.
 - **Lost device:** revoke its session from another connected phone. This stops future access but cannot wipe copies already on that device.
 - **Restoring a backup:** restoring replaces local data and pauses the existing connection. Reconnect and review the merge before resuming. Missing records in a backup are not deletion requests. See [recovery and portability](DATA-PORTABILITY.md). Take separate server backups too. A server restore requires `reset-generation` as described in the [operator guide](../../backend/server/README.md).
+- **Partial reps missing on the other phone:** the server is older than the app. Everything else keeps syncing and the partials stay on the phone that logged them. Update the server; workouts edited after that carry them.
 - **Session expired or server restored:** disconnect and sign in again. Don't clear app storage or reinstall to troubleshoot. If a local save fails, address the storage warning before retrying sync.
 
 ## How it works

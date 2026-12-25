@@ -18,6 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
@@ -25,9 +28,11 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun SetRow(
@@ -52,12 +57,14 @@ internal fun SetRow(
     val latestComplete by rememberUpdatedState(onComplete)
     val stableComplete = remember { { latestComplete() } }
     val focus = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val repsFocus = remember { FocusRequester() }
     var panel by rememberSaveable(set.id) { mutableStateOf<SetPanel>(SetPanel.Closed) }
     // Held for the whole row: whether it can be logged depends on what every field shows.
     val typed = metrics.associateWith { metric ->
         key(metric) {
             rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) {
-                mutableStateOf(metric.display(set, prefs.pounds, prefs.distanceImperial))
+                mutableStateOf(metric.entry(set, prefs.pounds, prefs.distanceImperial))
             }
         }
     }
@@ -72,7 +79,7 @@ internal fun SetRow(
     var landed by remember(set.id) { mutableStateOf(set.completed) }
     LaunchedEffect(set.id, set.completed) {
         if (set.completed) typed.forEach { (metric, text) ->
-            if (text.value.isBlank()) text.value = metric.display(set, prefs.pounds, prefs.distanceImperial)
+            if (text.value.isBlank()) text.value = metric.entry(set, prefs.pounds, prefs.distanceImperial)
         }
         landed = set.completed
     }
@@ -146,6 +153,21 @@ internal fun SetRow(
                         if (hasExtras) panel = SetPanel.Kind(SetKind.STANDARD, !set.warmup) else onKind(SetKind.STANDARD, !set.warmup)
                     },
                 )
+                metrics.firstOrNull { it.isReps }?.let { reps ->
+                    val shown = typed.getValue(reps).value.ifBlank { previous?.let { reps.entry(it, prefs.pounds) }.orEmpty() }.fullReps()
+                    if (reps.parse(shown, prefs.pounds) != null) DropdownMenuItem(text = { Text("Add partial reps") }, onClick = {
+                        panel = SetPanel.Closed
+                        // The menu gives the window back first; then the field is ready for the count.
+                        scope.launch {
+                            withFrameNanos { }
+                            if (keypad?.startPartials(KeypadTarget(set.id, reps)) != true) {
+                                typed.getValue(reps).value = "$shown+"
+                                onChange(set.withTypedActual(reps, "$shown+", prefs.pounds))
+                                repsFocus.requestFocus()
+                            }
+                        }
+                    })
+                }
                 DropdownMenuItem(
                     text = { Text(if (set.segmentOf != null) "Remove Myo component" else "Remove set") },
                     onClick = {
@@ -162,18 +184,20 @@ internal fun SetRow(
         metrics.forEach { metric ->
             key(metric) {
                 var entry by typed.getValue(metric)
-                val text = if (set.completed && !landed && entry.isBlank()) metric.display(set, prefs.pounds, prefs.distanceImperial) else entry
+                val text = if (set.completed && !landed && entry.isBlank()) metric.entry(set, prefs.pounds, prefs.distanceImperial) else entry
                 // A logged set needs every value: emptying one while correcting it shows an error, never un-logs it.
                 val missing = set.completed && text.isBlank()
                 val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
-                val lastTime = previous?.let { metric.display(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
+                val lastTime = previous?.let { metric.entry(it, prefs.pounds, prefs.distanceImperial) }?.takeIf { it.isNotBlank() }
                 KeypadTextField(
                     text,
                     { entered ->
                         entry = entered
                         onChange(set.withTypedActual(metric, entered, prefs.pounds, prefs.distanceImperial))
                     },
-                    Modifier.weight(if (metric.isLoad) 1.3f else 1f).semantics {
+                    Modifier.weight(if (metric.isLoad) 1.3f else 1f).then(if (metric.isReps && keypad == null) Modifier.focusRequester(repsFocus) else Modifier)
+                        // "8+" with nothing after it is eight reps.
+                        .onFocusChanged { if (!it.hasFocus && metric.isReps && entry.endsWith('+')) entry = entry.fullReps() }.semantics {
                         contentDescription = "$exerciseName $spokenKind $displayNumber ${metric.catalogName.lowercase()} (${metric.label(prefs.pounds, prefs.distanceImperial)})" +
                             (lastTime?.takeIf { text.isBlank() }?.let { ", last time $it" } ?: "")
                         customActions = rowActions
@@ -190,6 +214,7 @@ internal fun SetRow(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = if (metric.isReps) KeyboardType.Number else KeyboardType.Decimal, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
+                    visualTransformation = if (metric.isReps) PartialsBeside(MaterialTheme.colorScheme.onSurfaceVariant) else VisualTransformation.None,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-.4).sp),
                     shape = RoundedCornerShape(10.dp),
                     field = keypad?.let { KeypadField(it, set.id, metric, prefs, set.completed, ready, stableComplete) },

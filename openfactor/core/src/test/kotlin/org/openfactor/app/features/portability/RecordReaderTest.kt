@@ -17,7 +17,7 @@ class RecordReaderTest {
     private fun amount() = when (random.nextInt(5)) { 0 -> 0.0; 1 -> random.nextInt(400).toDouble(); 2 -> random.nextInt(4_000) / 10.0; 3 -> random.nextDouble() * 4_999; else -> 1.0 / (1 + random.nextInt(900)) }
 
     private fun set(id: String) = LoggedSet(id, some { amount() }, some { random.nextInt(50) }, some { random.nextInt(11) }, random.nextBoolean(), random.nextBoolean(),
-        some { 5 }, some { 8 }, some { 2 }, some { amount() }, some { amount() * 1_000 }, some { amount() * 1e6 })
+        some { 5 }, some { 8 }, some { 2 }, some { amount() }, some { amount() * 1_000 }, some { amount() * 1e6 }, partialReps = some { 1 + random.nextInt(20) })
 
     /** A set for each side, and one with its extra. */
     private fun linked(id: String) = listOf(set("$id-l").copy(side = SetSide.LEFT, warmup = true), set("$id-r").copy(side = SetSide.RIGHT, warmup = true, pairId = "$id-l"),

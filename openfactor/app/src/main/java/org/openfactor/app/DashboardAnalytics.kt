@@ -271,7 +271,7 @@ internal fun DashboardDetail(
                                                             set.weightKg?.let {
                                                                 "${it.displayWeight(data.preferences.pounds)} ${if (data.preferences.pounds) "lb" else "kg"}"
                                                             },
-                                                            set.reps?.let { "$it reps" },
+                                                            set.reps?.let { "$it reps" + (set.partialReps?.let { more -> " + $more partial" } ?: "") },
                                                             set.durationSeconds?.let {
                                                                 "${it.bodyNumber()} s"
                                                             },

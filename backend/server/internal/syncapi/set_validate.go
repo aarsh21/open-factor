@@ -118,6 +118,9 @@ func validateSetFields(set map[string]any) error {
 	if _, _, err := optionalNullableIntValue(set, "rir", 0, 10); err != nil {
 		return err
 	}
+	if _, _, err := optionalNullableIntValue(set, "partialReps", 1, 999); err != nil {
+		return err
+	}
 	if _, err := requireBoolField(set, "completed"); err != nil {
 		return err
 	}

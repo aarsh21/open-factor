@@ -45,6 +45,8 @@ and meter values remain unchanged. Unknown kinds and invalid links are rejected.
 - `pairId`: present only on a right log, referring directly to its left log.
 - `segmentOf`: present only on an additional Myo component, referring directly
   to the main unsplit or left log. Both sides of an extra share this root.
+- `partialReps`: present only when partial reps were counted, 1–999. It follows
+  the full reps in the same set and is written `8+3` wherever reps are shown.
 
 `SessionExercise.supersetId` groups workout entries. `logicalSets()` exposes
 roots, ordered components, and each component's side logs. Navigation completion
@@ -97,6 +99,11 @@ membership.
   workout, unchanged. The pure rules are in `WallClockShift.kt`.
 - Targets edit the active session only. Main targets apply to both main sides,
   not to unrelated exercises, saved programs, or additional Myo components.
+- Partial reps are recorded, not credited: volume, records, estimated 1RM,
+  targets and Health Connect use the full reps only. A new set never inherits
+  partials; accepting last time's reps does take the partials done with them.
+- Holding an exercise on the strip lifts it, and dragging it changes the order.
+  The order is saved once, when it is let go; the open exercise stays open.
 - Health export creates one synthetic segment per eligible logical set and sums
   completed-log repetitions within that set. The segment's 10-second duration
   follows the existing recovered mapper. Grouping and rep summation are local
@@ -105,7 +112,7 @@ membership.
 ## Open boundaries
 
 The source finish translation from session completion to persisted skipped logs
-is not yet established. Source skipped transitions, partial reps, persistent
+is not yet established. Source skipped transitions, source partial-rep arithmetic, persistent
 per-side metric arithmetic, Myo load propagation, exact side-order preferences,
 and source preference defaults remain outside this implementation. The custom
 keypad and automatic scrolling are unchanged. No Health provider operation,

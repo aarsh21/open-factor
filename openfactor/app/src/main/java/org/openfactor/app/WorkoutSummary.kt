@@ -6,8 +6,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +36,7 @@ fun WorkoutSummary(
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
     onDone: (() -> Unit)? = null,
 ) {
+    var share by rememberSaveable(w.id) { mutableStateOf(false) }
     var delete by remember(w) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
     val records = remember(w, history) { personalRecords(w, history) }
@@ -66,10 +69,12 @@ fun WorkoutSummary(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-            if (onDone != null) PrimaryAction("Done", onDone) else PrimaryAction(repeatLabel, onRepeat)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            QuietCompanion("Share", Icons.Rounded.Share) { share = true }
+            if (onDone != null) PrimaryAction("Done", onDone, Modifier.weight(1f)) else PrimaryAction(repeatLabel, onRepeat, Modifier.weight(1f))
         }
     }
+    if (share) ShareWorkoutPage(w, catalog, history, prefs) { share = false }
     if (delete) ConfirmDialog(
         "Delete workout?", "This permanently removes this workout from your local history.", "Delete",
         { delete = false }, onDelete,
@@ -152,7 +157,7 @@ private fun SummarySetRow(
             color = OF.muted, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
         else {
             metrics.forEach { metric ->
-                Text(metric.display(log, prefs.pounds, prefs.distanceImperial).ifEmpty { "—" }, Modifier.weight(1f),
+                Text(metric.entry(log, prefs.pounds, prefs.distanceImperial).ifEmpty { "—" }.withQuietPartials(OF.muted), Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
             }
             if (metrics.isEmpty()) Text("Completed", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)

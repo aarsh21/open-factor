@@ -100,7 +100,7 @@ class DailyTrainingJourneyTest {
         compose.onNodeWithText("2 sets logged.").assertIsDisplayed()
         compose.onAllNodesWithText("Finish").onLast().performClick()
         await(hasTestTag("summary-hero"))
-        compose.onNodeWithText("Compared with", substring = true).assertExists()
+        compose.onNodeWithText(" more than ", substring = true).assertExists()
         compose.onNodeWithText("Done").assertIsDisplayed().performClick()
 
         // Home has already moved on to the next template.
