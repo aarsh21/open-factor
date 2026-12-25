@@ -106,6 +106,9 @@ func applyPushOperations(ctx context.Context, tx *sql.Tx, accountID string, oper
 			if err != nil {
 				return nil, nil, err
 			}
+			if len(workout) > maxWorkoutBytes {
+				return nil, &apiError{status: http.StatusRequestEntityTooLarge, code: "payload_too_large"}, nil
+			}
 			storedWorkoutValue = string(workout)
 		}
 		if _, err := tx.ExecContext(

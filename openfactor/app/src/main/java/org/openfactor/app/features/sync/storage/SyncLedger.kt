@@ -15,12 +15,16 @@ import org.json.JSONObject
 internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(context, "$name-sync.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), snapshot TEXT NOT NULL, session TEXT, cursor INTEGER NOT NULL DEFAULT 0, synced INTEGER)")
-        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0, cleared TEXT)")
+        db.execSQL("CREATE TABLE records (id TEXT PRIMARY KEY NOT NULL, version INTEGER NOT NULL DEFAULT 0, dirty TEXT, flight TEXT, conflict TEXT, oversized INTEGER NOT NULL DEFAULT 0, cleared TEXT, whole TEXT)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion == 1) db.execSQL("ALTER TABLE records ADD COLUMN oversized INTEGER NOT NULL DEFAULT 0")
-        if (oldVersion < 3) db.execSQL("ALTER TABLE records ADD COLUMN cleared TEXT")
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE records ADD COLUMN cleared TEXT")
+            // The body of a flight that had to leave something out for an older server.
+            db.execSQL("ALTER TABLE records ADD COLUMN whole TEXT")
+        }
     }
 
     private inline fun <T> transaction(action: SQLiteDatabase.() -> T): T {
@@ -92,9 +96,11 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     /** What is taken out now that the server's [body] is known too. What is waiting to go up is newer and has the last word. */
     private fun SQLiteDatabase.heard(id: String, body: String): Set<SetKey> {
         val known = clearedBy(body, cleared(id))
-        val waiting = rawQuery("SELECT dirty FROM records WHERE id=?", arrayOf(id)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
-        return if (waiting == null) known else clearedBy(waiting, known)
+        return waiting(id)?.let { clearedBy(it, known) } ?: known
     }
+
+    private fun SQLiteDatabase.waiting(id: String): String? =
+        rawQuery("SELECT dirty FROM records WHERE id=?", arrayOf(id)).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
 
     // Only the synchronous commands writer consuming this page sees the download marker.
     private sealed interface Source {
@@ -129,8 +135,12 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 when (change.decision) {
                     Decision.ACCEPT -> execSQL("UPDATE records SET version=?,dirty=NULL,flight=NULL,conflict=NULL,oversized=0,cleared=? WHERE id=?",
                         arrayOf<Any?>(change.version, clearedBy(change.body, cleared(change.id)).stored(), change.id))
-                    Decision.KEEP -> execSQL("UPDATE records SET version=?,conflict=NULL,cleared=? WHERE id=?",
+                    Decision.KEEP -> {
+                        // The version without partial reps was chosen over the one with them, so it has to say that there are none.
+                        waiting(change.id)?.let { mine -> execSQL("UPDATE records SET dirty=? WHERE id=?", arrayOf(sayingWhatIsNotThere(mine, change.body), change.id)) }
+                        execSQL("UPDATE records SET version=?,conflict=NULL,cleared=? WHERE id=?",
                         arrayOf<Any?>(change.version, heard(change.id, change.body).stored(), change.id))
+                    }
                     Decision.REVIEW -> execSQL("UPDATE records SET version=?,conflict=? WHERE id=?", arrayOf<Any>(change.version, change.body, change.id))
                 }
             }
@@ -165,7 +175,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                 val encoded = operation.toString()
                 bytes += encoded.toByteArray().size
                 if (bytes > 900_000 && result.length() > 0) break
-                if (rows.isNull(2)) execSQL("UPDATE records SET dirty=NULL,flight=? WHERE id=?", arrayOf(encoded, id))
+                if (rows.isNull(2)) execSQL("UPDATE records SET dirty=NULL,flight=?,whole=? WHERE id=?", arrayOf(encoded, rows.getString(3).takeIf { !partialReps && it != "null" }, id))
                 result.put(operation)
             }
         }
@@ -175,7 +185,7 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
     /** Only a definitive refusal of this single operation permits retiring its flight. */
     fun rejectedSize(session: String, operation: JSONObject) = transaction {
         check(matches(session))
-        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,?),flight=NULL WHERE id=? AND flight=?",
+        execSQL("UPDATE records SET oversized=(dirty IS NULL),dirty=coalesce(dirty,whole,?),flight=NULL WHERE id=? AND flight=?",
             arrayOf(operation.get("workout").toString(), operation.getString("id"), operation.toString()))
     }
 
@@ -211,9 +221,9 @@ internal class SyncLedger(context: Context, name: String) : SQLiteOpenHelper(con
                         execSQL("UPDATE records SET version=?,flight=NULL,cleared=? WHERE id=?", arrayOf<Any?>(version, heard(id, remote).stored(), id))
                     } else if (decodeSyncedWorkout(remote, id, sent) == sent) {
                         // It only lacks partial reps that its sender did not know of. They go up on top of it.
-                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?) WHERE id=?", arrayOf<Any>(version, attempted, id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,whole,?) WHERE id=?", arrayOf<Any>(version, attempted, id))
                     } else {
-                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
+                        execSQL("UPDATE records SET version=?,flight=NULL,dirty=coalesce(dirty,whole,?),conflict=? WHERE id=?", arrayOf<Any>(version, attempted, remote, id))
                     }
                 }
                 else -> error("Unrecognized sync result")
@@ -351,6 +361,14 @@ private fun JSONObject.sayWherePartialsWereRemoved(cleared: Set<SetKey>) = synce
 private fun clearedBy(body: String, before: Set<SetKey>): Set<SetKey> = if (body == "null") emptySet() else JSONObject(body).syncedEntries().flatMapTo(HashSet()) { entry ->
     entry.syncedSets().filter { it.isNull("partialReps") }.map { SetKey(entry.getString("id"), it.getString("id")) to it.has("partialReps") }
         .filter { (key, said) -> said || key in before }.map { it.first }
+}
+
+/** [mine] with an empty field for every set that [theirs] counts partial reps of and it says nothing about. */
+private fun sayingWhatIsNotThere(mine: String, theirs: String): String {
+    if (mine == "null" || theirs == "null") return mine
+    fun JSONObject.sets() = syncedEntries().flatMap { entry -> entry.syncedSets().map { SetKey(entry.getString("id"), it.getString("id")) to it } }
+    val counted = JSONObject(theirs).sets().filterNot { it.second.isNull("partialReps") }.mapTo(HashSet()) { it.first }
+    return JSONObject(mine).also { body -> body.sets().forEach { (key, set) -> if (key in counted && !set.has("partialReps")) set.put("partialReps", JSONObject.NULL) } }.toString()
 }
 
 internal enum class UploadState { DETACHED, IDLE, PENDING }

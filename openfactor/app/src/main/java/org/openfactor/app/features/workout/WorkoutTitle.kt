@@ -41,15 +41,15 @@ internal fun WorkoutTitle(name: String, ink: Color, modifier: Modifier = Modifie
         return
     }
     var typed by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
+    val before = rememberSaveable { name } // Another phone may rename it meanwhile, which only what was typed here replaces.
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     fun keep() {
         if (!editing) return
         editing = false
-        if (typed.text.isNotBlank() && typed.text.trim() != name) onRename(typed.text)
+        if (typed.text.isNotBlank() && typed.text.trim() != before) onRename(typed.text)
     }
     BackHandler { keep() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     // A keyboard with a real Enter key sends a new line here, which means the name is finished.
     fun write(next: TextFieldValue) = when {
         '\n' in next.text && next.text.length == typed.text.length + 1 -> keep()
@@ -71,6 +71,8 @@ internal fun WorkoutTitle(name: String, ink: Color, modifier: Modifier = Modifie
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { keep() }),
         )
+        // Beside the field: out there it can run before the field has been laid out.
+        LaunchedEffect(Unit) { focus.requestFocus() }
     }
 }
 

@@ -222,6 +222,37 @@ class SyncStorageTest {
         assertEquals(7, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
     }
 
+    private fun counted(partials: Int?, name: String = "Mine", reps: Int = 8) = workout.copy(name = name, exercises = listOf(SessionExercise(id = "e", exerciseId = "row",
+        sets = listOf(LoggedSet(id = "s", weightKg = 40.0, reps = reps, partialReps = partials, completed = true)))))
+    private fun conflict(batch: JSONArray, theirs: Workout) = result(batch, 5, "conflict").also { it.getJSONObject(0).put("workout", DataCodec.workoutDocument(theirs)) }
+
+    @Test fun theChosenVersionWithoutPartialRepsSaysThatThereAreNone() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(null))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session)
+        ledger.acknowledge(session, batch, conflict(batch, counted(3)))
+        val page = ledger.resolve(session, ledger.conflicts().single(), keep = true)
+        ledger.install(page) { store.save(store.load()) }
+        assertTrue(ledger.conflicts().isEmpty())
+        val op = ledger.batch(session).getJSONObject(0)
+        assertEquals(5, op.getInt("baseVersion"))
+        assertTrue(op.getJSONObject("workout").syncedSets().single().let { it.has("partialReps") && it.isNull("partialReps") })
+    }
+
+    @Test fun aVersionToChooseFromHasEverythingAnOlderServerWasNotTold() = fixture { store, _ ->
+        store.save(data.copy(history = listOf(counted(3))))
+        val ledger = store.ledger
+        val batch = ledger.batch(session, partialReps = false)
+        ledger.acknowledge(session, batch, conflict(batch, counted(null, reps = 9)))
+        assertEquals(3, ledger.conflicts().single().local!!.exercises.single().sets.single().partialReps)
+        ledger.install(ledger.resolve(session, ledger.conflicts().single(), keep = true)) { store.save(store.load()) }
+        // Too large for that server is no reason to forget them either.
+        ledger.rejectedSize(session, ledger.batch(session, partialReps = false).getJSONObject(0))
+        assertTrue(ledger.oversized())
+        store.save(data.copy(history = listOf(counted(3, "Shorter"))))
+        assertEquals(3, ledger.batch(session).getJSONObject(0).getJSONObject("workout").syncedSets().single().getInt("partialReps"))
+    }
+
     @Test fun aLedgerFromTheLastReleaseIsOpenedWithItsWaitingChanges() {
         val name = "test-${newId()}"
         context.openOrCreateDatabase("$name-sync.db", 0, null).use { old ->

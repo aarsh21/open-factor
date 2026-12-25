@@ -2,8 +2,36 @@ package syncapi_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
+
+func TestCarriedPartialRepsCountTowardsTheSizeOfAWorkout(t *testing.T) {
+	h := newAPIHarness(t)
+	gen := h.generation("alice")
+	push := func(op string, base int64, partials any, notes int) (int, []byte) {
+		workout := makeWorkout("w", 100, strings.Repeat("n", notes))
+		if partials != nil {
+			workout["exercises"].([]any)[0].(map[string]any)["sets"].([]any)[0].(map[string]any)["partialReps"] = partials
+		}
+		code, _, raw := h.push("alice", gen, testPushOperation{OpID: op, ID: "w", BaseVersion: base, Workout: workout})
+		return code, raw
+	}
+	if code, raw := push("counted", 0, 3, 0); code != http.StatusOK {
+		t.Fatalf("push = %d %s", code, raw)
+	}
+	room := 256<<10 - len(mustJSON(t, makeWorkout("w", 100, "")))
+	if code, raw := push("just fits without them", 1, nil, room); code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("push = %d %s", code, raw)
+	}
+	page := h.pull("alice", gen, 0, 16)
+	if len(page.Changes) != 1 || page.Changes[0].Version != 1 {
+		t.Fatalf("the refused upload changed something: %+v", page)
+	}
+	if code, raw := push("shorter", 1, nil, room-100); code != http.StatusOK {
+		t.Fatalf("push = %d %s", code, raw)
+	}
+}
 
 func TestAnUploadThatSaysNothingAboutPartialRepsKeepsThem(t *testing.T) {
 	h := newAPIHarness(t)
