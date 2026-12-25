@@ -58,6 +58,8 @@ internal fun EditedExercise(
 ) {
     val title = exercise?.title ?: entry.exerciseName ?: "Exercise"
     var panel by rememberSaveable(entry.id) { mutableStateOf(EditedExercisePanel.NONE) }
+    // What sets were rated before they were called a failure, in case they were not one.
+    var ratings by rememberSaveable(entry.id) { mutableStateOf(HashMap<String, Int?>()) }
     val rows = remember(entry) { entry.named() }
     val before = remember(saved) { saved?.sets.orEmpty().associateBy { it.id } }
     // The column is there for whoever rates their sets, and for nobody else.
@@ -99,7 +101,10 @@ internal fun EditedExercise(
                         onChange = { change -> actions.onEntry { now -> now.copy(sets = now.sets.map { if (it.id == set.id) change(it) else it }) } },
                         onUnread = { metric, unread -> actions.onUnread(EditedValue(entry.id, set.id, metric), unread) },
                         onRemove = { actions.onRemoveSet(set.id, row.label) },
-                        onKind = { kind, warmup -> actions.onEntry { it.withCorrectedKind(set.id, kind, warmup, saved) } },
+                        onKind = { kind, warmup -> actions.onEntry { now ->
+                            if (kind == SetKind.FAILURE) ratings = HashMap(ratings).apply { now.sets.forEach { if (it.kind != SetKind.FAILURE) put(it.id, it.rir) } }
+                            now.withCorrectedKind(set.id, kind, warmup, saved, ratings)
+                        } },
                         onRepsLeft = { actions.onRepsLeft(set.id, "$title · ${row.label}") },
                         onMissing = { actions.onGoTo(EditedValue(entry.id, set.id, it)) },
                     ))

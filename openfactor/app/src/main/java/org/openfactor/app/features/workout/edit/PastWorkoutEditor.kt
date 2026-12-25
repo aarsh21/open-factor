@@ -69,7 +69,11 @@ internal fun PastWorkoutEditor(
     val changed = workout != edit.original
 
     fun change(block: (Workout) -> Workout): Boolean {
-        val kept = runPersistenceAction { failure = null; onChange(block) }
+        val kept = runPersistenceAction {
+            var changes = false
+            onChange { before -> block(before).also { changes = it != before } }
+            if (changes) failure = null
+        }
         if (!kept) failure = DRAFT_FAILED
         return kept
     }
@@ -89,7 +93,7 @@ internal fun PastWorkoutEditor(
     fun leave() { if (changed) { focus.clearFocus(); panel = PastPanel.Discard } else onDiscard() }
     fun save() {
         focus.clearFocus()
-        fields.finishRemovals()
+        if (!fields.finishRemovals()) return
         if (!runPersistenceAction {
             failure = onSave()
             if (failure == null) { feel.play(Touch.LOGGED); onSaved() }
@@ -133,7 +137,7 @@ internal fun PastWorkoutEditor(
                     onEntry = { entry(session.id, it) },
                     onRemoveSet = { id, label -> remove(label) { w -> w.copy(exercises = w.exercises.map { if (it.id == session.id) it.withoutSet(id) else it }) } },
                     onRemove = { remove(title) { w -> w.copy(exercises = w.exercises.filterNot { it.id == session.id }).normalizeSupersets() } },
-                    onUnread = { value, isUnread -> unread = if (isUnread) unread + value else unread - value },
+                    onUnread = { value, isUnread -> if (isUnread != value in unread) unread = if (isUnread) unread + value else unread - value },
                     onRepsLeft = { id, label -> focus.clearFocus(); panel = PastPanel.RepsLeft(session.id, id, label) },
                     onGoTo = { wanted = it },
                 ))

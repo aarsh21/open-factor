@@ -61,18 +61,25 @@ fun PastWorkoutEdit.firstWrongValue(catalog: Map<String, Exercise>, unread: Set<
  */
 fun LoggedSet.withCorrected(metric: SetMetric, text: String, metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean = false,
     saved: LoggedSet? = null, unfilled: Boolean = false): LoggedSet {
-    val before = saved?.takeIf { text.isNotBlank() && metric.shown(it, pounds, distanceImperial) == text.trim() && metric.value(it)?.let(metric::valid) != false }
+    val before = saved?.takeIf { text.isNotBlank() && metric.shown(it, pounds, distanceImperial) == text.trim().replace(',', '.') && metric.value(it)?.let(metric::valid) != false }
     val next = if (before == null) withTypedActual(metric, text, pounds, distanceImperial)
         else metric.update(this, metric.value(before)).let { if (metric.isReps) it.copy(partialReps = before.partialReps) else it }
     return if (unfilled && next.canComplete(metrics)) next.copy(completed = true) else next
 }
 
-/** Another kind of set, chosen while correcting. A set taken to failure has no reps left, and one that was not after all has the rating it was saved with. */
-fun SessionExercise.withCorrectedKind(setId: String, kind: SetKind, warmup: Boolean, saved: SessionExercise?): SessionExercise {
+/**
+ * Another kind of set, chosen while correcting. A set taken to failure has no reps left, and one that was not after all
+ * has the rating it had: the one in [ratings], from before it was called a failure, or else the one it was saved with.
+ */
+fun SessionExercise.withCorrectedKind(setId: String, kind: SetKind, warmup: Boolean, saved: SessionExercise?, ratings: Map<String, Int?> = emptyMap()): SessionExercise {
     val failed = sets.filter { it.kind == SetKind.FAILURE }.mapTo(HashSet()) { it.id }
+    fun ratingOf(set: LoggedSet): Int? {
+        if (set.id in ratings) return ratings[set.id]
+        val before = saved?.sets?.find { it.id == set.id }
+        return if (before?.kind == SetKind.FAILURE) before.rir ?: set.rir else before?.rir
+    }
     return withSetKind(setId, kind, warmup).let { entry -> entry.copy(sets = entry.sets.map { set ->
-        if (set.id !in failed || set.kind == SetKind.FAILURE || set.rir != 0) set
-        else saved?.sets?.find { it.id == set.id }.let { set.copy(rir = if (it?.kind == SetKind.FAILURE) it.rir ?: set.rir else it?.rir) }
+        if (set.id !in failed || set.kind == SetKind.FAILURE || set.rir != 0) set else set.copy(rir = ratingOf(set))
     }) }
 }
 

@@ -231,4 +231,45 @@ class PastWorkoutEditJourneyTest {
             compose.onAllNodesWithText("65", substring = true).onFirst().assertExists()
         } finally { scenario?.close(); store.save(before) }
     }
+
+    /** Whoever ticks a set says it was done, also when a number has to be typed first. Whoever unticks it says it was not. */
+    @Test fun whetherASetWasDoneIsWhatThePersonSaid() {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        var scenario: ActivityScenario<MainActivity>? = null
+        try {
+            val catalog = context.assets.open("catalog.json").bufferedReader().use { DataCodec.catalog(it.readText()) }
+            val bench = catalog.first { it.name.equals("Barbell bench press", true) }
+            val now = System.currentTimeMillis()
+            val saved = Workout(id = "ticks", name = "Push day", startedAt = now - 120000, finishedAt = now, exercises = listOf(SessionExercise(id = "bench", exerciseId = bench.id,
+                sets = listOf(LoggedSet(id = "a", weightKg = 100.0, reps = 8, completed = true), LoggedSet(id = "b", weightKg = 90.0, reps = 8, rir = 2, completed = true)))))
+            store.save(AppData(history = listOf(saved), pastWorkoutEdit = PastWorkoutEdit(saved), onboarding = OnboardingState(completed = true)))
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            await("Edit workout")
+            fun set(id: String) = store.load().pastWorkoutEdit!!.edited.exercises.single().sets.first { it.id == id }
+            val tick = compose.onNodeWithContentDescription("${bench.title} Set 1 completed")
+            val reps = compose.onNodeWithContentDescription("Edit ${bench.title} Set 1 Reps")
+            tick.performScrollTo().performClick()
+            compose.waitUntil(5_000) { !set("a").completed }
+            reps.performTextReplacement("")
+            reps.performTextReplacement("6")
+            compose.waitUntil(5_000) { set("a").reps == 6 }
+            assertFalse("correcting a set nobody did does not do it", set("a").completed)
+            reps.performTextReplacement("")
+            tick.performScrollTo().performClick()
+            compose.waitUntil(5_000) { runCatching { reps.assertIsFocused() }.isSuccess }
+            reps.performTextReplacement("5")
+            compose.waitUntil(5_000) { set("a").completed && set("a").reps == 5 }
+            compose.onNodeWithText("Done").performClick()
+            // Failure by mistake: the rating comes back with the kind.
+            fun kind(name: String) {
+                compose.onNode(hasContentDescription("Options for ${bench.title} Set 2", substring = true)).performScrollTo().performClick()
+                compose.onNodeWithText(name).performClick()
+            }
+            kind("Failure")
+            compose.waitUntil(5_000) { set("b").rir == 0 }
+            kind("Standard")
+            compose.waitUntil(5_000) { set("b") == saved.exercises.single().sets[1] }
+        } finally { scenario?.close(); store.save(before) }
+    }
 }

@@ -145,6 +145,7 @@ class PastWorkoutEditTest {
         val read = SetMetric.WEIGHT.shown(before, pounds = true)
         val back = before.withCorrected(SetMetric.WEIGHT, "225", metrics, pounds = true, saved = before).withCorrected(SetMetric.WEIGHT, read, metrics, pounds = true, saved = before)
         assertEquals(before, back)
+        assertEquals(before, before.copy(weightKg = null).withCorrected(SetMetric.WEIGHT, read.replace('.', ','), metrics, pounds = true, saved = before))
         val partials = before.copy(reps = null, partialReps = 3)
         assertEquals(partials, partials.withCorrected(SetMetric.REPS, "8", metrics, false, saved = partials).withCorrected(SetMetric.REPS, "+3", metrics, false, saved = partials))
     }
@@ -156,6 +157,10 @@ class PastWorkoutEditTest {
             assertEquals(0, failed.sets.first { it.id == id }.rir)
             assertEquals(rated, failed.withCorrectedKind(id, SetKind.STANDARD, false, rated))
         }
+        // A rating given in this edit comes before the saved one.
+        val now = rated.withCorrectedKind("rated", SetKind.FAILURE, false, rated)
+        assertEquals(3, now.withCorrectedKind("rated", SetKind.STANDARD, false, rated, mapOf("rated" to 3)).sets.first().rir)
+        assertNull(now.withCorrectedKind("rated", SetKind.STANDARD, false, rated, mapOf("rated" to null)).sets.first().rir)
         // One that was saved as taken to failure keeps its zero.
         val saved = rated.withSetKind("rated", SetKind.FAILURE)
         assertEquals(0, saved.withCorrectedKind("rated", SetKind.STANDARD, false, saved).sets.first().rir)

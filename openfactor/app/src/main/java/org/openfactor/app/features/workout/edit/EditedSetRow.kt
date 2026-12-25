@@ -45,7 +45,7 @@ internal class EditedFields {
     fun enter(row: String, swipe: SetRowSwipeState) { rows[row] = swipe }
     fun leave(row: String) { rows -= row }
     /** A set still on its way out is out, for whoever cannot wait for it. */
-    fun finishRemovals() = rows.values.filter { it.leaving }.forEach { it.onDelete() }
+    fun finishRemovals(): Boolean = rows.values.filter { it.leaving }.map { it.onDelete() }.all { it }
     private val fields = HashMap<EditedValue, FocusRequester>()
     fun requester(value: EditedValue) = fields.getOrPut(value) { FocusRequester() }
     fun focus(value: EditedValue): Boolean = fields[value]?.let { runCatching { it.requestFocus() }.isSuccess } == true
@@ -71,10 +71,15 @@ internal fun EditedSetRow(
     val typed = metrics.associateWith { metric -> key(metric) {
         rememberSaveable(set.id, prefs.pounds, prefs.distanceImperial, metric) { mutableStateOf(metric.shown(set, prefs.pounds, prefs.distanceImperial)) }
     } }
-    var unfilled by rememberSaveable(set.id) { mutableStateOf(!set.completed && !set.canComplete(metrics)) }
+    // Only a set that never had all its numbers completes itself. Whoever says it was done, or was not, is right.
+    var unfilled by rememberSaveable(set.id) { mutableStateOf(!set.completed && (saved ?: set).let { !it.completed && !it.canComplete(metrics) }) }
+    fun unread(metric: SetMetric, text: String) = text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null &&
+        text.trim() != saved?.let { metric.shown(it, prefs.pounds, prefs.distanceImperial) }
+    // A row can come back with what was typed into it, after Undo of a whole exercise.
+    LaunchedEffect(set.id) { metrics.forEach { actions.onUnread(it, unread(it, typed.getValue(it).value)) } }
     fun type(metric: SetMetric, text: String) {
         typed.getValue(metric).value = text
-        actions.onUnread(metric, text.isNotBlank() && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null && text.trim() != saved?.let { metric.shown(it, prefs.pounds, prefs.distanceImperial) })
+        actions.onUnread(metric, unread(metric, text))
         actions.onChange { it.withCorrected(metric, text, metrics, prefs.pounds, prefs.distanceImperial, saved, unfilled) }
     }
     val ready = set.canComplete(metrics)
@@ -82,7 +87,7 @@ internal fun EditedSetRow(
     val rated = !set.warmup || set.rir != null
     fun mark(done: Boolean): Boolean {
         val missing = metrics.firstOrNull { metric -> metric.value(set)?.let(metric::valid) != true }
-        if (done && missing != null) actions.onMissing(missing) else { unfilled = false; actions.onChange { it.copy(completed = done) } }
+        if (done && missing != null) { unfilled = true; actions.onMissing(missing) } else { unfilled = false; actions.onChange { it.copy(completed = done) } }
         return true
     }
     val latestMark by rememberUpdatedState(::mark)

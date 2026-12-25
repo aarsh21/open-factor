@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 /** How much of a set's row each value takes: a load has the longest numbers. */
 internal val SetMetric.share get() = if (isLoad) 1.3f else 1f
 /** Wide enough to be tapped on the narrowest phone. */
-internal const val RIR_SHARE = .88f
+internal const val RIR_SHARE = .9f
 
 /** What stands over the numbers, once for every exercise. */
 @Composable
