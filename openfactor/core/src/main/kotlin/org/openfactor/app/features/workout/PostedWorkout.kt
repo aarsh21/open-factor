@@ -83,11 +83,13 @@ private fun List<PostedExercise>.shortNames(): List<PostedExercise> {
 
 /** "100 × 5", "12 reps", "1:30" or "5 km": whichever of them says most about these sets. */
 private fun List<LoggedSet>.bestInWords(metrics: List<SetMetric>, pounds: Boolean, distanceImperial: Boolean): String {
-    val lifted = filter { (it.weightKg ?: 0.0) > 0.0 && it.reps != null }.maxWithOrNull(compareBy({ it.weightKg }, { it.reps }))
+    // The same sets that records are made of. Without one, whatever was lifted.
+    val lifted = filter { it.countsForStrength() }.ifEmpty { filter { (it.weightKg ?: 0.0) > 0.0 && it.reps != null } }.maxWithOrNull(compareBy({ it.weightKg }, { it.reps }))
     if (lifted != null) return "${lifted.weightKg!!.displayWeight(pounds)} × ${lifted.reps}"
-    val helped = filter { (it.assistanceKg ?: 0.0) > 0.0 && it.reps != null }.minWithOrNull(compareBy<LoggedSet> { it.assistanceKg }.thenByDescending { it.reps })
-    if (helped != null) return "−${helped.assistanceKg!!.displayWeight(pounds)} × ${helped.reps}"
-    mapNotNull { it.reps }.maxOrNull()?.let { return if (it == 1) "1 rep" else "$it reps" }
+    // The least help is the best of them, and none at all is better still.
+    val helped = filter { it.assistanceKg != null && it.reps != null }.minWithOrNull(compareBy<LoggedSet> { it.assistanceKg }.thenByDescending { it.reps })
+    if (helped != null && helped.assistanceKg!! > 0.0) return "−${helped.assistanceKg.displayWeight(pounds)} × ${helped.reps}"
+    (helped?.reps ?: mapNotNull { it.reps }.maxOrNull())?.let { return if (it == 1) "1 rep" else "$it reps" }
     val far = metrics.firstOrNull { it == SetMetric.DISTANCE_LONG || it == SetMetric.DISTANCE_SHORT || it == SetMetric.DISTANCE_PER_SIDE }
     val furthest = filter { it.distanceMeters != null }.maxByOrNull { it.distanceMeters!! }
     if (far != null && furthest != null) return "${far.display(furthest, pounds, distanceImperial)} ${far.label(pounds, distanceImperial).substringBefore(" /")}"
@@ -107,7 +109,7 @@ private fun Workout.postedMonth(history: List<Workout>): PostedMonth {
 
 /** The heaviest new record; without one, the heaviest set of the day. */
 private fun Workout.bestLift(catalog: Map<String, Exercise>, history: List<Workout>, pounds: Boolean): BestLift? {
-    val lifted = exercises.flatMap { entry -> entry.workingLogs().filter { (it.weightKg ?: 0.0) > 0.0 && it.reps != null }.map { entry to it } }
+    val lifted = exercises.flatMap { entry -> entry.workingLogs().filter { it.countsForStrength() }.map { entry to it } }
     val heaviest = compareBy<Pair<SessionExercise, LoggedSet>>({ it.second.weightKg }, { it.second.reps })
     val records = personalRecords(this, history).filter { it.type == StrengthRecordType.HEAVIEST_WEIGHT }.mapTo(HashSet()) { it.exerciseId }
     val new = lifted.filter { it.first.exerciseId in records }.maxWithOrNull(heaviest)

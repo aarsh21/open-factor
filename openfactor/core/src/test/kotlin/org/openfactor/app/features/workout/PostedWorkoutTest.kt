@@ -41,6 +41,22 @@ class PostedWorkoutTest {
         assertEquals(Headline("220.5", "lb × 5"), now.posted(catalog, listOf(now), true).best!!.headline)
     }
 
+    @Test fun aHeavierMyoComponentIsNotTheRecord() {
+        val root = set(50.0, 12)
+        val now = workout(sets("press", root, set(55.0, 4).copy(segmentOf = root.id)))
+        val posted = now.posted(catalog, listOf(workout(sets("press", set(45.0, 8)), start = 1_000_000), now), false)
+        assertEquals(true to Headline("50", "kg × 12"), posted.best!!.record to posted.best!!.headline)
+        assertEquals("50 × 12", posted.exercises.single().best)
+        assertEquals(listOf(45.0, 50.0), posted.best!!.climb)
+    }
+
+    @Test fun withoutAnyHelpIsBetterThanWithTheLeast() {
+        fun best(vararg help: Pair<Double, Int>) = workout(sets("dips", *help.map { (kg, reps) -> LoggedSet(assistanceKg = kg, reps = reps, completed = true) }.toTypedArray()))
+            .posted(catalog, emptyList(), false).exercises.single().best
+        assertEquals("6 reps", best(20.0 to 8, 0.0 to 6))
+        assertEquals("−20 × 8", best(20.0 to 8, 30.0 to 12))
+    }
+
     @Test fun aTotalHasTheDigitsOfTheRestOfThePicture() {
         val lifted = workout(sets("press", set(1250.0, 100)))
         val own = java.util.Locale.getDefault()

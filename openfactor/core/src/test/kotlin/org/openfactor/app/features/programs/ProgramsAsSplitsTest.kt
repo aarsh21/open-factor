@@ -165,6 +165,7 @@ class ProgramsAsSplitsTest {
         assertEquals(listOf((1..51 step 2).joinToString(", "), (2..52 step 2).joinToString(", ")).mapIndexed { at, weeks -> "Cycles $weeks: 3 × 8–12, ${at + 1} RIR" }, year.lines())
         assertEquals("Cycles 1–3: 3 × 8–12\nCycle 4: 2 × 5", note(CycleTarget(sets(3)), CycleTarget(sets(3)), CycleTarget(sets(3)), CycleTarget(sets(2, 5, 5))))
         assertEquals("Cycle 1: 3 × 8–12, 60 s rest\nCycle 2: 3 × 8–12, 120 s rest", note(CycleTarget(sets(3), restSeconds = 60), CycleTarget(sets(3), restSeconds = 120)))
+        assertEquals("sets that differ are said even when no week does", "1 × 5, 2 × 8–10", note(CycleTarget(sets(1, 5, 5) + sets(2, 8, 10)), CycleTarget(sets(1, 5, 5) + sets(2, 8, 10))))
         assertEquals("Cycle 1: 3 × 8\nCycle 2: 3 × ≤8", note(CycleTarget(sets(3, 8, 8)), CycleTarget(sets(3, null, 8))))
         val long = note(*Array(52) { week -> CycleTarget(List(6) { SetTarget(repsMin = 1 + week + it, repsMax = 60 + week) }) })
         assertTrue(long, long.length <= TEMPLATE_NOTE_LIMIT && long.endsWith("\n…") && long.lines().dropLast(1).all { it.startsWith("Cycle ") })

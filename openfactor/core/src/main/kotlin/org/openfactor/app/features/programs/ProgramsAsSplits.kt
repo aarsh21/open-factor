@@ -85,14 +85,15 @@ private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycl
     ).let { target -> if (target.validationError() == null) target else target.copy(repsMin = null) }
 }
 
-/** What a template has no field for, in the exercise's note: how the weeks differ, and how much to hold back. */
+/** What a template has no field for, in the exercise's note: how the sets and the weeks differ, and how much to hold back. */
 private fun List<PlannedExercise>.laterWeeks(unit: ProgramCycleUnit): String {
     val count = maxOf { it.cycles.size }
     val rests = (0 until count).flatMap { week -> week(week).map { it.restSeconds } }.distinct().size > 1
     val weeks = List(count) { week -> week(week).joinToString(" + ") { it.inWords(rests) }.ifEmpty { "skip" } }
     if (weeks.distinct().size <= 1) {
         val sets = week(0).flatMap { it.sets }
-        return if (rests || sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
+        val alike = sets.distinctBy { it.repsMin to it.repsMax }.size <= 1
+        return if (!alike || rests || sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
     }
     // Weeks that ask for the same share a line, so a year of them fits.
     val lines = weeks.indices.groupBy { weeks[it] }.map { (words, same) -> "${if (same.size == 1) unit.singular else unit.plural} ${same.inRuns()}: $words" }
