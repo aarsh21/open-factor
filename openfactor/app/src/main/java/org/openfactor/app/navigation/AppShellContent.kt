@@ -15,7 +15,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarData
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +37,8 @@ internal fun AppShellContent(ctx: AppShellContext) {
     val food by remember(ctx.vm) { derivedStateOf { ctx.data.preferences.foodTracking } }
     LaunchedEffect(food, ctx.navigator.root) { ctx.navigator.foodInBar(food) }
     var scrollEnergy by remember { mutableFloatStateOf(0f) }
+    // The message that was up when the person scrolled on. It has been read, so only Undo is left of it.
+    var passed by remember { mutableStateOf<SnackbarData?>(null) }
     val rootScroll =
         remember(currentDestination) {
             object : NestedScrollConnection {
@@ -45,6 +47,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
+                    if (source == NestedScrollSource.UserInput && consumed.y != 0f) passed = ctx.snackbar.currentSnackbarData
                     if (
                         currentDestination is AppScreen.Root &&
                             source == NestedScrollSource.UserInput &&
@@ -103,7 +106,7 @@ internal fun AppShellContent(ctx: AppShellContext) {
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         topBar = { PersistenceStatusNotice(ctx.vm.persistence, ctx.vm::retryPersistence, ctx.vm::dismissPersistenceFailure) },
         snackbarHost = {
-            SnackbarHost(
+            MessageHost(
                 ctx.snackbar,
                 Modifier.padding(
                     bottom = when (currentDestination) {
@@ -114,7 +117,10 @@ internal fun AppShellContent(ctx: AppShellContext) {
                         else -> 0.dp
                     }
                 ).windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars)), // Never behind the keyboard.
-            ) { UndoSnackbar(it) }
+            ) { message ->
+                val shownOn = remember(message) { currentDestination }
+                passed === message || currentDestination != shownOn
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().background(OF.background)) {

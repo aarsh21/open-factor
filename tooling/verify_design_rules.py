@@ -40,6 +40,7 @@ RULES = {
     "capitals": Rule(r"(?<!\bit)\.(?:uppercase|toUpperCase)\s*\(", "Write in sentence case"),
     "food-without-undo": Rule(r"\b(?:logFood|deleteFoodEntries|deleteOwnFood|deleteSavedMeal)\s*\(", "Go through FoodActions: it vibrates after the save and offers Undo",
                               allowed=r"features/nutrition/FoodActions\.kt|navigation/AppNavigator\.kt|navigation/AppRootRoute\.kt|navigation/AppShellOverlays\.kt"),
+    "loud-message": Rule(r"\bToast\s*\.\s*makeText\s*\(|(?<!\w)Snackbar\s*\(", "Say it through the shell's snackbar: UndoSnackbar is as wide as its words and shrinks to Undo"),
     "numeric-date": Rule(r"^(?=.*[dMy])[dMyuHhmsaE:.,/ -]*(?<!M)M{1,2}(?!M)[/.-][dMyuHhmsaE:.,/ -]*$|^(?=.*M)[dyu]{1,4}[/.-]M{1,2}(?!M).*$",
                          "Speak dates: dayTitle(today), or a pattern with MMM", words=True),
     "praise-or-scolding": Rule(r"(?i)\bstreaks?\b|\bcongrat\w*|\b(?:great|good|nice|amazing|awesome) (?:job|work|going)\b|\bwell done\b|\bawesome\b|\bkeep it up\b|"

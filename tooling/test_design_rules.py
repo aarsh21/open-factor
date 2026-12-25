@@ -29,6 +29,7 @@ class DesignRulesTest(unittest.TestCase):
             "raw-vibration": "haptics.performHapticFeedback(HapticFeedbackType.LongPress)",
             "capitals": "Text(title.uppercase())",
             "food-without-undo": "vm.commands.logFood(serving, today, meal)",
+            "loud-message": "Snackbar(shape = shape) { Text(message) }",
             "numeric-date": 'DateTimeFormatter.ofPattern("dd/MM/yyyy")',
             "praise-or-scolding": 'Text("Great job, $name")',
             "machinery-words": 'Text("The API key was rejected")',
@@ -36,7 +37,7 @@ class DesignRulesTest(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.assertEqual({rule}, self.rules(code))
         self.assertEqual(set(design.RULES), set(design.RULES) & {
-            "boxed-control", "outline", "hex-colour", "raw-duration", "raw-vibration", "capitals", "food-without-undo", "numeric-date",
+            "boxed-control", "outline", "hex-colour", "raw-duration", "raw-vibration", "capitals", "food-without-undo", "loud-message", "numeric-date",
             "praise-or-scolding", "machinery-words"}, "a new rule needs an example here")
 
     def test_what_the_app_does_today_is_allowed(self):

@@ -99,7 +99,7 @@ class ExerciseSwapJourneyTest {
             compose.onNodeWithContentDescription("Exercise options for $today").assertExists()
 
             compose.onNodeWithText("Undo").performClick()
-            awaitGone("Swapped for $today")
+            awaitGone("Undo")
             compose.runOnIdle {
                 assertEquals(workout, store.load().active)
                 assertEquals(listOf(routine), store.load().routines)
@@ -119,7 +119,7 @@ class ExerciseSwapJourneyTest {
             assertTrue(selectedTabDescription().startsWith("Select $forGood"))
 
             compose.onNodeWithText("Undo").performClick()
-            awaitGone("Swapped for $forGood")
+            awaitGone("Undo")
             compose.runOnIdle {
                 assertEquals(workout, store.load().active)
                 assertEquals(listOf(routine), store.load().routines)

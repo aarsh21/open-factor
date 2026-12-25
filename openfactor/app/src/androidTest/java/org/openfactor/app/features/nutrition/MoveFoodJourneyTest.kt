@@ -55,6 +55,20 @@ class MoveFoodJourneyTest {
         compose.waitUntil(10_000) { store.meal() == Meal.BREAKFAST }
     }
 
+    @Test fun scrollingOnLeavesOnlyUndoAndItStillWorks() = journey((3..9).map { food("filler $it", Meal.LUNCH, it.toLong()) }) { store ->
+        compose.onNodeWithTag("Food day").performScrollToNode(hasText("Test wrap"))
+        val actions = row.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        compose.runOnUiThread { actions.first { it.label == "Move to dinner" }.action() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Test wrap moved to dinner").fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Breakfast").performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, -12f)) }; up() }
+        compose.mainClock.advanceTimeBy(400)
+        assertTrue(compose.onAllNodesWithText("Test wrap moved to dinner").fetchSemanticsNodes().isEmpty())
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(10_000) { store.meal() == Meal.BREAKFAST }
+    }
+
     @Test fun lettingGoWhereItWasChangesNothingAndATapStillOpensIt() = journey { store ->
         lift(); row.performTouchInput { up() }
         compose.waitForIdle()

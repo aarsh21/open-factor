@@ -1,6 +1,7 @@
 package org.openfactor.app
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import kotlin.math.cbrt
 import kotlin.math.pow
@@ -43,6 +44,7 @@ class PaletteContrastTest {
         Triple("food marks on surface", p.foodMark to p.surface, text),
         Triple("food marks on elevated", p.foodMark to p.elevated, graphic),
         Triple("snackbar text", p.inverseContent to p.inverseSurface, text),
+        Triple("what an Undo is for", lerp(p.inverseSurface, p.inverseContent, SAID_INK) to p.inverseSurface, text),
         Triple("warning text", p.onWarning to p.warning, text),
         Triple("Settings title on page", p.content to p.settingsBackground, text),
         Triple("Settings section label", p.settingsMuted to p.settingsBackground, text),

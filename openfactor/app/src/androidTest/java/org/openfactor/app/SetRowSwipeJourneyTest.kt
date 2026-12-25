@@ -176,7 +176,7 @@ class SetRowSwipeJourneyTest {
         compose.onNodeWithText("Remove set?").assertDoesNotExist()
         assertEquals(listOf("swipe-1", "swipe-3"), sets().map { it.id })
         compose.onNodeWithText("Undo").performClick()
-        awaitGone("Set 2 removed")
+        awaitGone("Undo")
         compose.waitUntil(5_000) { store.load().active == beforeDelete }
         assertEquals(seeded[1], sets()[1])
 
@@ -184,8 +184,7 @@ class SetRowSwipeJourneyTest {
         drag(2, -rowWidth * .3f, 1.2f)
         awaitText("Set 2 removed")
         reps(2).performTextReplacement("5")
-        awaitGone("Set 2 removed")
-        compose.onNodeWithText("Undo").assertDoesNotExist()
+        awaitGone("Undo")
         compose.waitUntil(5_000) { sets().map { it.id } == listOf("swipe-1", "swipe-3") && sets()[1].reps == 5 }
     }
 
