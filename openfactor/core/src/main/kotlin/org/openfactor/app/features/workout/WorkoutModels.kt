@@ -158,6 +158,8 @@ data class AppData(
     val nutrition: NutritionLog = NutritionLog(),
     /** The split somebody just chose. It is what comes next until a workout from a template says where they are. */
     val nextSplitId: String? = null,
+    /** Where the last workout that was started from a day of a split stands in it. */
+    val splitPlace: SplitPlace? = null,
 )
 
 fun newId() = UUID.randomUUID().toString()

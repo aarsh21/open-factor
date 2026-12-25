@@ -123,14 +123,23 @@ internal class StripReorder(private val list: LazyListState, private val scope: 
         }
     }
 
-    fun drop() {
+    fun drop() = settle(keep = true)
+
+    /** Taken out of the hand, by a call or a gesture of Android's own: it goes back to where it was. */
+    fun cancel() = settle(keep = false)
+
+    private fun settle(keep: Boolean) {
         val id = lifted ?: return
         if (!held) return
-        val from = shift(id)
+        var from = shift(id)
         held = false
+        val home = saved.indexOf(id)
         val index = order?.indexOf(id) ?: -1
         // Shown in its new place until the saved workout says the same, so it never blinks back.
-        if (index < 0 || index == saved.indexOf(id) || !onPlace(id, index)) order = null
+        if (index < 0 || index == home || !keep || !onPlace(id, index)) {
+            order = null
+            if (index != home) list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == home }?.let { from = edge - it.offset }
+        }
         // At once: a frame between letting go and settling would show it already in place.
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             landing.snapTo(from)
@@ -178,7 +187,7 @@ internal fun Modifier.liftToReorder(state: StripReorder, id: String): Modifier {
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     return pointerInput(state, id, direction) {
         detectDragGesturesAfterLongPress(
-            onDragStart = { state.lift(id) }, onDragEnd = state::drop, onDragCancel = state::drop,
+            onDragStart = { state.lift(id) }, onDragEnd = state::drop, onDragCancel = state::cancel,
         ) { change, amount -> change.consume(); state.drag(amount.x * direction) }
     }
 }

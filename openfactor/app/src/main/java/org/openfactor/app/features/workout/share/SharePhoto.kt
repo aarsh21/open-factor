@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -70,11 +72,20 @@ internal class SharePhoto {
     var place by mutableStateOf(PhotoPlace())
     /** How often it was moved by hand: a new photo that starts in the middle was not. */
     var moves by mutableIntStateOf(0)
+    /** The photo that [place] is about. */
+    internal var placed: String? = null
     /** What [picture] is of. Null for no photo. */
     internal var ready by mutableStateOf<Pair<Uri, PhotoLook>?>(null)
 
     /** Waits until the picture is of what was asked for, and not of what was chosen before it. */
     suspend fun settled(wanted: () -> Pair<Uri, PhotoLook>?) { snapshotFlow { ready == wanted() }.first { it } }
+
+    internal companion object {
+        /** The photo is read again after the phone was turned, and stands where it was put. */
+        val Saver = listSaver<SharePhoto, Any>({ shown -> listOf(shown.place.zoom, shown.place.x, shown.place.y, shown.placed.orEmpty()) }) { (zoom, x, y, of) ->
+            SharePhoto().apply { place = PhotoPlace(zoom as Float, x as Float, y as Float); placed = (of as String).ifEmpty { null } }
+        }
+    }
 }
 
 /** Which part of a photo a picture shows: how far in, and the point of it, from 0 to 1, that is in the middle. */
@@ -116,11 +127,11 @@ internal fun Modifier.placePhoto(shown: SharePhoto): Modifier = pointerInput(sho
 @Composable
 internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -> Unit): SharePhoto {
     val context = LocalContext.current
-    val shown = remember { SharePhoto() }
+    val shown = rememberSaveable(saver = SharePhoto.Saver) { SharePhoto() }
     var source by remember { mutableStateOf<Pair<Uri, Bitmap>?>(null) }
     LaunchedEffect(photo) {
         source = null
-        if (photo == null) { shown.picture = null; shown.looks = emptyMap(); shown.ready = null; return@LaunchedEffect }
+        if (photo == null) { shown.picture = null; shown.looks = emptyMap(); shown.ready = null; shown.placed = null; return@LaunchedEffect }
         val read = withContext(Dispatchers.Default) { context.sharePhoto(photo) }
         if (read == null) { onUnreadable(); return@LaunchedEffect }
         shown.looks = withContext(Dispatchers.Default) {
@@ -133,7 +144,8 @@ internal fun rememberSharePhoto(photo: Uri?, look: PhotoLook, onUnreadable: () -
         val (from, pixels) = source ?: return@LaunchedEffect
         val graded = withContext(Dispatchers.Default) { pixels.graded(look).asImageBitmap() }
         // Another photo starts in the middle, and not where the last one was pushed to.
-        if (shown.ready?.first != from) shown.place = PhotoPlace()
+        if (shown.placed != "$from") shown.place = PhotoPlace()
+        shown.placed = "$from"
         shown.picture = graded
         shown.ready = from to look
     }

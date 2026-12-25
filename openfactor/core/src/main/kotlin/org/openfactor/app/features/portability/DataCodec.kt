@@ -139,6 +139,7 @@ object DataCodec {
         },
         Part("templateSplits", { it.templateSplits }) { d -> JSONArray(d.templateSplits.map { TemplateCodec.encodeSplit(it) }) },
         Part("nextSplitId", { it.nextSplitId }) { d -> d.nextSplitId },
+        Part("splitPlace", { it.splitPlace }) { d -> d.splitPlace?.let { JSONObject().put("workoutId", it.workoutId).put("splitId", it.splitId).put("day", it.day) } },
         Part("favorites", { it.favorites }) { d -> JSONArray(d.favorites.toList()) },
         Part("customExercises", { it.customExercises }) { d -> JSONArray(d.customExercises.map { it.json() }) },
         Part("exerciseDefaults", { it.exerciseDefaults }) { d -> ExerciseDefaultsCodec.encode(d.exerciseDefaults) },
@@ -365,6 +366,7 @@ object DataCodec {
             templateSplits = TemplateCodec.decodeSplits(j.array("templateSplits"), routines),
             nutrition = NutritionCodec.decode(j.optionalObject("nutrition"), foodOverride),
             nextSplitId = if (j.isNull("nextSplitId")) null else j.getString("nextSplitId"),
+            splitPlace = j.optionalObject("splitPlace")?.let { SplitPlace(it.getString("workoutId"), it.getString("splitId"), it.getInt("day")) },
         )
     }
 

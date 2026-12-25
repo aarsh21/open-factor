@@ -137,6 +137,7 @@ internal fun backupRoundTripFixture(
             edited = history.first().copy(name = "Unsaved edit", notes = "Edited $TEXT"),
         ),
         nextSplitId = "split",
+        splitPlace = SplitPlace(history.first().id, "split", 2),
         templateSplits = listOf(TemplateSplit(id = "split", name = "Weekly · é", days = listOf("routine", null, "routine", null, "routine", null, null))),
     )
 }

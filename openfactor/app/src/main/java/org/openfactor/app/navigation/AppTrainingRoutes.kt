@@ -179,7 +179,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
             TemplateLibraryScreen(ctx.data, ctx.exercises, { actions.go(ctx.navigator.root) }, TemplateLibraryActions(
                 onCreate = { actions.editTemplate() },
                 onEdit = { actions.editTemplate(it) },
-                onStart = { routine -> ctx.vm.commands.startRoutine(routine.id).also { if (it == null) actions.go(AppScreen.Session()) } },
+                onStart = { routine, split, day -> ctx.vm.commands.startRoutine(routine.id, split, day).also { if (it == null) actions.go(AppScreen.Session()) } },
                 onInstall = ctx.vm.commands::installSplit, onDelete = actions::deleteTemplate,
                 onSaveSplit = ctx.vm.commands::saveSplit,
                 onDeleteSplit = { split ->

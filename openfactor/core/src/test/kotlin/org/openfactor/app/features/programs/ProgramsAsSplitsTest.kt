@@ -171,6 +171,15 @@ class ProgramsAsSplitsTest {
         assertTrue(long, long.length <= TEMPLATE_NOTE_LIMIT && long.endsWith("\n…") && long.lines().dropLast(1).all { it.startsWith("Cycle ") })
     }
 
+    @Test fun noSetIsHeldToALimitThatIsNotItsOwn() {
+        fun target(vararg sets: SetTarget) = AppData(programs = listOf(program("p", day("a", entry("bench", CycleTarget(sets.toList()))))))
+            .withProgramsAsSplits().routines.single().prescriptions.single().also { assertNull(it.validationError()) }
+        target(SetTarget(repsMax = 5), SetTarget(repsMin = 10)).let { assertEquals(null to null, it.repsMin to it.repsMax); assertEquals("1 × ≤5, 1 × 10+", it.note) }
+        target(SetTarget(repsMin = 5, repsMax = 8), SetTarget(repsMin = 10)).let { assertEquals(5 to null, it.repsMin to it.repsMax) }
+        target(SetTarget(repsMin = 5, repsMax = 5), SetTarget(repsMin = 8, repsMax = 10)).let { assertEquals(5 to 10, it.repsMin to it.repsMax) }
+        target(SetTarget(), SetTarget(repsMin = 8, repsMax = 8)).let { assertEquals(null to null, it.repsMin to it.repsMax); assertEquals("1 set, 1 × 8", it.note) }
+    }
+
     @Test fun weeksThatTakeTurnsAreNotAddedUp() {
         val turns = program("p", day("a", entry("bench", CycleTarget(sets(3)), CycleTarget(sets(3), skip = true)), entry("bench", CycleTarget(skip = true), CycleTarget(sets(2, 5, 5)))), weeks = 2)
         val target = AppData(programs = listOf(turns)).withProgramsAsSplits().routines.single().prescriptions.single()

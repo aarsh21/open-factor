@@ -49,10 +49,11 @@ fun WorkoutCommands.installSplit(presetId: String): SplitInstallation {
     return result
 }
 
-fun WorkoutCommands.startRoutine(routineId: String): String? {
+/** With the split and the day in it when they chose one: the same template can be another day of the week as well. */
+fun WorkoutCommands.startRoutine(routineId: String, splitId: String? = null, day: Int = 0): String? {
     var error: String? = null
     update { data ->
-        try { data.withStartedRoutine(routineId, exercises(data), nowMillis()) }
+        try { data.withStartedRoutine(routineId, exercises(data), nowMillis(), splitId, day) }
         catch (failure: IllegalArgumentException) { error = failure.message; data }
     }
     return error

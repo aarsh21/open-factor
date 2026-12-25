@@ -51,6 +51,18 @@ class UpNextTest {
         assertEquals(pull, after("push", "pull", "push", "legs", "push"))
     }
 
+    @Test fun aDayTheyPickedIsTheDayTheyAreOn() {
+        val split = TemplateSplit("s", "Mine", listOf("push", "pull", "push", "legs", null, null, null))
+        val catalog = listOf("bench", "row", "squat").map { Exercise(it, it, "Chest", "Barbell") }
+        val started = AppData(routines = all, templateSplits = listOf(split)).withStartedRoutine("push", catalog, 5, "s", 2)
+        val done = started.active!!.let { it.copy(finishedAt = 9, exercises = it.exercises.map { entry -> entry.copy(sets = entry.sets.map { set -> set.copy(completed = true, reps = 5) }) }) }
+        val after = started.copy(active = null, history = listOf(done))
+        assertEquals(legs, after.upNext()?.routine)
+        assertEquals(legs, DataCodec.decode(DataCodec.encode(after)).upNext()?.routine)
+        assertEquals("that day is another one now", pull, after.copy(templateSplits = listOf(split.copy(days = listOf("legs", "push", "pull", null, null, null, null)))).upNext()?.routine)
+        assertEquals("a later workout says more", push, after.copy(history = listOf(trained("legs", 20), done)).upNext()?.routine)
+    }
+
     @Test fun aSplitThatWasJustChosenComesNextUntilATemplateIsTrained() {
         val old = TemplateSplit("old", "Old", listOf("push", "pull", null, null, null, null, null))
         val chosen = TemplateSplit("new", "New", listOf("legs", null, null, null, null, null, null))

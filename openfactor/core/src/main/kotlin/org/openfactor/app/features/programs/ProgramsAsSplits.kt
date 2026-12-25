@@ -80,9 +80,11 @@ private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycl
     val sets = now.flatMap { it.sets }
     return TemplateExercise(
         exerciseId, sets.size.coerceAtMost(MOST_SETS),
-        repsMin = sets.mapNotNull { it.repsMin }.minOrNull(), repsMax = sets.mapNotNull { it.repsMax }.maxOrNull(),
+        // Every set is held to what is asked here, so a limit that one of them does not have is left to the note.
+        repsMin = sets.map { it.repsMin ?: 0 }.min().takeIf { it > 0 },
+        repsMax = sets.map { it.repsMax ?: Int.MAX_VALUE }.max().takeIf { it < Int.MAX_VALUE },
         restSeconds = now.firstNotNullOfOrNull { it.restSeconds }, note = laterWeeks(unit),
-    ).let { target -> if (target.validationError() == null) target else target.copy(repsMin = null) }
+    )
 }
 
 /** What a template has no field for, in the exercise's note: how the sets and the weeks differ, and how much to hold back. */

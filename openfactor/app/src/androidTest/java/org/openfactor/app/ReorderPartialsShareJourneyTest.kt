@@ -105,6 +105,20 @@ class ReorderPartialsShareJourneyTest {
         awaitOrder(2, 1, 0, 3)
     }
 
+    @Test fun anExerciseTakenOutOfTheHandGoesBackToItsPlace() {
+        launch()
+        val from = tab(0, 1).getBoundsInRootPx()
+        val to = tab(2, 3).getBoundsInRootPx()
+        tab(0, 1).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(12) { moveBy(Offset((to - from) / 12f, 0f), 24) }
+        }
+        tab(0, 3).performTouchInput { cancel() }
+        tab(0, 1).assertExists()
+        assertEquals(listOf("e0", "e1", "e2", "e3"), order())
+    }
+
     private fun SemanticsNodeInteraction.getBoundsInRootPx() = fetchSemanticsNode().boundsInRoot.center.x
 
     @Test fun partialRepsAreCountedOnTheKeypadAndReachTheRecordAndThePicture() {

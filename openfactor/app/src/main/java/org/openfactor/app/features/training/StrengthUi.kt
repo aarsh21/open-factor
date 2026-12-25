@@ -52,8 +52,8 @@ internal fun PersonalRecordsCard(records: List<PersonalRecord>, catalog: Map<Str
             }
             byExercise.forEach { (exerciseId, exerciseRecords) ->
                 val title = catalog[exerciseId]?.title ?: "Exercise"
-                // A heavier weight says more than an estimate; whichever it was, the set that did it is shown.
-                val best = exerciseRecords.minBy { listOf(StrengthRecordType.HEAVIEST_WEIGHT, StrengthRecordType.ESTIMATED_ONE_REP_MAX, StrengthRecordType.BEST_SET_VOLUME).indexOf(it.type) }
+                // Whichever it was, the set that did it is shown.
+                val best = exerciseRecords.foremost()
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                     contentDescription = "$title. " + exerciseRecords.joinToString(" ") { record ->
                         "New ${record.type.label.lowercase()}: ${record.value.describe(record.type, prefs.pounds)}. Previous best ${record.previous.describe(record.type, prefs.pounds)}."

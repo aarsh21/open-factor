@@ -59,7 +59,7 @@ internal class SharePicture(private val image: ImageBitmap, private val photo: B
             (resolver.openOutputStream(uri) ?: throw IOException("No place for the picture")).use(::write)
             // Something else was chosen while it was written: the one nobody wants any more is not shown to anybody.
             ensureActive()
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+            if (resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) != 1) throw IOException("The picture was not kept")
         } catch (failure: Exception) {
             runCatching { resolver.delete(uri, null, null) }
             throw failure

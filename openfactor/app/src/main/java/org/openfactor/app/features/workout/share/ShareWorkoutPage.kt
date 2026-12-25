@@ -72,13 +72,17 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     val motion = LocalAppMotionEnabled.current
     val shared = remember(workout, catalog, history, prefs) { workout.posted(catalog, history, prefs.pounds, prefs.distanceImperial) }
     val muscles = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
-    // Settled once: the pager and its tabs count on the same pages for as long as they are open.
-    val styles = remember { listOfNotNull(
+    val lift = shared.best?.record
+    val done = shared.exercises.isNotEmpty()
+    val trained = muscles.isNotEmpty()
+    val months = shared.month.workouts > 1
+    // Only another workout changes what there is to show, and that can come from another phone while this is open.
+    val styles = remember(lift, done, trained, months) { listOfNotNull(
         // A record is what they will want to show first; without one, everything they lifted.
-        ShareStyle.BEST.takeIf { shared.best?.record == true }, ShareStyle.TOTAL, ShareStyle.EXERCISES.takeIf { shared.exercises.isNotEmpty() },
-        ShareStyle.BEST.takeIf { shared.best?.record == false }, ShareStyle.MUSCLES.takeIf { muscles.isNotEmpty() && MuscleDrawings.included(context) },
+        ShareStyle.BEST.takeIf { lift == true }, ShareStyle.TOTAL, ShareStyle.EXERCISES.takeIf { done },
+        ShareStyle.BEST.takeIf { lift == false }, ShareStyle.MUSCLES.takeIf { trained && MuscleDrawings.included(context) },
         // One day is not a month yet.
-        ShareStyle.MONTH.takeIf { shared.month.workouts > 1 },
+        ShareStyle.MONTH.takeIf { months },
     ) }
     var shape by rememberSaveable { mutableStateOf(ShareShape.STORY) }
     var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -129,9 +133,9 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
             // The next picture looks in from the side, so it is plain that there is one.
             val side = ((maxWidth - (maxHeight - 16.dp) * (ShareWidth / shape.height)) / 2).coerceAtLeast(36.dp)
             HorizontalPager(pages, Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side), pageSpacing = 14.dp,
-                beyondViewportPageCount = styles.size) { page ->
+                beyondViewportPageCount = styles.size, key = { styles.getOrNull(it) ?: it }) { page ->
                 Box(Modifier.fillMaxSize().padding(vertical = 8.dp), Alignment.Center) {
-                    val card = styles[page]
+                    val card = styles.getOrNull(page) ?: return@Box
                     Picture(shape, chosen, layers.getValue(card), "${card.label} picture: ${shared.spoken(card, muscles.keys)}") {
                         when (card) {
                             ShareStyle.BEST -> shared.best?.let { BestLiftCard(shared.name, it, shape, ground) { built.value } }

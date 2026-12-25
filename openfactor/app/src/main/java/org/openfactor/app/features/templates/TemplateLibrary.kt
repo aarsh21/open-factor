@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 internal class TemplateLibraryActions(
     val onCreate: () -> Unit,
     val onEdit: (Routine) -> Unit,
-    val onStart: (Routine) -> String?,
+    /** With the split and the day it was started from, when it was. */
+    val onStart: (Routine, String?, Int) -> String?,
     val onInstall: (String) -> SplitInstallation,
     val onDelete: (String) -> Unit,
     val onSaveSplit: (TemplateSplit) -> String?,
@@ -37,8 +38,8 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var delete by remember { mutableStateOf<Routine?>(null) }
     fun open(next: SplitSelection) { selection = next; selectedDay = 0; error = null }
-    fun start(routine: Routine) {
-        if (!runPersistenceAction { error = actions.onStart(routine) }) error = "Couldn't start the template. Free up storage and try again."
+    fun start(routine: Routine, split: TemplateSplit? = null) {
+        if (!runPersistenceAction { error = actions.onStart(routine, split?.id, selectedDay) }) error = "Couldn't start the template. Free up storage and try again."
     }
     val here = selection
     if (here is SplitSelection.Edit) {
@@ -103,7 +104,7 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
             if (error != null) item { Text(error.orEmpty(), color = MaterialTheme.colorScheme.error) }
         }
         if (selectedRoutine != null && data.active == null) Box(Modifier.padding(18.dp)) {
-            PrimaryAction("Start ${selectedRoutine.name}", { start(selectedRoutine) })
+            PrimaryAction("Start ${selectedRoutine.name}", { start(selectedRoutine, split) })
         }
         if (starter != null) Box(Modifier.padding(18.dp)) {
             PrimaryAction("Use split", {

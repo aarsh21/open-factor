@@ -59,6 +59,10 @@ data class PersonalRecord(
     val previous: RecordValue,
 )
 
+/** Of one exercise's records the one worth showing: a heavier weight says more than an estimate. */
+fun List<PersonalRecord>.foremost(): PersonalRecord =
+    minBy { listOf(StrengthRecordType.HEAVIEST_WEIGHT, StrengthRecordType.ESTIMATED_ONE_REP_MAX, StrengthRecordType.BEST_SET_VOLUME).indexOf(it.type) }
+
 private const val RECORD_EPSILON = 1e-6
 
 /** Strictly larger wins; an equal value wins only if it was achieved earlier, so input order never matters. */

@@ -20,16 +20,21 @@ fun AppData.rotation(): TemplateRotation? {
         val known = latest[saved.templateId]
         if ((known == null || saved.startedAt > known.startedAt) && saved.completedSets() > 0) latest[saved.templateId] = saved
     }
-    val previous = latest.values.maxByOrNull { it.startedAt }?.templateId
+    val last = latest.values.maxByOrNull { it.startedAt }
+    val previous = last?.templateId
     fun TemplateSplit.order() = days.filterNotNull().filter(byId::containsKey).takeIf { it.isNotEmpty() }
     // A rest day (null) must never count as a match for an empty history.
     // A split that was just chosen begins at its first day, unless they are in the middle of it already.
     templateSplits.firstOrNull { it.id == nextSplitId && (previous == null || previous !in it.days) }?.order()?.let { order ->
         return TemplateRotation(order, null, UpNext(byId.getValue(order.first()), latest[order.first()]))
     }
-    val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { it.id == nextSplitId } ?: templateSplits.firstOrNull { previous in it.days }
+    // They said which day it was when they started it, unless that day has become another one since.
+    val started = splitPlace?.takeIf { place -> last != null && place.workoutId == last.id && templateSplits.any { it.id == place.splitId && it.days.getOrNull(place.day) == previous } }
+    val split = if (previous == null) templateSplits.firstOrNull() else templateSplits.firstOrNull { it.id == nextSplitId }
+        ?: templateSplits.firstOrNull { it.id == started?.splitId } ?: templateSplits.firstOrNull { previous in it.days }
     val order = split?.order() ?: routines.map { it.id }
-    val next = byId.getValue(order[(place(previous, order) + 1) % order.size])
+    val at = if (started != null && started.splitId == split?.id) split.days.take(started.day).count { it in byId } else place(previous, order)
+    val next = byId.getValue(order[(at + 1) % order.size])
     return TemplateRotation(order, previous, UpNext(next, latest[next.id]))
 }
 

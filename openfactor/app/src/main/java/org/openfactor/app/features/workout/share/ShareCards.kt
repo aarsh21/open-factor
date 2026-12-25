@@ -90,7 +90,7 @@ internal fun BestLiftCard(name: String, best: BestLift, shape: ShareShape, groun
     else FitText(best.exercise, title, place, ground.ink)
     if (ground.photo != null) { Spacer(Modifier.height(shape.bottom)); return@Ground }
     val picture = Modifier.padding(top = if (story) 32.dp else 16.dp).weight(1f).fillMaxWidth()
-    if (best.climb.isClimb()) Climb(best.climb, ground.figure, picture, built) else RepBricks(listOf(best.sets), ground.figure, picture, built)
+    best.climb.climb()?.let { Climb(it, ground.figure, picture, built) } ?: RepBricks(listOf(best.sets), ground.figure, picture, built)
 }
 
 /** Everything that was lifted, standing on every rep it took. */

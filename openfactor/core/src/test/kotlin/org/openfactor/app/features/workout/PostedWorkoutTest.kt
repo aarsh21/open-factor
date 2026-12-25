@@ -50,6 +50,12 @@ class PostedWorkoutTest {
         assertEquals(listOf(45.0, 50.0), posted.best!!.climb)
     }
 
+    @Test fun theTrophyStandsBesideTheSetThatEarnedIt() {
+        val now = workout(sets("press", set(100.0, 3), set(90.0, 10)))
+        val list = now.posted(catalog, listOf(workout(sets("press", set(100.0, 5)), start = 1_000_000), now), false).exercises.single()
+        assertEquals("90 × 10" to true, list.best to list.record)
+    }
+
     @Test fun withoutAnyHelpIsBetterThanWithTheLeast() {
         fun best(vararg help: Pair<Double, Int>) = workout(sets("dips", *help.map { (kg, reps) -> LoggedSet(assistanceKg = kg, reps = reps, completed = true) }.toTypedArray()))
             .posted(catalog, emptyList(), false).exercises.single().best

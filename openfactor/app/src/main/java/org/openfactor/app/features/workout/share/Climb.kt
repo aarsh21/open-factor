@@ -7,13 +7,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipRect
 
-/** Two points are not a climb, and neither is a flat line. */
-internal fun List<Double>.isClimb() = size >= 3 && last() > first()
+/** As much of the way here as fits. Two points are not a climb, and neither is a flat line. */
+internal fun List<Double>.climb(): List<Double>? = takeLast(16).takeIf { it.size >= 3 && it.last() > it.first() }
 
-/** Every workout that led here as one solid slope from edge to edge. Today is where it ends. */
+/** The workouts that led here, a [climb], as one solid slope from edge to edge. Today is where it ends. */
 @Composable
-internal fun Climb(values: List<Double>, ink: Color, modifier: Modifier = Modifier, built: () -> Float = { 1f }) {
-    val shown = values.takeLast(16)
+internal fun Climb(shown: List<Double>, ink: Color, modifier: Modifier = Modifier, built: () -> Float = { 1f }) {
     Canvas(modifier) {
         val low = shown.min()
         val high = shown.max()
