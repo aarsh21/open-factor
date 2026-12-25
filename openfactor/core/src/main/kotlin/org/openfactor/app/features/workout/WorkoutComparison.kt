@@ -8,7 +8,7 @@ data class WorkoutComparison(val previous: Workout, val setsDelta: Int, val volu
 fun Workout.comparedWithLast(history: List<Workout>): WorkoutComparison? {
     val previous = history.filter {
         it.id != id && it.startedAt < startedAt &&
-            (if (routineId != null) it.routineId == routineId else it.routineId == null && it.name.equals(name, ignoreCase = true) && mostlySameExercises(it)) &&
+            (if (templateId != null) it.templateId == templateId else it.templateId == null && it.name.equals(name, ignoreCase = true) && mostlySameExercises(it)) &&
             it.completedSets() > 0
     }.maxByOrNull { it.startedAt } ?: return null
     fun Workout.seconds() = elapsedSeconds(finishedAt ?: startedAt)

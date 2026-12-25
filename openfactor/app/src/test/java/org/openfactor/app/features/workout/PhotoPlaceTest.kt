@@ -1,0 +1,40 @@
+package org.openfactor.app
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import java.lang.reflect.Proxy
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PhotoPlaceTest {
+    private fun photo(width: Int, height: Int) = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(ImageBitmap::class.java)) { _, method, _ ->
+        when (method.name) { "getWidth" -> width; "getHeight" -> height; else -> error(method.name) }
+    } as ImageBitmap
+
+    private fun PhotoPlace.fills(photo: ImageBitmap, width: Float, height: Float) = within(photo, width, height).let {
+        assertTrue("$it", it.left <= .01f && it.top <= .01f && it.right >= width - .01f && it.bottom >= height - .01f)
+    }
+
+    @Test fun thePictureIsAlwaysFilledHoweverThePhotoIsPushed() {
+        for ((w, h) in listOf(3000 to 1000, 1000 to 3000, 800 to 800)) {
+            val photo = photo(w, h)
+            var place = PhotoPlace()
+            place.fills(photo, 360f, 640f)
+            for (push in listOf(Offset(900f, 900f), Offset(-9000f, 40f), Offset(20f, -9000f))) for (zoom in listOf(1f, 1.7f, .2f, 30f)) {
+                place = place.moved(photo, 360f, 640f, push, zoom)
+                place.fills(photo, 360f, 640f)
+                // The other shape shows the same photo without anyone moving it again.
+                place.fills(photo, 360f, 450f)
+                assertTrue(place.zoom in 1f..4f)
+            }
+        }
+    }
+
+    @Test fun aPhotoPushedPastItsEdgeComesBackAtOnce() {
+        val photo = photo(3000, 1000)
+        val atEdge = PhotoPlace().moved(photo, 360f, 640f, Offset(5000f, 0f), 1f)
+        assertEquals(0f, atEdge.within(photo, 360f, 640f).left, .01f)
+        assertEquals(-10f, atEdge.moved(photo, 360f, 640f, Offset(-10f, 0f), 1f).within(photo, 360f, 640f).left, .01f)
+    }
+}

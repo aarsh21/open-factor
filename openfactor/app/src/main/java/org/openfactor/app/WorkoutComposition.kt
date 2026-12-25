@@ -185,7 +185,7 @@ fun WorkoutComposition(
     )
     if (panel == CompositionPanel.DISCARD) ConfirmDialog(
         "Discard workout draft?",
-        "This removes this composition. Saved workouts, programs and history stay unchanged.",
+        "This removes this composition. Saved workouts and history stay unchanged.",
         "Discard",
         { panel = CompositionPanel.NONE },
         { runPersistenceAction { onDiscard(); panel = CompositionPanel.NONE } },

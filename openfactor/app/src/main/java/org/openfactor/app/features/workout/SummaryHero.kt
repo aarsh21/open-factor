@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,14 +52,14 @@ internal fun rememberJustFinished(workout: Workout): Boolean = rememberSaveable(
  * opens on a plane of the completion colour. Opened later from History, the same words sit on the page.
  */
 @Composable
-internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean) {
+internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean, onRename: ((String) -> Unit)? = null) {
     val today = rememberToday()
     val ink = if (celebrate) OF.onComplete else MaterialTheme.colorScheme.onSurface
     val quiet = if (celebrate) ink else OF.muted
     Column(Modifier.testTag("summary-hero").bleed().fillMaxWidth().then(if (celebrate) Modifier.background(OF.complete).padding(top = 20.dp, bottom = 22.dp) else Modifier)
         .padding(horizontal = Gutter)) {
         if (celebrate) FinishedMark()
-        FitText(w.name, PosterTitle.copy(fontSize = 72.sp), Modifier.padding(top = if (celebrate) 14.dp else 0.dp).semantics { heading() }, ink)
+        WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename)
         Text(w.localDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
         // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
         Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {

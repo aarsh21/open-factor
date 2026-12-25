@@ -68,7 +68,7 @@ if a.parity_actions:
    return (left+right)/2
   plus=center_x(find('Shortcuts','content-desc')[0])
   assert center_x(find('Workout')[-1])<plus<center_x(find('Exercises')[-1]), 'Plus is not in the middle of the navigation pill'
-  open_shortcuts();find('New Program');find('History')
+  open_shortcuts();find('History')
   capture('shortcuts-'+tab.lower());tap('Close shortcuts','content-desc')
  assert 'android.permission.INTERNET' not in adb('shell','dumpsys','package','org.openfactor.app'), 'Installed app still has network permission'
  tap('Dashboard',last=True)
@@ -76,9 +76,6 @@ if a.parity_actions:
  open_shortcuts();tap('History');find('Workout History');capture('shortcut-history');tap('Back','content-desc')
  open_shortcuts();tap('New Workout');find('Create Workout');find('Workout name');find('Save Workout');capture('shortcut-new-workout');tap('Back','content-desc')
  assert persisted()==shortcuts_before, 'Canceled shortcut forms changed training data'
- open_shortcuts();tap('New Program');find('Create Program');capture('shortcut-new-program');tap('Back','content-desc');find('Leave program draft?')
- tap('Keep Draft' if shortcuts_before.get('programDraft') else 'Discard Draft');find('Programs');tap('Back','content-desc')
- assert persisted()==shortcuts_before, 'Opening and closing program shortcut changed prior training data'
  tap('Shortcuts','content-desc');tap('Empty Workout');find('Start Workout');capture('shortcut-empty-workout')
  assert persisted().get('active') is None and persisted().get('workoutDraft') is not None, 'Composition started a live workout'
  tap('Start Workout');find('Build your workout')
@@ -105,7 +102,7 @@ if a.parity_actions:
  assert saved['restSeconds']==137
  for old,new in zip(exercise['sets'],saved['sets']):
   assert all(old.get(k)==new.get(k) for k in ['id','weightKg','reps','rir','completed','warmup']), 'Target edit altered actuals'
- assert all(before.get(k)==edited.get(k) for k in ['history','programs','programDraft'])
+ assert all(before.get(k)==edited.get(k) for k in ['history','routines','templateSplits'])
  tap('Targets');find('6');capture('targets-reopened');tap('Cancel')
  tap('Warm Up');tap('Add empty warm-up set');warmed=persisted()['active']['exercises'][0]['sets'];assert warmed[0]['warmup'] and warmed[0]['reps'] is None and warmed[0]['weightKg'] is None and warmed[1:]==saved['sets'];capture('warmup-added')
  tap('Set 1 options','content-desc',prefix=True);tap('Remove Set');assert persisted()['active']['exercises'][0]['sets']==saved['sets']

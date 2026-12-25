@@ -1,7 +1,7 @@
 # Scoped export, data visibility, and offline help
 
 **Settings → Back up and export** saves everything in one file: finished workouts
-and one in progress, templates, programs and your own exercises; the food log,
+and one in progress, templates, splits and your own exercises; the food log,
 your own foods, meals, notes and goals; weight, measurements and steps; original
 progress photos; and every setting. **Restore backup** puts all of it back, on
 this phone or another. The file is not encrypted. It never holds a sync sign-in
@@ -73,7 +73,7 @@ Local category mappings are:
 | Workout notes | Dated workout and entry notes |
 | Sets by exercise | Saved set actuals and targets, not calculated estimates |
 | Sets by muscle | Catalog muscle labels and completed, non-warmup set IDs |
-| Templates, Programs, Your own exercises | Saved definitions |
+| Templates and splits, Your own exercises | Saved definitions |
 | Food log | Date, meal, food, amount and every nutrient by name; one nobody stated is `null`, never zero |
 | Your own foods and meals | Names, brand, barcode, measures, ingredients and nutrients per 100 g or ml |
 | Food goals | Calories, protein, carbs, fat and daily steps; one that is not set is `null`, never zero |

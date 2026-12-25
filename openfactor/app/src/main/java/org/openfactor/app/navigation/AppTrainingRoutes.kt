@@ -154,6 +154,14 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                         },
                         repeatLabel = if (ctx.data.historyAction(w) == HistoryAction.RESUME) "Resume active workout" else "Repeat workout",
                         onEdit = { runPersistenceAction { ctx.vm.commands.beginPastWorkoutEdit(w.id); actions.go(AppScreen.HistoryEdit(screen)) } },
+                        onRename = { name ->
+                            if (runPersistenceAction { ctx.vm.commands.renameWorkout(w.id, name) }) {
+                                val now = ctx.vm.data.value.history.find { it.id == w.id }?.name
+                                if (now != w.name) ctx.offerUndo("Workout renamed", { data -> data.history.any { it.id == w.id && it.name == now } }) {
+                                    runPersistenceAction { ctx.vm.commands.renameWorkout(w.id, w.name) }
+                                }
+                            }
+                        },
                         history = ctx.data.history,
                         onDone = if (rememberJustFinished(w)) ({ actions.go(AppScreen.Root(AppTab.WORKOUT)) }) else null,
                     )
@@ -167,11 +175,17 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
             )
         } ?: run { LaunchedEffect(Unit) { actions.go(AppScreen.History) } }
         AppScreen.Templates -> ctx.routeState.SaveableStateProvider("template-library") {
-            TemplateLibraryScreen(ctx.data, ctx.exercises, { actions.go(ctx.navigator.root) },
+            TemplateLibraryScreen(ctx.data, ctx.exercises, { actions.go(ctx.navigator.root) }, TemplateLibraryActions(
                 onCreate = { actions.editTemplate() },
                 onEdit = { actions.editTemplate(it) },
                 onStart = { routine -> ctx.vm.commands.startRoutine(routine.id).also { if (it == null) actions.go(AppScreen.Session()) } },
-                onInstall = ctx.vm.commands::installSplit, onDelete = ctx.vm.commands::deleteRoutine)
+                onInstall = ctx.vm.commands::installSplit, onDelete = ctx.vm.commands::deleteRoutine,
+                onSaveSplit = ctx.vm.commands::saveSplit,
+                onDeleteSplit = { split ->
+                    ctx.vm.commands.deleteSplit(split.id)?.let { removal ->
+                        ctx.offerUndo("${split.name} deleted", { it.canUndoSplitRemoval(removal) }) { runPersistenceAction { ctx.vm.commands.undoSplitRemoval(removal) } }
+                    }
+                }))
         }
         is AppScreen.RoutineEditor -> key(screen.draftKey) {
             TemplateEditor(ctx.data.routines.find { it.id == screen.routineId }, ctx.exercises,

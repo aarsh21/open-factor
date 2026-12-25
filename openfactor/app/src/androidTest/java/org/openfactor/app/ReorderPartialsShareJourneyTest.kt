@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.ui.geometry.Offset
@@ -16,6 +17,7 @@ import androidx.core.content.IntentCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -23,7 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Moving exercises by hand, counting partial reps and sending the finished workout as a picture, through the shipped activity. */
+/** Moving exercises by hand, counting partial reps, and renaming the finished workout and sending it as a picture, through the shipped activity. */
 @RunWith(AndroidJUnit4::class)
 class ReorderPartialsShareJourneyTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -137,14 +139,80 @@ class ReorderPartialsShareJourneyTest {
         compose.onNodeWithText("Post").performClick()
         compose.waitForIdle()
         assertPicture(sent(), 1080, 1350, "image/png")
-        // The photo page asks for a photo instead of offering an empty picture.
-        compose.onNode(hasText("Photo") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("Choose photo").fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText("Share").assertCountEquals(1)
+        style("Exercises").performClick()
+        shown("Exercises picture: ${saved.name}, ")
+        assertPicture(sent(), 1080, 1350, "image/png")
+        // The colour it stands on is theirs to choose, and the picture that is sent has it.
+        compose.onNodeWithContentDescription("Paper").performClick()
+        compose.onNodeWithContentDescription("Paper").assertIsSelected()
+        assertEquals("paper is light", true, corner(sent()).let { android.graphics.Color.luminance(it) > .8f })
         // Back leaves nothing open.
         activity!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("share-picture").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText(saved.name).assertExists()
+    }
+
+    @Test fun aPhotoIsGivenALookAndComesBackOff() {
+        launchFinished()
+        compose.onNodeWithText("Share").performClick()
+        val photo = File(context.cacheDir, "share-journey.jpg")
+        Bitmap.createBitmap(900, 1200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(170, 120, 80)) }
+            .let { bitmap -> photo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) } }
+        try {
+            compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("Add photo").fetchSemanticsNodes().isNotEmpty() }
+            choosing(photo) { compose.onNodeWithContentDescription("Add photo").performClick() }
+            compose.waitUntil(15_000) { compose.onAllNodesWithContentDescription("Mono").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Original").assertIsSelected()
+            assertPicture(sent(), 1080, 1920, "image/jpeg")
+            val warm = middle(sent())
+            assertTrue("the photo is in the picture", android.graphics.Color.red(warm) > android.graphics.Color.blue(warm) + 20)
+            compose.onNodeWithContentDescription("Mono").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Mono").assertIsSelected()
+            val grey = middle(sent())
+            assertTrue("mono has no colour left", listOf(android.graphics.Color.red(grey), android.graphics.Color.green(grey), android.graphics.Color.blue(grey)).let { it.max() - it.min() < 12 })
+            // The way back is as short as the way in.
+            compose.onNodeWithContentDescription("Remove photo").performScrollTo().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Mono").fetchSemanticsNodes().isEmpty() }
+            assertPicture(sent(), 1080, 1920, "image/png")
+        } finally { photo.delete() }
+    }
+
+    @Test fun tappingTheNameOfAFinishedWorkoutRenamesItEverywhere() {
+        val saved = launchFinished()
+        fun name() = store.load().history.single().name
+        compose.onNode(hasText(saved.name) and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Workout name").assertIsFocused().performTextReplacement("Back and biceps")
+        assertEquals("nothing is saved while typing", saved.name, name())
+        compose.onNodeWithContentDescription("Workout name").performImeAction()
+        compose.waitUntil(5_000) { name() == "Back and biceps" }
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(5_000) { name() == saved.name }
+        // Back finishes the name, not the page; an empty one changes nothing.
+        compose.onNode(hasText(saved.name) and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Workout name").performTextReplacement("Rows")
+        activity!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { name() == "Rows" }
+        compose.onNode(hasText("Rows") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Workout name").performTextReplacement(" ")
+        compose.onNodeWithContentDescription("Workout name").performImeAction()
+        compose.onNode(hasText("Rows") and hasClickAction()).assertExists()
+        assertEquals("Rows", name())
+        assertEquals("only the name changed", listOf(saved.copy(name = "Rows")), store.load().history)
+    }
+
+    private fun style(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    private fun shown(start: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(hasTestTag("share-picture") and hasContentDescription(start, substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Answers the photo picker with [photo], whichever picker this Android has. */
+    private fun choosing(photo: File, open: () -> Unit) {
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? =
+                if (intent.type?.startsWith("image/") == true) Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(photo))) else null
+        }
+        instrumentation.addMonitor(monitor)
+        try { open(); compose.waitForIdle() } finally { instrumentation.removeMonitor(monitor) }
     }
 
     private fun launchFinished(): Workout {
@@ -181,15 +249,19 @@ class ReorderPartialsShareJourneyTest {
         return IntentCompat.getParcelableExtra(caught!!, Intent.EXTRA_INTENT, Intent::class.java)!!
     }
 
+    private fun picture(intent: Intent) = context.contentResolver
+        .openInputStream(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)!!)!!.use(BitmapFactory::decodeStream)
+    private fun corner(intent: Intent) = picture(intent).getPixel(6, 6)
+    private fun middle(intent: Intent) = picture(intent).let { it.getPixel(it.width - 20, it.height / 3) }
+
     private fun assertPicture(intent: Intent, width: Int, height: Int, type: String) {
         assertEquals(Intent.ACTION_SEND, intent.action)
         assertEquals(type, intent.type)
         assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-        val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)!!
-        val picture = context.contentResolver.openInputStream(uri)!!.use(BitmapFactory::decodeStream)
+        val picture = picture(intent)
         assertEquals(width to height, picture.width to picture.height)
-        // The foot of the picture is the person's reps, so it cannot be one flat colour.
-        val foot = (0 until width step 3).mapTo(HashSet()) { picture.getPixel(it, height - 12) }
-        assertTrue("the picture is drawn", foot.size > 1)
+        // Words and numbers stand on it, so it cannot be one flat colour.
+        val seen = (0 until height step 9).flatMapTo(HashSet()) { y -> (0 until width step 27).map { picture.getPixel(it, y) } }
+        assertTrue("the picture is drawn", seen.size > 1)
     }
 }

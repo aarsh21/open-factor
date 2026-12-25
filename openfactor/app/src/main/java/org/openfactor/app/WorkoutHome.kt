@@ -33,7 +33,6 @@ fun WorkoutHome(
     onDeleteRoutine: (String) -> Unit,
     onHistory: () -> Unit,
     onOpenWorkout: (String) -> Unit,
-    onPrograms: () -> Unit,
     onDraft: () -> Unit,
 ) {
     var delete by remember { mutableStateOf<Routine?>(null) }
@@ -60,10 +59,7 @@ fun WorkoutHome(
         }
         item {
             Column(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (data.active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.weight(1f))
-                    QuietAction("Programs", Icons.Rounded.CalendarMonth, onPrograms, Modifier.weight(1f))
-                }
+                if (data.active == null && next != null) QuietAction("Start workout", Icons.Rounded.Add, onStart, Modifier.fillMaxWidth())
                 if (data.workoutDraft != null && data.active == null)
                     QuietAction("Continue workout draft", Icons.Rounded.Edit, onDraft, Modifier.fillMaxWidth())
             }

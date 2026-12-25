@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -59,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private enum class ShareStyle(val label: String) { BEST("Best lift"), TOTAL("Total"), MUSCLES("Muscles"), PHOTO("Photo") }
+private enum class ShareStyle(val label: String) { BEST("Best lift"), EXERCISES("Exercises"), TOTAL("Total"), MUSCLES("Muscles"), MONTH("Month") }
 private enum class Going { NO, OUT, KEPT }
 
 /** The finished workout as a picture, exactly as it will be posted. Swipe for another one; one button sends it. */
@@ -69,20 +70,26 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
     val scope = rememberCoroutineScope()
     val feel = LocalFeel.current
     val motion = LocalAppMotionEnabled.current
-    val shared = remember(workout, catalog, history, prefs) { workout.posted(catalog, history, prefs.pounds) }
+    val shared = remember(workout, catalog, history, prefs) { workout.posted(catalog, history, prefs.pounds, prefs.distanceImperial) }
     val muscles = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
     // Settled once: the pager and its tabs count on the same pages for as long as they are open.
     val styles = remember { listOfNotNull(
         // A record is what they will want to show first; without one, everything they lifted.
-        ShareStyle.BEST.takeIf { shared.best?.record == true }, ShareStyle.TOTAL, ShareStyle.BEST.takeIf { shared.best?.record == false },
-        ShareStyle.MUSCLES.takeIf { muscles.isNotEmpty() && MuscleDrawings.included(context) }, ShareStyle.PHOTO,
+        ShareStyle.BEST.takeIf { shared.best?.record == true }, ShareStyle.TOTAL, ShareStyle.EXERCISES.takeIf { shared.exercises.isNotEmpty() },
+        ShareStyle.BEST.takeIf { shared.best?.record == false }, ShareStyle.MUSCLES.takeIf { muscles.isNotEmpty() && MuscleDrawings.included(context) },
+        // One day is not a month yet.
+        ShareStyle.MONTH.takeIf { shared.month.workouts > 1 },
     ) }
-    val headline = shared.best?.takeIf { it.record }?.headline ?: shared.total
     var shape by rememberSaveable { mutableStateOf(ShareShape.STORY) }
     var photo by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var photoShown by remember(photo) { mutableStateOf(false) }
+    var plane by rememberSaveable { mutableStateOf(SharePlane.OWN) }
+    var look by rememberSaveable { mutableStateOf(PhotoLook.ORIGINAL) }
     var going by remember { mutableStateOf(Going.NO) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val chosen = rememberSharePhoto(photo, look) { photo = null; problem = "That photo couldn’t be opened. Choose another one." }
+    val own = OF.palette
+    val flat = remember(plane, own) { plane.ground(own) }
+    val ground = chosen.picture?.let { picture -> SharePlane.NIGHT.ground(own).let { ShareGround(it.colour, Color.White, Color.White, it.palette, picture, chosen::place) } } ?: flat
     val built = remember { Animatable(if (motion) 0f else 1f) }
     LaunchedEffect(Unit) { built.animateTo(1f, tween(AppMotion.Surface * 3, easing = AppMotion.EaseOut)) }
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri -> if (uri != null) { photo = uri; going = Going.NO; problem = null } }
@@ -92,8 +99,7 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
         val pages = rememberPagerState { styles.size }
         val layers = ShareStyle.entries.associateWith { rememberGraphicsLayer() }
         val style = styles[pages.currentPage.coerceAtMost(styles.lastIndex)]
-        val ready = style != ShareStyle.PHOTO || photoShown
-        LaunchedEffect(style, shape) { going = Going.NO; problem = null }
+        LaunchedEffect(style, shape, plane, look, photo) { going = Going.NO; if (photo != null) problem = null }
         fun send(keep: Boolean) {
             if (going == Going.OUT) return
             going = Going.OUT
@@ -102,8 +108,9 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
                 try {
                     // Someone quick gets the whole picture, not the part that was built so far.
                     built.snapTo(1f)
+                    chosen.settled()
                     repeat(2) { withFrameNanos { } }
-                    val picture = SharePicture(layers.getValue(style).toImageBitmap(), style == ShareStyle.PHOTO,
+                    val picture = SharePicture(layers.getValue(style).toImageBitmap(), chosen.picture != null,
                         "workout-${workout.localDate()}-${style.name.lowercase()}-${shape.name.lowercase()}")
                     if (keep && SharePicture.canKeep) { picture.keep(context); feel.play(Touch.LOGGED); going = Going.KEPT }
                     else { context.startActivity(picture.sheet(context)); going = Going.NO }
@@ -121,36 +128,31 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
             HorizontalPager(pages, Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = side), pageSpacing = 14.dp,
                 beyondViewportPageCount = styles.size) { page ->
                 Box(Modifier.fillMaxSize().padding(vertical = 8.dp), Alignment.Center) {
-                    val chosen = photo
                     val card = styles[page]
-                    if (card == ShareStyle.PHOTO && chosen == null) ChoosePhoto(shape, ::choosePhoto)
-                    else Picture(shape, layers.getValue(card), "${card.label} picture: ${shared.spoken(card)}") {
+                    Picture(shape, chosen, layers.getValue(card), "${card.label} picture: ${shared.spoken(card)}") {
                         when (card) {
-                            ShareStyle.BEST -> shared.best?.let { BestLiftCard(shared.name, it, shape) { built.value } }
-                            ShareStyle.TOTAL -> TotalCard(shared, shape) { built.value }
-                            ShareStyle.MUSCLES -> MusclesCard(shared.name, muscles, shape)
-                            ShareStyle.PHOTO -> if (chosen != null) PhotoCard(shared.name, headline, chosen, shape) { loaded ->
-                                photoShown = loaded
-                                if (!loaded) { photo = null; problem = "That photo couldn’t be opened. Choose another one." }
-                            }
+                            ShareStyle.BEST -> shared.best?.let { BestLiftCard(shared.name, it, shape, ground) { built.value } }
+                            ShareStyle.EXERCISES -> ExercisesCard(shared, shape, ground)
+                            ShareStyle.TOTAL -> TotalCard(shared, shape, ground) { built.value }
+                            ShareStyle.MUSCLES -> MusclesCard(shared.name, muscles, shape, ground)
+                            ShareStyle.MONTH -> MonthCard(shared.month, shape, ground) { built.value }
                         }
                     }
                 }
             }
         }
         PageTabs(styles.map { it.label }, pages, Modifier.padding(top = 4.dp))
+        ShareLookRow(remember(own) { SharePlane.offered(own) }, plane, { plane = it }, chosen.looks.takeIf { photo != null && it.isNotEmpty() }, look, { look = it },
+            ::choosePhoto, { photo = null }, Modifier.padding(vertical = 8.dp))
         Column(Modifier.padding(horizontal = Gutter).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                SegmentedChoice(ShareShape.entries.map { it to it.label }, shape, { shape = it }, Modifier.weight(1f))
-                if (style == ShareStyle.PHOTO && photo != null) RoundAction(Icons.Rounded.AddPhotoAlternate, "Change photo", ::choosePhoto)
-            }
+            SegmentedChoice(ShareShape.entries.map { it to it.label }, shape, { shape = it }, Modifier.fillMaxWidth())
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            if (ready) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (SharePicture.canKeep) QuietCompanion(if (going == Going.KEPT) "Saved" else "Save", if (going == Going.KEPT) Icons.Rounded.Check else Icons.Rounded.Download) {
                     if (going != Going.KEPT) send(keep = true)
                 }
                 PrimaryAction("Share", { send(keep = false) }, Modifier.weight(1f), icon = Icons.Rounded.Share)
-            } else PrimaryAction("Choose photo", ::choosePhoto, icon = Icons.Rounded.AddPhotoAlternate)
+            }
         }
     }
 }
@@ -158,15 +160,17 @@ internal fun ShareWorkoutPage(workout: Workout, catalog: Map<String, Exercise>, 
 private fun PostedWorkout.spoken(style: ShareStyle) = name + when (style) {
     ShareStyle.BEST -> best?.run { ", $exercise ${headline.figure} ${headline.words}" + if (record) ", personal record" else "" }.orEmpty()
     ShareStyle.TOTAL -> ", ${total.figure} ${total.words}"
-    ShareStyle.MUSCLES, ShareStyle.PHOTO -> ""
+    ShareStyle.EXERCISES -> exercises.joinToString("") { ", ${it.name} ${it.best}" }
+    ShareStyle.MONTH -> ", ${month.workouts} workouts this month"
+    ShareStyle.MUSCLES -> ""
 }
 
 /** Laid out at the size it is posted in and only shown smaller, so what is seen is what is sent. */
 @Composable
-private fun Picture(shape: ShareShape, layer: GraphicsLayer, description: String, content: @Composable () -> Unit) {
+private fun Picture(shape: ShareShape, photo: SharePhoto, layer: GraphicsLayer, description: String, content: @Composable () -> Unit) {
     val width = (ShareWidth.value * ShareDensity).toInt()
     val height = (shape.height.value * ShareDensity).toInt()
-    Box(Modifier.testTag("share-picture").clearAndSetSemantics { contentDescription = description }.clip(OF.shape).layout { measurable, room ->
+    Box(Modifier.testTag("share-picture").clearAndSetSemantics { contentDescription = description }.clip(OF.shape).placePhoto(photo).layout { measurable, room ->
         val picture = measurable.measure(Constraints.fixed(width, height))
         val scale = minOf(room.maxWidth / width.toFloat(), room.maxHeight / height.toFloat())
         layout((width * scale).toInt(), (height * scale).toInt()) {
@@ -182,13 +186,3 @@ private fun Picture(shape: ShareShape, layer: GraphicsLayer, description: String
         }
     }
 }
-
-@Composable
-private fun ChoosePhoto(shape: ShareShape, onChoose: () -> Unit) =
-    Box(Modifier.layout { measurable, room ->
-        val scale = minOf(room.maxWidth / ShareWidth.value, room.maxHeight / shape.height.value)
-        val picture = measurable.measure(Constraints.fixed((ShareWidth.value * scale).toInt(), (shape.height.value * scale).toInt()))
-        layout(picture.width, picture.height) { picture.place(0, 0) }
-    }.clip(OF.shape).background(OF.card).actionRow(onClick = onChoose), Alignment.Center) {
-        Icon(Icons.Rounded.AddPhotoAlternate, "Choose photo", Modifier.size(44.dp), tint = OF.muted)
-    }

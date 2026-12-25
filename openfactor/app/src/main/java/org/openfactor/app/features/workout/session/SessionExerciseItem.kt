@@ -41,7 +41,7 @@ internal fun SessionExerciseItem(
     val metrics = remember(e) { e.loggingMetrics() }
     var panel by rememberSaveable(se.id) { mutableStateOf(ExercisePanel.NONE) }
     // Saveable, so a half-written note's dialog comes back after rotation or process death.
-    val sourceRoutine = data.routines.find { it.id == workout.routineId }?.takeIf { se.exerciseId in it.exerciseIds }
+    val sourceRoutine = data.routines.find { it.id == workout.templateId }?.takeIf { se.exerciseId in it.exerciseIds }
     val lastNote = remember(data.history, se.exerciseId, workout.id) { lastExerciseNote(data.history, se.exerciseId, workout.id) }
     // Last time's logs, paired row by row: shown as hints in empty fields. Only the row's own ✓ accepts them.
     // The nth entry of an exercise today pairs with the nth entry of it last time.

@@ -77,10 +77,9 @@ class ScopedDataExportTest {
             preferences = Preferences(displayName = "PRIVATE name"),
         )
         val catalog = listOf(Exercise("hold", "Supported Hold", "Lats", "Machine", secondary = listOf("Biceps"), frames = listOf("PRIVATE.png"), muscles = listOf("Lats", "Upper Back")))
-        val week = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, setOf(ExportCategory.MUSCLE_GROUPS, ExportCategory.TRAINING_PROGRAMS, ExportCategory.WORKOUT_LOG)), today, zone)
+        val week = ScopedDataExport.document(data, catalog, ScopedExportRequest(ExportTimeFrame.SEVEN_DAYS, setOf(ExportCategory.MUSCLE_GROUPS, ExportCategory.WORKOUT_LOG)), today, zone)
         val payload = week.getJSONObject("data")
-        assertEquals(setOf("muscleGroups", "trainingPrograms", "workoutLog"), payload.keys().asSequence().toSet())
-        assertEquals(listOf("inactive", "active"), payload.getJSONArray("trainingPrograms").ids())
+        assertEquals(setOf("muscleGroups", "workoutLog"), payload.keys().asSequence().toSet())
         assertEquals(listOf("inside", "end"), payload.getJSONArray("workoutLog").ids())
         val group = payload.getJSONArray("muscleGroups").getJSONObject(0)
         assertEquals(listOf("Lats", "Upper Back"), (0..1).map { group.getJSONArray("primaryMuscles").getString(it) })
@@ -133,9 +132,9 @@ class ScopedDataExportTest {
             exerciseDefaults = mapOf("custom" to ExerciseDefaults("Global exercise note", 81, true)),
             customExercises = listOf(Exercise("custom", "My Hold", "Lats", "Machine", custom = true)),
         )
-        val selected = setOf(ExportCategory.USER_PROFILE, ExportCategory.WORKOUT_SETTINGS, ExportCategory.WORKOUTS, ExportCategory.TRAINING_PROGRAMS, ExportCategory.GYM_PROFILES, ExportCategory.EXERCISE_SETTINGS, ExportCategory.CUSTOM_EXERCISES)
+        val selected = setOf(ExportCategory.USER_PROFILE, ExportCategory.WORKOUT_SETTINGS, ExportCategory.WORKOUTS, ExportCategory.GYM_PROFILES, ExportCategory.EXERCISE_SETTINGS, ExportCategory.CUSTOM_EXERCISES)
         val payload = ScopedDataExport.document(data, emptyList(), ScopedExportRequest(ExportTimeFrame.LAST_MONTH, selected), today, zone).getJSONObject("data")
-        assertEquals(setOf("userProfile", "workoutSettings", "workouts", "trainingPrograms", "gymProfiles", "exerciseSettings", "customExercises"), payload.keys().asSequence().toSet())
+        assertEquals(setOf("userProfile", "workoutSettings", "workouts", "gymProfiles", "exerciseSettings", "customExercises"), payload.keys().asSequence().toSet())
         assertEquals("Renée", payload.getJSONObject("userProfile").getString("displayName"))
         assertEquals(setOf("pounds", "restSeconds", "autoRest", "showRir", "exerciseAutoNext", "keepAlive", "showWorkoutTimer", "showBodyweightContribution", "distanceImperial", "restAfterLastWarmupSet", "restBetweenExercises", "supersetAutoNext", "restBetweenSidesPercent", "rateEffortAfterExercise", "effortPromptTiming", "workoutKeypad", "weeklyWorkoutGoal", "palette"), payload.getJSONObject("workoutSettings").keys().asSequence().toSet())
         assertEquals("EMBER", payload.getJSONObject("workoutSettings").getString("palette"))
@@ -149,7 +148,6 @@ class ScopedDataExportTest {
         assertFalse(payload.getJSONObject("workoutSettings").getBoolean("supersetAutoNext"))
         assertEquals(37, payload.getJSONObject("workoutSettings").getInt("restBetweenSidesPercent"))
         assertEquals(listOf("routine"), payload.getJSONArray("workouts").ids())
-        assertEquals(listOf("plan"), payload.getJSONArray("trainingPrograms").ids())
         assertEquals(listOf("gym"), payload.getJSONArray("gymProfiles").ids())
         assertEquals(listOf("custom"), payload.getJSONArray("customExercises").ids())
         assertEquals(81, payload.getJSONObject("exerciseSettings").getJSONObject("custom").getInt("restSeconds"))

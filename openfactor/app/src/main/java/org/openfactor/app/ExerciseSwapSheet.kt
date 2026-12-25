@@ -113,7 +113,6 @@ private fun SwapScopeDialog(
     onToday: () -> Unit,
     onPlan: () -> Unit,
 ) {
-    val noun = if (plan.scope == SwapScope.PROGRAM) "program" else "template"
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Swap for $replacementTitle") },
@@ -121,11 +120,11 @@ private fun SwapScopeDialog(
             Text(
                 if (plan.alreadyContainsReplacement)
                     "“${plan.name}” already includes $replacementTitle, so only today’s workout will change."
-                else "“${plan.name}” includes $originalTitle. Swap just for today, or use $replacementTitle in the $noun from now on?"
+                else "“${plan.name}” includes $originalTitle. Swap just for today, or use $replacementTitle in the template from now on?"
             )
         },
         confirmButton = {
-            if (!plan.alreadyContainsReplacement) TextButton(onPlan) { Text("Also update $noun") }
+            if (!plan.alreadyContainsReplacement) TextButton(onPlan) { Text("Also update template") }
             else TextButton(onToday) { Text("Just today") }
         },
         dismissButton = {

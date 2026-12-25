@@ -66,8 +66,8 @@ android {
         applicationId = "org.openfactor.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 37
-        versionName = "0.22.1"
+        versionCode = 2300000
+        versionName = "0.23.0"
         // Made by the release workflow, which gives both: see "Nightly releases" in docs/open-factor/RELEASING.md.
         providers.gradleProperty("openfactorNightly").orNull?.let { nightly ->
             val (name, code) = requireNotNull(Regex("""(\d+\.\d+\.\d+-nightly\.\d+):(\d+)""").matchEntire(nightly)) { "openfactorNightly must be name:code" }.destructured

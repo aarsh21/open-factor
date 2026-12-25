@@ -48,3 +48,19 @@ fun AppData.commitPastWorkoutEdit(catalog: List<Exercise>): AppData {
     val corrected = draft.copy(name = draft.name.trim()).normalizeSupersets()
     return copy(history = history.map { if (it.id == saved.id) corrected else it }, pastWorkoutEdit = null)
 }
+
+/** The new name everywhere at once. An edit of the same workout that is still open takes it along, unless it has a name of its own. */
+fun AppData.withWorkoutName(id: String, name: String): AppData {
+    val called = name.trim().take(WORKOUT_NAME_LIMIT).ifEmpty { return this }
+    val edit = pastWorkoutEdit?.takeIf { it.original.id == id }
+    return copy(
+        history = history.map { if (it.id == id) it.copy(name = called) else it },
+        pastWorkoutEdit = edit?.let {
+            PastWorkoutEdit(it.original.copy(name = called), if (it.edited.name == it.original.name) it.edited.copy(name = called) else it.edited)
+        } ?: pastWorkoutEdit,
+    )
+}
+
+const val WORKOUT_NAME_LIMIT = 100
+
+fun WorkoutCommands.renameWorkout(id: String, name: String) = update { it.withWorkoutName(id, name) }

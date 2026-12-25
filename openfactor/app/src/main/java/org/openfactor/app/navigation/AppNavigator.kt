@@ -11,7 +11,6 @@ internal interface NavigationWorkoutActions {
     fun startEmptySession()
     fun addSessionExercise(exerciseId: String)
     fun addDraftExercise(exerciseId: String)
-    fun addProgramExercise(dayId: String, exerciseId: String)
 }
 
 /** Owns root navigation and workflows, not windows, lifecycle, rendering, or durable workout data. */
@@ -23,7 +22,6 @@ internal class AppNavigator(
     private data class Location(
         val destination: AppDestination,
         val root: AppScreen.Root,
-        val confirmExit: Boolean = false,
     )
     private var location by mutableStateOf(Location(initialDestination,
         initialDestination as? AppScreen.Root ?: AppScreen.Root(initialTab, initialFrom)))
@@ -31,7 +29,6 @@ internal class AppNavigator(
     val root get() = location.root
     val rootTab get() = root.tab
     private val rootFrom get() = root.from
-    val programExitRequested get() = location.confirmExit
     val contentScreen: AppScreen get() = destination.contentScreen
 
     fun navigate(to: AppDestination) {
@@ -63,7 +60,6 @@ internal class AppNavigator(
         location = if (returnHome) Location(next, next) else location.copy(root = next)
     }
 
-    /** Null means Back needs the program-draft confirmation before navigation can commit. */
     fun backDestination(from: AppDestination = destination): AppDestination? = when (from) {
         is MeasurementEntry -> from.returnTo
         is PhotoEntry -> from.returnTo
@@ -79,28 +75,16 @@ internal class AppNavigator(
         is AppScreen.Gym -> from.returnTo
         is AppScreen.Gyms -> from.returnTo
         AppScreen.BodyCharts, is AppScreen.WeightEntry -> AppScreen.BodyData
-        is AppScreen.ProgramPicker -> from.returnTo
-        is AppScreen.ProgramEditor, AppScreen.ProgramSetup -> null
         is AppScreen.HistoryDetail -> from.returnTo
         is AppScreen.HistoryEdit -> from.returnTo
         is AppScreen.RoutineEditor -> from.returnTo
-        AppScreen.Profile, AppScreen.BodyData, AppScreen.Programs, AppScreen.Levels,
+        AppScreen.Profile, AppScreen.BodyData, AppScreen.Levels,
         AppScreen.WorkoutDraft, is AppScreen.Session, AppScreen.History, AppScreen.Templates -> root
     }
 
     fun back(from: AppDestination = destination) {
         if (destination != from) return
-        val target = backDestination(from)
-        if (target != null) navigate(target)
-        else if (from is AppScreen.ProgramEditor || from == AppScreen.ProgramSetup) requestProgramExit()
-    }
-
-    fun requestProgramExit() {
-        if (destination is AppScreen.ProgramEditor || destination == AppScreen.ProgramSetup) location = location.copy(confirmExit = true)
-    }
-    fun cancelProgramExit() { location = location.copy(confirmExit = false) }
-    fun leaveProgramDraft() {
-        navigate(AppScreen.Programs)
+        backDestination(from)?.let(::navigate)
     }
 
     /** Logging leads to the food day, wherever it was started from; before the first log Back returns there instead. */
@@ -167,14 +151,10 @@ internal class AppNavigator(
         if (destination != from) return
         val origin = when (from) {
             is AppScreen.Exercise -> from.returnTo
-            is AppScreen.ProgramPicker, AppScreen.DraftPicker, AppScreen.SessionPicker, is AppScreen.SwapPicker -> from
+            AppScreen.DraftPicker, AppScreen.SessionPicker, is AppScreen.SwapPicker -> from
             else -> return // Only an actual picker or its exercise detail can emit Add.
         }
         when (origin) {
-            is AppScreen.ProgramPicker -> {
-                actions.addProgramExercise(origin.dayId, exerciseId)
-                navigate(origin.returnTo)
-            }
             AppScreen.WorkoutDraft, AppScreen.DraftPicker -> {
                 actions.addDraftExercise(exerciseId)
                 navigate(AppScreen.WorkoutDraft)

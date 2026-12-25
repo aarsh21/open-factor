@@ -31,6 +31,7 @@ fun WorkoutSummary(
     onDelete: () -> Unit,
     repeatLabel: String = "Repeat workout",
     onEdit: (() -> Unit)? = null,
+    onRename: ((String) -> Unit)? = null,
     /** Saved history, for records this workout set over earlier ones. */
     history: List<Workout> = emptyList(),
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
@@ -42,7 +43,7 @@ fun WorkoutSummary(
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }
     val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         PageHeading("Workout complete", onBack, actions = {
             if (onEdit != null) IconButton(onEdit) { Icon(Icons.Rounded.Edit, "Edit workout") }
             IconButton({ delete = true }) { Icon(Icons.Rounded.DeleteOutline, "Delete workout") }
@@ -52,7 +53,7 @@ fun WorkoutSummary(
             contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item { SummaryHero(w, compared, prefs, celebrate = onDone != null) }
+            item { SummaryHero(w, compared, prefs, celebrate = onDone != null, onRename) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
             item { Text("Workout details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
             items(trained, key = { it.id }) { entry ->

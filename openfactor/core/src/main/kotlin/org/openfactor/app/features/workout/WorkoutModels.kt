@@ -160,6 +160,9 @@ data class AppData(
 
 fun newId() = UUID.randomUUID().toString()
 
+/** The template this came from. A day of an old program became one with the same id. */
+val Workout.templateId: String? get() = routineId ?: programDayId
+
 data class WorkingSetTarget(
     val repsMin: Int? = null,
     val repsMax: Int? = null,

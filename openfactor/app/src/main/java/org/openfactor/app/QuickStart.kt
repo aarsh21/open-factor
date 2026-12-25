@@ -110,24 +110,26 @@ internal fun QuickStartScreen(
             PrimaryAction("Connect", { connecting = true })
             QuietAction("Not now", null, ::onward, Modifier.fillMaxWidth())
         } else if (draft.step == SetupStep.AIM && draft.aim == null) QuietAction("Not now", null, ::onward, Modifier.fillMaxWidth())
-        else PrimaryAction(when { next != null -> "Continue"; draft.trains -> "Start training"; else -> "Start logging" }, ::onward, enabled = draft.canContinue())
+        else if (draft.step != SetupStep.WEEK || draft.days.isNotEmpty()) PrimaryAction(when { next != null -> "Continue"; draft.trains -> "Start training"; else -> "Start logging" }, ::onward, enabled = draft.canContinue())
+        if (draft.step == SetupStep.WEEK) QuietAction("Not now", null, { settle(); draft.withoutWeek().moved(1, health.offered)?.let(::edit) }, Modifier.fillMaxWidth())
     }
 }
 
 /** Shared with Profile, so choices remain easy to find and change after first run. */
 @Composable
 internal fun ProfileTrainingFields(draft: ProfileSetupDraft, onChange: (ProfileSetupDraft) -> Unit) {
+    val goal = if (draft.days.isEmpty()) 0 else draft.weeklyGoal
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Text("Weekly workout goal", style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal - 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal > 1, colors = QuietIconColors) {
+            FilledIconButton({ onChange(draft.withWeeklyGoal(goal - 1)) }, Modifier.size(56.dp), enabled = goal > 0, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Remove, "Fewer workouts per week")
             }
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Weekly workout goal: ${draft.weeklyGoal}" }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${draft.weeklyGoal}", style = bigFigure(64.sp))
-                Text(if (draft.weeklyGoal == 1) "workout per week" else "workouts per week", style = MaterialTheme.typography.bodyMedium, color = OF.muted, textAlign = TextAlign.Center)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "Weekly workout goal: ${if (goal == 0) "none" else "$goal"}" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (goal == 0) "None" else "$goal", style = bigFigure(64.sp), maxLines = 1)
+                Text(if (goal == 1) "workout per week" else "workouts per week", style = MaterialTheme.typography.bodyMedium, color = OF.muted, textAlign = TextAlign.Center)
             }
-            FilledIconButton({ onChange(draft.copy(weeklyGoal = draft.weeklyGoal + 1)) }, Modifier.size(56.dp), enabled = draft.weeklyGoal < 7, colors = QuietIconColors) {
+            FilledIconButton({ onChange(draft.withWeeklyGoal(goal + 1)) }, Modifier.size(56.dp), enabled = goal < 7, colors = QuietIconColors) {
                 Icon(Icons.Rounded.Add, "More workouts per week")
             }
         }

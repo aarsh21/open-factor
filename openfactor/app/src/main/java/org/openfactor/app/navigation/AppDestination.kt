@@ -32,12 +32,6 @@ internal sealed interface AppScreen : AppDestination {
     data object BodyCharts : AppScreen
     /** An empty entry id starts a new weigh-in. */
     data class WeightEntry(val entryId: String) : AppScreen
-    data object Programs : AppScreen
-    data object ProgramSetup : AppScreen
-    data class ProgramEditor(val selectedDayId: String = "") : AppScreen
-    data class ProgramPicker(val dayId: String, val returnTo: ProgramEditor) : AppScreen {
-        init { require(dayId.isNotBlank() && returnTo.selectedDayId == dayId) }
-    }
     data class Gyms(val returnTo: AppScreen) : AppScreen
     data class Gym(val gymId: String, val returnTo: Gyms) : AppScreen {
         init { require(gymId.isNotBlank()) }
@@ -94,7 +88,6 @@ internal val AppDestination.contentScreen: AppScreen
  */
 internal val AppScreen.transitionKey: String
     get() = when (this) {
-        is AppScreen.ProgramEditor -> copy(selectedDayId = "")
         is AppScreen.Session -> copy(swap = null)
         is AppScreen.Root -> copy(from = null)
         else -> this
@@ -104,13 +97,12 @@ internal val AppScreen.transitionKey: String
 internal val AppScreen.depth: Int
     get() = when (this) {
         is AppScreen.Root -> if (showsBar) 0 else 1
-        AppScreen.Profile, AppScreen.BodyData, AppScreen.Programs, is AppScreen.Gyms,
+        AppScreen.Profile, AppScreen.BodyData, is AppScreen.Gyms,
         AppScreen.Levels, is AppScreen.Session, AppScreen.WorkoutDraft, AppScreen.History,
         AppScreen.Templates, is AppScreen.FoodSearch -> 1
-        AppScreen.BodyCharts, is AppScreen.WeightEntry, AppScreen.ProgramSetup,
-        is AppScreen.ProgramEditor, is AppScreen.Gym, AppScreen.SessionPicker,
+        AppScreen.BodyCharts, is AppScreen.WeightEntry, is AppScreen.Gym, AppScreen.SessionPicker,
         is AppScreen.SwapPicker, AppScreen.DraftPicker, is AppScreen.RoutineEditor, is AppScreen.FoodEditor, is AppScreen.FoodMeal -> 2
-        is AppScreen.ProgramPicker, is AppScreen.HistoryDetail, is AppScreen.Exercise,
+        is AppScreen.HistoryDetail, is AppScreen.Exercise,
         is AppScreen.CustomExercise -> 3
         is AppScreen.ExerciseSettings, is AppScreen.HistoryEdit -> 4
     }

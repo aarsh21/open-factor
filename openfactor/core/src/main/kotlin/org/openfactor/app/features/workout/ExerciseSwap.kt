@@ -11,7 +11,7 @@ enum class SwapReason(val label: String) {
 
 data class SwapSuggestion(val exercise: Exercise, val reasons: List<SwapReason>)
 
-enum class SwapScope { TODAY, TEMPLATE, PROGRAM }
+enum class SwapScope { TODAY, TEMPLATE }
 
 /** The saved plan the active workout came from, when it still contains the original exercise. */
 data class SwapPlan(val scope: SwapScope, val name: String, val alreadyContainsReplacement: Boolean)
@@ -20,7 +20,6 @@ data class SwapPlan(val scope: SwapScope, val name: String, val alreadyContainsR
 data class ExerciseSwapUndo(
     val workout: Workout,
     val routine: Routine? = null,
-    val program: TrainingProgram? = null,
     /** The swap's own result: Undo only applies while nothing has changed since. */
     val after: AppData? = null,
 )
@@ -160,27 +159,11 @@ fun Routine.withSwappedExercise(originalId: String, replacementId: String): Rout
     )
 }
 
-/** Only the started day changes; every cycle and deload target stays with its planned slot. */
-fun TrainingProgram.withSwappedExercise(dayId: String, originalId: String, replacementId: String): TrainingProgram? {
-    val day = days.find { it.id == dayId } ?: return null
-    if (originalId == replacementId || day.exercises.none { it.exerciseId == originalId } ||
-        day.exercises.any { it.exerciseId == replacementId }) return null
-    return copy(days = days.map { d ->
-        if (d.id != dayId) d
-        else d.copy(exercises = d.exercises.map { if (it.exerciseId == originalId) it.copy(exerciseId = replacementId) else it })
-    })
-}
-
 fun AppData.swapPlanFor(entryId: String, replacementId: String): SwapPlan? {
     val workout = active ?: return null
     val original = workout.exercises.find { it.id == entryId }?.exerciseId ?: return null
-    routines.find { it.id == workout.routineId }?.takeIf { original in it.exerciseIds }?.let {
-        return SwapPlan(SwapScope.TEMPLATE, it.name, replacementId in it.exerciseIds)
-    }
-    val program = programs.find { it.id == workout.programId } ?: return null
-    val day = program.days.find { it.id == workout.programDayId }?.takeIf { d -> d.exercises.any { it.exerciseId == original } }
-        ?: return null
-    return SwapPlan(SwapScope.PROGRAM, "${day.name} · ${program.name}", day.exercises.any { it.exerciseId == replacementId })
+    return routines.find { it.id == workout.templateId }?.takeIf { original in it.exerciseIds }
+        ?.let { SwapPlan(SwapScope.TEMPLATE, it.name, replacementId in it.exerciseIds) }
 }
 
 fun AppData.withExerciseSwap(entryId: String, replacementId: String, scope: SwapScope, catalog: List<Exercise>): AppData {
@@ -191,11 +174,8 @@ fun AppData.withExerciseSwap(entryId: String, replacementId: String, scope: Swap
     val swapped = copy(active = workout.withSwappedExercise(entryId, replacementId, exerciseDefaults[replacementId], supportsReps))
     return when (scope) {
         SwapScope.TODAY -> swapped
-        SwapScope.TEMPLATE -> routines.find { it.id == workout.routineId }?.withSwappedExercise(original, replacementId)
+        SwapScope.TEMPLATE -> routines.find { it.id == workout.templateId }?.withSwappedExercise(original, replacementId)
             ?.let { routine -> swapped.copy(routines = routines.map { if (it.id == routine.id) routine else it }) } ?: swapped
-        SwapScope.PROGRAM -> programs.find { it.id == workout.programId }
-            ?.withSwappedExercise(workout.programDayId.orEmpty(), original, replacementId)
-            ?.let { program -> swapped.copy(programs = programs.map { if (it.id == program.id) program else it }) } ?: swapped
     }
 }
 
@@ -205,7 +185,6 @@ fun AppData.exerciseSwapUndo(next: AppData): ExerciseSwapUndo? {
     return ExerciseSwapUndo(
         workout,
         routines.firstOrNull { r -> next.routines.any { it.id == r.id && it != r } },
-        programs.firstOrNull { p -> next.programs.any { it.id == p.id && it != p } },
         next,
     )
 }
@@ -213,8 +192,7 @@ fun AppData.exerciseSwapUndo(next: AppData): ExerciseSwapUndo? {
 /** Undo can arrive late (a long snackbar); it must never erase sets logged or notes saved after the swap. */
 fun AppData.canUndoExerciseSwap(undo: ExerciseSwapUndo): Boolean = undo.after == null || (
     active.let { now -> val after = undo.after.active; if (now == null || after == null) now == after else now.sameWorkAs(after) } &&
-        undo.routine?.let { r -> routines.find { it.id == r.id } == undo.after.routines.find { it.id == r.id } } != false &&
-        undo.program?.let { p -> programs.find { it.id == p.id } == undo.after.programs.find { it.id == p.id } } != false
+        undo.routine?.let { r -> routines.find { it.id == r.id } == undo.after.routines.find { it.id == r.id } } != false
     )
 
 /** Restores only the swapped workout and plans; other workouts and plans are never touched. */
@@ -224,5 +202,4 @@ fun AppData.withoutExerciseSwap(undo: ExerciseSwapUndo): AppData = if (!canUndoE
         ?.let { now -> undo.workout.withClockOf(now) }
         ?: active,
     routines = undo.routine?.let { saved -> routines.map { if (it.id == saved.id) saved else it } } ?: routines,
-    programs = undo.program?.let { saved -> programs.map { if (it.id == saved.id) saved else it } } ?: programs,
 )

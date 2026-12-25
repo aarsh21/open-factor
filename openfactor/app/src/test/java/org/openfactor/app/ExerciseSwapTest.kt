@@ -217,21 +217,6 @@ class ExerciseSwapTest {
         assertNull(free.swapPlanFor("x", "db-bench"))
     }
 
-    @Test fun programDaySwapKeepsCycleTargets() {
-        val planned = PlannedExercise(exerciseId = "bench", cycles = List(3) { CycleTarget(listOf(SetTarget(repsMin = 5, repsMax = 8, rir = 2)), restSeconds = 150) })
-        val day = ProgramDay(id = "d", name = "Push", exercises = listOf(planned))
-        val program = TrainingProgram(id = "p", name = "Block", days = listOf(day), cycleCount = 3)
-        val data = AppData(programs = listOf(program), active = program.toWorkout("d", 0, 1_000))
-        val entry = data.active!!.exercises.single().id
-        assertEquals(SwapPlan(SwapScope.PROGRAM, "Push · Block", false), data.swapPlanFor(entry, "db-bench"))
-        val next = data.withExerciseSwap(entry, "db-bench", SwapScope.PROGRAM, emptyList())
-        val swapped = next.programs.single().days.single().exercises.single()
-        assertEquals("db-bench", swapped.exerciseId)
-        assertEquals(planned.cycles, swapped.cycles)
-        assertEquals(planned.id, swapped.id)
-        assertEquals(2, next.active!!.exercises.single().sets.single().targetRir)
-    }
-
     @Test fun undoRestoresExactWorkoutAndTemplate() {
         val data = started()
         val entry = data.active!!.exercises[1].id
@@ -239,7 +224,6 @@ class ExerciseSwapTest {
         val undo = data.exerciseSwapUndo(next)!!
         assertEquals(data.active, undo.workout)
         assertEquals(routine, undo.routine)
-        assertNull(undo.program)
         val restored = next.withoutExerciseSwap(undo)
         assertEquals(data, restored)
         // Undo never resurrects a workout that has since been replaced.

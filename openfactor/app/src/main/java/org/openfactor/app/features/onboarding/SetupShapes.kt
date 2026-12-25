@@ -62,7 +62,7 @@ internal fun ProfileSetupDraft.shape(plane: Rect, window: Size, m: StageMeasures
         step == SetupStep.ASSIST -> nothing.strips() to plane
         // The chosen days still stand in the plane's own top edge, and the words keep to the solid part under them.
         else -> (if (!trains) nothing.strips() else (if (eats) upper else plane).let { area ->
-            area.strips().mapIndexed { day, strip -> if (day in days) strip else strip.copy(top = area.top + area.height * READY_WEEK) }
+            area.strips().mapIndexed { day, strip -> if (day in days || days.isEmpty()) strip else strip.copy(top = area.top + area.height * READY_WEEK) }
         }) to (if (!eats) nothing else if (trains) lower.copy(top = lower.top + m.gap) else plane)
     }
     val share = if (leaving || step != SetupStep.HEALTH || !health.shares || !trains) nothing

@@ -26,7 +26,7 @@ internal fun backupRoundTripFixture(
     val history = List(workoutCount) { backupRoundTripWorkout("history-$it", it, active = false, dense = dense) }
     val active = backupRoundTripWorkout("active", workoutCount, active = true, dense = true)
     val draftSession = backupRoundTripWorkout("composition", workoutCount + 1, active = true, dense = true)
-    val savedProgram = backupRoundTripProgram("program")
+    val savedProgram = backupRoundTripProgram("program").copy(asSplit = true)
     return AppData(
         // Ten foods a day for as long as anyone has logged them.
         nutrition = backupRoundTripNutrition(entryCount = if (workoutCount > 1000) 12_000 else 60),

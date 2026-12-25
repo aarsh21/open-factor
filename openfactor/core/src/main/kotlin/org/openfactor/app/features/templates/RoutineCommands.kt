@@ -64,7 +64,9 @@ fun WorkoutCommands.reorderRoutines(ids: List<String>) = update { data ->
     else data.copy(routines = ids.map { byId.getValue(it) })
 }
 
+/** The days a deleted template had become rest days. A split left without a workout goes with it. */
 fun WorkoutCommands.deleteRoutine(id: String) = update {
     it.copy(routines = it.routines.filterNot { r -> r.id == id },
-        templateSplits = it.templateSplits.filterNot { split -> id in split.days })
+        templateSplits = it.templateSplits.map { split -> split.copy(days = split.days.map { day -> day.takeIf { day != id } }) }
+            .filter { split -> split.days.any { day -> day != null } })
 }

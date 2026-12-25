@@ -1,4 +1,12 @@
 [
+  {"version": "0.23.0", "date": "2026-12-25", "changes": [
+    {"title": "Share your workout", "text": "Five pictures to post, in your colours or on your own photo with a film look."},
+    {"title": "Programs are now splits", "text": "Yours were turned into splits. Make a new one under Templates: tap a day, tap a template."},
+    {"title": "Move exercises by hand", "text": "Hold one at the top of a workout and drag it where you want it."},
+    {"title": "Partial reps", "text": "Tap + Partial while typing reps, and the set reads 8+3."},
+    {"title": "Rename a finished workout", "text": "Tap its name and type a new one."},
+    {"title": "A quicker app", "text": "It opens sooner, most of all with years of training in it."}
+  ]},
   {"version": "0.22.1", "date": "2026-12-25", "changes": [
     {"title": "Undo keeps your other edits", "text": "Move a food after editing it and Undo leaves it in the meal you chose."},
     {"title": "Time to finish your note", "text": "If a meal photo arrives while you’re typing, the app waits for you to finish."},

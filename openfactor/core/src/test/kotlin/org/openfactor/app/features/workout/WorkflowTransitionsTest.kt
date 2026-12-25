@@ -86,10 +86,5 @@ class WorkflowTransitionsTest {
         assertThrows(IllegalArgumentException::class.java) { data.withTemplateNote(duplicate.id, "two", "note") }
         val edited = data.withTemplateNote(legacy.id, "one", "note")
         assertEquals(PrescriptionSource.EXPLICIT, edited.routines.first().prescriptionSource)
-        val planned = PlannedExercise(exerciseId = "one")
-        val first = ProgramDeload.FIRST
-        assertEquals(DeloadSelection.MissingMetrics, planned.deloadSelection(first, null))
-        val override = CycleTarget(skip = true)
-        assertEquals(DeloadSelection.Override(override), planned.copy(deloadTargets = mapOf(first to override)).deloadSelection(first, null))
     }
 }

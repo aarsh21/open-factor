@@ -78,61 +78,31 @@ private fun List<SessionExercise>.totals(catalog: List<Exercise>): TrainingTotal
 }
 
 data class DashboardMetrics(
-    val allWorkouts: Boolean,
     val history: List<Workout>,
     val weekly: List<Workout>,
     val totals: TrainingTotals,
     val completedWorkouts: Int,
     val includesActive: Boolean,
-    val plan: TrainingTotals?,
-    val planCycle: Int?,
 )
 
 fun AppData.dashboardMetrics(
     catalog: List<Exercise>,
     today: LocalDate = LocalDate.now(),
 ): DashboardMetrics {
-    val program = programs.find { it.id == activeProgramId }
-    // No active program is a useful all-workouts dashboard, never an empty filter.
-    val all = preferences.dashboardAllWorkouts || program == null
-    fun inScope(w: Workout) = all || w.programId == program?.id
     val saved =
         history
             .distinctBy { it.id }
-            .filter { inScope(it) && !it.isAfter(today) }
+            .filter { !it.isAfter(today) }
             .sortedByDescending { it.startedAt }
     val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val weekly = trainingWorkouts(monday..today).filter(::inScope)
+    val weekly = trainingWorkouts(monday..today)
     val current =
         active?.takeIf { w -> weekly.any { it.id == w.id } && w.completedWorkingSets() > 0 }
-    val cycle =
-        if (!all && program != null) {
-            trainingWorkouts()
-                .filter {
-                    it.programId == program.id &&
-                        !it.isAfter(today) &&
-                        it.programCycle in 0 until program.cycleCount
-                }
-                .maxByOrNull { it.startedAt }
-                ?.programCycle ?: 0
-        } else null
-    // A literal pass through the selected/latest cycle, not an invented calendar schedule.
-    val plan =
-        if (program != null && cycle != null) {
-            program.days
-                .mapNotNull { program.toWorkout(it.id, cycle, 0) }
-                .flatMap { it.exercises }
-                .map { e -> e.copy(sets = e.sets.map { it.copy(completed = true) }) }
-                .totals(catalog)
-        } else null
     return DashboardMetrics(
-        all,
         saved,
         weekly,
         weekly.flatMap { it.exercises }.totals(catalog),
         saved.count { it.localDate() in monday..today },
         current != null,
-        plan,
-        cycle,
     )
 }
