@@ -68,15 +68,23 @@ private suspend fun upload(session: SyncSession, ledger: SyncLedger): SyncApi {
     val server = api.info()
     if (server.id != session.serverId || api.summary().generation != session.generation) throw IdentityChanged()
     var mode = UploadMode.BATCH
+    var acceptedWithout: String? = null
     while (true) {
         currentCoroutineContext().ensureActive()
         val waiting = ledger.batch(session.sessionId, server.acceptsPartialReps)
         val batch = mode.select(waiting)
         if (batch.length() == 0) break
+        val withPartials = server.acceptsPartialReps && batch.getJSONObject(0).getString("opId") != acceptedWithout
         val results = try {
             // What was frozen for a server that has since gone back to an older version is the only batch this changes.
-            api.push(session.generation, if (server.acceptsPartialReps) batch else batch.withoutPartialReps())
+            api.push(session.generation, if (withPartials) batch else batch.withoutPartialReps())
         } catch (failure: SyncHttpException) {
+            if (failure.code == "operation_id_reuse" && withPartials) {
+                // It was accepted while the server was an older version, and the answer was lost: what that version was sent is what it has.
+                if (batch.length() == 1) acceptedWithout = batch.getJSONObject(0).getString("opId")
+                mode = UploadMode.SINGLE
+                continue
+            }
             if (failure.status != 413) throw failure
             // A batch refusal says nothing about which workout was too large. Retry unchanged,
             // individually; only a single rejected operation goes back to pending.

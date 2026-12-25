@@ -19,7 +19,7 @@ internal data class SyncLogin(val token: String, val sessionId: String, val acco
 internal data class SyncServer(val id: String, val acceptsPartialReps: Boolean)
 internal data class SyncSummary(val count: Int, val generation: String)
 
-internal class SyncHttpException(val status: Int) : IOException("HTTP $status")
+internal class SyncHttpException(val status: Int, val code: String? = null) : IOException("HTTP $status")
 
 internal fun normalizeSyncServer(input: String): String {
     val value = input.trim()
@@ -214,7 +214,7 @@ internal class SyncApi(server: String, val token: String = "") {
                 connection.outputStream.use { output -> output.write(body) }
             }
             val status = connection.responseCode
-            if (status !in 200..299) throw SyncHttpException(status)
+            if (status !in 200..299) throw SyncHttpException(status, connection.errorCode())
             if (!expectBody) return ByteArray(0)
             val input = connection.inputStream ?: throw malformed()
             return input.use { readBounded(it) }
@@ -228,6 +228,11 @@ internal class SyncApi(server: String, val token: String = "") {
             connection.disconnect()
         }
     }
+
+    /** Why it was refused, in the server's own word for it. Anything else that answers has none. */
+    private fun HttpsURLConnection.errorCode(): String? = try {
+        errorStream?.use { JSONObject(String(readBounded(it), Charsets.UTF_8)).opt("error") as? String }
+    } catch (_: IOException) { null } catch (_: JSONException) { null }
 
     private fun readBounded(input: java.io.InputStream): ByteArray {
         val output = ByteArrayOutputStream()

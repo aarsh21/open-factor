@@ -88,6 +88,18 @@ class SyncJourneyTest {
             assertNull(second.state.value.preview)
             assertEquals(edited, secondOwner.data.value.history.single())
             assertEquals(0, second.state.value.pending)
+            // An older server took these without their partial reps, the answer was lost, and then it was updated.
+            val counted = edited.copy(exercises = edited.exercises.map { entry -> entry.copy(sets = entry.sets.map { it.copy(partialReps = 3) }) })
+            val another = counted.copy(id = "another", startedAt = 50)
+            store.save(AppData(history = listOf(counted, another)))
+            val phone = SyncVault(ctx).load()!!
+            val frozen = store.ledger.batch(phone.sessionId)
+            assertEquals(2, frozen.length())
+            SyncApi(phone.server, phone.token).push(phone.generation, JSONArray().put(frozen.withoutPartialReps().getJSONObject(1)))
+            second.syncNow()
+            compose.waitUntil(20_000) { second.state.value.let { !it.busy && (it.error != null || it.pending == 0) } }
+            assertNull(second.state.value.error)
+            assertEquals(listOf(counted, another), store.load().history)
             second.disconnect()
             compose.waitUntil(20_000) { !second.state.value.connected && !second.state.value.busy }
             tablet.revoke(login.sessionId)

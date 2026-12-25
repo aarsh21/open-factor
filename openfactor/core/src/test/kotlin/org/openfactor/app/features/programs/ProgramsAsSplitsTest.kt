@@ -158,6 +158,14 @@ class ProgramsAsSplitsTest {
         assertEquals("2 × 8–12 + 1 × 8–12, 1 RIR", row.note)
     }
 
+    @Test fun weeksThatTakeTurnsAreNotAddedUp() {
+        val turns = program("p", day("a", entry("bench", CycleTarget(sets(3)), CycleTarget(sets(3), skip = true)), entry("bench", CycleTarget(skip = true), CycleTarget(sets(2, 5, 5)))), weeks = 2)
+        val target = AppData(programs = listOf(turns)).withProgramsAsSplits().routines.single().prescriptions.single()
+        assertEquals(3, target.sets)
+        assertEquals(8 to 12, target.repsMin to target.repsMax)
+        assertEquals("Cycle 1: 3 × 8–12\nCycle 2: 2 × 5", target.note)
+    }
+
     @Test fun aProgramWithoutWorkoutsLeavesNoEmptySplit() {
         val after = AppData(programs = listOf(program("p", day("a")))).withProgramsAsSplits()
         assertTrue(after.templateSplits.isEmpty() && after.routines.isEmpty())

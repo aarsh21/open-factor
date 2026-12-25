@@ -65,18 +65,18 @@ private fun MutableMap<String, Routine>.placed(template: Routine): String {
 /** The day as a template, and what a single template has no room for as more of them. Nothing for a rest day. */
 private fun ProgramDay.asTemplates(unit: ProgramCycleUnit): List<Routine> {
     // A template has each exercise once: a second turn at it adds its sets.
-    val targets = exercises.groupBy { it.exerciseId }.filterKeys { it.isNotBlank() }.mapNotNull { (id, turns) ->
-        turns.filter { turn -> turn.cycles.any { !it.skip && it.sets.isNotEmpty() } }.asTarget(id, unit)
-    }
+    val targets = exercises.groupBy { it.exerciseId }.filterKeys { it.isNotBlank() }.mapNotNull { (id, turns) -> turns.asTarget(id, unit) }
     val title = name.trim().take(TITLE_LIMIT).ifBlank { "Workout" }
     return targets.chunked(MOST_EXERCISES).mapIndexed { index, part ->
         Routine(if (index == 0) id else "$id-${index + 1}", if (index == 0) title else "$title ${index + 1}", part.map { it.exerciseId }, part)
     }
 }
 
-/** Nothing for an exercise that every week leaves out. */
+private fun List<PlannedExercise>.week(index: Int) = mapNotNull { it.cycles.getOrNull(index) }.filter { !it.skip && it.sets.isNotEmpty() }
+
+/** The first week that has the exercise, as that week has it. Nothing for an exercise that every week leaves out. */
 private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycleUnit): TemplateExercise? {
-    val now = mapNotNull { planned -> planned.cycles.firstOrNull { !it.skip && it.sets.isNotEmpty() } }.ifEmpty { return null }
+    val now = List(maxOf { it.cycles.size }) { week(it) }.firstOrNull { it.isNotEmpty() } ?: return null
     val sets = now.flatMap { it.sets }
     return TemplateExercise(
         exerciseId, sets.size.coerceAtMost(MOST_SETS),
@@ -87,9 +87,9 @@ private fun List<PlannedExercise>.asTarget(exerciseId: String, unit: ProgramCycl
 
 /** What a template has no field for, in the exercise's note: how the weeks differ, and how much to hold back. */
 private fun List<PlannedExercise>.laterWeeks(unit: ProgramCycleUnit): String {
-    val weeks = List(maxOf { it.cycles.size }) { week -> mapNotNull { it.cycles.getOrNull(week)?.inWords() }.joinToString(" + ") }
+    val weeks = List(maxOf { it.cycles.size }) { week -> week(week).joinToString(" + ") { it.inWords() }.ifEmpty { "skip" } }
     if (weeks.distinct().size <= 1) {
-        val sets = mapNotNull { it.cycles.firstOrNull() }.flatMap { it.sets }
+        val sets = week(0).flatMap { it.sets }
         return if (sets.size > MOST_SETS || sets.any { it.rir != null || it.kind != SetKind.STANDARD }) weeks.first().take(TEMPLATE_NOTE_LIMIT) else ""
     }
     val lines = weeks.mapIndexed { index, words -> "${unit.singular} ${index + 1}: $words" }
@@ -98,7 +98,6 @@ private fun List<PlannedExercise>.laterWeeks(unit: ProgramCycleUnit): String {
 
 /** "3 × 6–8, 2 RIR", or each kind of set on its own: "1 × 5, 2 × 8–10". */
 private fun CycleTarget.inWords(): String {
-    if (skip || sets.isEmpty()) return "skip"
     val runs = ArrayList<MutableList<SetTarget>>()
     for (set in sets) if (runs.lastOrNull()?.first()?.copy(id = "") == set.copy(id = "")) runs.last() += set else runs += mutableListOf(set)
     return runs.joinToString(", ") { run ->

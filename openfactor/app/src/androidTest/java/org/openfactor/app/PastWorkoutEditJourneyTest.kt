@@ -141,6 +141,11 @@ class PastWorkoutEditJourneyTest {
             compose.onNodeWithContentDescription(weight).performScrollTo().performTextReplacement("wrong")
             compose.onNodeWithText("Save").assertIsNotEnabled()
             compose.onNodeWithContentDescription(weight).performTextReplacement("60")
+            // Partial reps have their own field here: "8+3" is never quietly eight reps.
+            val reps = "Edit Barbell Bench Press Set 1 Reps"
+            compose.onNodeWithContentDescription(reps).performScrollTo().performTextReplacement("8+3")
+            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithContentDescription(reps).performTextReplacement("8")
             compose.runOnIdle {
                 assertEquals(40.0, store.load().history.single().exercises.single().sets.single().weightKg!!, .001)
                 assertEquals(active, store.load().active)

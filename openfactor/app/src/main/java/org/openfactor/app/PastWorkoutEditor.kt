@@ -166,11 +166,13 @@ private fun PastSetEditor(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             metrics.forEach { metric -> key(set.id, metric) {
                 var text by rememberSavedText(set.id, metric, prefs.pounds, prefs.distanceImperial) { metric.display(set, prefs.pounds, prefs.distanceImperial) }
-                val invalid = (text.isNotBlank() || set.completed) && metric.parse(text, prefs.pounds, prefs.distanceImperial) == null
+                // Partial reps have a field of their own here, so "8+3" is a mistake and not eight reps.
+                fun read(value: String) = if (metric.isReps && value.hasPartials()) null else metric.parse(value, prefs.pounds, prefs.distanceImperial)
+                val invalid = (text.isNotBlank() || set.completed) && read(text) == null
                 SideEffect { onInvalid("${set.id}:${metric.name}", invalid) }
                 InputField(text, { value ->
                     text = value
-                    val parsed = metric.parse(value, prefs.pounds, prefs.distanceImperial)
+                    val parsed = read(value)
                     if (value.isBlank() || parsed != null) onChange(metric.update(set, parsed))
                 },
                     Modifier.weight(1f).semantics { contentDescription = "Edit $exercise $label ${metric.catalogName}" },

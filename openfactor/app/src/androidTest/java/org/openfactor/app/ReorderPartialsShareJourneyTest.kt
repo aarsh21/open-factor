@@ -202,6 +202,17 @@ class ReorderPartialsShareJourneyTest {
         assertEquals("only the name changed", listOf(saved.copy(name = "Rows")), store.load().history)
     }
 
+    @Test fun aPanoramaIsReadSharpAndOnlyItsMiddleIsKept() {
+        val photo = File(context.cacheDir, "share-panorama.jpg")
+        Bitmap.createBitmap(12000, 1920, Bitmap.Config.RGB_565).apply { eraseColor(android.graphics.Color.rgb(20, 120, 80)) }
+            .let { bitmap -> photo.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 60, it) }; bitmap.recycle() }
+        try {
+            val read = kotlinx.coroutines.runBlocking { context.sharePhoto(Uri.fromFile(photo)) }!!
+            assertEquals(2160, read.width)
+            assertTrue("${read.height}", read.height in 1300..1920)
+        } finally { photo.delete() }
+    }
+
     @Test fun aNameThatIsStillBeingTypedIsOnThePictureToo() {
         launchFinished()
         compose.onNode(hasText("Pull day") and hasClickAction()).performClick()
@@ -222,6 +233,9 @@ class ReorderPartialsShareJourneyTest {
         compose.onNodeWithText("Delete workout?").assertIsDisplayed()
         assertEquals("Rows", store.load().history.single().name)
         compose.onNodeWithText("Cancel").performClick()
+        // The way back is offered above what the page ends with, never on top of it.
+        fun bounds(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds("Undo").bottom <= bounds("Repeat workout").top)
         type("Rows", "Curls")
         compose.onNodeWithText("Repeat workout").performClick()
         compose.waitUntil(5_000) { store.load().active != null }

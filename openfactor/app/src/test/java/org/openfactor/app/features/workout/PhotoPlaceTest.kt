@@ -31,6 +31,17 @@ class PhotoPlaceTest {
         }
     }
 
+    @Test fun aPhotoIsReadLargeEnoughToFillAndNeverLargerThanThereIsRoomFor() {
+        assertEquals("a phone's photo, either way up", listOf(2560, 2560), listOf(sideToRead(4000, 3000), sideToRead(3000, 4000)))
+        assertEquals("a small one is not made larger", 900, sideToRead(900, 600))
+        for ((width, height) in listOf(12000 to 1920, 1080 to 24000, 20000 to 20000, 40000 to 300)) {
+            val side = sideToRead(width, height)
+            assertTrue("$width × $height at $side", side.toLong() * side * minOf(width, height) / maxOf(width, height) <= 12_000_000)
+        }
+        assertTrue("a panorama still fills most of a story by itself", sideToRead(12000, 1920) * 1920 / 12000 > 1300)
+        assertTrue(sideToRead(-1, -1) > 0)
+    }
+
     @Test fun aPhotoPushedPastItsEdgeComesBackAtOnce() {
         val photo = photo(3000, 1000)
         val atEdge = PhotoPlace().moved(photo, 360f, 640f, Offset(5000f, 0f), 1f)
