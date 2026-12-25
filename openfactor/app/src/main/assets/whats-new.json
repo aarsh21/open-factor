@@ -1,4 +1,9 @@
 [
+  {"version": "0.24.0", "date": "2026-12-26", "changes": [
+    {"title": "Twelve new share pictures", "text": "Your workout as flowers, a vinyl, a city, a receipt and more. The five you had are still there."},
+    {"title": "Choose by looking", "text": "Small pictures of your own workout replace the row of names."},
+    {"title": "Quieter messages", "text": "The message at the bottom is small, and soon only Undo is left of it."}
+  ]},
   {"version": "0.23.0", "date": "2026-12-25", "changes": [
     {"title": "Share your workout", "text": "Five pictures to post, in your colours or on your own photo with a film look."},
     {"title": "Programs are now splits", "text": "Yours were turned into splits. Make a new one under Templates: tap a day, tap a template."},

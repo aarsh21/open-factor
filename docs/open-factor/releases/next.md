@@ -1,1 +1,0 @@
-- **Quieter messages.** The message at the bottom is only as wide as its words, and after a moment only **Undo** is left of it. The words leave at once when you scroll or open another page. Undo itself stays as long as before.
