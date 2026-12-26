@@ -64,7 +64,7 @@ internal fun TemplateEditorExerciseCard(
             if (expanded) {
                 fun edit(value: TemplateTargetInput) = onEdit(value)
                 val invalid = input.target(hasReps) == null
-                val setsInvalid = input.sets.toIntOrNull()?.let { it !in 1..30 } != false
+                val setsInvalid = input.setCount == null
                 val restInvalid = input.rest.isNotBlank() && input.rest.toIntOrNull()?.let { it !in 0..1800 } != false
                 val rangeReversed = input.min.toIntOrNull()?.let { low -> input.max.toIntOrNull()?.let { low > it } } == true
                 val minInvalid = rangeReversed || (input.min.isNotBlank() && input.min.toIntOrNull()?.let { it !in 1..9999 } != false)
@@ -73,6 +73,7 @@ internal fun TemplateEditorExerciseCard(
                     TemplateNumberField("Sets", input.sets, { edit(input.copy(sets = it)) }, Modifier.weight(1f), setsInvalid)
                     TemplateNumberField("Rest (seconds)", input.rest, { edit(input.copy(rest = it)) }, Modifier.weight(1f), restInvalid)
                 }
+                TemplateNumberField("Warm-up sets", input.warmups, { edit(input.copy(warmups = it)) }, Modifier.fillMaxWidth(), input.warmupCount == null)
                 if (hasReps) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TemplateNumberField("Min reps", input.min, { edit(input.copy(min = it)) }, Modifier.weight(1f), minInvalid)
                     TemplateNumberField("Max reps", input.max, { edit(input.copy(max = it)) }, Modifier.weight(1f), maxInvalid)
@@ -85,6 +86,7 @@ internal fun TemplateEditorExerciseCard(
                         else "Shows when you start ${templateName.trim().ifBlank { "this template" }}.") },
                     isError = noteTooLong, maxLines = 5)
                 if (invalid && !noteTooLong) Text(when {
+                    input.warmupCount == null -> "Enter up to 30 warm-up sets."
                     setsInvalid -> "Enter 1–30 sets."
                     restInvalid -> "Rest must be 0–1800 seconds."
                     rangeReversed -> "Minimum reps cannot exceed maximum reps."

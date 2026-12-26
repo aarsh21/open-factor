@@ -12,6 +12,15 @@ import androidx.compose.ui.Modifier
 @Composable
 internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
     val ctx = actions.ctx
+    fun saveTemplate(target: Routine) {
+        val routine = target.copy(id = newId())
+        var added = false
+        if (runPersistenceAction { added = ctx.vm.commands.saveRoutine(routine) == null } && added) {
+            ctx.offerUndo("Template saved", { data ->
+                routine in data.routines && data.templateSplits.none { routine.id in it.days } && data.active?.routineId != routine.id
+            }) { runPersistenceAction { ctx.vm.commands.deleteRoutine(routine.id) } }
+        }
+    }
     when (screen) {
         AppScreen.SessionPicker -> ctx.routeState.SaveableStateProvider("picker") {
             ExerciseLibrary(
@@ -97,6 +106,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 ctx.vm,
                 onBack = { actions.go(ctx.navigator.root) },
                 onAdd = { actions.go(AppScreen.SessionPicker) },
+                onSaveTemplate = ::saveTemplate,
                 onExercise = actions::openExercise,
                 onWorkoutSettings = { ctx.ui.overlay = ShellOverlay.WORKOUT },
                 onGymSettings = {
@@ -152,6 +162,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                                 actions.go(AppScreen.History)
                             }
                         },
+                        onSaveTemplate = ::saveTemplate,
                         repeatLabel = if (ctx.data.historyAction(w) == HistoryAction.RESUME) "Resume active workout" else "Repeat workout",
                         onEdit = { runPersistenceAction { ctx.vm.commands.beginPastWorkoutEdit(w.id); actions.go(AppScreen.HistoryEdit(screen)) } },
                         onRename = { name ->

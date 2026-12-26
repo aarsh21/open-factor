@@ -6,7 +6,7 @@
 
 Open Factor is free for Android and works offline. No ads, no subscription, no account.
 
-[**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.27.0](docs/open-factor/releases/v0.27.0.md)
+[**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.27.1](docs/open-factor/releases/v0.27.1.md)
 
 <img src="docs/media/screens.webp" alt="Five screens: a number pad with plus 2.5, a finished workout with three personal records, 40 sets this week, a day of food at 1,264 kcal, and a search for roti typed in Gujarati">
 

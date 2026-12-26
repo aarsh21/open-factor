@@ -58,6 +58,7 @@ internal fun FinishWorkoutDialog(
     finishing: Boolean,
     finishError: String?,
     saveTemplate: Boolean,
+    canSaveTemplate: Boolean,
     onSaveTemplateChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit,
@@ -67,7 +68,7 @@ internal fun FinishWorkoutDialog(
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = OF.card) {
         SheetBody("Finish workout?", "${counted(done, "set")} logged." +
             if (open > 0) " ${counted(open, "planned set")} not logged." else "") {
-            Row(
+            if (canSaveTemplate) Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .toggleable(saveTemplate, enabled = !finishing, role = Role.Switch, onValueChange = onSaveTemplateChange),
                 verticalAlignment = Alignment.CenterVertically,

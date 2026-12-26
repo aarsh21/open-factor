@@ -12,10 +12,13 @@ data class TemplateExercise(
     val restSeconds: Int? = 120,
     /** Shown only in sessions started from this template, beside the everywhere-pinned note. */
     val note: String = "",
+    /** Warm-ups precede the working sets and have no rep targets. */
+    val warmupSets: Int = 0,
 ) {
     fun validationError(): String? = when {
         exerciseId.isBlank() -> "Choose an exercise."
-        sets !in 1..30 -> "Use 1–30 sets per exercise."
+        warmupSets !in 0..30 -> "Use up to 30 warm-up sets per exercise."
+        sets !in 0..30 || (sets == 0 && warmupSets == 0) -> "Use 1–30 sets per exercise."
         repsMin != null && repsMin !in 1..9999 -> "Enter a valid minimum rep target."
         repsMax != null && repsMax !in 1..9999 -> "Enter a valid maximum rep target."
         repsMin != null && repsMax != null && repsMin > repsMax -> "Minimum reps cannot exceed maximum reps."
@@ -61,6 +64,18 @@ fun Routine.validationError(catalog: List<Exercise>? = null): String? = when {
     else -> null
 }
 
+/** Keep the planned rows, including unticked sets. Sides and Myo components belong to their root.
+ * Templates have one entry per exercise, so repeated blocks add to the first occurrence. */
+fun Workout.asTemplate(): Routine {
+    val targets = exercises.groupBy { it.exerciseId }.map { (id, entries) ->
+        val roots = entries.flatMap { it.sets }.filter { it.role == SetRole.ROOT }
+        val warmups = roots.count { it.warmup }
+        TemplateExercise(id, sets = roots.size.coerceAtLeast(1) - warmups,
+            repsMin = null, repsMax = null, restSeconds = null, warmupSets = warmups)
+    }
+    return Routine(name = name.trim().ifBlank { "Routine" }.take(80), exerciseIds = targets.map { it.exerciseId }, prescriptions = targets)
+}
+
 fun Routine.toWorkout(
     now: Long,
     defaults: Map<String, ExerciseDefaults> = emptyMap(),
@@ -70,7 +85,7 @@ fun Routine.toWorkout(
     val entries = effectivePrescriptions().map { target ->
         val supportsReps = catalog?.find { it.id == target.exerciseId }?.loggingMetrics()?.any { it.isReps } != false
         newSessionExercise(target.exerciseId, defaults[target.exerciseId],
-            sets = List(target.sets) { LoggedSet(
+            sets = List(target.warmupSets) { LoggedSet(warmup = true) } + List(target.sets) { LoggedSet(
                 targetRepsMin = target.repsMin.takeIf { supportsReps },
                 targetRepsMax = target.repsMax.takeIf { supportsReps },
             ) }, restSeconds = target.restSeconds)
@@ -127,7 +142,7 @@ object TemplateCodec {
     }
     fun encodeRoutine(value: Routine): JSONObject = JSONObject().put("id", value.id).put("name", value.name)
         .put("exerciseIds", JSONArray(value.exerciseIds)).put("prescriptions", JSONArray(value.prescriptions.map {
-            JSONObject().put("exerciseId", it.exerciseId).put("sets", it.sets)
+            JSONObject().put("exerciseId", it.exerciseId).put("sets", it.sets).put("warmupSets", it.warmupSets.takeIf { count -> count > 0 })
                 .put("repsMin", it.repsMin ?: JSONObject.NULL).put("repsMax", it.repsMax ?: JSONObject.NULL)
                 .put("restSeconds", it.restSeconds ?: JSONObject.NULL)
                 .put("note", it.note.takeIf(String::isNotBlank))
@@ -138,7 +153,7 @@ object TemplateCodec {
             val p = a.getJSONObject(index)
             TemplateExercise(p.getString("exerciseId"), p.optionalInt("sets") ?: 3,
                 p.optionalInt("repsMin"), p.optionalInt("repsMax"), p.optionalInt("restSeconds"),
-                if (p.isNull("note")) "" else p.getString("note"))
+                if (p.isNull("note")) "" else p.getString("note"), p.optionalInt("warmupSets") ?: 0)
         } }.orEmpty()
         val routine = Routine(value.getString("id"), value.getString("name"), ids, prescriptions)
         // Legacy routines may have a blank name/empty exercise list. Preserve them on import.

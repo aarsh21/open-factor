@@ -98,9 +98,8 @@ internal fun counted(count: Int, noun: String): String = "$count ${if (count == 
 
 /** "4 exercises · 12 sets · 52 min last time": size first, then what it really took. */
 internal fun Routine.outline(last: Workout? = null): String {
-    val sets = effectivePrescriptions().sumOf { it.sets }
     val minutes = last?.let { it.elapsedSeconds(it.finishedAt ?: it.startedAt) / 60 }?.takeIf { it > 0 }
-    return listOfNotNull(counted(exerciseIds.size, "exercise"), counted(sets, "set").takeIf { prescriptions.isNotEmpty() },
+    return listOfNotNull(counted(exerciseIds.size, "exercise"), prescriptions.takeIf { it.isNotEmpty() }?.setCounts(),
         minutes?.let { "$it min last time" }).joinToString(" · ")
 }
 

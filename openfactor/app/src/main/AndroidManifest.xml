@@ -50,20 +50,32 @@
         </receiver>
         <!-- A share from another task must reach the current workout and its single storage writer. -->
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <!-- Messengers can replace the type with generic binary and the filename with a numeric ID.
+                 TemplateInbox validates the bounded file before offering any import. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/vnd.openfactor.template" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/vnd.openfactor.template" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.oftemplate" android:mimeType="*/*" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.oftemplate" />
+                <data android:pathPattern=".*\\..*\\.oftemplate" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.oftemplate" />
+                <data android:pathPattern=".*\\..*\\.oftemplate" />
             </intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>

@@ -139,6 +139,38 @@ class DailyTrainingJourneyTest {
         compose.waitUntil(5_000) { store.load().active!!.exercises.single().sets.size == 3 }
     }
 
+    @Test fun savingFromTheMenuFinishAndHistoryKeepsCountsWithBlankNumbers() = journey(AppData(
+        preferences = prefs.copy(autoRest = false),
+        active = Workout(name = "Push", exercises = listOf(SessionExercise(exerciseId = bench, sets = listOf(
+            LoggedSet(warmup = true, weightKg = 20.0, reps = 10, completed = true),
+            LoggedSet(weightKg = 60.0, reps = 5, completed = true), LoggedSet(),
+        )))),
+    )) { store ->
+        val expected = TemplateExercise(bench, 2, null, null, null, warmupSets = 1)
+        val save = "Save as workout template"
+        await(hasContentDescription("Workout options"))
+        compose.onNodeWithContentDescription("Workout options").performClick()
+        compose.onNodeWithText(save).performScrollTo().performClick()
+        await(hasText("Template saved"))
+        assertEquals(expected, store.load().routines.single().prescriptions.single())
+        compose.onNodeWithText("Undo").performClick()
+        compose.waitUntil(5_000) { store.load().routines.isEmpty() }
+        compose.onNodeWithText("Finish").performClick()
+        await(hasText("Finish workout?"))
+        compose.onNodeWithText(save).performClick()
+        compose.onAllNodesWithText("Finish").onLast().performClick()
+        await(hasTestTag("summary-hero"))
+        assertEquals(expected, store.load().routines.single().prescriptions.single())
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(save))
+        compose.onNodeWithText(save).performScrollTo().performClick()
+        await(hasText("Template saved"))
+        val saved = store.load()
+        assertEquals(2, saved.routines.size)
+        assertEquals(expected, saved.routines.last().prescriptions.single())
+        assertEquals(60.0, saved.history.single().exercises.single().sets[1].weightKg)
+        assertTrue(saved.routines.last().toWorkout(1).exercises.single().sets.all { it.weightKg == null && it.reps == null })
+    }
+
     @Test fun discardingNeedsADeliberateHold() = journey(AppData(
         preferences = prefs,
         active = Workout(name = "Push", exercises = listOf(SessionExercise(exerciseId = bench, sets = listOf(

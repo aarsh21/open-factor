@@ -9,13 +9,6 @@ fun WorkoutCommands.saveTemplateNote(routineId: String, exerciseId: String, note
     return error
 }
 
-fun WorkoutCommands.saveRoutine(name: String, ids: List<String>) = update {
-    it.copy(
-        routines =
-            it.routines + Routine(name = name.trim().ifBlank { "Routine" }, exerciseIds = ids)
-    )
-}
-
 fun WorkoutCommands.saveRoutine(routine: Routine): String? {
     var error: String? = null
     update { data ->

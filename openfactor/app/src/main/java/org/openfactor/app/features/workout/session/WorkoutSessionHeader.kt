@@ -27,6 +27,7 @@ internal fun WorkoutSessionHeader(
     onRename: () -> Unit,
     onNotes: () -> Unit,
     onDiscard: () -> Unit,
+    onSaveTemplate: (Routine) -> Unit,
 ) {
     val focus = LocalFocusManager.current
     var menu by remember { mutableStateOf(false) }
@@ -102,14 +103,10 @@ internal fun WorkoutSessionHeader(
                     text = { Text("Workout notes") },
                     onClick = { menu = false; onNotes() },
                 )
-                DropdownMenuItem(
+                val template = remember(workout) { workout.asTemplate() }
+                if (template.validationError(vm.commands.exercises()) == null) DropdownMenuItem(
                     text = { Text("Save as workout template") },
-                    // An empty session would save an empty template.
-                    enabled = workout.exercises.isNotEmpty(),
-                    onClick = {
-                        menu = false
-                        runPersistenceAction { vm.commands.saveRoutine(workout.name, workout.exercises.map { it.exerciseId }) }
-                    },
+                    onClick = { menu = false; onSaveTemplate(template) },
                 )
                 DropdownMenuItem(
                     text = { Text("Discard workout") },

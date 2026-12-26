@@ -22,6 +22,7 @@ class DesignRulesTest(unittest.TestCase):
 
     def test_each_rule_catches_what_it_is_for(self):
         for rule, code in {
+            "template-without-sets": "vm.commands.saveRoutine(workout.name, workout.exercises.map { it.exerciseId })",
             "boxed-control": "OutlinedCard(Modifier) { }",
             "boxed-set": "InputField(weight, onWeight)",
             "outline": "Box(Modifier.border(1.dp, OF.line))",
@@ -38,7 +39,7 @@ class DesignRulesTest(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.assertEqual({rule}, self.rules(code, "features/workout/edit/EditedSetRow.kt" if rule == "boxed-set" else FOOD))
         self.assertEqual(set(design.RULES), set(design.RULES) & {
-            "boxed-control", "boxed-set", "outline", "hex-colour", "raw-duration", "raw-vibration", "capitals", "food-without-undo", "loud-message", "numeric-date",
+            "template-without-sets", "boxed-control", "boxed-set", "outline", "hex-colour", "raw-duration", "raw-vibration", "capitals", "food-without-undo", "loud-message", "numeric-date",
             "praise-or-scolding", "machinery-words"}, "a new rule needs an example here")
 
     def test_what_the_app_does_today_is_allowed(self):

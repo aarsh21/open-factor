@@ -28,6 +28,7 @@ class Rule(NamedTuple):
 # A company's name and the machinery belong on the page where it is connected, never where food is logged.
 CONNECTING = r"features/assist/(?:ConnectAi|ConnectAiPage|ProviderPlane|AiClient|AiVault)\.kt"
 RULES = {
+    "template-without-sets": Rule(r"\bsaveRoutine\s*\([^,]+,\s*\w+\.exercises\.map\b", "Use Workout.asTemplate() to keep set counts without weights"),
     "boxed-control": Rule(r"\b(?:Card|ElevatedCard|OutlinedCard|OutlinedButton|OutlinedIconButton|OutlinedTextField|ElevatedButton|FilledTonalButton|"
                           r"SegmentedButton|SingleChoiceSegmentedButtonRow|MultiChoiceSegmentedButtonRow|FilterChip|AssistChip|InputChip|SuggestionChip)\s*[({]",
                           "Put content on the page. Use PrimaryAction, QuietAction, ChoiceChip, SegmentedChoice or InputField", allowed=r"features/ui/Fields\.kt"),

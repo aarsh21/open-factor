@@ -1,4 +1,8 @@
 [
+  {"version": "0.27.1", "date": "2026-12-26", "changes": [
+    {"title": "Open shared templates", "text": "Open a template from a chat or choose Open template file at the top of Templates."},
+    {"title": "Keep the sets", "text": "Save a workout as a template, even from history. Sets and warm-ups stay. Weights stay out."}
+  ]},
   {"version": "0.27.0", "date": "2026-12-26", "changes": [
     {"title": "Send a template", "text": "Share a workout template with a friend. They can pick a day for it in their split."},
     {"title": "Share a day of food", "text": "Pick a design, preview your day and share it as a picture."},

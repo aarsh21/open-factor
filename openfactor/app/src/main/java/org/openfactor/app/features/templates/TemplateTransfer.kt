@@ -61,21 +61,23 @@ internal fun IncomingTemplate(ctx: AppShellContext) {
     key(request) {
         var failed by remember { mutableStateOf(false) }
         fun close() = inbox.close(request)
-        LaunchedEffect(Unit) {
-            if (request.preview != null) return@LaunchedEffect
-            try {
-                request.preview = withContext(Dispatchers.IO) {
-                    requireNotNull(context.contentResolver.openInputStream(requireNotNull(request.uri))).use {
-                        TemplateFile.read(it, ctx.vm.catalog, ctx.vm.equipmentCatalog.items)
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                failed = true
-            }
-        }
         FullPage(::close) {
+            // Start the read in the dialog's own composition, once it observes the result.
+            // A fast second attachment can otherwise finish while that window is being created.
+            LaunchedEffect(Unit) {
+                if (request.preview != null) return@LaunchedEffect
+                try {
+                    request.preview = withContext(Dispatchers.IO) {
+                        requireNotNull(context.contentResolver.openInputStream(requireNotNull(request.uri))).use {
+                            TemplateFile.read(it, ctx.vm.catalog, ctx.vm.equipmentCatalog.items)
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    failed = true
+                }
+            }
             val ready = request.preview
             when {
                 ready == null -> TemplateFileStatus(failed, ::close)

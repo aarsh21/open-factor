@@ -24,6 +24,51 @@ class SharedTemplateTest {
     private fun client(initial: AppData = before, write: (AppData) -> Unit = {}) =
         WorkoutCommands(initial, CoroutineScope(SupervisorJob()), write, catalog = { listOf(bench) })
 
+    @Test fun workoutCountsSurviveSavingBackupSharingAndStartingWithoutCarryingAnyPerformance() {
+        val warmup = LoggedSet(warmup = true, completed = true, weightKg = 30.0, reps = 10)
+        val work = LoggedSet(completed = true, weightKg = 65.0, reps = 8, rir = 2, kind = SetKind.MYO)
+        val extra = work.copy(id = "mini", segmentOf = work.id)
+        val paired = SessionExercise(exerciseId = bench.id, sets = listOf(warmup, work, extra)).withSplitSides()
+        val workout = Workout(name = " Push ", notes = "Private", exercises = listOf(paired,
+            SessionExercise(exerciseId = own.id, sets = List(3) { LoggedSet() }),
+            SessionExercise(exerciseId = bench.id, sets = listOf(LoggedSet())),
+        ))
+        val expected = listOf(TemplateExercise(bench.id, 2, null, null, null, warmupSets = 1),
+            TemplateExercise(own.id, 3, null, null, null))
+        val client = client(AppData(active = workout, customExercises = listOf(own)))
+        assertNull(client.saveRoutine(workout.asTemplate()))
+        assertEquals(workout.id, client.finish(saveTemplate = true))
+        val saved = DataCodec.decode(DataCodec.encode(client.data.value)).routines
+        assertEquals(2, saved.size)
+        for (template in saved) {
+            assertEquals("Push", template.name)
+            assertEquals(expected, template.prescriptions)
+            val file = read(TemplateFile.encode(template, catalog))
+            val receiver = client(AppData())
+            assertNotNull(receiver.addTemplate(file, TemplatePlacement(null, 2)))
+            val week = receiver.data.value.templateSplits.single()
+            assertNull(receiver.startRoutine(week.days[2]!!, week.id, 2))
+            val active = receiver.data.value.active!!
+            assertEquals(listOf(bench.id, file.custom.single().id), active.exercises.map { it.exerciseId })
+            assertEquals(listOf(true, false, false), active.exercises.first().sets.map { it.warmup })
+            assertEquals(3, active.exercises.last().sets.size)
+            assertTrue(active.exercises.all { it.repeatHints == null })
+            active.exercises.flatMap { it.sets }.forEach { assertEquals(LoggedSet(id = it.id, warmup = it.warmup), it) }
+        }
+    }
+
+    @Test fun warmupOnlyDoesNotInventAWorkingSetAndCountsAreBounded() {
+        val template = Workout(name = "Warm-up", exercises = listOf(
+            SessionExercise(exerciseId = bench.id, sets = listOf(LoggedSet(warmup = true))),
+        )).asTemplate()
+        val bytes = TemplateFile.encode(template, catalog)
+        assertTrue(read(bytes).routine.toWorkout(1).exercises.single().sets.single().warmup)
+        for (invalid in listOf(-1, 0, 31, Int.MAX_VALUE)) {
+            val corrupt = bytes.clone().apply { ByteBuffer.wrap(this).putInt(size - 22, invalid) }
+            assertThrows(Exception::class.java) { read(corrupt) }
+        }
+    }
+
     @Test fun oneTemplateTravelsWithoutSenderIdentityOrOtherPersonalData() {
         val bytes = TemplateFile.encode(routine, catalog)
         val raw = String(bytes, Charsets.ISO_8859_1)

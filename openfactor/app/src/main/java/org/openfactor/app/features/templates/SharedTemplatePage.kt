@@ -97,7 +97,7 @@ private fun TemplatePreview(
                 val ink = MaterialTheme.colorScheme.onPrimary
                 Column(Modifier.fillMaxWidth().background(OF.accent).padding(Gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(routine.name, color = ink, style = PosterTitle.copy(fontSize = 44.sp, lineHeight = 46.sp))
-                    Text("${counted(targets.size, "exercise")} · ${counted(targets.sumOf { it.sets }, "set")}", color = ink)
+                    Text("${counted(targets.size, "exercise")} · ${targets.setCounts()}", color = ink)
                 }
                 options()
                 Spacer(Modifier.height(8.dp))

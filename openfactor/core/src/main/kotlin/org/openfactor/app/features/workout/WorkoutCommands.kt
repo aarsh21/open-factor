@@ -357,6 +357,8 @@ class WorkoutCommands(
             if (workout.completedSets() == 0) return@update data
             // A logged set emptied or made invalid by a later edit never reaches history.
             if (workout.setCorrections({ metricsFor(it, data) }).isNotEmpty()) return@update data
+            val template = if (saveTemplate) workout.asTemplate() else null
+            if (template?.validationError() != null) return@update data
             val now = nowMillis()
             data.copy(
                 active = null,
@@ -366,8 +368,7 @@ class WorkoutCommands(
                 history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
                     exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty() && it.repeatHints == null) it
                         else it.copy(fallbackMetrics = emptyList(), repeatHints = null) })) + data.history,
-                routines = if (saveTemplate) data.routines + Routine(name = workout.name.trim().ifBlank { "Routine" },
-                    exerciseIds = workout.exercises.map { it.exerciseId }) else data.routines,
+                routines = if (template != null) data.routines + template else data.routines,
             ).also { finishedId = workout.id }
         }
         return finishedId

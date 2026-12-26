@@ -68,7 +68,9 @@ internal fun TemplateRow(
     if (sharing && canShare) ShareTemplate(routine, catalog) { sharing = false }
     var menu by remember { mutableStateOf(false) }
     val motion = LocalAppMotionEnabled.current
-    val entries = remember(routine, catalog) { routine.exerciseIds.mapNotNull(catalog::get) }
+    val entries = remember(routine, catalog) { routine.effectivePrescriptions().mapNotNull { target ->
+        catalog[target.exerciseId]?.let { it to target }
+    } }
     val turn by animateFloatAsState(if (expanded) 180f else 0f,
         if (motion) tween(AppMotion.Step, easing = AppMotion.EaseInOut) else snap(), label = "template chevron")
     Column(modifier.fillMaxWidth()) {
@@ -108,14 +110,18 @@ internal fun TemplateRow(
             exit = if (motion) shrinkVertically(tween(AppMotion.Step, easing = AppMotion.EaseOut)) + fadeOut(tween(AppMotion.Quick)) else ExitTransition.None,
         ) {
             Column(Modifier.padding(bottom = 8.dp)) {
-                entries.forEach { exercise ->
+                entries.forEach { (exercise, target) ->
                     Row(
                         (if (onExercise == null) Modifier else Modifier.actionRow { onExercise(exercise.id) }).fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = Gutter),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         ExerciseImage(exercise, Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
-                        Text(exercise.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(exercise.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (routine.prescriptions.isNotEmpty()) Text(templateTargetSummary(TemplateTargetInput.from(target)),
+                                color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }

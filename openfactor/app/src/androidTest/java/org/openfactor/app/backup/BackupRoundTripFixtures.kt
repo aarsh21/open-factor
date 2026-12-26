@@ -36,7 +36,7 @@ internal fun backupRoundTripFixture(
             Routine(
                 id = "routine", name = "Strength · 日本語", exerciseIds = EXERCISE_IDS,
                 prescriptions = EXERCISE_IDS.mapIndexed { index, id ->
-                    TemplateExercise(id, sets = index + 1, repsMin = 6, repsMax = 12, restSeconds = 45 + index * 15, note = "Template $index $TEXT")
+                    TemplateExercise(id, sets = index + 1, warmupSets = 1, repsMin = 6, repsMax = 12, restSeconds = 45 + index * 15, note = "Template $index $TEXT")
                 },
             ),
         ),

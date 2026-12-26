@@ -36,6 +36,7 @@ fun WorkoutSummary(
     repeatLabel: String = "Repeat workout",
     onEdit: (() -> Unit)? = null,
     onRename: ((String) -> Unit)? = null,
+    onSaveTemplate: ((Routine) -> Unit)? = null,
     /** Saved history, for records this workout set over earlier ones. */
     history: List<Workout> = emptyList(),
     /** Present only right after finishing: the way back to Workout, and the reason to celebrate. */
@@ -46,6 +47,7 @@ fun WorkoutSummary(
     // Asked about this very workout, whatever it is called by the time they answer.
     var delete by remember(w.copy(name = "")) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
+    val template = remember(w, exercises) { w.asTemplate().takeIf { it.validationError(exercises) == null } }
     val records = remember(w, history) { personalRecords(w, history) }
     val compared = remember(w, history) { w.comparedWithLast(history) }
     val (trained, skipped) = remember(w) { w.exercises.partition { entry -> entry.sets.any { it.completed } } }
@@ -77,6 +79,9 @@ fun WorkoutSummary(
                     Text("Notes", Modifier.semantics { heading() }, style = SectionStyle)
                     Text(w.notes, color = OF.muted)
                 }
+            }
+            if (template != null && onSaveTemplate != null) item {
+                TextButton(first { onSaveTemplate(template) }) { Text("Save as workout template") }
             }
         }
         val density = LocalDensity.current

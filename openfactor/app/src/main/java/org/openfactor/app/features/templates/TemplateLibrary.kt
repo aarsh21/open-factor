@@ -79,6 +79,12 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
                 SplitDay(index, suggested?.name ?: routine?.name, suggested?.prescriptions ?: routine?.effectivePrescriptions().orEmpty(),
                     catalog, onEdit = routine?.let { { actions.onEdit(it) } })
             } else {
+                item(key = "open-template") {
+                    TextButton({
+                        try { picker.launch(arrayOf("*/*")) }
+                        catch (_: android.content.ActivityNotFoundException) { error = "Couldn’t open the file picker." }
+                    }) { Text("Open template file") }
+                }
                 if (data.templateSplits.isNotEmpty()) item(key = "splits") { SectionTitle("Your splits") }
                 items(data.templateSplits, key = { "split-${it.id}" }) { saved ->
                     Box(Modifier.itemMotion(this)) {
@@ -96,12 +102,6 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
                         if (data.routines.isNotEmpty()) QuietAction("New split", null, { open(SplitSelection.Edit(newId())) }, Modifier.weight(1f))
                         QuietAction("New template", null, actions.onCreate, Modifier.weight(1f))
                     }
-                }
-                item(key = "open-template") {
-                    TextButton({
-                        try { picker.launch(arrayOf("*/*")) }
-                        catch (_: android.content.ActivityNotFoundException) { error = "Couldn’t open the file picker." }
-                    }) { Text("Open template file") }
                 }
                 val ready = starters.filter { preset -> data.templateSplits.none { it.name == preset.name } }
                 if (ready.isNotEmpty()) item(key = "ready") { SectionTitle("Ready-made splits") }
@@ -143,7 +143,7 @@ private fun SplitDay(index: Int, name: String?, targets: List<TemplateExercise>,
         }
         val muscles = targets.flatMap { catalog[it.exerciseId]?.muscles.orEmpty() }.distinct()
         if (muscles.isNotEmpty()) TemplateMuscleOverview(muscles)
-        if (targets.isNotEmpty()) Text("${counted(targets.size, "exercise")} · ${counted(targets.sumOf { it.sets }, "set")}",
+        if (targets.isNotEmpty()) Text("${counted(targets.size, "exercise")} · ${targets.setCounts()}",
             Modifier.padding(vertical = 8.dp), color = OF.muted, style = MaterialTheme.typography.labelLarge)
         if (name == null) Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Bedtime, null, Modifier.size(48.dp), tint = OF.muted)

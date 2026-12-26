@@ -11,13 +11,16 @@ import java.io.InputStream
  */
 object TemplateFile {
     private const val FORMAT = "Open Factor template 1"
+    private const val WITH_WARMUPS = "Open Factor template 2"
     private const val LIMIT = 512 * 1024
 
     fun encode(routine: Routine, catalog: Map<String, Exercise>, includeNotes: Boolean = false): ByteArray {
         require(routine.validationError() == null && routine.prescriptionSource != PrescriptionSource.LEGACY_REPEATED)
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).apply {
-            field(FORMAT)
+            // Keep ordinary templates readable by the first release with sharing.
+            val warmups = routine.prescriptions.any { it.warmupSets > 0 }
+            field(if (warmups) WITH_WARMUPS else FORMAT)
             field(routine.name.trim(), 80)
             writeInt(routine.exerciseIds.size)
             for (target in routine.effectivePrescriptions()) {
@@ -29,6 +32,7 @@ object TemplateFile {
                     writeByte(0)
                     field(exercise.id)
                 }
+                if (warmups) writeInt(target.warmupSets)
                 writeInt(target.sets)
                 writeInt(target.repsMin ?: -1)
                 writeInt(target.repsMax ?: -1)
@@ -51,7 +55,11 @@ object TemplateFile {
             bytes.write(chunk, 0, n)
         }
         val input = DataInputStream(bytes.toByteArray().inputStream())
-        require(input.field() == FORMAT)
+        val warmups = when (input.field()) {
+            FORMAT -> false
+            WITH_WARMUPS -> true
+            else -> error("Unknown template format")
+        }
         val name = input.field(80).trim()
         val library = catalog.filterNot { it.custom }.associateBy { it.id }
         val own = mutableListOf<Exercise>()
@@ -62,7 +70,8 @@ object TemplateFile {
                 else -> error("Unknown exercise type")
             }
             fun optional() = input.readInt().takeUnless { it == -1 }
-            TemplateExercise(exercise.id, input.readInt(), optional(), optional(), optional(), input.field(TEMPLATE_NOTE_LIMIT, note = true))
+            val warmupSets = if (warmups) input.readInt() else 0
+            TemplateExercise(exercise.id, input.readInt(), optional(), optional(), optional(), input.field(TEMPLATE_NOTE_LIMIT, note = true), warmupSets)
         }
         require(input.read() == -1)
         val routine = Routine(name = name, exerciseIds = targets.map { it.exerciseId }, prescriptions = targets)

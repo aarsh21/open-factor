@@ -31,7 +31,7 @@ class TemplateShareJourneyTest {
     private val hold = CustomExerciseDraft("Wall hold", SetMetric.DURATION, bodyPercent = "100",
         primary = listOf("Quads"), instructions = "Private instructions").toExercise(emptyList())
     private val sent = Routine(name = "Saturday strength", exerciseIds = listOf(bench, hold.id), prescriptions = listOf(
-        TemplateExercise(bench, 4, 5, 8, 90, "Private note"), TemplateExercise(hold.id, 2, null, null, 0)))
+        TemplateExercise(bench, 4, 5, 8, 90, "Private note"), TemplateExercise(hold.id, 2, null, null, 0, warmupSets = 1)))
 
     @Before fun save() { store = WorkoutStore(context); before = store.load() }
     @After fun restore() { activity?.close(); store.save(before) }
@@ -76,14 +76,30 @@ class TemplateShareJourneyTest {
         return send
     }
 
+    @Test fun messagingAndFileManagerAttachmentsResolveEvenWhenTheNameOrTypeIsLost() {
+        fun opens(path: String, type: String?): Boolean {
+            val uri = Uri.parse("content://com.whatsapp.provider.media/$path")
+            val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).setPackage(context.packageName)
+            return view.resolveActivity(context.packageManager)?.className == MainActivity::class.java.name
+        }
+        assertTrue(opens("item/123", TEMPLATE_MIME))
+        assertTrue(opens("item/123", "application/octet-stream"))
+        assertTrue(opens("files/Push.oftemplate", null))
+        assertTrue(opens("files/Push.A.oftemplate", "application/x-unknown"))
+        assertFalse(opens("files/Push.pdf", "application/pdf"))
+        assertFalse(opens("item/123", "image/jpeg"))
+        val send = Intent(Intent.ACTION_SEND).setType("application/octet-stream").setPackage(context.packageName)
+        assertNotNull(send.resolveActivity(context.packageManager))
+    }
+
     @Test fun sharePreviewChooseDayAndUndoAcrossTwoLogs() {
         val send = share()
         val old = Routine(name = "Push", exerciseIds = listOf(bench))
         val week = TemplateSplit(name = "Gym week", days = listOf(old.id) + List(6) { null })
         store.save(AppData(onboarding = OnboardingState(completed = true), routines = listOf(old), templateSplits = listOf(week)))
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(send.clipData!!.getItemAt(0).uri, send.type).setPackage(context.packageName)
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(send.clipData!!.getItemAt(0).uri, "application/octet-stream").setPackage(context.packageName)
         assertNotNull(view.resolveActivity(context.packageManager))
-        activity = ActivityScenario.launch(view.setClass(context, MainActivity::class.java))
+        activity = ActivityScenario.launch(view)
         await("Add to split")
         activity!!.recreate()
         await("Add to split")
@@ -92,12 +108,15 @@ class TemplateShareJourneyTest {
         assertTrue(original.customExercises.isEmpty())
         compose.onNodeWithText("4 sets · 5–8 reps · 90s rest").assertExists()
         compose.onNodeWithText("Private note").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Back").performClick()
-        await("Start workout")
-        assertEquals(original, store.load())
-        // The same file can arrive through Send while Open Factor is already open.
-        activity!!.onActivity { it.startActivity(send.setPackage(context.packageName)) }
-        await("Add to split")
+        // Reopen immediately in the running activity, first as a generic attachment, then with its original type.
+        for (type in listOf("application/octet-stream", TEMPLATE_MIME)) {
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Add to split").fetchSemanticsNodes().isEmpty() }
+            await("Start workout")
+            assertEquals(original, store.load())
+            activity!!.onActivity { it.startActivity(Intent(send).setType(type).setPackage(context.packageName)) }
+            await("Add to split")
+        }
         compose.onNodeWithText("Add to split").performClick()
         await(week.name)
         compose.onAllNodesWithText(week.name).onLast().performClick()
@@ -116,6 +135,8 @@ class TemplateShareJourneyTest {
         assertEquals("", custom.instructions)
         assertEquals(listOf(bench, custom.id), added.exerciseIds)
         assertEquals("", added.prescriptions.first().note)
+        assertEquals(listOf(4, 2), added.prescriptions.map { it.sets })
+        assertEquals(listOf(true, false, false), added.toWorkout(1).exercises.last().sets.map { it.warmup })
         compose.onNodeWithText("Undo").performClick()
         compose.waitUntil(5_000) { store.load() == original }
         activity!!.recreate()

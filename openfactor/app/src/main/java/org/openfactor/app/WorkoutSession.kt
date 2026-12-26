@@ -23,6 +23,7 @@ fun WorkoutSession(
     vm: WorkoutViewModel,
     onBack: () -> Unit,
     onAdd: () -> Unit,
+    onSaveTemplate: (Routine) -> Unit,
     onExercise: (String) -> Unit,
     onWorkoutSettings: () -> Unit,
     onGymSettings: () -> Unit,
@@ -102,6 +103,7 @@ fun WorkoutSession(
             onRename = { panel = SessionPanel.Rename },
             onNotes = { panel = SessionPanel.Notes },
             onDiscard = { panel = SessionPanel.Discard },
+            onSaveTemplate = onSaveTemplate,
         )
         SessionRestBar(
             data = data,
@@ -267,14 +269,16 @@ fun WorkoutSession(
             },
         )
     (panel as? SessionPanel.Finish)?.let { finish ->
+        val canSaveTemplate = remember(workout, exercises) { workout.asTemplate().validationError(exercises) == null }
         FinishWorkoutDialog(
             workout = workout,
             finishing = finishing,
             finishError = finishError,
             saveTemplate = finish.saveTemplate,
+            canSaveTemplate = canSaveTemplate,
             onSaveTemplateChange = { panel = finish.copy(saveTemplate = it) },
             onDismiss = { if (!finishing) dismiss() },
-            onSubmit = { vm.finishWorkout.submit(workout.id, finish.saveTemplate) },
+            onSubmit = { vm.finishWorkout.submit(workout.id, finish.saveTemplate && canSaveTemplate) },
         )
     }
 }
