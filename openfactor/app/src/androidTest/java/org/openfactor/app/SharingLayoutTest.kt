@@ -13,7 +13,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-/** Both sharing pages with the bundled sample data, big text, mirrored controls and motion off. */
+/** Template and sharing actions with the bundled sample data, big text, mirrored controls and motion off. */
 class SharingLayoutTest {
     @get:Rule val compose = createComposeRule()
     private fun asset(name: String) = InstrumentationRegistry.getInstrumentation().targetContext.assets.open(name)
@@ -47,6 +47,18 @@ class SharingLayoutTest {
             val action = compose.onNodeWithText("Share").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue(picture.height > 0 && picture.bottom <= action.top)
         }
+    }
+
+    @Test fun historyMenuCanSaveWithLargeTextEvenWhenRepeatIsUnavailable() {
+        val workout = sample.history.first()
+        var saved: Routine? = null
+        show { HistoryScreen(listOf(workout), catalog, {}, {}, onSaveTemplate = { saved = it }) }
+        val actions = hasContentDescription("Actions for ${workout.name}")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(actions)
+        compose.onNode(actions).performScrollTo().performClick()
+        compose.onNodeWithText("Repeat workout").assertDoesNotExist()
+        compose.onNodeWithText("Save as workout template").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(workout.asTemplate().prescriptions, saved?.prescriptions) }
     }
 
     @Test fun aFirstSplitCanStartWithASharedDay() {

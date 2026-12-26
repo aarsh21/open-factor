@@ -129,6 +129,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
             HistoryScreen(
                 ctx.data.history, ctx.exercises, { actions.go(ctx.navigator.root) },
                 onDetail = { actions.go(AppScreen.HistoryDetail(it, screen)) },
+                onSaveTemplate = ::saveTemplate,
                 prefs = ctx.data.preferences,
                 onRepeat = if (ctx.data.active == null) ({ id ->
                     ctx.data.history.find { it.id == id }?.let { workout ->

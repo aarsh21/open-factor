@@ -41,6 +41,39 @@ class StrengthRecordsJourneyTest {
         }
     }
 
+    @Test fun historyMenuSavesTheSelectedWorkoutAndOffersUndoWithoutLeavingHistory() {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        val older = past("older", 3, 75.0).copy(name = "Light day")
+        val history = listOf(past("newer", 1, 95.0), older)
+        try {
+            store.save(AppData(onboarding = OnboardingState(completed = true), history = history))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                await(hasContentDescription("Workout history"))
+                compose.onNodeWithContentDescription("Workout history").performClick()
+                await(hasContentDescription("Actions for Light day"))
+                compose.onNodeWithContentDescription("Actions for Light day").performScrollTo().performClick()
+                compose.onNodeWithText("Open workout").assertIsDisplayed()
+                compose.onNodeWithText("Repeat workout").assertIsDisplayed()
+                compose.onNodeWithText("Save as workout template").assertIsDisplayed().performClick()
+                awaitText("Template saved")
+                compose.onNodeWithText("Workout history").assertIsDisplayed()
+                compose.onNodeWithText("Open workout").assertDoesNotExist()
+                val saved = store.load()
+                assertNull(saved.active)
+                assertEquals(history, saved.history)
+                val template = saved.routines.single()
+                assertEquals(older.name, template.name)
+                assertEquals(TemplateExercise(bench, 2, null, null, null, warmupSets = 1), template.prescriptions.single())
+                compose.onNodeWithText("Undo").performClick()
+                compose.waitUntil(5_000) { store.load().routines.isEmpty() }
+                assertEquals(history, store.load().history)
+            }
+        } finally {
+            store.save(before)
+        }
+    }
+
     @Test fun repeatFromHistoryUsesThatDaysWarmupAndWorkingWeights() {
         val store = WorkoutStore(context)
         val before = store.load()

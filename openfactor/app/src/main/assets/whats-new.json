@@ -1,4 +1,7 @@
 [
+  {"version": "0.27.2", "date": "2026-12-26", "changes": [
+    {"title": "Save a template from history", "text": "Tap the three dots beside a past workout to save it as a template. Undo is right there."}
+  ]},
   {"version": "0.27.1", "date": "2026-12-26", "changes": [
     {"title": "Open shared templates", "text": "Open a template from a chat or choose Open template file at the top of Templates."},
     {"title": "Keep the sets", "text": "Save a workout as a template, even from history. Sets and warm-ups stay. Weights stay out."}

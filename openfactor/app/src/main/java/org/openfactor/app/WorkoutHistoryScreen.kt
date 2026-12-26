@@ -41,6 +41,7 @@ fun HistoryScreen(
     exercises: List<Exercise>,
     onBack: () -> Unit,
     onDetail: (String) -> Unit,
+    onSaveTemplate: (Routine) -> Unit,
     prefs: Preferences = Preferences(),
     onRepeat: ((String) -> Unit)? = null,
     onStart: (() -> Unit)? = null,
@@ -123,7 +124,8 @@ fun HistoryScreen(
                         Modifier.padding(horizontal = 18.dp).padding(top = 10.dp), color = OF.muted, style = MaterialTheme.typography.titleSmall)
                 }
                 items(workouts, key = { it.id }, contentType = { "workout" }) { workout ->
-                    HistoryWorkoutRow(workout, catalog, prefs, { onDetail(workout.id) }, onRepeat?.let { repeat -> { repeat(workout.id) } })
+                    HistoryWorkoutRow(workout, catalog, prefs, onOpen = { onDetail(workout.id) },
+                        onRepeat = onRepeat?.let { repeat -> { repeat(workout.id) } }, onSaveTemplate = onSaveTemplate)
                 }
             }
         }
@@ -137,6 +139,7 @@ private fun HistoryWorkoutRow(
     prefs: Preferences,
     onOpen: () -> Unit,
     onRepeat: (() -> Unit)?,
+    onSaveTemplate: (Routine) -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     val totals = remember(workout, catalog) { muscleWorkloads(listOf(workout), catalog).filter { it.weightedSets > 0 }.associate { it.muscle to it.weightedSets } }
@@ -160,6 +163,12 @@ private fun HistoryWorkoutRow(
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text("Open workout") }, onClick = { menu = false; onOpen() }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) })
                     if (onRepeat != null) DropdownMenuItem(text = { Text("Repeat workout") }, onClick = { menu = false; onRepeat() }, leadingIcon = { Icon(Icons.Rounded.Replay, null) })
+                    val template = remember(workout) { workout.asTemplate() }
+                    if (template.validationError() == null && template.exerciseIds.all(catalog::containsKey)) DropdownMenuItem(
+                        text = { Text("Save as workout template") },
+                        onClick = { menu = false; onSaveTemplate(template) },
+                        leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, null) },
+                    )
                 }
             }
         }
