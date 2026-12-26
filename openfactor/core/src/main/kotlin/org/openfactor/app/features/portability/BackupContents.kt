@@ -160,13 +160,14 @@ object ReadableFood {
 
     internal fun food(row: JSONObject): Food = row.optJSONObject(EXACT)?.let(NutritionCodec::decodeFood) ?: run {
         val brand = row.optString("brand"); val barcode = row.optString("barcode")
-        Food(id(row.getString("name"), brand, barcode), row.getString("name"), nutrients(row.getJSONObject("nutrients")), brand = brand, barcode = barcode,
+        val per100 = nutrients(row.getJSONObject("nutrients"))
+        Food(id(row.getString("name"), brand, barcode, per100.close()), row.getString("name"), per100, brand = brand, barcode = barcode,
             measures = row.records("measures").map { FoodMeasure(it.getString("name"), it.getDouble("amount")) }, byVolume = row.optString("per").endsWith(" ml"))
     }
 
     internal fun meal(row: JSONObject): SavedMeal = row.optJSONObject(EXACT)?.let(NutritionCodec::decodeMeal) ?: run {
         val items = row.records("items").map(::serving)
-        SavedMeal(id(row.getString("name"), items.joinToString { it.name }), row.getString("name"), items, 0)
+        SavedMeal(id(row.getString("name"), items.map(::looks)), row.getString("name"), items, 0)
     }
 
     internal fun goals(row: JSONObject): NutritionGoals {
@@ -193,9 +194,10 @@ object ReadableFood {
      * was logged stays: with the name it is enough, and without when nothing else was logged then.
      */
     internal val entryLooks = listOf<Look<FoodEntry>>(Look { looks(it) to it.serving.grams.toFloat() }, Look(of = ::looks), Look { it.loggedAt to it.serving.name }, Look(alone = true) { it.loggedAt })
-    /** Two foods or meals may share a name. Then only one that is the same throughout is known to be the same. */
-    internal val foodLooks = listOf<Look<Food>>(Look { looks(it) to it.per100g.close() }, Look(alone = true, of = ::looks))
-    internal val mealLooks = listOf<Look<SavedMeal>>(Look { meal -> looks(meal) to meal.items.map { it.grams.toFloat() to it.nutrients.close() } }, Look(alone = true, of = ::looks))
+    /** Two foods or meals may share a name, so only one that is the same throughout is known to be the same. */
+    internal val foodLooks = listOf<Look<Food>>(Look { listOf(it.name, it.brand, it.barcode, it.per100g.close()) })
+    internal val mealLooks = listOf<Look<SavedMeal>>(Look { it.name to it.items.map(::looks) })
+    private fun looks(serving: FoodServing): Any = listOf(serving.name, serving.grams.toFloat(), serving.nutrients.close())
     private fun Nutrients.close() = values.map { it?.toFloat() }
 
     /** [mine] with the amount an older file has for it. What the file does not say, such as where the numbers are from, stays. */
@@ -205,6 +207,4 @@ object ReadableFood {
         mine.serving.grams.toFloat() == saved.serving.grams.toFloat() -> mine
         else -> mine.copy(serving = mine.serving.copy(grams = saved.serving.grams))
     }
-    internal fun looks(food: Food): Any = listOf(food.name, food.brand, food.barcode)
-    internal fun looks(meal: SavedMeal): Any = meal.name to meal.items.map { it.name }
 }

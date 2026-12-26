@@ -173,6 +173,13 @@ class RestorePartsTest {
         val both = BackupContents.selected(older(of(thin, rich)))
         assertEquals("the deleted one comes back", listOf(100, 200), of(rich).plus(both).data.kcal())
         assertEquals("the one that is only in the app stays", listOf(100, 200), fresh.plus(both).data.plus(BackupContents.whole(of(rich))).data.kcal())
+        val app = fresh.plus(BackupContents.selected(older(of(thin)))).data
+        for (next in listOf(BackupContents.selected(older(of(rich))), BackupContents.whole(of(rich)))) assertEquals(listOf(100, 200), app.plus(next).data.kcal())
+        assertEquals("one of two, as the only one in the next file", listOf(100, 200), fresh.plus(both).data.plus(BackupContents.selected(older(of(rich)))).data.kcal())
+        fun tiffin(food: Food) = fresh.copy(nutrition = NutritionLog(meals = listOf(SavedMeal(food.id, "Tiffin", listOf(food.serving()), 1))))
+        val meals = fresh.plus(BackupContents.selected(older(tiffin(thin)))).data
+        for (next in listOf(BackupContents.selected(older(tiffin(rich))), BackupContents.whole(tiffin(rich)))) assertEquals(2, meals.plus(next).data.nutrition.meals.size)
+        assertEquals(1, meals.plus(BackupContents.whole(tiffin(thin))).data.nutrition.meals.size)
     }
 
     @Test fun aProgramInAnOldFileComesBackAsASplit() {

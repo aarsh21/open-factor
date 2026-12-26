@@ -197,7 +197,7 @@ internal class BackupMetadataReader(
             val before = size
             val (id, name) = BackupContents.named(value(2) as? JSONObject ?: throw IllegalArgumentException("Invalid backup record"))
             size = before + 1
-            if (id != name && all.put(id, name) == null) size += 128 + id.length + name.length
+            if (id != name && id !in all) { all[id] = name; size += 128 + id.length + name.length }
         }
         reader.endArray()
     }
