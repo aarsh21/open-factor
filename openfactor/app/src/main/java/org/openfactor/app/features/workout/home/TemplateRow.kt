@@ -60,6 +60,12 @@ internal fun TemplateRow(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(routine.id) { mutableStateOf(false) }
+    var sharing by rememberSaveable(routine.id) { mutableStateOf(false) }
+    val canShare = remember(routine, catalog) {
+        routine.validationError() == null && routine.prescriptionSource != PrescriptionSource.LEGACY_REPEATED &&
+            routine.exerciseIds.all(catalog::containsKey)
+    }
+    if (sharing && canShare) ShareTemplate(routine, catalog) { sharing = false }
     var menu by remember { mutableStateOf(false) }
     val motion = LocalAppMotionEnabled.current
     val entries = remember(routine, catalog) { routine.exerciseIds.mapNotNull(catalog::get) }
@@ -83,6 +89,9 @@ internal fun TemplateRow(
                 IconButton({ menu = true }) { Icon(Icons.Rounded.MoreHoriz, "Manage ${routine.name}", tint = OF.muted) }
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem({ Text("Edit template") }, { menu = false; onEdit() })
+                    if (canShare) {
+                        DropdownMenuItem({ Text("Share template") }, { menu = false; sharing = true })
+                    }
                     DropdownMenuItem({ Text("Delete template") }, { menu = false; onDelete() })
                 }
             }

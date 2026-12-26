@@ -104,7 +104,10 @@ internal fun AppShellContent(ctx: AppShellContext) {
         modifier = Modifier.fillMaxSize(),
         containerColor = OF.background,
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
-        topBar = { PersistenceStatusNotice(ctx.vm.persistence, ctx.vm::retryPersistence, ctx.vm::dismissPersistenceFailure) },
+        topBar = {
+            if (ctx.vm.isLarp) LarpNotice()
+            else PersistenceStatusNotice(ctx.vm.persistence, ctx.vm::retryPersistence, ctx.vm::dismissPersistenceFailure)
+        },
         snackbarHost = {
             MessageHost(
                 ctx.snackbar,

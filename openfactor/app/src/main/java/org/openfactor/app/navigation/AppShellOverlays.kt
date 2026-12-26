@@ -23,15 +23,15 @@ internal fun AppShellOverlays(ctx: AppShellContext) {
                 visibility = data.preferences.dataVisibility,
             )
         }
-        is PhotoEntry -> key(sheet.entryId) {
+        is PhotoEntry -> if (!vm.isLarp) key(sheet.entryId) {
             ProgressPhotoEditor(data.progressPhotos.find { it.id == sheet.entryId }, vm,
                 { navigator.back(sheet) }, { ui.bodyDataTab = 2; navigator.navigate(AppScreen.BodyData) })
         }
         is AppScreen -> Unit
     }
     if (ui.overlay == ShellOverlay.GOALS) FoodGoals(ctx) { ui.overlay = ShellOverlay.NONE }
-    if (ui.overlay == ShellOverlay.UPDATES) UpdateScreen(vm.updates) { ui.overlay = ShellOverlay.NONE }
-    else UpdateOffer(vm.updates, mayAsk = ui.overlay == ShellOverlay.NONE && data.active == null && navigator.destination is AppScreen.Root) { ui.overlay = ShellOverlay.UPDATES }
+    if (!vm.isLarp && ui.overlay == ShellOverlay.UPDATES) UpdateScreen(vm.updates) { ui.overlay = ShellOverlay.NONE }
+    else if (!vm.isLarp) UpdateOffer(vm.updates, mayAsk = ui.overlay == ShellOverlay.NONE && data.active == null && navigator.destination is AppScreen.Root) { ui.overlay = ShellOverlay.UPDATES }
     if (ui.overlay == ShellOverlay.WORKOUT)
         WorkoutSettings(data.preferences, vm) { ui.overlay = ShellOverlay.NONE }
     if (ui.overlay == ShellOverlay.EDIT_SHORTCUTS)

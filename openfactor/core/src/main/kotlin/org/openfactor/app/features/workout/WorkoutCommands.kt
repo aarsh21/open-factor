@@ -205,10 +205,7 @@ class WorkoutCommands(
         val workout = data.history.find { it.id == id } ?: return@update data
         if (data.active != null) return@update data
         val known = exercises(data).mapTo(hashSetOf()) { it.id }
-        data.copy(active = Workout(name = workout.name, startedAt = nowMillis(), exercises = workout.exercises.map { old ->
-            val fresh = newSessionExercise(old.exerciseId, data.exerciseDefaults[old.exerciseId])
-            if (old.exerciseId in known) fresh else fresh.copy(exerciseName = old.exerciseName, fallbackMetrics = old.metrics(null))
-        }))
+        data.copy(active = workout.forRepeat(nowMillis(), known, data.exerciseDefaults))
     }
 
     fun startRest(seconds: Int) = editActive {
@@ -367,7 +364,8 @@ class WorkoutCommands(
                 splitPlace = data.startedPlace?.takeIf { it.workoutId == workout.id } ?: data.splitPlace,
                 nextSplitId = data.nextSplitId.takeIf { data.routines.none { it.id == workout.templateId } },
                 history = listOf(workout.withPause(false, now).copy(finishedAt = now, effortPrompts = emptyList(),
-                    exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty()) it else it.copy(fallbackMetrics = emptyList()) })) + data.history,
+                    exercises = workout.exercises.map { if (it.fallbackMetrics.isEmpty() && it.repeatHints == null) it
+                        else it.copy(fallbackMetrics = emptyList(), repeatHints = null) })) + data.history,
                 routines = if (saveTemplate) data.routines + Routine(name = workout.name.trim().ifBlank { "Routine" },
                     exerciseIds = workout.exercises.map { it.exerciseId }) else data.routines,
             ).also { finishedId = workout.id }

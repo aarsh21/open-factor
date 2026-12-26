@@ -64,7 +64,7 @@ internal fun ProfileEditor(data: AppData, vm: WorkoutViewModel, onClose: () -> U
             HorizontalDivider(color = OF.line)
             ProfileTrainingFields(draft) { draft = it; saveError = null }
             saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton({ leave(ProfileExit.REVIEW) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Review setup") }
+            if (!vm.isLarp) TextButton({ leave(ProfileExit.REVIEW) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Review setup") }
         }
     }
     if (pendingExit != null) ConfirmDialog(

@@ -41,7 +41,7 @@ internal fun FoodDayRoute(actions: AppScreenActions, screen: AppScreen.Root) {
     fun search(meal: Meal, scan: Boolean = false) = actions.go(AppScreen.FoodSearch(date.toEpochDay(), meal, screen, scan))
     FoodDayScreen(page.log, page.finder, today, date, page.actions,
         onDate = { chosen = it.toEpochDay().takeIf { _ -> it != today } },
-        onSearch = { search(it) }, photos = ctx.vm.meals.state.collectAsState().value is AiState.On, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.overlay = ShellOverlay.GOALS }, newGoal = newGoal(ctx, today))
+        onSearch = { search(it) }, photos = !ctx.vm.isLarp && ctx.vm.meals.state.collectAsState().value is AiState.On, onScan = { search(it, scan = true) }, onEntry = { editing = it.id }, onGoals = { ctx.ui.overlay = ShellOverlay.GOALS }, newGoal = newGoal(ctx, today))
     editing?.let { id ->
         val entry = remember(page.log.entries, id) { page.log.entries.find { it.id == id } }
         if (entry == null) editing = null
@@ -86,14 +86,14 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     var visit by rememberSaveable { mutableStateOf(listOf<FoodLogTap>()) }
     var panel by rememberSaveable { mutableStateOf<SearchPanel>(if (screen.scan) SearchPanel.Scan(true) else SearchPanel.Listing) }
     val scan = panel as? SearchPanel.Scan
-    val meals = ctx.vm.meals
-    val reader = (meals.state.collectAsState().value as? AiState.On)?.connection
-    val unlogged by meals.draft.collectAsState()
+    val meals = if (ctx.vm.isLarp) null else ctx.vm.meals
+    val reader = (meals?.state?.collectAsState()?.value as? AiState.On)?.connection
+    val unlogged = meals?.draft?.collectAsState()?.value
     val notes = ctx.foodNotes()
     var note by rememberSavedText { "" }
     /** Straight from the day, Back goes back to the day; otherwise to this search with its words still in it. */
     fun read(words: String, photo: ByteArray?) {
-        meals.read(date.toEpochDay(), meal, words, photo, ctx.vm.data.value.preferences.foodNotes)
+        meals?.read(date.toEpochDay(), meal, words, photo, ctx.vm.data.value.preferences.foodNotes) ?: return
         actions.go(AppScreen.FoodMeal(if (scan?.direct == true) screen.returnTo else screen.copy(meal = meal, scan = false)))
     }
     fun dismiss() { panel = SearchPanel.Listing }
@@ -113,7 +113,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
     fun editor(id: String, recipe: Boolean, name: String = "", barcode: String = "") = actions.go(AppScreen.FoodEditor(id, recipe, screen.copy(meal = meal, scan = false), name, barcode))
 
     LaunchedEffect(Unit) {
-        ctx.vm.labels.close()
+        if (meals != null) ctx.vm.labels.close()
         // Back from a meal that was not logged: its words are where they were typed.
         if (ctx.ui.mealWords.isNotEmpty()) { query = ctx.ui.mealWords; ctx.ui.mealWords = "" }
         // Coming back from the editor: the new food's amount is the next thing to choose.
@@ -133,7 +133,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
             if (runPersistenceAction { page.actions.remove(last) }) { visit = visit.dropLast(1) }
         },
         retry = { ctx.vm.foodLibrary.load(ctx.context) },
-        reader = reader?.label, readMeal = { if (reader != null) read(it, null) else panel = SearchPanel.Connect },
+        reader = reader?.label, readMeal = if (meals == null) null else ({ if (reader != null) read(it, null) else panel = SearchPanel.Connect }),
         unlogged = unlogged, openUnlogged = { actions.go(AppScreen.FoodMeal(screen.copy(meal = meal, scan = false))) },
     )
     FoodSearchScreen(query, { query = it }, focus, page.log, page.load, page.finder, date, today, meal, { meal = it }, added, visit.lastOrNull()?.name.orEmpty(), callbacks)
@@ -157,6 +157,10 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         } else BarcodeScanner(code, if (!unknown) null else when {
             Barcode.isShopOwn(code) -> ScanAnswer("This is the shop’s own label", "Shops print these themselves, often a new one for every weight. Search for the food by name instead.", "Search by name") { dismiss(); focus.requestFocus() }
             page.load is FoodLibraryLoad.Failed -> ScanAnswer("Packaged foods didn’t load", "Try reading the list again.", "Try again") { callbacks.retry() }
+            meals == null -> ScanAnswer("Not in the app yet", "Enter the numbers from the label.", "Type it in") {
+                dismiss()
+                editor("", false, barcode = code)
+            }
             else -> {
                 val typed = "Type it in" to { dismiss(); editor("", false, barcode = code) }
                 val photographed = "Photograph the pack" to { panel = scan.copy(step = if (reader == null) ScanStep.CONNECT_PACK else ScanStep.PACK) }
@@ -171,13 +175,13 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
                 editing = { (panel as? SearchPanel.Scan)?.step == ScanStep.NOTE },
             ) { photo ->
                 if (ctx.navigator.destination == screen && panel == scan.copy(step = ScanStep.LOOKUP)) read(note, photo)
-            }, { panel = scan.copy(step = ScanStep.CONNECT_MEAL) }) { if (scan.direct) actions.back() else dismiss() }
+            }, if (meals == null) null else ({ panel = scan.copy(step = ScanStep.CONNECT_MEAL) })) { if (scan.direct) actions.back() else dismiss() }
         if (scan.step == ScanStep.NOTE) FoodNoteSheet(note, notes.all, "Done", { panel = scan.copy(step = ScanStep.LOOKUP) }) { words, kept ->
             note = words
             notes.save(kept)
             panel = scan.copy(step = ScanStep.LOOKUP)
         }
-        if (scan.step == ScanStep.CONNECT_PACK || scan.step == ScanStep.CONNECT_MEAL) ConnectAiPage(meals, notes) {
+        if (meals != null && (scan.step == ScanStep.CONNECT_PACK || scan.step == ScanStep.CONNECT_MEAL)) ConnectAiPage(meals, notes) {
             val ready = scan.step == ScanStep.CONNECT_PACK && meals.state.value is AiState.On
             panel = scan.copy(step = if (ready) ScanStep.PACK else ScanStep.LOOKUP)
         }
@@ -188,7 +192,7 @@ private fun FoodSearchRoute(actions: AppScreenActions, screen: AppScreen.FoodSea
         else FoodAmountSheet(page.finder.usual(food), FoodAmountAction("Log", meal, { meal = it }, null) { added(it) },
             FoodOwnActions({ dismiss(); editor(it.id, it.recipe != null) }) { if (page.actions.deleteFood(it)) dismiss() }, onClose = ::dismiss)
     }
-    if (panel == SearchPanel.Connect) ConnectAiPage(meals, notes, ::dismiss)
+    if (meals != null && panel == SearchPanel.Connect) ConnectAiPage(meals, notes, ::dismiss)
     if (panel == SearchPanel.Quick) QuickAddSheet(null, meal, { meal = it }, null, ::dismiss) { log(listOf(it), "Added ${it.name}") }
     (panel as? SearchPanel.Saved)?.let { selected ->
         val saved = page.log.meals.find { it.id == selected.id }?.let(page.finder::current)
@@ -236,6 +240,10 @@ private fun FoodEditorRoute(actions: AppScreenActions, screen: AppScreen.FoodEdi
         actions.back()
     }
     if (screen.recipe) { RecipeEditor(base, id, screen.name, page.log, page.library, page.finder, actions::back, ::save); return }
+    if (ctx.vm.isLarp) {
+        FoodLabelEditor(base, id, screen.name, screen.barcode, page.finder, onBack = actions::back, onSave = ::save)
+        return
+    }
     val labels = ctx.vm.labels
     val scan by labels.scan.collectAsState()
     val reader = (ctx.vm.meals.state.collectAsState().value as? AiState.On)?.connection

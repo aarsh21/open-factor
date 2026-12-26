@@ -9,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +23,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
+    private val larp by viewModels<LarpMode>()
     private var workoutOpenRequest by mutableIntStateOf(0)
     private var entrance by mutableStateOf(Entrance.WAITING)
     private var composed = false
@@ -28,18 +31,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.action == WorkoutNotifications.OPEN_WORKOUT) workoutOpenRequest++
+        // Consume each new request once. Keep the original launch intent stable across recreation.
+        (larp.example ?: androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]).templateInbox.accept(intent)
+        if (intent.action == WorkoutNotifications.OPEN_WORKOUT) {
+            larp.exit()
+            workoutOpenRequest++
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].syncForeground()
+        if (larp.example == null) androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].syncForeground()
     }
 
     override fun onResume() {
         super.onResume()
-        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].resumeMeals()
+        if (larp.example == null) androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java].resumeMeals()
     }
 
     override fun onPause() {
@@ -51,7 +58,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The stored data starts loading here.
-        androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
+        val model = androidx.lifecycle.ViewModelProvider(this)[WorkoutViewModel::class.java]
+        if (savedInstanceState == null) model.templateInbox.accept(intent)
         entrance = if (savedInstanceState != null || android.os.Build.VERSION.SDK_INT < 31) Entrance.VISIBLE else Entrance.WAITING
         if (android.os.Build.VERSION.SDK_INT >= 31 && savedInstanceState == null) {
             // Start the welcome after the system's starting surface is gone, not underneath it.
@@ -88,7 +96,13 @@ class MainActivity : ComponentActivity() {
             // Stored data (and with it the theme) loads off the main thread; nothing reads data before then.
             CompositionLocalProvider(LocalStillStarting provides remember { { stillStarting = it } }) {
                 if (startup != StartupPhase.READY) OpenFactorTheme { StartupLoading() }
-                else AppWindow(vm)
+                else CompositionLocalProvider(LocalLarpMode provides larp) {
+                    val example = larp.example
+                    // Discard routes, drafts and Undo actions on both transitions. Nothing from the
+                    // example can enter the personal saved-state bundle, even on process death.
+                    if (example == null) AppWindow(vm)
+                    else CompositionLocalProvider(LocalSaveableStateRegistry provides null) { AppWindow(example) }
+                }
             }
             SideEffect { composed = true }
         }

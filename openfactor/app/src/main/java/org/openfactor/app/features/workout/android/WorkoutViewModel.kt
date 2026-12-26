@@ -29,20 +29,26 @@ import kotlinx.coroutines.runBlocking
  * main thread (tests, workers), it loads synchronously as before. Touching [commands] or [data] before [startup]
  * waits for the load instead of guessing.
  */
-class WorkoutViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = WorkoutStore(application)
-    private val historySync = HistorySync(application, viewModelScope, store) { commands }
+class WorkoutViewModel internal constructor(application: Application, example: AppData?) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, null)
+
+    internal val isLarp = example != null
+    // An example session never opens the personal store, ledger, photo directory or provider vault.
+    private val store by lazy { check(!isLarp); WorkoutStore(application) }
+    private val historySync by lazy { HistorySync(application, viewModelScope, store) { commands } }
     internal val sync: SyncActions get() = historySync
-    internal fun syncForeground() = historySync.foreground()
-    val photoStore = ProgressPhotoStore(application)
+    internal fun syncForeground() { if (!isLarp) historySync.foreground() }
+    val photoStore by lazy { check(!isLarp); ProgressPhotoStore(application) }
+    internal val templateInbox = TemplateInbox()
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val library = (application as? OpenFactorApplication)?.exerciseLibrary
         ?: ExerciseLibraryRepository().also { it.load(application) }
     internal val foodLibrary = (application as? OpenFactorApplication)?.foodLibrary ?: FoodLibraryRepository()
     /** Reads a meal with the person's own AI provider. Built on first use, so it costs nothing to people who never log food. */
-    private val mealOwner = lazy { MealAssistant(application, viewModelScope) { foodLibrary.mealMatcher(application) { data.value.nutrition } } }
+    private val mealOwner = lazy { check(!isLarp); MealAssistant(application, viewModelScope) { foodLibrary.mealMatcher(application) { data.value.nutrition } } }
     internal val meals by mealOwner
     internal fun resumeMeals() {
+        if (isLarp) return
         if (mealOwner.isInitialized()) meals.checkExpiry()
         else viewModelScope.launch(Dispatchers.IO) {
             // Expired drafts also leave disk when the person opens only training.
@@ -50,7 +56,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    internal val updates by lazy { UpdateCenter.create(application, viewModelScope) }
+    internal val updates by lazy { check(!isLarp); UpdateCenter.create(application, viewModelScope) }
     internal val labels by lazy { LabelReader(meals, viewModelScope) }
     private class StoredState(val data: AppData, val recovery: StorageRecovery?)
     private val welcome = MutableStateFlow(false)
@@ -66,7 +72,8 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     }
     private val createdOnMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
     private val initialLoad: Deferred<StoredState> =
-        if (createdOnMain) saveScope.async { readStorage() } else CompletableDeferred(readStorage())
+        if (example != null) CompletableDeferred(StoredState(example, null))
+        else if (createdOnMain) saveScope.async { readStorage() } else CompletableDeferred(readStorage())
     private val startupState = MutableStateFlow(StartupPhase.READING)
     internal val startup = startupState.asStateFlow()
     private val _storageRecovery = MutableStateFlow<StorageRecovery?>(null)
@@ -74,7 +81,11 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         val stored = runBlocking { initialLoad.await() }
         startupState.value = StartupPhase.INITIALIZING
         _storageRecovery.value = stored.recovery
-        createCommands(stored.data)
+        if (isLarp) WorkoutCommands(
+            initial = stored.data, scope = saveScope, write = {},
+            catalog = { catalog }, equipmentPreset = { equipmentCatalog.prefill(it) },
+            equipmentItems = { equipmentCatalog.items },
+        ) else createCommands(stored.data)
     }
     val commands: WorkoutCommands by commandsHolder
     private fun createCommands(initial: AppData) = WorkoutCommands(
@@ -120,8 +131,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     }
 
     init {
-        store.catalogNames = { catalog.associate { it.id to it.name } }
-        if (createdOnMain) {
+        if (!isLarp) store.catalogNames = { catalog.associate { it.id to it.name } }
+        if (isLarp) {
+            commands
+            _libraryReady.value = true
+            startupState.value = StartupPhase.READY
+        } else if (createdOnMain) {
             retryLibrary()
             viewModelScope.launch {
                 initialLoad.await()
@@ -156,7 +171,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     private fun attachWallClock() = WorkoutWallClock.attach(getApplication(), commands)
 
     fun refreshNotifications(): Unit = commands.withSnapshot {
-        WorkoutNotifications.sync(getApplication(), it, forceRefresh = true)
+        if (!isLarp) WorkoutNotifications.sync(getApplication(), it, forceRefresh = true)
     }
 
     /** Nothing can be pending before the stored data has loaded. */
@@ -169,8 +184,8 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     fun dismissPersistenceFailure() { commands.dismissPersistenceFailure() }
 
     override fun onCleared() {
-        historySync.close()
-        if (commandsHolder.isInitialized()) {
+        if (!isLarp) historySync.close()
+        if (!isLarp && commandsHolder.isInitialized()) {
             WorkoutWallClock.detach(commands)
             commands.flushPendingSaves()
         }

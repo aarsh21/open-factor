@@ -6,15 +6,16 @@
 
 Open Factor is free for Android and works offline. No ads, no subscription, no account.
 
-[**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.26.0](docs/open-factor/releases/v0.26.0.md)
+[**Download**](https://github.com/aarsh21/open-factor/releases/latest/download/open-factor.apk) &nbsp;·&nbsp; [Website](https://aarsh21.github.io/open-factor/) &nbsp;·&nbsp; [Video, 70 seconds](docs/media/open-factor.mp4) &nbsp;·&nbsp; [What’s new in 0.27.0](docs/open-factor/releases/v0.27.0.md)
 
 <img src="docs/media/screens.webp" alt="Five screens: a number pad with plus 2.5, a finished workout with three personal records, 40 sets this week, a day of food at 1,264 kcal, and a search for roti typed in Gujarati">
 
 ## Train with a plan
 
-Choose your training days and get a weekly plan, or build your own. Every set is filled in with what you did last time. The rest timer starts by itself, and the plate calculator shows what goes on the bar.
+Choose your training days and get a weekly plan, or build your own. Repeat a workout from history to see the weights you used that day, warm-ups included. The rest timer starts by itself, and the plate calculator shows what goes on the bar.
 
 - **1,345 exercises,** with instructions and the muscles worked. 619 have video.
+- **Share a template** with a friend. They can put it straight into their split.
 - **Swap an exercise** for something similar when a machine is taken.
 - **Track your progress:** personal records, estimated one-rep max, sets per week and per muscle, body weight and progress photos.
 
@@ -24,9 +25,12 @@ Choose your training days and get a weekly plan, or build your own. Every set is
 
 - **Set your goal weight** and see when you could reach it, with the calories and protein for each day. [How it’s calculated](docs/open-factor/CALORIE-GOALS.md).
 - **Log a meal from a photo** or a sentence. Requires your own AI key.
+- **Share a day of food** as a picture. Pick a design and preview exactly what goes out.
 - **Sources for every number.** Estimates are marked. [Where the numbers come from](docs/open-factor/FOOD-DATA.md).
 
 You can leave the food log off.
+
+To try the app with sample workouts and meals, turn on **Larp mode** in Settings. Turn it off or restart the app to return to your own data.
 
 ## Your data
 

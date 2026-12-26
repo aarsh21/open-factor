@@ -31,6 +31,7 @@ object DataCodec {
             .put("exerciseName", exerciseName)
             .put("fallbackMetrics", fallbackMetrics.takeIf { it.isNotEmpty() }?.let { metrics -> JSONArray(metrics.map { it.name }) })
             .put("sets", JSONArray(sets.map { it.json() }))
+            .put("repeatHints", repeatHints?.let { hints -> JSONArray(hints.map { it.json() }) })
             .put("notes", notes)
             .put("restSeconds", restSeconds)
             .put("supersetId", supersetId)
@@ -99,7 +100,10 @@ object DataCodec {
 
     fun workoutDocument(workout: Workout): JSONObject = workout.json().also { document ->
         val entries = document.getJSONArray("exercises")
-        repeat(entries.length()) { entries.getJSONObject(it).remove("fallbackMetrics") }
+        repeat(entries.length()) {
+            entries.getJSONObject(it).remove("fallbackMetrics")
+            entries.getJSONObject(it).remove("repeatHints")
+        }
     }
 
     /** One entry of a document: [json] depends on nothing but [source], which is how [SnapshotText] knows it is unchanged. */
@@ -168,35 +172,38 @@ object DataCodec {
             require(it.isFinite() && it in 0.0..maximum) { "Invalid $key actual" }
         }
 
+    private fun JSONArray.loggedSets() = objects().map { s ->
+        LoggedSet(
+            s.getString("id"),
+            if (!s.has("weightKg")) 0.0 else s.actual("weightKg", 5000.0),
+            if (!s.has("reps")) 8 else s.actual("reps", 9999.0)?.also {
+                require(it % 1.0 == 0.0) { "Reps must be a whole number" }
+            }?.toInt(),
+            if (s.isNull("rir")) null else s.getInt("rir").coerceIn(0, 10),
+            s.optBoolean("completed"),
+            s.optBoolean("warmup"),
+            if (s.isNull("targetRepsMin")) null else s.getInt("targetRepsMin"),
+            if (s.isNull("targetRepsMax")) null else s.getInt("targetRepsMax"),
+            if (s.isNull("targetRir")) null else s.getInt("targetRir"),
+            assistanceKg = s.actual("assistanceKg", 5000.0),
+            durationSeconds = s.actual("durationSeconds"),
+            distanceMeters = s.actual("distanceMeters"),
+            kind = if (!s.has("kind")) SetKind.STANDARD else SetKind.valueOf(s.getString("kind")),
+            side = if (s.isNull("side")) null else SetSide.valueOf(s.getString("side")),
+            pairId = if (s.isNull("pairId")) null else s.getString("pairId"),
+            segmentOf = if (s.isNull("segmentOf")) null else s.getString("segmentOf"),
+            partialReps = if (s.isNull("partialReps")) null else s.getInt("partialReps").also { require(it in 1..MAX_PARTIAL_REPS) { "Invalid partial reps" } },
+        )
+    }
+
     private fun JSONObject.sessionExercise(): SessionExercise =
         SessionExercise(
             getString("id"),
             getString("exerciseId"),
-            array("sets").objects().map { s ->
-                LoggedSet(
-                    s.getString("id"),
-                    if (!s.has("weightKg")) 0.0 else s.actual("weightKg", 5000.0),
-                    if (!s.has("reps")) 8 else s.actual("reps", 9999.0)?.also {
-                        require(it % 1.0 == 0.0) { "Reps must be a whole number" }
-                    }?.toInt(),
-                    if (s.isNull("rir")) null else s.getInt("rir").coerceIn(0, 10),
-                    s.optBoolean("completed"),
-                    s.optBoolean("warmup"),
-                    if (s.isNull("targetRepsMin")) null else s.getInt("targetRepsMin"),
-                    if (s.isNull("targetRepsMax")) null else s.getInt("targetRepsMax"),
-                    if (s.isNull("targetRir")) null else s.getInt("targetRir"),
-                    assistanceKg = s.actual("assistanceKg", 5000.0),
-                    durationSeconds = s.actual("durationSeconds"),
-                    distanceMeters = s.actual("distanceMeters"),
-                    kind = if (!s.has("kind")) SetKind.STANDARD else SetKind.valueOf(s.getString("kind")),
-                    side = if (s.isNull("side")) null else SetSide.valueOf(s.getString("side")),
-                    pairId = if (s.isNull("pairId")) null else s.getString("pairId"),
-                    segmentOf = if (s.isNull("segmentOf")) null else s.getString("segmentOf"),
-                    partialReps = if (s.isNull("partialReps")) null else s.getInt("partialReps").also { require(it in 1..MAX_PARTIAL_REPS) { "Invalid partial reps" } },
-                )
-            },
-            optString("notes"),
-            if (isNull("restSeconds")) null else getInt("restSeconds"),
+            array("sets").loggedSets(),
+            repeatHints = optJSONArray("repeatHints")?.loggedSets(),
+            notes = optString("notes"),
+            restSeconds = if (isNull("restSeconds")) null else getInt("restSeconds"),
             supersetId = if (isNull("supersetId")) null else getString("supersetId").also { require(it.isNotBlank()) },
             reviewedEffortSetIds = array("reviewedEffortSetIds").strings().toSet(),
             lastNoteDismissed = optBoolean("lastNoteDismissed"),

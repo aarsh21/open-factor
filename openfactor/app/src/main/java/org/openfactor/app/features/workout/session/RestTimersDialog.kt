@@ -52,7 +52,7 @@ internal fun RestTimersDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                 )
-                if (!WorkoutNotifications.preciseTimersAllowed(context)) {
+                if (!vm.isLarp && !WorkoutNotifications.preciseTimersAllowed(context)) {
                     Text("Android may delay background alerts without precise timer access.", style = MaterialTheme.typography.bodyMedium, color = OF.muted)
                     TextButton({
                         onTimerSettingsError(runCatching { context.startActivity(WorkoutNotifications.preciseTimerSettings(context)) }.isFailure)

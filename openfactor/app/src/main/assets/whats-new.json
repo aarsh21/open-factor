@@ -1,4 +1,10 @@
 [
+  {"version": "0.27.0", "date": "2026-12-26", "changes": [
+    {"title": "Send a template", "text": "Share a workout template with a friend. They can pick a day for it in their split."},
+    {"title": "Share a day of food", "text": "Pick a design, preview your day and share it as a picture."},
+    {"title": "Larp mode", "text": "Try sample workouts and meals in Settings. Restart to return to your own log."},
+    {"title": "Repeat the weights too", "text": "Repeat a workout to see the weights you used that day, right down to the warm-ups."}
+  ]},
   {"version": "0.26.0", "date": "2026-12-26", "changes": [
     {"title": "Restore a selected backup", "text": "Files saved with Choose what to include now open too, also the ones you already have."},
     {"title": "Choose what to restore", "text": "Tick what you want back. It is added to the app, nothing is removed, and Undo is there."},

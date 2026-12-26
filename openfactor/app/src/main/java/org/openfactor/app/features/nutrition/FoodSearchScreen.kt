@@ -103,7 +103,7 @@ internal class FoodSearchCallbacks(
     val retry: () -> Unit,
     /** Who reads a whole meal, or null while nobody does. */
     val reader: String?,
-    val readMeal: (String) -> Unit,
+    val readMeal: ((String) -> Unit)?,
     /** A meal that was read but neither logged nor thrown away, because the app was closed on it. */
     val unlogged: MealDraft?,
     val openUnlogged: () -> Unit,
@@ -247,12 +247,12 @@ private fun LazyListScope.foodSection(title: String, foods: List<Food>, finder: 
 /** A sentence is read as one meal. */
 @Composable
 private fun ReadMeal(query: String, on: FoodSearchCallbacks) =
-    PrimaryAction("Read this meal", { on.readMeal(query) }, Modifier.padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 10.dp))
+    PrimaryAction("Read this meal", { on.readMeal?.invoke(query) }, Modifier.padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 10.dp))
 
 /** For one food that nothing was found for, or for someone who has not connected anyone yet. */
 @Composable
 private fun ReadMealRow(query: String, on: FoodSearchCallbacks) =
-    FoodActionRow(Icons.AutoMirrored.Rounded.Notes, "Read it with AI", "") { on.readMeal(query) }
+    FoodActionRow(Icons.AutoMirrored.Rounded.Notes, "Read it with AI", "") { on.readMeal?.invoke(query) }
 
 @Composable
 private fun UnloggedRow(draft: MealDraft, onOpen: () -> Unit) =
@@ -278,7 +278,7 @@ private fun NoFoodFound(query: String, on: FoodSearchCallbacks) {
         }
         Text(if (barcode == null) "Nothing called “$query”" else "This barcode isn’t in the app yet", Modifier.padding(horizontal = 18.dp).padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(if (barcode == null) "Try another name for it, or add it yourself." else "Add the food from its label and the barcode is saved with it.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp, bottom = 12.dp), color = OF.muted)
-        if (barcode == null && (on.reader != null || readsAsMeal(query))) ReadMealRow(query, on)
+        if (on.readMeal != null && barcode == null && (on.reader != null || readsAsMeal(query))) ReadMealRow(query, on)
         CreateRows(query, on)
     }
 }

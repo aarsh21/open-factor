@@ -24,8 +24,38 @@ fun Workout.withSetRepeated(
 ): Workout {
     val filled = copy(exercises = exercises.map { entry ->
         if (entry.id != exerciseId) entry
-        else entry.copy(sets = entry.sets.map { if (it.id == setId) it.withLastTime(previous, metrics) else it })
+        else {
+            val hint = entry.repeatHints?.let { hints -> hints.find { it.id == setId } } ?: previous
+            entry.copy(sets = entry.sets.map { if (it.id == setId) it.withLastTime(hint, metrics) else it })
+        }
     })
     val logged = filled.toggleSetCompletion(exerciseId, setId, preferences, now, metrics)
     return if (logged === filled) this else logged
+}
+
+/** Keep the rows and their links, but keep actuals out of the new log until the person accepts them. */
+internal fun Workout.forRepeat(now: Long, known: Set<String>, defaults: Map<String, ExerciseDefaults>): Workout {
+    val groups = mutableMapOf<String, String>()
+    return Workout(name = name, startedAt = now, exercises = exercises.map { old ->
+        val ids = old.sets.associate { it.id to newId() }
+        val hints = mutableListOf<LoggedSet>()
+        val rows = old.sets.map { set ->
+            val row = LoggedSet(
+                id = ids.getValue(set.id), kind = set.kind, warmup = set.warmup, side = set.side,
+                pairId = set.pairId?.let(ids::getValue), segmentOf = set.segmentOf?.let(ids::getValue),
+            )
+            if (set.completed) hints += row.copy(
+                weightKg = set.weightKg, reps = set.reps, partialReps = set.partialReps,
+                assistanceKg = set.assistanceKg, durationSeconds = set.durationSeconds, distanceMeters = set.distanceMeters,
+            )
+            row
+        }
+        val missing = old.exerciseId !in known
+        newSessionExercise(old.exerciseId, defaults[old.exerciseId], rows.ifEmpty { listOf(LoggedSet()) }).copy(
+            repeatHints = hints,
+            supersetId = old.supersetId?.let { groups.getOrPut(it) { newId() } },
+            exerciseName = old.exerciseName.takeIf { missing },
+            fallbackMetrics = if (missing) old.metrics(null) else emptyList(),
+        )
+    })
 }

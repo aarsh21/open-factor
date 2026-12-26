@@ -31,9 +31,9 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                     actions.go(AppScreen.BodyData)
                 },
                 onLogWeight = { ctx.ui.overlay = ShellOverlay.WEIGHT },
-                onHealthConnect = { ctx.ui.overlay = ShellOverlay.HEALTH },
+                onHealthConnect = if (ctx.vm.isLarp) null else ({ ctx.ui.overlay = ShellOverlay.HEALTH }),
                 onLogFood = { ctx.navigator.logFood(screen) },
-                onPhotos = { ctx.ui.bodyDataTab = 2; actions.go(AppScreen.BodyData) },
+                onPhotos = if (ctx.vm.isLarp) null else ({ ctx.ui.bodyDataTab = 2; actions.go(AppScreen.BodyData) }),
                 list = ctx.ui.dashboardList,
             )
         AppTab.FOOD -> ctx.routeState.SaveableStateProvider("food-day") { FoodDayRoute(actions, screen) }

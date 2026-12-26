@@ -18,7 +18,7 @@ internal class AppShellContext(
     val context: Context,
     val ui: AppShellUiState,
     /** Here and not on its page, so a photo is saved even when the page is left while it is copied. */
-    val poseCamera: PoseCamera,
+    val poseCamera: PoseCamera?,
     val offerUndo: OfferUndo,
 ) {
     /** Read by the route that needs it: passing the value here would recompose the shell on every typed digit. */

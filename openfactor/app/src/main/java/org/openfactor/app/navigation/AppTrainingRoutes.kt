@@ -188,6 +188,7 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                 onStart = { routine, split, day -> ctx.vm.commands.startRoutine(routine.id, split, day).also { if (it == null) actions.go(AppScreen.Session()) } },
                 onInstall = ctx.vm.commands::installSplit, onDelete = actions::deleteTemplate,
                 onSaveSplit = ctx.vm.commands::saveSplit,
+                onOpen = ctx.vm.templateInbox::open,
                 onDeleteSplit = { split ->
                     ctx.vm.commands.deleteSplit(split.id)?.let { removal ->
                         ctx.offerUndo("${split.name} deleted", { it.canUndoSplitRemoval(removal) }) { runPersistenceAction { ctx.vm.commands.undoSplitRemoval(removal) } }

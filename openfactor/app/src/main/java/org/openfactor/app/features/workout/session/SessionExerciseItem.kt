@@ -44,10 +44,12 @@ internal fun SessionExerciseItem(
     // Last time's logs, paired row by row: shown as hints in empty fields. Only the row's own ✓ accepts them.
     // The nth entry of an exercise today pairs with the nth entry of it last time.
     val occurrence = workout.exercises.asSequence().filter { it.exerciseId == se.exerciseId }.indexOfFirst { it.id == se.id }.coerceAtLeast(0)
-    val previous = remember(data.history, se.exerciseId, workout.id, occurrence) {
+    val previous = se.repeatHints ?: remember(data.history, se.exerciseId, workout.id, occurrence) {
         previousPerformance(data.history, se.exerciseId, workout.id, occurrence)
     }
-    val previousBySet = remember(previous, se.sets) { se.previousValues(previous) }
+    val previousBySet = remember(previous, se.sets, se.repeatHints) {
+        se.repeatHints?.associateBy { it.id } ?: se.previousValues(previous)
+    }
     val moreLoadCue = remember(previous, previousBySet, se.sets) { se.showsMoreLoadCue(previous, previousBySet) }
     val logicalSets = remember(se) { se.logicalSets() }
     SideEffect { keypad?.order(logicalSets, metrics) }

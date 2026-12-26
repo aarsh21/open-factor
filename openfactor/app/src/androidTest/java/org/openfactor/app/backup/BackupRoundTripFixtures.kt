@@ -184,6 +184,7 @@ private fun backupRoundTripWorkout(id: String, index: Int, active: Boolean, dens
             reviewedEffortSetIds = if (exercise == 2) emptySet() else setOf(sets[1].id),
             lastNoteDismissed = exercise % 2 == 0,
             exerciseName = if (exercise == 5) "Synced lift · é" else null, fallbackMetrics = if (active && exercise == 5) listOf(SetMetric.REPS) else emptyList(),
+            repeatHints = if (active && exercise == 0) listOf(LoggedSet(id = sets.last().id, weightKg = 42.5, reps = 8)) else null,
         ).validateSetLinks()
     }
     return Workout(

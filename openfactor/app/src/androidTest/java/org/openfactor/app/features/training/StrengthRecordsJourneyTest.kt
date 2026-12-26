@@ -41,6 +41,38 @@ class StrengthRecordsJourneyTest {
         }
     }
 
+    @Test fun repeatFromHistoryUsesThatDaysWarmupAndWorkingWeights() {
+        val store = WorkoutStore(context)
+        val before = store.load()
+        var activity: ActivityScenario<MainActivity>? = null
+        try {
+            grantNotifications()
+            store.save(AppData(onboarding = OnboardingState(completed = true),
+                preferences = Preferences(autoRest = false, rateEffortAfterExercise = false),
+                history = listOf(past("newer", 1, 95.0), past("older", 3, 75.0).copy(name = "Light day"))))
+            activity = ActivityScenario.launch(MainActivity::class.java)
+            await(hasContentDescription("Workout history"))
+            compose.onNodeWithContentDescription("Workout history").performClick()
+            awaitText("Light day", true)
+            compose.onAllNodesWithText("Light day", substring = true).onFirst().performScrollTo().performClick()
+            awaitText("Repeat workout")
+            compose.onNodeWithText("Repeat workout").performClick()
+            awaitText("Warmup")
+            val bar = "Barbell Bench Press"
+            compose.onNodeWithContentDescription("$bar warmup set 1 weight (kg), last time 40").assertExists()
+            for (row in 1..2) compose.onNodeWithContentDescription("$bar set $row weight (kg), last time 75").assertExists()
+            assertTrue(store.load().active!!.exercises.single().sets.all { !it.completed && it.weightKg == null })
+            compose.onNodeWithContentDescription("Complete set 1 for $bar").performScrollTo().performClick()
+            val rows = store.load().active!!.exercises.single().sets
+            assertEquals(75.0, rows[1].weightKg)
+            assertEquals(8, rows[1].reps)
+            assertFalse(rows[0].completed)
+        } finally {
+            activity?.close()
+            store.save(before)
+        }
+    }
+
     @Test fun lastTimeHintsPlateCalculatorAndSummaryRecords() {
         val store = WorkoutStore(context)
         val before = store.load()

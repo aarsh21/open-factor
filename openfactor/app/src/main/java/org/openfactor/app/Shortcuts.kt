@@ -54,11 +54,15 @@ private fun ShortcutIcon(shortcut: WorkoutShortcut, color: ShortcutColor?) {
 
 private fun ShortcutPreferences.moved(from: Int, to: Int) = copy(order = order.toMutableList().apply { add(to, removeAt(from)) })
 
+private fun List<WorkoutShortcut>.offered(photos: Boolean) =
+    filter { it.availableInShortcuts && (photos || it != WorkoutShortcut.PHOTOS) }
+
 @Composable
 internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, onSave: (ShortcutPreferences) -> Unit) {
+    val photos = LocalLarpMode.current?.example == null
     val saver = remember { Saver<ShortcutPreferences, String>(save = { it.json().toString() }, restore = { ShortcutPreferences.decode(JSONObject(it)) }) }
     var draft by rememberSaveable(stateSaver = saver) {
-        mutableStateOf(initial.copy(order = initial.order.filter { it.availableInShortcuts }))
+        mutableStateOf(initial.copy(order = initial.order.offered(photos)))
     }
     var editor by rememberSaveable { mutableStateOf<ShortcutMode>(ShortcutMode.Order) }
     val ordering = editor == ShortcutMode.Order
@@ -73,7 +77,7 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                 editor = if (it) ShortcutMode.Order else ShortcutMode.Color()
             }, Modifier.fillMaxWidth())
             Text(if (ordering) "The first four are the easiest to reach." else "Tap one to give it a color.", color = OF.muted)
-            val visibleOrder = (draft.order + WorkoutShortcut.entries.filterNot { it in draft.order }).filter { it.availableInShortcuts }
+            val visibleOrder = (draft.order + WorkoutShortcut.entries.filterNot { it in draft.order }).offered(photos)
             visibleOrder.forEach { shortcut ->
                 val index = draft.order.indexOf(shortcut)
                 OpenRows(inset = Gutter) {
@@ -101,7 +105,7 @@ internal fun ShortcutEditor(initial: ShortcutPreferences, onCancel: () -> Unit, 
                     }
                 }
             }
-            TextButton({ draft = ShortcutPreferences() }) { Text("Reset shortcuts") }
+            TextButton({ draft = ShortcutPreferences().let { it.copy(order = it.order.offered(photos)) } }) { Text("Reset shortcuts") }
         }
     }
     (editor as? ShortcutMode.Color)?.shortcut?.let { shortcut ->
@@ -145,8 +149,9 @@ private fun AppData.newest(shortcut: WorkoutShortcut, today: LocalDate): String 
 internal fun ShortcutSheet(data: AppData, onClose: () -> Unit, onConfigure: () -> Unit, onAction: (WorkoutShortcut) -> Unit) = FoodSheet(onClose) {
     val today = rememberToday()
     val shortcuts = data.preferences.shortcuts
+    val photos = LocalLarpMode.current?.example == null
     // Food is one touch away for whoever logs it, and last for whoever does not.
-    val actions = shortcuts.order.filter { it.availableInShortcuts }.sortedBy { it == WorkoutShortcut.FOOD && !data.preferences.foodTracking }
+    val actions = shortcuts.order.offered(photos).sortedBy { it == WorkoutShortcut.FOOD && !data.preferences.foodTracking }
     Column(Modifier.verticalScroll(rememberScrollState())) {
         actions.forEachIndexed { index, shortcut ->
             val resumes = shortcut == WorkoutShortcut.EMPTY_WORKOUT && data.active != null

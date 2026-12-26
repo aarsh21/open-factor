@@ -28,10 +28,11 @@ fun BodyDataScreen(
     onMeasurements: (String) -> Unit,
     onPhotos: (String) -> Unit,
     onTakePhoto: (PhotoPosition) -> Unit,
-    photoStore: ProgressPhotoStore,
+    photoStore: ProgressPhotoStore?,
     onCharts: () -> Unit,
 ) {
-    val pages = rememberPagerState(tab) { BodyPages.size }
+    val titles = if (photoStore == null) BodyPages.take(2) else BodyPages
+    val pages = rememberPagerState(tab) { titles.size }
     LaunchedEffect(tab) { if (pages.currentPage != tab) pages.scrollToPage(tab) }
     LaunchedEffect(pages) { snapshotFlow { pages.settledPage }.drop(1).collect(onTab) }
     Column(Modifier.fillMaxSize()) {
@@ -40,10 +41,10 @@ fun BodyDataScreen(
             if (page == 2 && data.preferences.photoPositions().isNotEmpty()) RoundAction(Icons.Rounded.AddPhotoAlternate, "Add photos from your library") { onPhotos("") }
             if (page == 0 && data.scaleWeights.isNotEmpty() || page == 1 && data.bodyMeasurements.isNotEmpty()) RoundAction(Icons.Rounded.ShowChart, "View charts", onCharts)
         }
-        PageTabs(BodyPages, pages)
+        PageTabs(titles, pages)
         HorizontalPager(pages, Modifier.weight(1f)) { page ->
             when (page) {
-                2 -> ProgressPhotoHistory(data.progressPhotos, data.preferences.photoPositions(), photoStore, onTakePhoto, onPhotos)
+                2 -> if (photoStore != null) ProgressPhotoHistory(data.progressPhotos, data.preferences.photoPositions(), photoStore, onTakePhoto, onPhotos)
                 1 -> MeasurementHistory(data, onMeasurements)
                 else -> WeightHistory(data, onWeight)
             }

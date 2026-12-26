@@ -71,10 +71,10 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val data by vm.data.collectAsState()
     var dialog by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
-    val restore = rememberRestore(vm, snackbar, offerUndo)
+    val restore = if (vm.isLarp) null else rememberRestore(vm, snackbar, offerUndo)
     // The tab bar stands on Android's own, which is twice as high with three buttons as with a gesture line.
     val under = (if (onBack == null) 90.dp else 14.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    if (restore.Page(under)) return
+    if (restore?.Page(under) == true) return
     if (dialog.portability) {
         PortabilityScreen(dialog, p, vm, snackbar, under, onOpen = { dialog = it }, onClose = { dialog = if (dialog == SettingsPage.EXPORT) SettingsPage.BACKUP else SettingsPage.ROOT })
         return
@@ -130,14 +130,14 @@ fun SettingsScreen(
             style = MaterialTheme.typography.displaySmall, fontSize = 32.sp, lineHeight = 46.sp,
             fontWeight = FontWeight.Normal, letterSpacing = (-.6).sp,
         )
-        val update = vm.updates.state.collectAsState().value.update
+        val update = if (vm.isLarp) null else vm.updates.state.collectAsState().value.update
         if (update != null) OpenRows { SettingsRow(Icons.Rounded.NewReleases, "Update to ${update.version}", "", onClick = onUpdates) }
         SettingsSection("You") {
             SettingsRow(Icons.Rounded.AccountCircle, "Profile", "") {
                 if (onProfile != null) onProfile() else dialog = SettingsPage.PROFILE
             }
             SettingsRow(Icons.Rounded.MonitorWeight, "Body data", "", onClick = onBodyData)
-            integrationSettings()
+            if (!vm.isLarp) integrationSettings()
         }
         SettingsSection("Training") {
             SettingsRow(Icons.Rounded.FitnessCenter, "Workout logging", "") { dialog = SettingsPage.WORKOUT }
@@ -149,15 +149,16 @@ fun SettingsScreen(
         SettingsSection("Food") {
             SettingsRow(Icons.Rounded.Restaurant, "Food log", if (p.foodTracking) "On" else "Off") { dialog = SettingsPage.FOOD }
             if (p.foodTracking) SettingsRow(Icons.Rounded.Flag, "Food goals", data.nutrition.goals.inWords(), onClick = onFoodGoals)
-            if (p.foodTracking) AiSettingsRow(vm.meals) { dialog = SettingsPage.AI }
+            if (!vm.isLarp && p.foodTracking) AiSettingsRow(vm.meals) { dialog = SettingsPage.AI }
         }
         SettingsSection("App") {
             SettingsRow(Icons.Rounded.Straighten, "Units", "") { dialog = SettingsPage.UNITS }
             SettingsRow(Icons.Rounded.AddCircle, "Shortcuts", "") { dialog = SettingsPage.SHORTCUTS }
             SettingsRow(Icons.Rounded.Contrast, "Appearance", "") { dialog = SettingsPage.THEME }
             SettingsRow(Icons.Rounded.PlayCircle, "Exercise videos", p.videoStreaming.label) { dialog = SettingsPage.VIDEO }
+            LarpSwitch(vm, snackbar)
         }
-        SettingsSection("Data") {
+        if (restore != null) SettingsSection("Data") {
             SyncSettingsRow(vm.sync) { dialog = SettingsPage.SYNC }
             DataPortabilityRows(onOpen = { dialog = it })
             SettingsRow(
@@ -170,12 +171,12 @@ fun SettingsScreen(
             )
         }
         SettingsSection("About") {
-            StorageRecoveryExportRow(vm, snackbar)
+            if (!vm.isLarp) StorageRecoveryExportRow(vm, snackbar)
             OfflineHelpRows(onOpen = { dialog = it })
             SettingsRow(Icons.Rounded.PhotoLibrary, "Exercise media credits", "") {
                 dialog = SettingsPage.MEDIA_CREDITS
             }
-            SettingsRow(Icons.Rounded.NewReleases, "What’s new", "Version ${BuildConfig.VERSION_NAME}", onClick = onUpdates)
+            if (!vm.isLarp) SettingsRow(Icons.Rounded.NewReleases, "What’s new", "Version ${BuildConfig.VERSION_NAME}", onClick = onUpdates)
             SettingsRow(Icons.Rounded.Info, "About", "") {
                 dialog = SettingsPage.ABOUT
             }

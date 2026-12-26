@@ -65,6 +65,8 @@ data class SessionExercise(
     val exerciseName: String? = null,
     /** Columns for an empty repeat of a synced exercise. Local only; v1 carries actuals. */
     val fallbackMetrics: List<SetMetric> = emptyList(),
+    /** Selected workout's placeholders, keyed by the new row IDs. Null for ordinary sessions. */
+    val repeatHints: List<LoggedSet>? = null,
 )
 
 data class Workout(

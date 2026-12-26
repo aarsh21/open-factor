@@ -81,11 +81,13 @@ internal object RecordReader {
         var id: String? = null; var exercise: String? = null; var sets = emptyList<LoggedSet>(); var notes = ""
         var rest: Int? = null; var superset: String? = null; var reviewed = emptySet<String>(); var dismissed = false
         var name: String? = null; var metrics = emptyList<SetMetric>()
+        var hints: List<LoggedSet>? = null
         fields { key ->
             when (key) {
                 "id" -> id = string()
                 "exerciseId" -> exercise = string()
                 "sets" -> sets = list { loggedSet() }
+                "repeatHints" -> hints = list { loggedSet() }
                 "notes" -> notes = string()
                 "restSeconds" -> rest = unlessNull { int() }
                 "supersetId" -> superset = unlessNull { string().also { if (it.isBlank()) unsure() } }
@@ -96,7 +98,7 @@ internal object RecordReader {
                 else -> skip()
             }
         }
-        return SessionExercise(id.present(), exercise.present(), sets, notes, rest, superset, reviewed, dismissed, name, metrics).validateSetLinks()
+        return SessionExercise(id.present(), exercise.present(), sets, notes, rest, superset, reviewed, dismissed, name, metrics, hints).validateSetLinks()
     }
 
     private fun JsonBytes.loggedSet(): LoggedSet {

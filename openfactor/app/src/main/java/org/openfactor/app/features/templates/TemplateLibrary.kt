@@ -1,6 +1,8 @@
 package org.openfactor.app
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +19,7 @@ import androidx.compose.ui.unit.dp
 
 internal class TemplateLibraryActions(
     val onCreate: () -> Unit,
+    val onOpen: (android.net.Uri) -> Unit,
     val onEdit: (Routine) -> Unit,
     /** With the split and the day it was started from, when it was. */
     val onStart: (Routine, String?, Int) -> String?,
@@ -36,6 +39,7 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
     val listState = rememberLazyListState()
     var selection by rememberSaveable { mutableStateOf<SplitSelection>(SplitSelection.Library) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(actions.onOpen) }
     var delete by remember { mutableStateOf<Routine?>(null) }
     fun open(next: SplitSelection) { selection = next; selectedDay = 0; error = null }
     fun start(routine: Routine, split: TemplateSplit? = null) {
@@ -92,6 +96,12 @@ internal fun TemplateLibraryScreen(data: AppData, exercises: List<Exercise>, onB
                         if (data.routines.isNotEmpty()) QuietAction("New split", null, { open(SplitSelection.Edit(newId())) }, Modifier.weight(1f))
                         QuietAction("New template", null, actions.onCreate, Modifier.weight(1f))
                     }
+                }
+                item(key = "open-template") {
+                    TextButton({
+                        try { picker.launch(arrayOf("*/*")) }
+                        catch (_: android.content.ActivityNotFoundException) { error = "Couldn’t open the file picker." }
+                    }) { Text("Open template file") }
                 }
                 val ready = starters.filter { preset -> data.templateSplits.none { it.name == preset.name } }
                 if (ready.isNotEmpty()) item(key = "ready") { SectionTitle("Ready-made splits") }

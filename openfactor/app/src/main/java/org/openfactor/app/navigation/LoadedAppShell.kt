@@ -52,37 +52,39 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
     val scope = rememberCoroutineScope()
     val routeState = rememberSaveableStateHolder()
     val context = LocalContext.current
-    HealthConnectForegroundSync(healthConnectState, vm.commands, enabled = ui.overlay != ShellOverlay.HEALTH)
-    HealthSharing(vm.data) { vm.data.value }
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    StorageRecoveryAlert(vm)
-    val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { vm.refreshNotifications() }
-    LaunchedEffect(activeId) {
-        if (data.active != null && android.os.Build.VERSION.SDK_INT >= 33) {
-            val prefs = context.getSharedPreferences("notification-permission", android.content.Context.MODE_PRIVATE)
-            val access = when {
-                WorkoutNotifications.notificationsAllowed(context) -> NotificationAccess.ALLOWED
-                prefs.getBoolean("requested", false) -> NotificationAccess.ALREADY_ASKED
-                else -> NotificationAccess.ASK
-            }
-            if (access == NotificationAccess.ASK) {
-                prefs.edit().putBoolean("requested", true).apply()
-                notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    if (!vm.isLarp) {
+        HealthConnectForegroundSync(healthConnectState, vm.commands, enabled = ui.overlay != ShellOverlay.HEALTH)
+        HealthSharing(vm.data) { vm.data.value }
+        StorageRecoveryAlert(vm)
+        val notificationPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { vm.refreshNotifications() }
+        LaunchedEffect(activeId) {
+            if (data.active != null && android.os.Build.VERSION.SDK_INT >= 33) {
+                val prefs = context.getSharedPreferences("notification-permission", android.content.Context.MODE_PRIVATE)
+                val access = when {
+                    WorkoutNotifications.notificationsAllowed(context) -> NotificationAccess.ALLOWED
+                    prefs.getBoolean("requested", false) -> NotificationAccess.ALREADY_ASKED
+                    else -> NotificationAccess.ASK
+                }
+                if (access == NotificationAccess.ASK) {
+                    prefs.edit().putBoolean("requested", true).apply()
+                    notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
-    }
-    LaunchedEffect(workoutOpenRequest) {
-        if (workoutOpenRequest > 0 && data.active != null) navigator.navigate(AppScreen.Session())
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) vm.refreshNotifications()
+        LaunchedEffect(workoutOpenRequest) {
+            if (workoutOpenRequest > 0 && data.active != null) navigator.navigate(AppScreen.Session())
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) vm.refreshNotifications()
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
     }
     val keepAlive by remember(vm) { derivedStateOf { data.preferences.keepAlive && navigator.destination is AppScreen.Session && data.active != null &&
         data.onboarding.phase != SetupPhase.REQUIRED } }
@@ -103,7 +105,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
             view.keepScreenOn = original
         }
     }
-    val news by vm.updates.news.collectAsState()
+    val news = if (vm.isLarp) emptyList() else vm.updates.news.collectAsState().value
     val page = when {
         onboardingPending -> LaunchPage.SETUP
         !libraryReady -> LaunchPage.LIBRARY
@@ -136,7 +138,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         return
     }
     if (page == LaunchPage.NEWS) { WhatsNewPoster(news, vm.updates.cameFrom, vm.updates::newsRead); return }
-    if (ui.overlay == ShellOverlay.HEALTH) HealthConnectPanel(data, onClose = { ui.overlay = ShellOverlay.NONE }, onSync = vm.commands::importHealthConnectSync)
+    if (!vm.isLarp && ui.overlay == ShellOverlay.HEALTH) HealthConnectPanel(data, onClose = { ui.overlay = ShellOverlay.NONE }, onSync = vm.commands::importHealthConnectSync)
     if (ui.overlay == ShellOverlay.WEIGHT) QuickWeightSheet(
         data.preferences.pounds,
         onClose = { ui.overlay = ShellOverlay.NONE },
@@ -170,7 +172,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         scheduleUndo(message, canUndo, undo)
     }
     val photos = PhotoActions(vm, LocalFeel.current) { message, canUndo, undo -> scheduleUndo(message, canUndo, undo) }
-    val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
+    val poseCamera = if (vm.isLarp) null else rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
     val ctx = AppShellContext(
         vm = vm,
         dataState = dataState,
@@ -185,10 +187,11 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         poseCamera = poseCamera,
         offerUndo = ::offerUndo,
     )
-    val update by vm.updates.state.collectAsState()
+    val update = if (vm.isLarp) UpdateState.Quiet else vm.updates.state.collectAsState().value
     CompositionLocalProvider(LocalGuideLaunch provides rememberGuideLaunch(), LocalUpdateWaiting provides (update.update != null)) {
         AppShellContent(ctx)
         AppShellOverlays(ctx)
+        IncomingTemplate(ctx)
     }
 }
 

@@ -42,23 +42,10 @@ private fun print(size: Float, weight: FontWeight = FontWeight.Medium) =
 @Composable
 internal fun ReceiptCard(workout: PostedWorkout, shape: ShareShape, ground: ShareGround, built: () -> Float) = Ground(ground, NoShade) {
     val photo = ground.photo != null
-    val room = shape.height - shape.top - shape.bottom + if (photo) 0.dp else 16.dp
     val paper = AppPalette.MONO.colors(dark = false)
     val sets = workout.exercises.size <= WITH_SETS && workout.exercises.sumOf { it.sets.size } <= MOST_SETS
     val shown = if (workout.exercises.size <= LINES) workout.exercises else workout.exercises.take(LINES - 1)
-    Column(Modifier.layout { measurable, room_ ->
-        val sheet = measurable.measure(Constraints.fixedWidth(Paper.roundToPx()))
-        val scale = minOf(1.08f, room.toPx() * (if (photo) .66f else 1f) / sheet.height).coerceAtMost(if (photo) .74f else 1.08f)
-        layout(room_.maxWidth, room_.maxHeight) {
-            val x = if (photo) room_.maxWidth - 12.dp.toPx() - sheet.width * (1 + scale) / 2 else (room_.maxWidth - sheet.width) / 2f
-            val middle = if (photo) shape.height.toPx() - shape.bottom.toPx() - sheet.height * scale / 2 else shape.top.toPx() - 8.dp.toPx() + room.toPx() / 2
-            sheet.placeWithLayer(x.toInt(), (middle - sheet.height / 2f).toInt()) {
-                scaleX = scale; scaleY = scale; rotationZ = if (photo) 3.5f else -2.2f
-                // It comes out of the top edge, the way it is printed.
-                translationY = -(1 - built()) * (middle + sheet.height * scale)
-            }
-        }
-    }.drawBehind { paper(paper.background) }.padding(horizontal = 18.dp).padding(top = 22.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.receiptSheet(shape, photo, built).drawBehind { receiptPaper(paper.background) }.padding(horizontal = 18.dp).padding(top = 22.dp, bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val ink = paper.content
         FitText(workout.name, PosterTitle.copy(fontSize = 42.sp), color = ink)
         val timed = workout.total.words.startsWith("minute")
@@ -82,13 +69,29 @@ internal fun ReceiptCard(workout: PostedWorkout, shape: ShareShape, ground: Shar
     }
 }
 
+/** Measure the entire roll without a height limit before fitting it to the picture, including the last line of type. */
+internal fun Modifier.receiptSheet(shape: ShareShape, photo: Boolean, built: () -> Float) = layout { measurable, room_ ->
+    val room = shape.height - shape.top - shape.bottom + if (photo) 0.dp else 16.dp
+    val sheet = measurable.measure(Constraints.fixedWidth(Paper.roundToPx()))
+    val scale = minOf(1.08f, room.toPx() * (if (photo) .66f else 1f) / sheet.height).coerceAtMost(if (photo) .74f else 1.08f)
+    layout(room_.maxWidth, room_.maxHeight) {
+        val x = if (photo) room_.maxWidth - 12.dp.toPx() - sheet.width * (1 + scale) / 2 else (room_.maxWidth - sheet.width) / 2f
+        val middle = if (photo) shape.height.toPx() - shape.bottom.toPx() - sheet.height * scale / 2 else shape.top.toPx() - 8.dp.toPx() + room.toPx() / 2
+        sheet.placeWithLayer(x.toInt(), (middle - sheet.height / 2f).toInt()) {
+            scaleX = scale; scaleY = scale; rotationZ = if (photo) 3.5f else -2.2f
+            // It comes out of the top edge, the way it is printed.
+            translationY = -(1 - built()) * (middle + sheet.height * scale)
+        }
+    }
+}
+
 @Composable
-private fun Perforation(ink: Color) = Canvas(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp)) {
+internal fun Perforation(ink: Color) = Canvas(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp)) {
     drawLine(ink, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.4.dp.toPx(), 3.4.dp.toPx())))
 }
 
 /** White paper torn off at both ends, lying a little above what is under it. */
-private fun DrawScope.paper(colour: Color) {
+internal fun DrawScope.receiptPaper(colour: Color) {
     repeat(SHADOW) { at ->
         val out = (at - 2) * 1.2.dp.toPx()
         drawRoundRect(Color.Black.copy(alpha = .022f * (1 - at / SHADOW.toFloat())), Offset(-out, 9.dp.toPx() - out), Size(size.width + out * 2, size.height + out * 2), CornerRadius(maxOf(out, 0f) * 1.6f + 2.dp.toPx()))

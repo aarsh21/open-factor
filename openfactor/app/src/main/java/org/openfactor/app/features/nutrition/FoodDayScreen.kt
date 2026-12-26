@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,7 +71,18 @@ internal fun FoodDayScreen(
                         onSave = { panel = DayPanel.Name(meal) }, onDelete = { actions.deleteWithUndo(day.meal(meal)) })
                 }
             }
+            if (day.entries.isNotEmpty()) item {
+                TextButton({ panel = DayPanel.Share }, Modifier.padding(start = 6.dp, top = 12.dp)) {
+                    Icon(Icons.Rounded.Share, null, Modifier.size(18.dp), tint = OF.foodMark)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Share day", color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
     }
+    if (panel == DayPanel.Share) {
+        if (day.entries.isEmpty()) LaunchedEffect(Unit) { panel = DayPanel.Log }
+        else ShareFoodPage(day) { panel = DayPanel.Log }
     }
     if (panel == DayPanel.Nutrients) FoodNutrientSheet(date.dayTitle(today), day.totals, log, date, onGoals = { panel = DayPanel.Log; onGoals() }) { panel = DayPanel.Log }
     (panel as? DayPanel.Copy)?.meal?.let { meal ->
@@ -147,6 +159,7 @@ internal fun EntryLine(entry: FoodEntry, modifier: Modifier = Modifier, /** Whil
 private sealed interface DayPanel : java.io.Serializable {
     data object Log : DayPanel
     data object Nutrients : DayPanel
+    data object Share : DayPanel
     data class Name(val meal: Meal) : DayPanel
     data class Copy(val meal: Meal) : DayPanel
 }
