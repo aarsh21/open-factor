@@ -32,6 +32,8 @@ restore** opens the same list for a whole backup, or for a recovery export.
 - A workout or template brings the exercises somebody made for it. Without them
   in the file, it keeps their names.
 - Photos are only added. A pose that has a picture keeps it.
+- Food notes are only added too. A setting the file's version did not have stays.
+- A finished workout whose correction is still open is left alone.
 - Steps stay within the last 30 days, and a day never loses steps.
 - What is in the file and is not taken, such as those photos and older steps, is
   named on the page: somebody may delete the file after reading it.
@@ -42,7 +44,9 @@ Food is written by name for people. Since 0.26 each food record also has
 `record`, itself exactly as a backup holds it. Files from before that are put
 together from what is readable: the numbers and amounts are right, a recipe comes
 back as a food of its own, and logged food counts as an estimate because the file
-does not say where its numbers came from. Workout notes, sets by exercise and sets
+does not say where its numbers came from. Such a record has no id, so it is told by its
+date, meal, moment and name: it never stands beside the one it came from, whichever
+file is restored first. Programs from before 0.23 come back as splits. Workout notes, sets by exercise and sets
 by muscle need the finished workouts in the same file.
 
 ## Recovered controls do not establish executed outcomes
