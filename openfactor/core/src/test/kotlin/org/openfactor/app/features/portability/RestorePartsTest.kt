@@ -139,14 +139,36 @@ class RestorePartsTest {
         assertEquals(12_000L, back.dailySteps.last().count)
         assertEquals(3, back.dailySteps.size)
         val later = now.copy(healthConnect = now.healthConnect.copy(firstDate = today.plusDays(60), lastDate = today.plusDays(60), dailySteps = emptyList()))
-        assertEquals(later.healthConnect, later.plus(file()).data.healthConnect)
+        val none = later.plus(file())
+        assertEquals(later.healthConnect, none.data.healthConnect)
+        none.changes.single { it.part == RestorePart.STEPS }.let { assertEquals("days too old for the app are not called here", it.total, it.left) }
     }
 
     @Test fun picturesAreAddedAndNeverSwapped() {
         fun record(vararg photos: Pair<PhotoPosition, Char>) = ProgressPhotoRecord("p", today, photos.associate { it.first to it.second.toString().repeat(64) })
         val now = AppData(progressPhotos = listOf(record(PhotoPosition.FRONT to 'a')))
-        val back = now.plus(BackupContents.whole(AppData(progressPhotos = listOf(record(PhotoPosition.FRONT to 'b', PhotoPosition.SIDE to 'c')))), setOf(RestorePart.PHOTOS)).data
-        assertEquals(record(PhotoPosition.FRONT to 'a', PhotoPosition.SIDE to 'c'), back.progressPhotos.single())
+        val back = now.plus(BackupContents.whole(AppData(progressPhotos = listOf(record(PhotoPosition.FRONT to 'b', PhotoPosition.SIDE to 'c')))), setOf(RestorePart.PHOTOS))
+        assertEquals(record(PhotoPosition.FRONT to 'a', PhotoPosition.SIDE to 'c'), back.data.progressPhotos.single())
+        assertEquals(RestoreChange(RestorePart.PHOTOS, "2 progress photos", 2, added = 1, replaced = 0, left = 1), back.changes.single())
+    }
+
+    @Test fun onlyANewAppHasNothingToLose() {
+        val all = setOf("dumbbell", "barbell")
+        val new = AppData(onboarding = OnboardingState(completed = true), gyms = listOf(GymProfile(name = "Everything gym", equipmentIds = all)), preferences = Preferences(pounds = true))
+        assertTrue(AppData().nothingToLose(all) && new.nothingToLose(all))
+        val set = listOf(
+            new.copy(gyms = new.gyms.map { it.copy(equipmentIds = setOf("dumbbell")) }), new.copy(gyms = new.gyms + GymProfile(name = "Home")),
+            new.copy(nutrition = NutritionLog(goals = NutritionGoals(2100, 95))), new.copy(preferences = Preferences(displayName = "Me")), new.copy(preferences = Preferences(stepGoal = 8000)),
+            new.copy(onboarding = new.onboarding.copy(heightCm = "172")), new.copy(favorites = setOf("row")), new.copy(exerciseDefaults = mapOf("row" to ExerciseDefaults())),
+            new.copy(routines = listOf(Routine("r", "Day", listOf("row")))), new.copy(active = workout("w", 1)),
+        )
+        set.forEachIndexed { at, app -> assertFalse("$at", app.nothingToLose(all)) }
+    }
+
+    @Test fun aProfileWithoutANameIsStillSomebodys() {
+        val now = AppData(onboarding = OnboardingState(heightCm = "180"))
+        val change = now.plus(BackupContents.whole(AppData(onboarding = OnboardingState(heightCm = "172"))), setOf(RestorePart.PROFILE)).changes.single()
+        assertEquals(0 to 1, change.added to change.replaced)
     }
 
     @Test fun theGymEveryPhoneStartsWithIsNotDoubled() {

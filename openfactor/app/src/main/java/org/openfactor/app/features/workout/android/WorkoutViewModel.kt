@@ -244,6 +244,8 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     internal fun restoreChanges(backup: PreparedPhotoBackup): List<RestoreChange> = data.value.restoreChanges(backup.contents, catalogIds())
 
+    internal fun nothingToLose(data: AppData): Boolean = data.nothingToLose(equipmentCatalog.prefill("everything"))
+
     private fun catalogIds() = catalog.mapTo(HashSet()) { it.id }
 
     fun export(output: OutputStream) {

@@ -13,7 +13,18 @@ fun AppData.whatIsSaved(): List<String> = listOf(
     customExercises.size to ("exercise of your own" to "exercises of your own"),
 ).filter { it.first > 0 }.map { (count, name) -> count.counted(name.first, name.second) }
 
-internal fun Int.counted(one: String, many: String): String = "%,d ".format(java.util.Locale.ROOT, this) + if (this == 1) one else many
+/**
+ * Whether a whole backup can take the place of this without a loss. The gym every phone starts with, which has
+ * [everything], is none, and neither is how the app looks.
+ */
+fun AppData.nothingToLose(everything: Set<String>): Boolean = whatIsSaved().isEmpty() && active == null && workoutDraft == null && programs.isEmpty() && programDraft == null &&
+    templateSplits.isEmpty() && favorites.isEmpty() && exerciseDefaults.isEmpty() && nutrition == NutritionLog() &&
+    preferences.stepGoal == null && preferences.foodNotes.isEmpty() && profileUnset() &&
+    gyms.map { it.copy(id = "") } in listOf(emptyList(), listOf(GymProfile("", "Everything gym", equipmentIds = everything)))
+
+internal fun AppData.profileUnset() = preferences.displayName == NO_NAME && preferences.weeklyWorkoutGoal == null && onboarding.gender == ProfileGender.UNSPECIFIED && onboarding.heightCm.isBlank()
+
+fun Int.counted(one: String, many: String): String = "%,d ".format(java.util.Locale.ROOT, this) + if (this == 1) one else many
 
 /** "2 workouts, 5 weigh-ins and 1 template" */
 fun List<String>.inWords(): String = if (size < 2) joinToString() else dropLast(1).joinToString(", ") + " and " + last()

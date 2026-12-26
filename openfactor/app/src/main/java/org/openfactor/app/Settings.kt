@@ -64,7 +64,7 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     onFoodGoals: () -> Unit = {},
     onUpdates: () -> Unit = {},
-    offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
+    offerUndo: OfferUndo,
     integrationSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current

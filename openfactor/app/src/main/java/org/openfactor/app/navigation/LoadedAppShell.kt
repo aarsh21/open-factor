@@ -143,7 +143,7 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
         onSave = { vm.commands.saveScaleWeight(it); ui.overlay = ShellOverlay.NONE },
     )
     val undoOwner = remember { UndoOwner() }
-    fun scheduleUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean): kotlinx.coroutines.Job {
+    fun scheduleUndo(message: String, canUndo: (AppData) -> Boolean, undo: suspend () -> Boolean): kotlinx.coroutines.Job {
         undoOwner.job?.cancel()
         return scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -166,10 +166,10 @@ internal fun LoadedOpenFactorApp(vm: WorkoutViewModel, workoutOpenRequest: Int) 
             }
         }.also { undoOwner.job = it }
     }
-    fun offerUndo(message: String, canUndo: (AppData) -> Boolean, undo: () -> Boolean) {
+    fun offerUndo(message: String, canUndo: (AppData) -> Boolean, undo: suspend () -> Boolean) {
         scheduleUndo(message, canUndo, undo)
     }
-    val photos = PhotoActions(vm, LocalFeel.current, ::scheduleUndo)
+    val photos = PhotoActions(vm, LocalFeel.current) { message, canUndo, undo -> scheduleUndo(message, canUndo, undo) }
     val poseCamera = rememberPoseCamera(vm.photoStore, { scope.launch { snackbar.showSnackbar(it) } }) { position, reference -> photos.keep(position, reference) }
     val ctx = AppShellContext(
         vm = vm,

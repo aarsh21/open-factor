@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,8 +31,7 @@ internal sealed interface RestoreStep {
     data object Idle : RestoreStep
     data object Picking : RestoreStep
     data object Reading : RestoreStep
-    /** [empty]: nothing in the app would be lost. */
-    class Choosing(val file: PreparedPhotoBackup, val changes: List<RestoreChange>, val empty: Boolean) : RestoreStep
+    class Choosing(val file: PreparedPhotoBackup, val changes: List<RestoreChange>) : RestoreStep
     data object Restoring : RestoreStep
 }
 
@@ -42,7 +42,7 @@ internal class RestoreFlow(
     private val state: MutableState<RestoreStep>,
     private val open: () -> Unit,
     private val say: suspend (String) -> Unit,
-    private val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
+    private val offerUndo: OfferUndo,
 ) {
     private var step by state
     val busy get() = step != RestoreStep.Idle
@@ -69,7 +69,7 @@ internal class RestoreFlow(
             var file: PreparedPhotoBackup? = null
             try {
                 file = read(uri)
-                val ready = RestoreStep.Choosing(file, vm.restoreChanges(file), vm.data.value.whatIsSaved().isEmpty() && vm.data.value.active == null)
+                val ready = RestoreStep.Choosing(file, vm.restoreChanges(file))
                 withContext(Dispatchers.Main) { step = ready; file = null }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -102,8 +102,8 @@ internal class RestoreFlow(
 
     private fun add(chosen: List<RestoreChange>) = restore({ file -> vm.restoreParts(file, chosen.mapTo(HashSet()) { it.part }) }) { undo ->
         val message = if (chosen.size > 2) "Restored" else "Restored ${chosen.map { it.inSentence() }.inWords()}"
-        if (undo == null) say("Everything was already in the app")
-        else offerUndo(message, undo::possible) { runPersistenceAction { vm.commands.undoRestore(undo) } }
+        if (undo == null) say("Nothing was new")
+        else offerUndo(message, undo::possible) { withContext(Dispatchers.IO + NonCancellable) { runPersistenceAction { vm.commands.undoRestore(undo) } } }
     }
 
     /** True while the file is on screen instead of the page it was picked from. */
@@ -111,13 +111,16 @@ internal class RestoreFlow(
     fun Page(under: Dp): Boolean {
         if (step == RestoreStep.Restoring) BusyDialog("Restoring backup…", "Keep Open Factor open until the restore finishes.")
         val choosing = step as? RestoreStep.Choosing ?: return false
-        RestoreScreen(choosing.file.contents, choosing.changes, choosing.empty, under, ::replace, ::add, ::close)
+        // A sync can bring something while the page is open, and then there is something to lose.
+        val data by vm.data.collectAsState()
+        val empty = remember(data) { vm.nothingToLose(data) }
+        RestoreScreen(choosing.file.contents, choosing.changes, empty, under, ::replace, ::add, ::close)
         return true
     }
 }
 
 @Composable
-internal fun rememberRestore(vm: WorkoutViewModel, snackbar: SnackbarHostState, offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit): RestoreFlow {
+internal fun rememberRestore(vm: WorkoutViewModel, snackbar: SnackbarHostState, offerUndo: OfferUndo): RestoreFlow {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val offer by rememberUpdatedState(offerUndo)

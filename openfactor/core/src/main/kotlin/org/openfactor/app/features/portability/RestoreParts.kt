@@ -1,7 +1,10 @@
 package org.openfactor.app
 
-/** What putting back one part does: [added] is new to the app, [replaced] was there and is different in the file. */
-data class RestoreChange(val part: RestorePart, val name: String, val added: Int, val replaced: Int) {
+/**
+ * What putting back one part does: [added] is new to the app, [replaced] was there and is different in the file, and
+ * [left] is in the file only and stays there. [total] is how many the file has.
+ */
+data class RestoreChange(val part: RestorePart, val name: String, val total: Int, val added: Int, val replaced: Int, val left: Int = 0) {
     val any: Boolean get() = added + replaced > 0
 }
 
@@ -40,16 +43,16 @@ private fun <T> Joined<T>.inOrder(order: Comparator<T>): List<T> = if (added == 
 
 private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<String>): Pair<AppData, RestoreChange> {
     val theirs = file.data
-    fun <T> change(joined: Joined<T>, name: String) = RestoreChange(part, name, joined.added, joined.replaced)
+    fun <T> change(joined: Joined<T>, total: Int, one: String, many: String, left: Int = 0) = RestoreChange(part, total.counted(one, many), total, joined.added, joined.replaced, left)
     /** For what there is one of: [new] when nothing was set before. */
-    fun one(next: AppData, name: String, new: Boolean) = next to RestoreChange(part, name, if (next != this && new) 1 else 0, if (next != this && !new) 1 else 0)
+    fun one(next: AppData, name: String, new: Boolean) = next to RestoreChange(part, name, 1, if (next != this && new) 1 else 0, if (next != this && !new) 1 else 0)
     return when (part) {
         RestorePart.WORKOUTS -> {
             val own = withExercisesOf(theirs, theirs.history.flatMapTo(HashSet()) { workout -> workout.exercises.map { it.exerciseId } })
             val known = catalog + own.customExercises.map { it.id }
             val saved = theirs.history.filter { it.finishedAt != null && it.id != active?.id }.map { it.named(file.exerciseNames, known) }
             val joined = history.join(saved, { it.id }) { mine, workout -> workout.meeting(mine, notes = file.noted == null || workout.id in file.noted) }
-            own.copy(history = joined.inOrder(compareByDescending { it.startedAt })) to change(joined, theirs.history.size.counted("workout", "workouts"))
+            own.copy(history = joined.inOrder(compareByDescending { it.startedAt })) to change(joined, theirs.history.size, "workout", "workouts")
         }
         RestorePart.TEMPLATES -> {
             val own = withExercisesOf(theirs, theirs.routines.flatMapTo(HashSet()) { it.exerciseIds })
@@ -60,20 +63,20 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
                 if (templateSplits.isEmpty()) it.copy(nextSplitId = theirs.nextSplitId, splitPlace = theirs.splitPlace) else it
             }
             next to RestoreChange(part, listOf(theirs.routines.size.counted("template", "templates"), theirs.templateSplits.size.counted("split", "splits"))
-                .take(if (theirs.templateSplits.isEmpty()) 1 else 2).inWords(), routines.added + splits.added, routines.replaced + splits.replaced)
+                .take(if (theirs.templateSplits.isEmpty()) 1 else 2).inWords(), theirs.routines.size + theirs.templateSplits.size, routines.added + splits.added, routines.replaced + splits.replaced)
         }
         RestorePart.OWN_EXERCISES -> customExercises.join(theirs.customExercises, { it.id }).let {
-            copy(customExercises = it.all) to change(it, theirs.customExercises.size.counted("exercise of your own", "exercises of your own"))
+            copy(customExercises = it.all) to change(it, theirs.customExercises.size, "exercise of your own", "exercises of your own")
         }
         RestorePart.FOOD_LOG -> nutrition.entries.join(theirs.nutrition.entries.recognised(nutrition.entries, { it.id }, ReadableFood::looks), { it.id }).let {
             val order = compareBy<FoodEntry>({ entry -> entry.date }, { entry -> entry.loggedAt })
-            showingFood(it.added > 0).copy(nutrition = nutrition.copy(entries = it.inOrder(order))) to change(it, theirs.nutrition.entries.size.counted("food eaten", "foods eaten"))
+            showingFood(it.added > 0).copy(nutrition = nutrition.copy(entries = it.inOrder(order))) to change(it, theirs.nutrition.entries.size, "food eaten", "foods eaten")
         }
         RestorePart.OWN_FOODS -> {
             val foods = nutrition.foods.join(theirs.nutrition.foods.recognised(nutrition.foods, { it.id }, ReadableFood::looks), { it.id })
             val meals = nutrition.meals.join(theirs.nutrition.meals.recognised(nutrition.meals, { it.id }, ReadableFood::looks), { it.id })
             showingFood(foods.added + meals.added > 0).copy(nutrition = nutrition.copy(foods = foods.all, meals = meals.all)) to
-                RestoreChange(part, (theirs.nutrition.foods.size + theirs.nutrition.meals.size).counted("food or meal of your own", "foods and meals of your own"), foods.added + meals.added, foods.replaced + meals.replaced)
+                RestoreChange(part, (theirs.nutrition.foods.size + theirs.nutrition.meals.size).counted("food or meal of your own", "foods and meals of your own"), theirs.nutrition.foods.size + theirs.nutrition.meals.size, foods.added + meals.added, foods.replaced + meals.replaced)
         }
         RestorePart.FOOD_GOALS -> {
             val mine = nutrition.goals; val saved = theirs.nutrition.goals
@@ -86,25 +89,33 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
         RestorePart.WEIGHT -> {
             // Health Connect gives one reading a day. The one that is here is as good as the one in the file.
             val days = scaleWeights.mapTo(HashSet()) { it.date }; val ids = scaleWeights.mapTo(HashSet()) { it.id }
-            val joined = scaleWeights.join(theirs.scaleWeights.filterNot { !it.owner.manual && it.id !in ids && it.date in days }, { it.id })
-            copy(scaleWeights = joined.inOrder(compareByDescending { it.date })) to change(joined, theirs.scaleWeights.size.counted("weigh-in", "weigh-ins"))
+            val (left, saved) = theirs.scaleWeights.partition { !it.owner.manual && it.id !in ids && it.date in days }
+            val joined = scaleWeights.join(saved, { it.id })
+            val same = scaleWeights.mapTo(HashSet()) { it.date to it.weightKg }
+            copy(scaleWeights = joined.inOrder(compareByDescending { it.date })) to change(joined, theirs.scaleWeights.size, "weigh-in", "weigh-ins", left.count { (it.date to it.weightKg) !in same })
         }
         RestorePart.MEASUREMENTS -> bodyMeasurements.join(theirs.bodyMeasurements, { it.id }).let { joined ->
-            copy(bodyMeasurements = joined.inOrder(compareByDescending { it.date })) to change(joined, theirs.bodyMeasurements.size.counted("day of measurements", "days of measurements"))
+            copy(bodyMeasurements = joined.inOrder(compareByDescending { it.date })) to change(joined, theirs.bodyMeasurements.size, "day of measurements", "days of measurements")
         }
         // A picture is never swapped for another one: that would delete the only copy.
         RestorePart.PHOTOS -> progressPhotos.join(theirs.progressPhotos, { it.id }) { mine, saved -> mine.copy(photos = saved.photos + mine.photos, notes = mine.notes.ifBlank { saved.notes }) }.let { joined ->
-            copy(progressPhotos = joined.inOrder(compareByDescending { it.date })) to change(joined, theirs.progressPhotos.sumOf { it.photos.size }.counted("progress photo", "progress photos"))
+            copy(progressPhotos = joined.inOrder(compareByDescending { it.date })) to run {
+                // Counted in pictures: a day that gains one is no day replaced.
+                val here = progressPhotos.associate { it.id to it.photos }
+                val pictures = theirs.progressPhotos.flatMap { day -> day.photos.map { (pose, picture) -> here[day.id]?.get(pose) to picture } }
+                val new = pictures.count { it.first == null }
+                RestoreChange(part, pictures.size.counted("progress photo", "progress photos"), pictures.size, new, if (new == 0) joined.replaced else 0, pictures.count { (mine, saved) -> mine != null && mine != saved })
+            }
         }
         RestorePart.STEPS -> healthConnect.withSteps(theirs.healthConnect).let { joined ->
-            copy(healthConnect = joined.first) to change(joined.second, theirs.healthConnect.dailySteps.size.counted("day of steps", "days of steps"))
+            copy(healthConnect = joined.first) to change(joined.second, theirs.healthConnect.dailySteps.size, "day of steps", "days of steps", left = theirs.healthConnect.dailySteps.map { it.date }.minus(joined.first.dailySteps.mapTo(HashSet()) { it.date }).size)
         }
         RestorePart.PROFILE -> one(copy(
             preferences = preferences.copy(displayName = theirs.preferences.displayName.takeUnless { it == NO_NAME } ?: preferences.displayName,
                 weeklyWorkoutGoal = theirs.preferences.weeklyWorkoutGoal ?: preferences.weeklyWorkoutGoal),
             onboarding = onboarding.copy(gender = theirs.onboarding.gender.takeUnless { it == ProfileGender.UNSPECIFIED } ?: onboarding.gender,
                 heightCm = theirs.onboarding.heightCm.ifBlank { onboarding.heightCm }),
-        ), "Profile", preferences.displayName == NO_NAME)
+        ), "Profile", profileUnset())
         RestorePart.SETTINGS -> one(copy(preferences = PreferencesCodec.overlay(preferences, file.settings)), "Settings", new = false)
         RestorePart.EXERCISE_SETTINGS -> one(copy(exerciseDefaults = exerciseDefaults + theirs.exerciseDefaults, favorites = favorites + theirs.favorites),
             "Exercise settings", exerciseDefaults.keys.none { it in theirs.exerciseDefaults })
@@ -113,7 +124,7 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
             fun GymProfile.looks() = copy(id = "")
             val here = gyms.mapTo(HashSet()) { it.looks() }; val ids = gyms.mapTo(HashSet()) { it.id }
             val joined = gyms.join(theirs.gyms.filterNot { it.id !in ids && it.looks() in here }, { it.id })
-            copy(gyms = joined.all) to change(joined, theirs.gyms.size.counted("gym", "gyms"))
+            copy(gyms = joined.all) to change(joined, theirs.gyms.size, "gym", "gyms")
         }
     }
 }

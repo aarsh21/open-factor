@@ -191,6 +191,26 @@ class BackupExportJourneyTest {
         assertEquals(phone.scaleWeights to phone.history, back.scaleWeights to back.history)
     }
 
+    @Test fun turningThePhoneDoesNotGiveTheNextFileTheChoicesOfTheLast() {
+        val someone = someone("", "").copy(progressPhotos = emptyList())
+        file.outputStream().use { photos.export(someone, it) }
+        // Goals are something to lose too, even before anything is logged.
+        store.save(AppData(onboarding = OnboardingState(completed = true), nutrition = NutritionLog(goals = NutritionGoals(1800))))
+        ActivityScenario.launch(MainActivity::class.java).use { activity ->
+            tap("Settings"); tap("Restore backup")
+            await("Replace everything")
+            activity.recreate()
+            await("Restore backup")
+            file.writeText("""{"format":"open-factor-scoped-export","formatVersion":1,"timeFrame":"ALL_TIME","data":{"workouts":[{"id":"r2","name":"Lower","exerciseIds":["row"],"prescriptions":[]}]}}""")
+            tap("Restore backup")
+            await("1 template")
+            compose.onNode(hasText("1 template") and isToggleable()).assertIsOn()
+            tap("Restore"); await("Restored 1 template")
+        }
+        assertEquals("Lower", store.load().routines.single().name)
+        assertEquals(1800, store.load().nutrition.goals.kcal)
+    }
+
     /** What a file saved by 0.21 to 0.25 looks like, trimmed to one workout. */
     @Test fun aFileFromBeforeItCouldBeRestoredIsRead() {
         file.writeText("""{"format":"open-factor-scoped-export","formatVersion":1,"timeFrame":"ALL_TIME","policy":"Not a restorable backup.","data":{

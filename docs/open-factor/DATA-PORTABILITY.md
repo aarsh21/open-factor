@@ -33,6 +33,8 @@ restore** opens the same list for a whole backup, or for a recovery export.
   in the file, it keeps their names.
 - Photos are only added. A pose that has a picture keeps it.
 - Steps stay within the last 30 days, and a day never loses steps.
+- What is in the file and is not taken, such as those photos and older steps, is
+  named on the page: somebody may delete the file after reading it.
 - A workout in progress and drafts are not touched. With sync on, what was added
   goes up like any other change. Replacing the app still disconnects sync.
 
