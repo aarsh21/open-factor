@@ -1,5 +1,9 @@
 package org.openfactor.app
 
+import java.time.LocalDate
+import java.util.Collections
+import java.util.IdentityHashMap
+
 /**
  * What putting back one part does: [added] is new to the app, [replaced] was there and is different in the file, and
  * [left] is in the file only and stays there. [total] is how many the file has.
@@ -50,9 +54,11 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
         RestorePart.WORKOUTS -> {
             val own = withExercisesOf(theirs, theirs.history.flatMapTo(HashSet()) { workout -> workout.exercises.map { it.exerciseId } })
             val known = catalog + own.customExercises.map { it.id }
-            val saved = theirs.history.filter { it.finishedAt != null && it.id != active?.id }.map { it.named(file.exerciseNames, known) }
-            val joined = history.join(saved, { it.id }) { mine, workout -> workout.meeting(mine, notes = file.noted == null || workout.id in file.noted) }
-            own.copy(history = joined.inOrder(compareByDescending { it.startedAt })) to change(joined, theirs.history.size, "workout", "workouts")
+            // A correction somebody is still typing can only be saved onto the workout it was begun on.
+            val (edited, others) = theirs.history.partition { it.id == pastWorkoutEdit?.original?.id }
+            val saved = others.filter { it.finishedAt != null && it.id != active?.id }.map { it.named(file.exerciseNames, known) }
+            val joined = history.join(saved, { it.id }) { mine, workout -> workout.meeting(mine, known, notes = file.noted == null || workout.id in file.noted) }
+            own.copy(history = joined.inOrder(compareByDescending { it.startedAt })) to change(joined, theirs.history.size, "workout", "workouts", left = edited.size)
         }
         RestorePart.TEMPLATES -> {
             val own = withExercisesOf(theirs, theirs.routines.flatMapTo(HashSet()) { it.exerciseIds })
@@ -68,13 +74,13 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
         RestorePart.OWN_EXERCISES -> customExercises.join(theirs.customExercises, { it.id }).let {
             copy(customExercises = it.all) to change(it, theirs.customExercises.size, "exercise of your own", "exercises of your own")
         }
-        RestorePart.FOOD_LOG -> nutrition.entries.join(theirs.nutrition.entries.recognised(nutrition.entries, { it.id }, ReadableFood::looks), { it.id }).let {
+        RestorePart.FOOD_LOG -> nutrition.entries.joinFood(theirs.nutrition.entries, { it.id }, { entry, id -> entry.copy(id = id) }, listOf(ReadableFood::looksExactly, ReadableFood::looks), ReadableFood::amountOf).let {
             val order = compareBy<FoodEntry>({ entry -> entry.date }, { entry -> entry.loggedAt })
             showingFood(it.added > 0).copy(nutrition = nutrition.copy(entries = it.inOrder(order))) to change(it, theirs.nutrition.entries.size, "food eaten", "foods eaten")
         }
         RestorePart.OWN_FOODS -> {
-            val foods = nutrition.foods.join(theirs.nutrition.foods.recognised(nutrition.foods, { it.id }, ReadableFood::looks), { it.id })
-            val meals = nutrition.meals.join(theirs.nutrition.meals.recognised(nutrition.meals, { it.id }, ReadableFood::looks), { it.id })
+            val foods = nutrition.foods.joinFood(theirs.nutrition.foods, { it.id }, { food, id -> food.copy(id = id) }, listOf(ReadableFood::looks))
+            val meals = nutrition.meals.joinFood(theirs.nutrition.meals, { it.id }, { meal, id -> meal.copy(id = id) }, listOf(ReadableFood::looks))
             showingFood(foods.added + meals.added > 0).copy(nutrition = nutrition.copy(foods = foods.all, meals = meals.all)) to
                 RestoreChange(part, (theirs.nutrition.foods.size + theirs.nutrition.meals.size).counted("food or meal of your own", "foods and meals of your own"), theirs.nutrition.foods.size + theirs.nutrition.meals.size, foods.added + meals.added, foods.replaced + meals.replaced)
         }
@@ -143,23 +149,47 @@ private fun Workout.named(names: Map<String, String>, known: Set<String>): Worko
     else copy(exercises = exercises.map { if (it.exerciseId in known) it else it.copy(exerciseName = it.exerciseName ?: names[it.exerciseId]) })
 
 /** This workout from the file, beside [mine] of the same id. What the file does not say, or only one phone knows, is no difference. */
-private fun Workout.meeting(mine: Workout, notes: Boolean): Workout {
+private fun Workout.meeting(mine: Workout, known: Set<String>, notes: Boolean): Workout {
     val entries = mine.exercises.associateBy { it.id }
     return copy(restUntil = mine.restUntil, selectedExerciseId = mine.selectedExerciseId, notes = if (notes) this.notes else mine.notes, exercises = exercises.map { entry ->
         val here = entries[entry.id]?.takeIf { it.exerciseId == entry.exerciseId } ?: return@map entry
-        entry.copy(exerciseName = here.exerciseName, fallbackMetrics = here.fallbackMetrics, lastNoteDismissed = here.lastNoteDismissed, notes = if (notes) entry.notes else here.notes)
+        entry.copy(exerciseName = here.exerciseName ?: entry.exerciseName.takeIf { entry.exerciseId !in known }, fallbackMetrics = here.fallbackMetrics, lastNoteDismissed = here.lastNoteDismissed, notes = if (notes) entry.notes else here.notes)
     })
 }
 
-/** Older files leave out the id. A record that looks the same as one that is here is that one. */
-private fun <T> List<T>.recognised(here: List<T>, id: (T) -> String, looks: (T) -> Any): List<T> {
-    if (all { ReadableFood.known(id(it)) }) return this
-    val known = here.groupByTo(HashMap(), looks)
-    return map { saved -> if (ReadableFood.known(id(saved))) saved else known[looks(saved)]?.removeFirstOrNull() ?: saved }
+/**
+ * Files from before 0.26 leave out the id of food, so it is told by how it looks: an older file's record is the one that
+ * is here, and what came from an older file takes the id a newer one has for it.
+ */
+private fun <T> List<T>.joinFood(theirs: List<T>, id: (T) -> String, named: (T, String) -> T, looks: List<(T) -> Any>, meet: (T, T) -> T = { mine, _ -> mine }): Joined<T> {
+    val here = mapTo(HashSet(), id); val there = theirs.mapTo(HashSet(), id)
+    val (exact, readable) = theirs.filter { id(it) !in here }.partition { ReadableFood.known(id(it)) }
+    val (own, restored) = filter { id(it) !in there }.partition { ReadableFood.known(id(it)) }
+    val same = pairs(readable, own, looks); val renamed = pairs(restored, exact, looks)
+    val mine = if (renamed.isEmpty()) this else map { record -> renamed[record]?.let { named(record, id(it)) } ?: record }
+    val joined = mine.join(if (same.isEmpty()) theirs else theirs.map { saved -> same[saved]?.let { meet(it, saved) } ?: saved }, id)
+    // An exact record that says no more than the one it takes over still brings the id.
+    return if (renamed.isNotEmpty() && joined.added + joined.replaced == 0) Joined(mine, 0, renamed.size) else joined
+}
+
+/** Who of [these] is who of [those]. The first of [looks] is asked about everybody before the next. */
+private fun <T> pairs(these: List<T>, those: List<T>, looks: List<(T) -> Any>): Map<T, T> {
+    val found = IdentityHashMap<T, T>()
+    if (these.isEmpty() || those.isEmpty()) return found
+    val taken = Collections.newSetFromMap(IdentityHashMap<T, Boolean>())
+    for (look in looks) {
+        val free = those.filterNot(taken::contains).groupByTo(HashMap(), look)
+        for (one in these) if (one !in found) free[look(one)]?.removeFirstOrNull()?.let { found[one] = it; taken += it }
+    }
+    return found
 }
 
 /** The app keeps the last 30 days. A day only ever gains steps, so the higher count is the later one. */
-private fun HealthConnectSyncState.withSteps(saved: HealthConnectSyncState): Pair<HealthConnectSyncState, Joined<HealthConnectStepDay>> {
+private fun HealthConnectSyncState.withSteps(file: HealthConnectSyncState): Pair<HealthConnectSyncState, Joined<HealthConnectStepDay>> {
+    // Nobody has walked next week. Such a day would push the real ones out of the 30.
+    val soon = LocalDate.now().plusDays(1)
+    val saved = file.copy(dailySteps = file.dailySteps.filter { it.date <= soon })
+    if (saved.dailySteps.isEmpty()) return this to Joined(dailySteps, 0, 0)
     val last = listOfNotNull(lastDate, (dailySteps + saved.dailySteps).maxOfOrNull { it.date }).max()
     val first = last.minusDays(29)
     val joined = dailySteps.join(saved.dailySteps.filter { it.date >= first }, { it.date }) { mine, theirs -> maxOf(mine, theirs, compareBy { it.count }) }

@@ -51,6 +51,15 @@ class LargeBackupTest {
         }
     }
 
+    /** The same sets again, by exercise and by muscle, are most of a file with everything in it. They are not kept. */
+    @Test fun setsWrittenAgainDoNotCountAgainstWhatFits() {
+        fun rows(key: String) = "\"$key\":[" + List(500) { """{"exerciseId":"e${it % 3}","exerciseName":"Exercise ${it % 3}","sets":[{"id":"s","reps":8}]}""" }.joinToString(",") + "]"
+        val reader = JsonReader("""{${rows("exercises")},${rows("muscleGroups")},"steps":[{"date":"2026-12-26","steps":7000}]}""".reader())
+        val lists = BackupMetadataReader(reader, maxBudget = 2_000).selected()
+        assertEquals(setOf("e0", "e1", "e2"), lists.names!!.keys)
+        assertEquals(1, lists.rest.getJSONArray("steps").length())
+    }
+
     @Test fun streamedBackupEscapesTextAndPreservesLegacyMetadata() {
         val photos = ProgressPhotoStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val data = AppData(history = listOf(Workout(name = "Quotes: \"lift\"", notes = "Line one\nBackslash \\ · 日本語")),

@@ -28,11 +28,13 @@ class BackupContents private constructor(
     val stranded: List<ExportCategory> = emptyList(),
 ) {
     companion object {
-        fun whole(backup: AppData): BackupContents {
+        /** [preferences] as the file has them. An older one does not speak of every setting. */
+        fun whole(backup: AppData, preferences: JSONObject? = null): BackupContents {
             val data = backup.withProgramsAsSplits()
             // Named on lines of their own.
-            val settings = PreferencesCodec.encode(data.preferences).apply { listOf("displayName", "weeklyWorkoutGoal", "stepGoal").forEach(::remove) }
-            return BackupContents(data, true, data.filled() + RestorePart.SETTINGS, settings)
+            val all = preferences ?: PreferencesCodec.encode(data.preferences)
+            val settings = JSONObject().apply { all.keys().asSequence().filter { it != "displayName" && it != "weeklyWorkoutGoal" && it != "stepGoal" }.forEach { put(it, all.get(it)) } }
+            return BackupContents(data, true, data.filled() + if (settings.length() > 0) setOf(RestorePart.SETTINGS) else emptySet(), settings)
         }
 
         fun isSelected(document: JSONObject) = document.optString("format") == SCOPED_EXPORT_FORMAT
@@ -58,6 +60,8 @@ class BackupContents private constructor(
                 history = history.filter { it.finishedAt != null }.map { it.withNotes(notes[it.id]) },
                 routines = routines,
                 templateSplits = TemplateCodec.decodeSplits(from.optJSONArray("templateSplits"), routines),
+                // Up to 0.22 a plan for the week was a program.
+                programs = from.records("trainingPrograms").map(ProgramCodec::decode),
                 customExercises = from.optJSONArray("customExercises")?.let { DataCodec.ownExercises(it) }.orEmpty(),
                 gyms = from.records("gymProfiles").map(GymCodec::decode),
                 exerciseDefaults = ExerciseDefaultsCodec.decode(from.optJSONObject("exerciseSettings")),
@@ -78,7 +82,7 @@ class BackupContents private constructor(
                     meals = foods.records("meals").map(ReadableFood::meal).numbered({ it.id }) { meal, id -> meal.copy(id = id) },
                     goals = ReadableFood.goals(goals),
                 ),
-            )
+            ).withProgramsAsSplits()
             val stranded = if (from.has("workoutLog")) emptyList()
                 else listOf(ExportCategory.WORKOUT_LOG_NOTES, ExportCategory.EXERCISES, ExportCategory.MUSCLE_GROUPS).filter { from.has(it.key) }
             val parts = data.filled() + if (settings.length() > 0) setOf(RestorePart.SETTINGS) else emptySet()
@@ -87,13 +91,16 @@ class BackupContents private constructor(
             }
             return BackupContents(data, false, parts, settings, notes.keys,
                 // Where nobody knew the name, the file has the id in its place.
-                (names ?: from.records("exercises").associate { it.getString("exerciseId") to it.getString("exerciseName") }).filter { it.key != it.value }, stranded)
+                names ?: (from.records("exercises") + from.records("muscleGroups")).map(::named).filter { it.first != it.second }.toMap(), stranded)
         }
+
+        /** A row of the sets by exercise or by muscle: the only place where files from before 0.26 name an exercise. A row without is no reason to refuse the file. */
+        fun named(row: JSONObject): Pair<String, String> = row.optString("exerciseId") to row.optString("exerciseName").ifBlank { row.optString("exerciseId") }
 
         private fun AppData.filled(): Set<RestorePart> = RestorePart.entries.filterTo(LinkedHashSet()) { part ->
             when (part) {
                 RestorePart.WORKOUTS -> history.isNotEmpty()
-                RestorePart.TEMPLATES -> routines.isNotEmpty()
+                RestorePart.TEMPLATES -> routines.isNotEmpty() || templateSplits.isNotEmpty()
                 RestorePart.OWN_EXERCISES -> customExercises.isNotEmpty()
                 RestorePart.FOOD_LOG -> nutrition.entries.isNotEmpty()
                 RestorePart.OWN_FOODS -> nutrition.foods.isNotEmpty() || nutrition.meals.isNotEmpty()
@@ -176,8 +183,17 @@ object ReadableFood {
     private fun nutrients(row: JSONObject) = Nutrients(Nutrient.entries.map { row.named(it).let { key -> if (row.isNull(key)) null else row.getDouble(key) } })
     private fun JSONObject.named(nutrient: Nutrient) = nutrient.name.lowercase() + "_" + nutrient.unit
 
-    /** The same food at the same moment, whatever its id. */
-    internal fun looks(entry: FoodEntry): Any = listOf(entry.date, entry.meal, entry.loggedAt, entry.serving.name, entry.serving.grams.toFloat())
+    /** The same food at the same moment, whatever its id. The amount may have been put right since. */
+    internal fun looks(entry: FoodEntry): Any = listOf(entry.date, entry.meal, entry.loggedAt, entry.serving.name)
+    internal fun looksExactly(entry: FoodEntry): Any = looks(entry) to entry.serving.grams.toFloat()
+
+    /** [mine] with the amount an older file has for it. What the file does not say, such as where the numbers are from, stays. */
+    internal fun amountOf(mine: FoodEntry, saved: FoodEntry): FoodEntry = when {
+        mine.serving.isQuickAdd != saved.serving.isQuickAdd -> saved.copy(id = mine.id)
+        mine.serving.isQuickAdd -> if (mine.serving.nutrients == saved.serving.nutrients) mine else mine.copy(serving = saved.serving)
+        mine.serving.grams.toFloat() == saved.serving.grams.toFloat() -> mine
+        else -> mine.copy(serving = mine.serving.copy(grams = saved.serving.grams))
+    }
     internal fun looks(food: Food): Any = listOf(food.name, food.brand, food.barcode)
     internal fun looks(meal: SavedMeal): Any = meal.name to meal.items.map { it.name }
 }

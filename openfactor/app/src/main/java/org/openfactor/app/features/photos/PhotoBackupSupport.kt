@@ -172,7 +172,7 @@ internal class BackupMetadataReader(
         val rest = JSONObject()
         var workouts: List<Workout>? = null
         var food: List<FoodEntry>? = null
-        var names: Map<String, String>? = null
+        var names: HashMap<String, String>? = null
         val fields = mutableSetOf<String>()
         reader.beginObject()
         while (reader.hasNext()) {
@@ -181,9 +181,12 @@ internal class BackupMetadataReader(
             when (key) {
                 ExportCategory.WORKOUT_LOG.key -> workouts = records(1, DataCodec::decodeWorkout)
                 ExportCategory.FOOD_LOG.key -> food = records(1, ReadableFood::entry)
-                // The same sets again, by exercise. Only the names say something new.
-                ExportCategory.EXERCISES.key -> names = records(1) { it.getString("exerciseId") to it.getString("exerciseName") }.toMap()
-                ExportCategory.MUSCLE_GROUPS.key -> records(1) { }
+                // The same sets again. Only the names say something new, so nothing else of them is kept or counted.
+                ExportCategory.EXERCISES.key, ExportCategory.MUSCLE_GROUPS.key -> {
+                    val before = size
+                    val all = names ?: HashMap<String, String>().also { names = it }
+                    records(1) { BackupContents.named(it).let { (id, name) -> if (id != name) all[id] = name }; size = before }
+                }
                 else -> { rest.put(key, field(key, 1)); continue }
             }
             rest.put(key, JSONArray())

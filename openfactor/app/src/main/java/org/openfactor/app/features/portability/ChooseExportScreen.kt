@@ -97,7 +97,7 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
                     }
                 }
             }
-            Text("Photos and a workout in progress are only in a full backup.", Modifier.padding(top = 16.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+            Text("Photos, favorites, food notes, how the app looks and a workout in progress are only in a full backup.", Modifier.padding(top = 16.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
         }
         PrimaryAction(if (saving) "Saving…" else "Save to a file", {
             export.ask { day -> save.launch("open-factor-data-$day.json") }

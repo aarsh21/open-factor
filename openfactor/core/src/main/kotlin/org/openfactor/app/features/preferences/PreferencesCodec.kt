@@ -93,9 +93,10 @@ object PreferencesCodec {
         )
     }
 
-    /** [now] with every field that [some] has a value for. */
+    /** [now] with every field that [some] has a value for. Food notes are somebody's own words, so they are added to. */
     fun overlay(now: Preferences, some: JSONObject): Preferences = decode(encode(now).also { all ->
         some.keys().asSequence().filterNot(some::isNull).forEach { all.put(it, some.get(it)) }
+        some.optJSONArray("foodNotes")?.let { all.put("foodNotes", JSONArray(foodNotes(it.strings().filterNot(now.foodNotes::contains) + now.foodNotes))) }
     })
 
     private fun JSONObject.child(key: String): JSONObject? = if (isNull(key)) null else getJSONObject(key)

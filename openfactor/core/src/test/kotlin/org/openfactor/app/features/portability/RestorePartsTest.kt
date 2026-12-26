@@ -95,6 +95,11 @@ class RestorePartsTest {
         old.getJSONObject("data").getJSONArray("workoutLog").getJSONObject(1).getJSONArray("exercises").getJSONObject(0).remove("exerciseName")
         assertEquals("My hold", fresh.plus(BackupContents.selected(old)).data.history.first().exercises.single().exerciseName)
         old.getJSONObject("data").records("exercises").forEach { it.put("exerciseName", it.getString("exerciseId")) }
+        // The name can also stand among the sets by muscle, and a file that has it puts right what one without it left.
+        val named = export(categories = setOf(ExportCategory.WORKOUT_LOG, ExportCategory.MUSCLE_GROUPS))
+        named.getJSONObject("data").getJSONArray("workoutLog").getJSONObject(1).getJSONArray("exercises").getJSONObject(0).remove("exerciseName")
+        val nameless = fresh.copy(history = saved.history)
+        for (now in listOf(fresh, nameless)) assertEquals("My hold", now.plus(BackupContents.selected(named)).data.history.first().exercises.single().exerciseName)
         assertNull("an id is not a name", fresh.plus(BackupContents.selected(old)).data.history.first().exercises.single().exerciseName)
     }
 
@@ -106,9 +111,7 @@ class RestorePartsTest {
     }
 
     @Test fun foodFromAnOlderFileComesBackOnceWithItsNumbers() {
-        val old = export()
-        fun JSONObject.plain(key: String) = records(key).forEach { it.remove(ReadableFood.EXACT) }
-        old.getJSONObject("data").apply { plain("foodLog"); getJSONObject("ownFoods").apply { plain("foods"); plain("meals") } }
+        val old = older()
         val back = fresh.plus(BackupContents.selected(old)).data
         assertEquals(saved.nutrition.entries.map { it.serving.nutrients.kcal }, back.nutrition.entries.map { it.serving.nutrients.kcal })
         assertEquals(listOf(Meal.LUNCH, Meal.DINNER), back.nutrition.entries.map { it.meal })
@@ -118,6 +121,59 @@ class RestorePartsTest {
         assertTrue(back.preferences.foodTracking)
         assertEquals("a second time brings nothing", back, back.plus(BackupContents.selected(old)).data)
         assertEquals("what is still here is recognised", saved.nutrition, saved.plus(BackupContents.selected(old)).data.nutrition)
+    }
+
+    private fun older(data: AppData = saved) = export(data).also { file ->
+        fun JSONObject.plain(key: String) = records(key).forEach { it.remove(ReadableFood.EXACT) }
+        file.getJSONObject("data").apply { plain("foodLog"); getJSONObject("ownFoods").apply { plain("foods"); plain("meals") } }
+    }
+
+    @Test fun aNewerFileAfterAnOlderOneDoesNotDoubleTheFood() {
+        val once = fresh.plus(BackupContents.selected(older())).data
+        for (newer in listOf(file(), BackupContents.whole(saved))) {
+            val result = once.plus(newer)
+            assertEquals("the exact record takes the place of the readable one", saved.nutrition, result.data.nutrition)
+            // The quick one says the same in both, so nobody would call it replaced.
+            assertEquals(0 to 1, result.changes.single { it.part == RestorePart.FOOD_LOG }.let { it.added to it.replaced })
+            assertEquals(result.data, result.data.plus(newer).data)
+        }
+    }
+
+    @Test fun anAmountPutRightSinceIsTheSameFoodAndNotASecondOne() {
+        val entry = saved.nutrition.entries.first()
+        fun eaten(count: Double) = saved.copy(nutrition = saved.nutrition.copy(entries = listOf(entry.copy(serving = roti.serving(count = count)))))
+        val back = eaten(3.0).plus(BackupContents.selected(older(eaten(2.0)))).data
+        assertEquals("one lunch, as the file has it, still made of the same food", eaten(2.0).nutrition, back.nutrition)
+        // Two of a kind in one meal, one of them deleted since: the other one is not taken for it.
+        val two = saved.nutrition.copy(entries = listOf(entry, entry.copy(id = "f3", serving = roti.serving(count = 3.0))))
+        val left = saved.copy(nutrition = two.copy(entries = two.entries.drop(1)))
+        assertEquals(listOf(80f, 120f), left.plus(BackupContents.selected(older(saved.copy(nutrition = two)))).data.nutrition.entries.map { it.serving.grams.toFloat() }.sorted())
+    }
+
+    @Test fun aProgramInAnOldFileComesBackAsASplit() {
+        val program = TrainingProgram("p", "Old plan", days = listOf(ProgramDay("d", "Push", "Push", listOf(PlannedExercise(id = "x", exerciseId = "row", cycles = listOf(CycleTarget(listOf(SetTarget("t", 8, 10)))))))), cycleCount = 1)
+        val whole = fresh.plus(BackupContents.whole(AppData(programs = listOf(program))), setOf(RestorePart.TEMPLATES)).data
+        val old = JSONObject().put("format", SCOPED_EXPORT_FORMAT).put("formatVersion", 1).put("data", JSONObject().put("trainingPrograms", org.json.JSONArray().put(ProgramCodec.encode(program))))
+        val back = fresh.plus(BackupContents.selected(JSONObject(old.toString()))).data
+        assertEquals(1, back.templateSplits.size)
+        assertEquals(whole.templateSplits to whole.routines, back.templateSplits to back.routines)
+    }
+
+    @Test fun aSettingAnOlderBackupDidNotKnowStaysAsItIs() {
+        val now = fresh.copy(preferences = Preferences(foodTracking = true, vibration = false, clock24Hour = true, foodNotes = listOf("My katori is 180 ml")))
+        val old = BackupContents.whole(saved, JSONObject().put("pounds", true).put("displayName", "Somebody"))
+        assertEquals(now.preferences.copy(pounds = true), now.plus(old, setOf(RestorePart.SETTINGS)).data.preferences)
+        val noted = now.plus(BackupContents.whole(saved.copy(preferences = Preferences(foodNotes = listOf("Millet rotis")))), setOf(RestorePart.SETTINGS)).data
+        assertEquals(listOf("Millet rotis", "My katori is 180 ml"), noted.preferences.foodNotes)
+        assertEquals(now.preferences.foodNotes, now.plus(BackupContents.whole(saved), setOf(RestorePart.SETTINGS)).data.preferences.foodNotes)
+    }
+
+    @Test fun aWorkoutThatIsBeingCorrectedIsLeftAlone() {
+        val now = saved.beginPastWorkoutEdit("a")
+        val result = now.plus(file(saved.copy(history = saved.history.map { it.copy(name = "From the file") })))
+        assertEquals(listOf("From the file", "Upper a"), result.data.history.map { it.name })
+        assertEquals(1, result.changes.single { it.part == RestorePart.WORKOUTS }.left)
+        assertEquals(now.pastWorkoutEdit, result.data.pastWorkoutEdit)
     }
 
     @Test fun aGoalThatIsNotInTheFileIsNotTakenAway() {
@@ -141,6 +197,8 @@ class RestorePartsTest {
         val later = now.copy(healthConnect = now.healthConnect.copy(firstDate = today.plusDays(60), lastDate = today.plusDays(60), dailySteps = emptyList()))
         val none = later.plus(file())
         assertEquals(later.healthConnect, none.data.healthConnect)
+        val future = AppData(healthConnect = HealthConnectSyncState(dailySteps = listOf(HealthConnectStepDay(LocalDate.now().plusYears(3), 5))))
+        assertEquals("a damaged day does not push out the real ones", now.healthConnect, now.plus(BackupContents.whole(future), setOf(RestorePart.STEPS)).data.healthConnect)
         none.changes.single { it.part == RestorePart.STEPS }.let { assertEquals("days too old for the app are not called here", it.total, it.left) }
     }
 

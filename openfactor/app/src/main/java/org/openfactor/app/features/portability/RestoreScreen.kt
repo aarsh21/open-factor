@@ -126,6 +126,7 @@ private fun RestoreChange.said(): String? = when {
 /** What the file has that the app will not take, and why. Somebody may delete the file after reading this page. */
 private fun RestoreChange.leftOut(): String? = when {
     left == 0 -> null
+    part == RestorePart.WORKOUTS -> left.counted("workout", "workouts") + ", because you are editing it"
     part == RestorePart.PHOTOS -> left.counted("photo", "photos") + ", because that pose has one that day"
     part == RestorePart.WEIGHT -> left.counted("weigh-in", "weigh-ins") + ", because that day has one"
     else -> left.counted("day of steps", "days of steps") + " from more than a month ago"

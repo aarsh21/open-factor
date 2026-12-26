@@ -265,7 +265,7 @@ class ProgressPhotoStore(private val context: Context) {
             require(assets == data.photoReferences()) {
                 "Backup photo attachments are missing or unreferenced"
             }
-            return PreparedPhotoBackup(data, temporary, directory)
+            return PreparedPhotoBackup(data, temporary, directory, BackupContents.whole(data, metadata.optJSONObject("preferences") ?: JSONObject()))
         } catch (error: Throwable) {
             temporary.deleteRecursively()
             synchronized(inFlight) { inFlight -= temporary.absolutePath }
