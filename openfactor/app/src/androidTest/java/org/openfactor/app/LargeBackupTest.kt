@@ -55,9 +55,13 @@ class LargeBackupTest {
     @Test fun setsWrittenAgainDoNotCountAgainstWhatFits() {
         fun rows(key: String) = "\"$key\":[" + List(500) { """{"exerciseId":"e${it % 3}","exerciseName":"Exercise ${it % 3}","sets":[{"id":"s","reps":8}]}""" }.joinToString(",") + "]"
         val reader = JsonReader("""{${rows("exercises")},${rows("muscleGroups")},"steps":[{"date":"2026-12-26","steps":7000}]}""".reader())
-        val lists = BackupMetadataReader(reader, maxBudget = 2_000).selected()
+        val lists = BackupMetadataReader(reader, maxBudget = 3_000).selected()
         assertEquals(setOf("e0", "e1", "e2"), lists.names!!.keys)
         assertEquals(1, lists.rest.getJSONArray("steps").length())
+        // Names are kept, so those still count: a file of nothing but names must not fill the memory.
+        val names = "{\"exercises\":[" + List(500) { """{"exerciseId":"e$it","exerciseName":"Exercise $it"}""" }.joinToString(",") + "]}"
+        assertThrows(IllegalArgumentException::class.java) { BackupMetadataReader(JsonReader(names.reader()), maxBudget = 3_000).selected() }
+        assertThrows(IllegalArgumentException::class.java) { BackupMetadataReader(JsonReader(("{\"exercises\":[" + "{},".repeat(4_000) + "{}]}").reader()), maxBudget = 3_000).selected() }
     }
 
     @Test fun streamedBackupEscapesTextAndPreservesLegacyMetadata() {

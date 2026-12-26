@@ -208,8 +208,8 @@ class ProgressPhotoStore(private val context: Context) {
         }
         try {
             if (isZipArchive(source)) {
-                val data = readStorageRecoveryExport(source, temporary, { file(it).isFile }) { validateImage(it) }
-                return PreparedPhotoBackup(data, temporary, directory)
+                val contents = readStorageRecoveryExport(source, temporary, { file(it).isFile }) { validateImage(it) }
+                return PreparedPhotoBackup(contents.data, temporary, directory, contents)
             }
             val metadata = JSONObject()
             val assets = mutableSetOf<String>()

@@ -127,6 +127,7 @@ private fun RestoreChange.said(): String? = when {
 private fun RestoreChange.leftOut(): String? = when {
     left == 0 -> null
     part == RestorePart.WORKOUTS -> left.counted("workout", "workouts") + ", because you are editing it"
+    part == RestorePart.SETTINGS -> left.counted("food note", "food notes") + ", because the app keeps $MAX_FOOD_NOTES"
     part == RestorePart.PHOTOS -> left.counted("photo", "photos") + ", because that pose has one that day"
     part == RestorePart.WEIGHT -> left.counted("weigh-in", "weigh-ins") + ", because that day has one"
     else -> left.counted("day of steps", "days of steps") + " from more than a month ago"

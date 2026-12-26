@@ -74,13 +74,13 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
         RestorePart.OWN_EXERCISES -> customExercises.join(theirs.customExercises, { it.id }).let {
             copy(customExercises = it.all) to change(it, theirs.customExercises.size, "exercise of your own", "exercises of your own")
         }
-        RestorePart.FOOD_LOG -> nutrition.entries.joinFood(theirs.nutrition.entries, { it.id }, { entry, id -> entry.copy(id = id) }, listOf(ReadableFood::looksExactly, ReadableFood::looks), ReadableFood::amountOf).let {
+        RestorePart.FOOD_LOG -> nutrition.entries.joinFood(theirs.nutrition.entries, { it.id }, { entry, id -> entry.copy(id = id) }, ReadableFood.entryLooks, ReadableFood::amountOf).let {
             val order = compareBy<FoodEntry>({ entry -> entry.date }, { entry -> entry.loggedAt })
             showingFood(it.added > 0).copy(nutrition = nutrition.copy(entries = it.inOrder(order))) to change(it, theirs.nutrition.entries.size, "food eaten", "foods eaten")
         }
         RestorePart.OWN_FOODS -> {
-            val foods = nutrition.foods.joinFood(theirs.nutrition.foods, { it.id }, { food, id -> food.copy(id = id) }, listOf(ReadableFood::looks))
-            val meals = nutrition.meals.joinFood(theirs.nutrition.meals, { it.id }, { meal, id -> meal.copy(id = id) }, listOf(ReadableFood::looks))
+            val foods = nutrition.foods.joinFood(theirs.nutrition.foods, { it.id }, { food, id -> food.copy(id = id) }, ReadableFood.foodLooks)
+            val meals = nutrition.meals.joinFood(theirs.nutrition.meals, { it.id }, { meal, id -> meal.copy(id = id) }, ReadableFood.mealLooks)
             showingFood(foods.added + meals.added > 0).copy(nutrition = nutrition.copy(foods = foods.all, meals = meals.all)) to
                 RestoreChange(part, (theirs.nutrition.foods.size + theirs.nutrition.meals.size).counted("food or meal of your own", "foods and meals of your own"), theirs.nutrition.foods.size + theirs.nutrition.meals.size, foods.added + meals.added, foods.replaced + meals.replaced)
         }
@@ -122,7 +122,10 @@ private fun AppData.with(part: RestorePart, file: BackupContents, catalog: Set<S
             onboarding = onboarding.copy(gender = theirs.onboarding.gender.takeUnless { it == ProfileGender.UNSPECIFIED } ?: onboarding.gender,
                 heightCm = theirs.onboarding.heightCm.ifBlank { onboarding.heightCm }),
         ), "Profile", profileUnset())
-        RestorePart.SETTINGS -> one(copy(preferences = PreferencesCodec.overlay(preferences, file.settings)), "Settings", new = false)
+        RestorePart.SETTINGS -> one(copy(preferences = PreferencesCodec.overlay(preferences, file.settings)), "Settings", new = false).let { (next, change) ->
+            // Only so many food notes fit, and those in the app come first.
+            next to change.copy(left = theirs.preferences.foodNotes.count { note -> next.preferences.foodNotes.none { it.equals(note, ignoreCase = true) } })
+        }
         RestorePart.EXERCISE_SETTINGS -> one(copy(exerciseDefaults = exerciseDefaults + theirs.exerciseDefaults, favorites = favorites + theirs.favorites),
             "Exercise settings", exerciseDefaults.keys.none { it in theirs.exerciseDefaults })
         RestorePart.GYMS -> {
@@ -161,11 +164,11 @@ private fun Workout.meeting(mine: Workout, known: Set<String>, notes: Boolean): 
  * Files from before 0.26 leave out the id of food, so it is told by how it looks: an older file's record is the one that
  * is here, and what came from an older file takes the id a newer one has for it.
  */
-private fun <T> List<T>.joinFood(theirs: List<T>, id: (T) -> String, named: (T, String) -> T, looks: List<(T) -> Any>, meet: (T, T) -> T = { mine, _ -> mine }): Joined<T> {
+private fun <T> List<T>.joinFood(theirs: List<T>, id: (T) -> String, named: (T, String) -> T, looks: List<ReadableFood.Look<T>>, meet: (T, T) -> T = { mine, _ -> mine }): Joined<T> {
     val here = mapTo(HashSet(), id); val there = theirs.mapTo(HashSet(), id)
     val (exact, readable) = theirs.filter { id(it) !in here }.partition { ReadableFood.known(id(it)) }
     val (own, restored) = filter { id(it) !in there }.partition { ReadableFood.known(id(it)) }
-    val same = pairs(readable, own, looks); val renamed = pairs(restored, exact, looks)
+    val renamed = pairs(restored, exact, looks); val same = pairs(readable, own + restored.filterNot(renamed::containsKey), looks)
     val mine = if (renamed.isEmpty()) this else map { record -> renamed[record]?.let { named(record, id(it)) } ?: record }
     val joined = mine.join(if (same.isEmpty()) theirs else theirs.map { saved -> same[saved]?.let { meet(it, saved) } ?: saved }, id)
     // An exact record that says no more than the one it takes over still brings the id.
@@ -173,13 +176,17 @@ private fun <T> List<T>.joinFood(theirs: List<T>, id: (T) -> String, named: (T, 
 }
 
 /** Who of [these] is who of [those]. The first of [looks] is asked about everybody before the next. */
-private fun <T> pairs(these: List<T>, those: List<T>, looks: List<(T) -> Any>): Map<T, T> {
+private fun <T> pairs(these: List<T>, those: List<T>, looks: List<ReadableFood.Look<T>>): Map<T, T> {
     val found = IdentityHashMap<T, T>()
     if (these.isEmpty() || those.isEmpty()) return found
     val taken = Collections.newSetFromMap(IdentityHashMap<T, Boolean>())
     for (look in looks) {
-        val free = those.filterNot(taken::contains).groupByTo(HashMap(), look)
-        for (one in these) if (one !in found) free[look(one)]?.removeFirstOrNull()?.let { found[one] = it; taken += it }
+        val free = those.filterNot(taken::contains).groupByTo(HashMap(), look.of)
+        val asking = these.filterNot(found::containsKey).groupBy(look.of)
+        for ((sight, all) in asking) {
+            val answers = free[sight] ?: continue
+            if (!look.alone || all.size == 1 && answers.size == 1) all.zip(answers).forEach { (one, other) -> found[one] = other; taken += other }
+        }
     }
     return found
 }

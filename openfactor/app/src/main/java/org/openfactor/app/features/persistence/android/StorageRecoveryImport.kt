@@ -36,7 +36,7 @@ internal fun readStorageRecoveryExport(
     staging: File,
     onDevice: (String) -> Boolean,
     verifyPhoto: (ByteArray) -> Unit,
-): AppData {
+): BackupContents {
     val originals = mutableListOf<String>()
     val histories = mutableSetOf<String>()
     val photos = mutableSetOf<String>()
@@ -92,8 +92,8 @@ internal fun readStorageRecoveryExport(
         zip.closeEntry()
     }
     require(originals.isNotEmpty()) { "Not an Open Factor backup or storage recovery export" }
-    val data = StorageRecoverySnapshot.choose(originals) { key ->
+    val (data, preferences) = StorageRecoverySnapshot.chooseWithPreferences(originals) { key ->
         File(staging, "history-$key").takeIf { it.isFile && key in histories }?.readBytes()
     }
-    return StorageRecoverySnapshot.withAvailablePhotos(data) { it in photos || onDevice(it) }
+    return BackupContents.whole(StorageRecoverySnapshot.withAvailablePhotos(data) { it in photos || onDevice(it) }, preferences)
 }

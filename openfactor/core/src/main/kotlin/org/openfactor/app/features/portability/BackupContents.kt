@@ -144,6 +144,9 @@ internal fun JSONObject.records(key: String): List<JSONObject> = optJSONArray(ke
  * readable, is found again by how it looks, and counts as an estimate.
  */
 object ReadableFood {
+    /** One way to tell a record. [alone]: only when no other record of either side looks like it. */
+    internal class Look<T>(val alone: Boolean = false, val of: (T) -> Any)
+
     internal const val EXACT = "record"
     private const val LOOKS = "restored:"
     private fun id(vararg parts: Any?) = LOOKS + UUID.nameUUIDFromBytes(parts.joinToString("\u0000").toByteArray())
@@ -185,7 +188,15 @@ object ReadableFood {
 
     /** The same food at the same moment, whatever its id. The amount may have been put right since. */
     internal fun looks(entry: FoodEntry): Any = listOf(entry.date, entry.meal, entry.loggedAt, entry.serving.name)
-    internal fun looksExactly(entry: FoodEntry): Any = looks(entry) to entry.serving.grams.toFloat()
+    /**
+     * What tells an entry, surest first. It may have been moved to another meal, or its food renamed, but the moment it
+     * was logged stays: with the name it is enough, and without when nothing else was logged then.
+     */
+    internal val entryLooks = listOf<Look<FoodEntry>>(Look { looks(it) to it.serving.grams.toFloat() }, Look(of = ::looks), Look { it.loggedAt to it.serving.name }, Look(alone = true) { it.loggedAt })
+    /** Two foods or meals may share a name. Then only one that is the same throughout is known to be the same. */
+    internal val foodLooks = listOf<Look<Food>>(Look { looks(it) to it.per100g.close() }, Look(alone = true, of = ::looks))
+    internal val mealLooks = listOf<Look<SavedMeal>>(Look { meal -> looks(meal) to meal.items.map { it.grams.toFloat() to it.nutrients.close() } }, Look(alone = true, of = ::looks))
+    private fun Nutrients.close() = values.map { it?.toFloat() }
 
     /** [mine] with the amount an older file has for it. What the file does not say, such as where the numbers are from, stays. */
     internal fun amountOf(mine: FoodEntry, saved: FoodEntry): FoodEntry = when {

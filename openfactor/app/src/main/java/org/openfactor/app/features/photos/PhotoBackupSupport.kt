@@ -181,18 +181,25 @@ internal class BackupMetadataReader(
             when (key) {
                 ExportCategory.WORKOUT_LOG.key -> workouts = records(1, DataCodec::decodeWorkout)
                 ExportCategory.FOOD_LOG.key -> food = records(1, ReadableFood::entry)
-                // The same sets again. Only the names say something new, so nothing else of them is kept or counted.
-                ExportCategory.EXERCISES.key, ExportCategory.MUSCLE_GROUPS.key -> {
-                    val before = size
-                    val all = names ?: HashMap<String, String>().also { names = it }
-                    records(1) { BackupContents.named(it).let { (id, name) -> if (id != name) all[id] = name }; size = before }
-                }
+                ExportCategory.EXERCISES.key, ExportCategory.MUSCLE_GROUPS.key -> names(names ?: HashMap<String, String>().also { names = it })
                 else -> { rest.put(key, field(key, 1)); continue }
             }
             rest.put(key, JSONArray())
         }
         reader.endObject()
         return SelectedLists(rest, workouts, food, names)
+    }
+
+    /** The same sets again, by exercise or by muscle. Only the names say something new, so only they are kept and counted. */
+    private fun names(all: MutableMap<String, String>) {
+        reader.beginArray()
+        while (reader.hasNext()) {
+            val before = size
+            val (id, name) = BackupContents.named(value(2) as? JSONObject ?: throw IllegalArgumentException("Invalid backup record"))
+            size = before + 1
+            if (id != name && all.put(id, name) == null) size += 128 + id.length + name.length
+        }
+        reader.endArray()
     }
 
     fun value(depth: Int = 0): Any {

@@ -150,6 +150,31 @@ class RestorePartsTest {
         assertEquals(listOf(80f, 120f), left.plus(BackupContents.selected(older(saved.copy(nutrition = two)))).data.nutrition.entries.map { it.serving.grams.toFloat() }.sorted())
     }
 
+    @Test fun foodMovedRenamedOrSavedTwiceInOlderFilesIsStillOneFood() {
+        val entry = saved.nutrition.entries.first()
+        fun day(change: (FoodEntry) -> FoodEntry) = AppData(nutrition = NutritionLog(listOf(change(entry)), listOf(roti)), onboarding = fresh.onboarding)
+        val lunch = day { it }
+        val dinner = day { it.copy(meal = Meal.DINNER) }
+        val renamed = day { it.copy(serving = it.serving.copy(name = "Bajra roti")) }
+        val more = day { it.copy(serving = roti.serving(count = 3.0)) }
+        val old = BackupContents.selected(older(lunch))
+        for (since in listOf(dinner, renamed, more)) {
+            assertEquals(1, since.plus(old).data.nutrition.entries.size)
+            for (newer in listOf(BackupContents.whole(since), BackupContents.selected(older(since)))) assertEquals(1, fresh.plus(old).data.plus(newer).data.nutrition.entries.size)
+        }
+        assertEquals("where it was moved to stays", Meal.DINNER, dinner.plus(old).data.nutrition.entries.single().meal)
+        assertEquals(120.0, fresh.plus(old).data.plus(BackupContents.selected(older(more))).data.nutrition.entries.single().serving.grams, 1e-6)
+    }
+
+    @Test fun twoFoodsOfOneNameAreNotTakenForEachOther() {
+        val thin = Food("thin", "Dal", Nutrients.of(100.0, 5.0, 12.0, 2.0)); val rich = Food("rich", "Dal", Nutrients.of(200.0, 9.0, 20.0, 8.0))
+        fun of(vararg foods: Food) = fresh.copy(nutrition = NutritionLog(foods = foods.toList()))
+        fun AppData.kcal() = nutrition.foods.map { it.per100g.kcal!!.toInt() }.sorted()
+        val both = BackupContents.selected(older(of(thin, rich)))
+        assertEquals("the deleted one comes back", listOf(100, 200), of(rich).plus(both).data.kcal())
+        assertEquals("the one that is only in the app stays", listOf(100, 200), fresh.plus(both).data.plus(BackupContents.whole(of(rich))).data.kcal())
+    }
+
     @Test fun aProgramInAnOldFileComesBackAsASplit() {
         val program = TrainingProgram("p", "Old plan", days = listOf(ProgramDay("d", "Push", "Push", listOf(PlannedExercise(id = "x", exerciseId = "row", cycles = listOf(CycleTarget(listOf(SetTarget("t", 8, 10)))))))), cycleCount = 1)
         val whole = fresh.plus(BackupContents.whole(AppData(programs = listOf(program))), setOf(RestorePart.TEMPLATES)).data
@@ -165,6 +190,11 @@ class RestorePartsTest {
         assertEquals(now.preferences.copy(pounds = true), now.plus(old, setOf(RestorePart.SETTINGS)).data.preferences)
         val noted = now.plus(BackupContents.whole(saved.copy(preferences = Preferences(foodNotes = listOf("Millet rotis")))), setOf(RestorePart.SETTINGS)).data
         assertEquals(listOf("Millet rotis", "My katori is 180 ml"), noted.preferences.foodNotes)
+        val full = now.copy(preferences = now.preferences.copy(foodNotes = List(MAX_FOOD_NOTES) { "Note $it" })).plus(BackupContents.whole(noted), setOf(RestorePart.SETTINGS))
+        assertEquals(MAX_FOOD_NOTES to 2, full.data.preferences.foodNotes.size to full.changes.single().left)
+        // The same inside a group of settings that has grown since.
+        val quiet = now.copy(preferences = now.preferences.copy(dashboard = DashboardPreferences(showPhotos = false)))
+        assertFalse(quiet.plus(BackupContents.whole(saved, JSONObject().put("dashboard", JSONObject().put("showSteps", false))), setOf(RestorePart.SETTINGS)).data.preferences.dashboard.showPhotos)
         assertEquals(now.preferences.foodNotes, now.plus(BackupContents.whole(saved), setOf(RestorePart.SETTINGS)).data.preferences.foodNotes)
     }
 

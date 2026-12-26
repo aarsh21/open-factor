@@ -95,9 +95,18 @@ object PreferencesCodec {
 
     /** [now] with every field that [some] has a value for. Food notes are somebody's own words, so they are added to. */
     fun overlay(now: Preferences, some: JSONObject): Preferences = decode(encode(now).also { all ->
-        some.keys().asSequence().filterNot(some::isNull).forEach { all.put(it, some.get(it)) }
+        some.keys().asSequence().filterNot(some::isNull).forEach { key ->
+            val mine = all.opt(key); val theirs = some.get(key)
+            all.put(key, if (mine is JSONObject && theirs is JSONObject) theirs.over(mine) else theirs)
+        }
         some.optJSONArray("foodNotes")?.let { all.put("foodNotes", JSONArray(foodNotes(it.strings().filterNot(now.foodNotes::contains) + now.foodNotes))) }
     })
+
+    /** This group of settings, with those it did not have yet from [mine]. How an order was written belongs to that order. */
+    private fun JSONObject.over(mine: JSONObject) = JSONObject().also { both ->
+        mine.keys().asSequence().filterNot { has("order") && (it == "knowsFood" || it == "dailyFirst") }.forEach { both.put(it, mine.get(it)) }
+        keys().asSequence().forEach { both.put(it, get(it)) }
+    }
 
     private fun JSONObject.child(key: String): JSONObject? = if (isNull(key)) null else getJSONObject(key)
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
