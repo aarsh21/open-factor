@@ -1,0 +1,185 @@
+package org.openfactor.app
+
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Parts of a file come back into an app that has data of its own, and nothing that was there is lost. */
+class RestorePartsTest {
+    private val zone = ZoneId.of("Asia/Kolkata")
+    private val today = LocalDate.of(2026, 12, 26)
+    private val everything = RestorePart.entries.toSet()
+    private val catalog = setOf("row", "press")
+    private val roti = Food("own-roti", "Millet roti", Nutrients.of(250.0, 8.0, 50.0, 2.0), listOf(FoodMeasure("roti", 40.0)), recipe = FoodRecipe(listOf(RecipeItem(null, "Millet flour", Nutrients.of(360.0, 11.0, 70.0, 4.0), 100.0)), 150.0), kind = FoodKind.MY_RECIPE)
+
+    private fun workout(id: String, day: Int, kg: Double = 50.0, exercise: String = "row", notes: String = "") =
+        Workout(id, "Upper $id", 1_798_000_000_000 + day * 86_400_000L, 1_798_003_600_000 + day * 86_400_000L,
+            listOf(SessionExercise("$id-e", exercise, listOf(LoggedSet("$id-s", kg, 8, rir = 1, completed = true)), notes = notes)), notes)
+
+    private val saved = AppData(
+        history = listOf(workout("b", 2, exercise = "mine", notes = "Felt strong"), workout("a", 1)),
+        routines = listOf(Routine("r", "Upper 1", listOf("row", "mine"))),
+        templateSplits = listOf(TemplateSplit("s", "Week", listOf("r", null, null, null, null, null, null))),
+        customExercises = listOf(Exercise("mine", "My hold", "Lats", "Machine", custom = true)),
+        gyms = listOf(GymProfile("g", "Garage", equipmentIds = setOf("dumbbell"))),
+        scaleWeights = listOf(ScaleWeightRecord("w", today, 70.0)),
+        bodyMeasurements = listOf(BodyMeasurementRecord("m", today, mapOf(BodyMeasurement.WAIST to 81.5))),
+        exerciseDefaults = mapOf("row" to ExerciseDefaults("Elbows in", 90)),
+        preferences = Preferences(pounds = true, restSeconds = 75, displayName = "Somebody", weeklyWorkoutGoal = 4, stepGoal = 9000, foodTracking = true),
+        onboarding = OnboardingState(completed = true, gender = ProfileGender.WOMAN, heightCm = "172.5"),
+        healthConnect = HealthConnectSyncState(1_798_200_000_000, today.minusDays(3), today, List(3) { HealthConnectStepDay(today.minusDays(it.toLong()), 7000L + it) }.sortedBy { it.date }, stepsAccess = true),
+        nutrition = NutritionLog(listOf(FoodEntry("f1", today, Meal.LUNCH, roti.serving(count = 2.0), 10), FoodEntry("f2", today, Meal.DINNER, FoodServing.quick("Out", Nutrients(listOf(600.0) + List(Nutrient.entries.size - 1) { null })), 20)),
+            listOf(roti), listOf(SavedMeal("sm", "Usual", listOf(roti.serving()), 4)), NutritionGoals(2000, 90, fat = 60)),
+    )
+
+    private fun export(data: AppData = saved, categories: Set<ExportCategory> = ExportCategory.entries.toSet()) =
+        JSONObject(ScopedDataExport.document(data, emptyList(), ScopedExportRequest(categories = categories), today, zone).toString())
+    private fun file(data: AppData = saved, categories: Set<ExportCategory> = ExportCategory.entries.toSet()) = BackupContents.selected(export(data, categories))
+    private fun AppData.plus(file: BackupContents, parts: Set<RestorePart> = everything) = restoring(file, parts, catalog)
+    private val fresh = AppData(onboarding = OnboardingState(completed = true))
+
+    @Test fun everythingChosenComesBackExactlyOnAnEmptyPhone() {
+        val back = fresh.plus(file()).data
+        assertEquals(saved.history, back.history)
+        assertEquals(saved.nutrition, back.nutrition)
+        assertEquals(saved.healthConnect.dailySteps, back.healthConnect.dailySteps)
+        back.healthConnect.validate()
+        assertEquals(saved.copy(healthConnect = back.healthConnect), back)
+        assertEquals(back, DataCodec.decode(DataCodec.encode(back)))
+    }
+
+    @Test fun theSameFileTwiceChangesNothing() {
+        assertEquals(saved, saved.plus(file()).data)
+        assertTrue(saved.restoreChanges(file(), catalog).none { it.any })
+        assertTrue(saved.restoreChanges(BackupContents.whole(saved), catalog).none { it.any })
+        val once = fresh.plus(file()).data
+        assertEquals(once, once.plus(file()).data)
+    }
+
+    @Test fun whatIsInTheAppStaysAndOnlyTheSameRecordIsAsInTheFile() {
+        val now = AppData(history = listOf(workout("new", 5), workout("a", 1, kg = 999.0)), routines = listOf(Routine("other", "Mine", listOf("press"))),
+            scaleWeights = listOf(ScaleWeightRecord("today", today, 68.0)), gyms = listOf(GymProfile("home", "Home")), active = workout("running", 6).copy(finishedAt = null))
+        val result = now.plus(file())
+        assertEquals(listOf("new", "b", "a"), result.data.history.map { it.id })
+        assertEquals(50.0, result.data.history.last().exercises.single().sets.single().weightKg!!, 0.0)
+        assertEquals(1 to 1, result.changes.first { it.part == RestorePart.WORKOUTS }.let { it.added to it.replaced })
+        assertEquals(listOf("other", "r"), result.data.routines.map { it.id })
+        assertEquals(setOf("today", "w"), result.data.scaleWeights.map { it.id }.toSet())
+        assertEquals("the gym in use stays first", listOf("home", "g"), result.data.gyms.map { it.id })
+        assertEquals(now.active, result.data.active)
+    }
+
+    @Test fun onlyWhatIsChosenComesBack() {
+        val back = fresh.plus(BackupContents.whole(saved), setOf(RestorePart.WEIGHT)).data
+        assertEquals(fresh.copy(scaleWeights = saved.scaleWeights), back)
+    }
+
+    @Test fun aWorkoutBringsTheExerciseSomebodyMadeForItOrItsName() {
+        assertEquals(saved.customExercises, fresh.plus(BackupContents.whole(saved), setOf(RestorePart.WORKOUTS)).data.customExercises)
+        val without = file(categories = setOf(ExportCategory.WORKOUT_LOG))
+        val back = fresh.plus(without).data
+        assertTrue(back.customExercises.isEmpty())
+        assertEquals(listOf("My hold", null), back.history.map { it.exercises.single().exerciseName })
+        assertEquals("where the exercise is known, a name is no change", saved.history, saved.plus(without).data.history)
+        // Files from before 0.26 name it only among the sets by exercise.
+        val old = export(categories = setOf(ExportCategory.WORKOUT_LOG, ExportCategory.EXERCISES))
+        old.getJSONObject("data").getJSONArray("workoutLog").getJSONObject(1).getJSONArray("exercises").getJSONObject(0).remove("exerciseName")
+        assertEquals("My hold", fresh.plus(BackupContents.selected(old)).data.history.first().exercises.single().exerciseName)
+        old.getJSONObject("data").records("exercises").forEach { it.put("exerciseName", it.getString("exerciseId")) }
+        assertNull("an id is not a name", fresh.plus(BackupContents.selected(old)).data.history.first().exercises.single().exerciseName)
+    }
+
+    @Test fun notesThatWereLeftOutOfTheFileAreNotTakenFromTheApp() {
+        val back = saved.plus(file(categories = setOf(ExportCategory.WORKOUT_LOG)))
+        assertEquals("Felt strong", back.data.history.first().notes)
+        assertFalse(back.changes.single().any)
+        assertEquals("", fresh.plus(file(categories = setOf(ExportCategory.WORKOUT_LOG))).data.history.first().notes)
+    }
+
+    @Test fun foodFromAnOlderFileComesBackOnceWithItsNumbers() {
+        val old = export()
+        fun JSONObject.plain(key: String) = records(key).forEach { it.remove(ReadableFood.EXACT) }
+        old.getJSONObject("data").apply { plain("foodLog"); getJSONObject("ownFoods").apply { plain("foods"); plain("meals") } }
+        val back = fresh.plus(BackupContents.selected(old)).data
+        assertEquals(saved.nutrition.entries.map { it.serving.nutrients.kcal }, back.nutrition.entries.map { it.serving.nutrients.kcal })
+        assertEquals(listOf(Meal.LUNCH, Meal.DINNER), back.nutrition.entries.map { it.meal })
+        assertEquals(2.0, back.nutrition.entries.first().serving.count, 1e-9)
+        assertNull("not stated stays unknown", back.nutrition.entries.last().serving.nutrients[Nutrient.PROTEIN])
+        assertTrue("nobody wrote down where it came from", back.nutrition.entries.first().serving.kind.estimate)
+        assertTrue(back.preferences.foodTracking)
+        assertEquals("a second time brings nothing", back, back.plus(BackupContents.selected(old)).data)
+        assertEquals("what is still here is recognised", saved.nutrition, saved.plus(BackupContents.selected(old)).data.nutrition)
+    }
+
+    @Test fun aGoalThatIsNotInTheFileIsNotTakenAway() {
+        val now = fresh.copy(nutrition = NutritionLog(goals = NutritionGoals(carbs = 220)), preferences = Preferences(displayName = "Me", stepGoal = 5000))
+        val back = now.plus(file(saved.copy(preferences = saved.preferences.copy(stepGoal = null)), setOf(ExportCategory.FOOD_GOALS))).data
+        assertEquals(NutritionGoals(2000, 90, carbs = 220, fat = 60), back.nutrition.goals)
+        assertEquals(5000, back.preferences.stepGoal)
+    }
+
+    @Test fun settingsAreOnlyThoseTheFileSpeaksOf() {
+        val now = fresh.copy(preferences = Preferences(theme = AppTheme.LIGHT, displayName = "Me", clock24Hour = true))
+        val back = now.plus(file(categories = setOf(ExportCategory.WORKOUT_SETTINGS))).data.preferences
+        assertEquals(now.preferences.copy(pounds = true, restSeconds = 75, weeklyWorkoutGoal = 4), back)
+    }
+
+    @Test fun stepsStayWithinTheMonthAndNeverGoDown() {
+        val now = fresh.copy(healthConnect = HealthConnectSyncState(1, today.minusDays(5), today, listOf(HealthConnectStepDay(today, 12_000)), stepsAccess = true))
+        val back = now.plus(file()).data.healthConnect
+        assertEquals(12_000L, back.dailySteps.last().count)
+        assertEquals(3, back.dailySteps.size)
+        val later = now.copy(healthConnect = now.healthConnect.copy(firstDate = today.plusDays(60), lastDate = today.plusDays(60), dailySteps = emptyList()))
+        assertEquals(later.healthConnect, later.plus(file()).data.healthConnect)
+    }
+
+    @Test fun picturesAreAddedAndNeverSwapped() {
+        fun record(vararg photos: Pair<PhotoPosition, Char>) = ProgressPhotoRecord("p", today, photos.associate { it.first to it.second.toString().repeat(64) })
+        val now = AppData(progressPhotos = listOf(record(PhotoPosition.FRONT to 'a')))
+        val back = now.plus(BackupContents.whole(AppData(progressPhotos = listOf(record(PhotoPosition.FRONT to 'b', PhotoPosition.SIDE to 'c')))), setOf(RestorePart.PHOTOS)).data
+        assertEquals(record(PhotoPosition.FRONT to 'a', PhotoPosition.SIDE to 'c'), back.progressPhotos.single())
+    }
+
+    @Test fun theGymEveryPhoneStartsWithIsNotDoubled() {
+        val now = fresh.copy(gyms = listOf(GymProfile("here", "Everything gym", equipmentIds = setOf("dumbbell"))))
+        val back = now.plus(file(saved.copy(gyms = listOf(GymProfile("there", "Everything gym", equipmentIds = setOf("dumbbell"))))))
+        assertEquals(now.gyms, back.data.gyms)
+    }
+
+    @Test fun aFileWithNothingToPutBackSaysWhy() {
+        val notes = assertThrows(IllegalArgumentException::class.java) { file(categories = setOf(ExportCategory.WORKOUT_LOG_NOTES)) }
+        assertTrue("workout notes" in notes.message!! && "finished workouts" in notes.message!!)
+        assertThrows(IllegalArgumentException::class.java) { file(AppData(), setOf(ExportCategory.STEPS)) }
+        assertEquals(listOf(ExportCategory.WORKOUT_LOG_NOTES), file(categories = setOf(ExportCategory.WORKOUT_LOG_NOTES, ExportCategory.SCALE_WEIGHT)).stranded)
+        assertThrows(IllegalArgumentException::class.java) { BackupContents.selected(export().put("formatVersion", 2)) }
+    }
+
+    @Test fun undoPutsBackWhatItTouchedAndLeavesWhatHappenedSince() {
+        val before = AppData(history = listOf(workout("a", 1, kg = 60.0)), onboarding = OnboardingState(completed = true))
+        val commands = WorkoutCommands(before, CoroutineScope(Dispatchers.Unconfined), write = {})
+        val undo = commands.restoreParts(file(), setOf(RestorePart.WORKOUTS), catalog)!!
+        assertEquals(2, commands.data.value.history.size)
+        commands.settings { it.copy(restSeconds = 45) }
+        assertTrue(undo.possible(commands.data.value))
+        commands.undoRestore(undo)
+        assertEquals(before.copy(preferences = Preferences(restSeconds = 45)), commands.data.value)
+
+        val again = commands.restoreParts(file(), setOf(RestorePart.WORKOUTS), catalog)
+        assertNotNull(again)
+        commands.deleteWorkout("b")
+        val since = commands.data.value
+        assertFalse(again!!.possible(since))
+        commands.undoRestore(again)
+        assertEquals("nothing newer goes with it", since, commands.data.value)
+        assertNull(commands.restoreParts(file(categories = setOf(ExportCategory.SCALE_WEIGHT)), emptySet(), catalog))
+    }
+}

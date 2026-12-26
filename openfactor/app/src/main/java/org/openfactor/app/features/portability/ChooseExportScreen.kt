@@ -42,7 +42,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Part of the data, for reading somewhere else. It starts with all of it, so leaving something out is a choice. */
+/** Part of the data, for reading somewhere else or for adding to another phone. It starts with all of it, so leaving something out is a choice. */
 @Composable
 internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostState, under: Dp) {
     val context = LocalContext.current
@@ -97,7 +97,7 @@ internal fun ChooseExportScreen(vm: WorkoutViewModel, snackbar: SnackbarHostStat
                     }
                 }
             }
-            Text("For reading elsewhere. Only a full backup can be put back into the app.", Modifier.padding(top = 16.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+            Text("Photos and a workout in progress are only in a full backup.", Modifier.padding(top = 16.dp), color = OF.muted, style = MaterialTheme.typography.bodyMedium)
         }
         PrimaryAction(if (saving) "Saving…" else "Save to a file", {
             export.ask { day -> save.launch("open-factor-data-$day.json") }

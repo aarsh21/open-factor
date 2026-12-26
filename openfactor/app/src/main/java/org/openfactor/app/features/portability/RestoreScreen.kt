@@ -1,0 +1,122 @@
+package org.openfactor.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+
+/** What the chosen file holds. A whole backup can take the place of the app; parts of any file are added to it. */
+@Composable
+internal fun RestoreScreen(
+    file: BackupContents,
+    changes: List<RestoreChange>,
+    /** Whether anything would be lost by replacing the app. */
+    empty: Boolean,
+    under: Dp,
+    onReplace: () -> Unit,
+    onAdd: (List<RestoreChange>) -> Unit,
+    onClose: () -> Unit,
+) {
+    var choosing by rememberSaveable { mutableStateOf(!file.whole) }
+    val back = { if (choosing && file.whole) choosing = false else onClose() }
+    BackHandler(onBack = back)
+    Column(Modifier.fillMaxSize()) {
+        PageHeading(if (choosing && file.whole) "Choose what to restore" else "Restore", back)
+        if (choosing) ChooseRestore(file, changes, empty, under, onAdd, onClose) else WholeRestore(file, empty, under, onReplace) { choosing = true }
+    }
+}
+
+@Composable
+private fun WholeRestore(file: BackupContents, empty: Boolean, under: Dp, onReplace: () -> Unit, onChoose: () -> Unit) {
+    val ink = MaterialTheme.colorScheme.onPrimary
+    Column(Modifier.fillMaxSize().padding(bottom = under)) {
+        Column(Modifier.weight(1f).fillMaxWidth().background(OF.accent).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 20.dp)) {
+            FitText("Everything", PosterTitle.copy(fontSize = if (roomy()) 76.sp else 60.sp), color = ink)
+            Spacer(Modifier.heightIn(min = if (roomy()) 20.dp else 10.dp))
+            (remember(file) { file.data.whatIsSaved() } + "Goals and settings").forEach { Text(it, Modifier.padding(vertical = 3.dp), color = ink, style = MaterialTheme.typography.titleLarge) }
+        }
+        Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (empty) PrimaryAction("Restore", onReplace) else {
+                Text("This replaces everything in the app now, food and photos too.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                HoldToConfirm("Hold to replace all", "Replace everything", onReplace)
+            }
+            QuietAction("Choose what to restore", null, onChoose, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** The list is the picture: what will come back stands in full ink. */
+@Composable
+private fun ChooseRestore(file: BackupContents, changes: List<RestoreChange>, empty: Boolean, under: Dp, onAdd: (List<RestoreChange>) -> Unit, onClose: () -> Unit) {
+    val (news, here) = remember(changes) { changes.partition { it.any } }
+    // A file somebody put together themselves is wanted as it is. From a whole one they came for something in particular.
+    var chosen by rememberSaveable { mutableStateOf<List<String>>(if (file.whole) emptyList() else news.map { it.part.name }) }
+    val ink = MaterialTheme.colorScheme.onPrimary
+    Column(Modifier.fillMaxSize().padding(bottom = under)) {
+        Column(Modifier.weight(1f).fillMaxWidth().background(OF.accent).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 14.dp)) {
+            if (news.isEmpty()) FitText("All here", PosterTitle.copy(fontSize = if (roomy()) 76.sp else 60.sp), color = ink)
+            news.forEach { change ->
+                val on = change.part.name in chosen
+                val shade = if (on) ink else ink.copy(alpha = .72f)
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(on, role = Role.Checkbox) { chosen = if (it) chosen + change.part.name else chosen - change.part.name }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(change.name, color = shade, style = PosterTitle.copy(fontSize = 34.sp, letterSpacing = (-.02).em))
+                        change.said()?.let { Text(it, color = shade, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                    Icon(if (on) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, Modifier.size(28.dp), tint = shade)
+                }
+            }
+            if (here.isNotEmpty()) Text("Already in the app: ${here.map { it.inSentence() }.inWords()}", Modifier.padding(vertical = 14.dp), color = ink, style = MaterialTheme.typography.bodyLarge)
+        }
+        Column(Modifier.padding(horizontal = Gutter).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (file.stranded.isNotEmpty()) Text(file.stranded.inWordsWithoutWorkouts() + ".", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+            if (news.isEmpty()) PrimaryAction("Done", onClose)
+            else {
+                if (!empty) Text("Added to what is in the app. Nothing is removed.", color = OF.muted, style = MaterialTheme.typography.bodyMedium)
+                if (chosen.isNotEmpty()) PrimaryAction("Restore", { onAdd(news.filter { it.part.name in chosen }) })
+            }
+        }
+    }
+}
+
+private val OneOfAKind = setOf(RestorePart.FOOD_GOALS, RestorePart.PROFILE, RestorePart.SETTINGS, RestorePart.EXERCISE_SETTINGS)
+
+/** What is not simply new. */
+private fun RestoreChange.said(): String? = when {
+    replaced == 0 && (part in OneOfAKind || name.startsWith("$added ")) -> null
+    part in OneOfAKind -> "Replaces yours"
+    else -> listOfNotNull("$added new".takeIf { added > 0 }, "$replaced replaced".takeIf { replaced > 0 }).joinToString(", ")
+}
+
+/** As it reads in the middle of a sentence. */
+internal fun RestoreChange.inSentence() = name.replaceFirstChar(Char::lowercase)

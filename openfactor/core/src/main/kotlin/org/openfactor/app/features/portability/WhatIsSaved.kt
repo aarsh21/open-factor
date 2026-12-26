@@ -11,7 +11,9 @@ fun AppData.whatIsSaved(): List<String> = listOf(
     healthConnect.dailySteps.size to ("day of steps" to "days of steps"),
     routines.size to ("template" to "templates"),
     customExercises.size to ("exercise of your own" to "exercises of your own"),
-).filter { it.first > 0 }.map { (count, name) -> "%,d ".format(java.util.Locale.ROOT, count) + if (count == 1) name.first else name.second }
+).filter { it.first > 0 }.map { (count, name) -> count.counted(name.first, name.second) }
+
+internal fun Int.counted(one: String, many: String): String = "%,d ".format(java.util.Locale.ROOT, this) + if (this == 1) one else many
 
 /** "2 workouts, 5 weigh-ins and 1 template" */
 fun List<String>.inWords(): String = if (size < 2) joinToString() else dropLast(1).joinToString(", ") + " and " + last()

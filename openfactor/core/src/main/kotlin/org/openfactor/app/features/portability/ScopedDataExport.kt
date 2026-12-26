@@ -48,7 +48,7 @@ data class ScopedExportRequest(val timeFrame: ExportTimeFrame = ExportTimeFrame.
 
 internal const val SCOPED_EXPORT_FORMAT = "open-factor-scoped-export"
 
-/** An analysis document, deliberately not a partial backup that Restore could erase data with. */
+/** Part of the data, written to be read elsewhere. Restoring one adds to the app ([BackupContents]) and never replaces it. */
 object ScopedDataExport {
     fun document(
         data: AppData,
@@ -69,7 +69,8 @@ object ScopedDataExport {
         // Only selected categories reach the codec; unselected private state is not serialized.
         val encoded = DataCodec.document(AppData(
             history = if (ExportCategory.WORKOUT_LOG in chosen || ExportCategory.EXERCISES in chosen) workouts.map { workout ->
-                workout.copy(notes = "", exercises = workout.exercises.map { it.copy(notes = "") })
+                // Without the exercise itself, its name is all another phone can show.
+                workout.copy(notes = "", exercises = workout.exercises.map { it.copy(notes = "", exerciseName = it.exerciseName ?: exercises[it.exerciseId]?.takeIf { own -> own.custom && ExportCategory.CUSTOM_EXERCISES !in chosen }?.name) })
             } else emptyList(),
             scaleWeights = if (ExportCategory.SCALE_WEIGHT in chosen) data.scaleWeights.filter { includes(it.date) } else emptyList(),
             bodyMeasurements = if (ExportCategory.BODY_METRICS in chosen) data.bodyMeasurements.filter { includes(it.date) } else emptyList(),
@@ -136,6 +137,7 @@ object ScopedDataExport {
                     .map { JSONObject().put("date", it.date.toString()).put("steps", it.count) }))
                 ExportCategory.FOOD_LOG -> payload.put(category.key, JSONArray(data.nutrition.entries.filter { includes(it.date) }.map { entry ->
                     JSONObject().put("date", entry.date.toString()).put("meal", entry.meal.label).put("loggedAt", entry.loggedAt).eaten(entry.serving)
+                        .put(ReadableFood.EXACT, NutritionCodec.encodeEntry(entry))
                 }))
                 ExportCategory.OWN_FOODS -> payload.put(category.key, JSONObject()
                     .put("foods", JSONArray(data.nutrition.foods.map { food ->
@@ -143,13 +145,15 @@ object ScopedDataExport {
                             .put("per", "100 ${food.unit}").put("nutrients", food.per100g.named())
                             .put("measures", JSONArray(food.measures.map { JSONObject().put("name", it.label).put("amount", it.grams).put("unit", food.unit) }))
                             .put("ingredients", food.recipe?.let { recipe -> JSONArray(recipe.items.map { JSONObject().put("name", it.name).put("grams", it.grams) }) } ?: JSONObject.NULL)
+                            .put(ReadableFood.EXACT, NutritionCodec.encodeFood(food))
                     }))
                     .put("meals", JSONArray(data.nutrition.meals.map { meal ->
                         JSONObject().put("name", meal.name).put("items", JSONArray(meal.items.map { JSONObject().eaten(it) }))
+                            .put(ReadableFood.EXACT, NutritionCodec.encodeMeal(meal))
                     })))
                 ExportCategory.FOOD_GOALS -> payload.put(category.key, JSONObject().put("kcal", data.nutrition.goals.kcal ?: JSONObject.NULL)
                     .put("protein", data.nutrition.goals.protein ?: JSONObject.NULL).put("carbs", data.nutrition.goals.carbs ?: JSONObject.NULL).put("fat", data.nutrition.goals.fat ?: JSONObject.NULL)
-                    .put("steps", data.preferences.stepGoal ?: JSONObject.NULL))
+                    .put("steps", data.preferences.stepGoal ?: JSONObject.NULL).put("plan", data.nutrition.goals.plan?.json()))
             }
         }
         return JSONObject()
@@ -157,7 +161,7 @@ object ScopedDataExport {
             .put("timeFrame", request.timeFrame.name).put("asOfDate", today.toString())
             .put("timeZone", zone.id).put("fromDate", dates?.start?.toString() ?: JSONObject.NULL)
             .put("throughDate", dates?.endInclusive?.toString() ?: JSONObject.NULL)
-            .put("policy", "Calendar dates are inclusive. Workouts use their start date in timeZone. Time limits apply to dated records only. Libraries and settings are current snapshots. Visibility does not filter exports. No photos, active sessions, drafts or reference media. Not a restorable backup.")
+            .put("policy", "Calendar dates are inclusive. Workouts use their start date in timeZone. Time limits apply to dated records only. Libraries and settings are current snapshots. Visibility does not filter exports. No photos, active sessions, drafts or reference media. Restoring it adds to the app and removes nothing.")
             .put("data", payload)
     }
 

@@ -1,7 +1,5 @@
 package org.openfactor.app
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,10 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
@@ -70,52 +64,19 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     onFoodGoals: () -> Unit = {},
     onUpdates: () -> Unit = {},
+    offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
     integrationSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val data by vm.data.collectAsState()
     var dialog by rememberSaveable { mutableStateOf(SettingsPage.ROOT) }
-    // Android can return the picker result to a recreated activity. Prepared files belong to the old one.
-    var backupTask by rememberSaveable(
-        stateSaver = androidx.compose.runtime.saveable.Saver<BackupTask, Boolean>(
-            save = { if (it == BackupTask.Picking) true else null },
-            restore = { BackupTask.Picking },
-        ),
-    ) { mutableStateOf<BackupTask>(BackupTask.Idle) }
-    val backupBusy = backupTask != BackupTask.Idle
-    DisposableEffect(Unit) {
-        onDispose { (backupTask as? BackupTask.Confirm)?.prepared?.close() }
-    }
-    val import =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (backupTask != BackupTask.Picking) return@rememberLauncherForActivityResult
-            if (uri == null) backupTask = BackupTask.Idle else {
-                backupTask = BackupTask.Reading
-                scope.launch(Dispatchers.IO) {
-                    var prepared: PreparedPhotoBackup? = null
-                    try {
-                        prepared = context.contentResolver.openInputStream(uri)?.use {
-                            vm.photoStore.prepare(it)
-                        } ?: error("Could not read backup")
-                        withContext(Dispatchers.Main) {
-                            backupTask = BackupTask.Confirm(checkNotNull(prepared))
-                            prepared = null
-                        }
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        withContext(Dispatchers.Main) {
-                            snackbar.showSnackbar("Could not read backup: ${error.message}")
-                        }
-                    } finally {
-                        prepared?.close()
-                        withContext(Dispatchers.Main) { if (backupTask == BackupTask.Reading) backupTask = BackupTask.Idle }
-                    }
-                }
-            }
-        }
+    val restore = rememberRestore(vm, snackbar, offerUndo)
+    // The tab bar stands on Android's own, which is twice as high with three buttons as with a gesture line.
+    val under = (if (onBack == null) 90.dp else 14.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    if (restore.Page(under)) return
     if (dialog.portability) {
-        PortabilityScreen(dialog, p, vm, snackbar, under = if (onBack == null) 108.dp else 14.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(), onOpen = { dialog = it }, onClose = { dialog = if (dialog == SettingsPage.EXPORT) SettingsPage.BACKUP else SettingsPage.ROOT })
+        PortabilityScreen(dialog, p, vm, snackbar, under, onOpen = { dialog = it }, onClose = { dialog = if (dialog == SettingsPage.EXPORT) SettingsPage.BACKUP else SettingsPage.ROOT })
         return
     }
     if (dialog == SettingsPage.SHORTCUTS) {
@@ -202,23 +163,11 @@ fun SettingsScreen(
             SettingsRow(
                 Icons.Rounded.FileDownload,
                 "Restore backup",
-                when (backupTask) {
-                    BackupTask.Reading -> "Reading backup…"
-                    BackupTask.Restoring -> "Restoring backup…"
-                    else -> ""
-                },
-                enabled = !backupBusy,
-                busy = backupTask == BackupTask.Reading || backupTask == BackupTask.Restoring,
-            ) {
-                if (backupTask == BackupTask.Idle) {
-                    backupTask = BackupTask.Picking
-                    try { import.launch(arrayOf("application/json", "text/plain", "application/zip", "application/octet-stream")) }
-                    catch (_: android.content.ActivityNotFoundException) {
-                        backupTask = BackupTask.Idle
-                        scope.launch { snackbar.showSnackbar("Couldn’t open the file picker.") }
-                    }
-                }
-            }
+                restore.progress,
+                enabled = !restore.busy,
+                busy = restore.progress.isNotEmpty(),
+                onClick = restore::pick,
+            )
         }
         SettingsSection("About") {
             StorageRecoveryExportRow(vm, snackbar)
@@ -263,38 +212,7 @@ fun SettingsScreen(
             LicensesInfoDialog { dialog = SettingsPage.ROOT }
         else -> Unit
     }
-    (backupTask as? BackupTask.Confirm)?.prepared?.let { prepared ->
-        ConfirmDialog(
-            "Restore backup?",
-            "The file has ${(prepared.data.whatIsSaved() + "your goals and settings").inWords()}.\n\nThey replace everything that is in the app now, food and photos too.",
-            "Restore",
-            onDismiss = {
-                if ((backupTask as? BackupTask.Confirm)?.prepared === prepared) {
-                    backupTask = BackupTask.Idle
-                    prepared.close()
-                }
-            },
-            onConfirm = {
-                // Photo installation, the full-history write and recovery checks run off the main thread.
-                // vm.restore keeps its own serialization: replaceData is synchronized with every other edit.
-                if ((backupTask as? BackupTask.Confirm)?.prepared !== prepared) return@ConfirmDialog
-                backupTask = BackupTask.Restoring
-                scope.launch(Dispatchers.Main.immediate, kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-                    val result = withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
-                        runCatching { prepared.use { vm.restore(it) } }
-                    }
-                    backupTask = BackupTask.Idle
-                    snackbar.showSnackbar(
-                        if (result.isSuccess) "Backup restored"
-                        else "Restore failed: ${result.exceptionOrNull()?.message}"
-                    )
-                }
-            },
-        )
-    }
-    if (backupTask == BackupTask.Restoring) BusyDialog("Restoring backup…", "Keep Open Factor open until the restore finishes.")
 }
-
 
 internal enum class SettingsPage(val portability: Boolean = false) {
     ROOT, SHORTCUTS, PROFILE, UNITS, THEME, SYNC, FOOD, AI, MEDIA_CREDITS, WORKOUT, REST, VIDEO, ABOUT, LICENSES,

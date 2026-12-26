@@ -113,7 +113,8 @@ class BackupExportJourneyTest {
             assertTrue(store.load().history.isEmpty())
             picker.answers = true
             tap("Restore backup")
-            await("Restore backup?"); await("6 foods eaten")
+            await("Everything"); await("6 foods eaten")
+            compose.onNodeWithText("replaces everything", substring = true).assertDoesNotExist()
             assertTrue("nothing is replaced before it is confirmed", store.load().history.isEmpty())
             tap("Restore"); await("Backup restored")
             compose.waitUntil(10_000) { store.load().history.size == 3 }
@@ -128,25 +129,85 @@ class BackupExportJourneyTest {
         assertArrayEquals(sideBytes, photos.file(side).readBytes())
     }
 
-    @Test fun aPartIsChosenByNameAndCannotReplaceTheApp() {
-        store.save(someone("", "").copy(progressPhotos = emptyList()))
+    @Test fun aPartIsChosenByNameAndIsAddedToTheApp() {
+        val someone = someone("", "").copy(progressPhotos = emptyList())
+        store.save(someone)
         ActivityScenario.launch(MainActivity::class.java).use {
             tap("Settings"); tap("Back up and export"); tap("Choose what to include")
             await("Food log")
             for (group in 0..3) compose.onAllNodesWithText("None").onFirst().performScrollTo().performClick()
             compose.onNodeWithText("Save to a file").assertIsNotEnabled()
-            compose.onNodeWithText("Food log").performScrollTo().performClick()
-            compose.onNodeWithText("Steps").performScrollTo().performClick()
+            for (kind in listOf("Finished workouts", "Workout notes", "Food log", "Weight")) compose.onNodeWithText(kind).performScrollTo().performClick()
             tap("Save to a file"); await("Saved")
-            val part = JSONObject(file.readText()).getJSONObject("data")
-            assertEquals(setOf("foodLog", "steps"), part.keys().asSequence().toSet())
-            assertEquals(6 to 5, part.getJSONArray("foodLog").length() to part.getJSONArray("steps").length())
+            assertEquals(setOf("workoutLog", "workoutLogNotes", "foodLog", "scaleWeight"), JSONObject(file.readText()).getJSONObject("data").keys().asSequence().toSet())
             // One step back is the page before, not out of it.
             tap("Back"); await("Everything"); tap("Back")
-            val now = store.load()
-            tap("Restore backup"); await("only part of your data")
-            assertEquals(now, store.load())
+            tap("Restore backup"); await("All here")
+            compose.onNodeWithText("Restore", useUnmergedTree = false).assert(hasClickAction().not())
+            tap("Done"); await("Restore backup")
         }
+        // Another phone, with a workout and a weigh-in of its own and an older copy of one in the file.
+        val own = Workout("own", "Mine", 1_700_900_000_000, 1_700_900_360_000, listOf(SessionExercise("own-e", "row", listOf(LoggedSet("own-s", 60.0, 5, completed = true)))))
+        val phone = AppData(onboarding = OnboardingState(completed = true), gyms = someone.gyms, preferences = Preferences(displayName = "Me", restSeconds = 45),
+            history = listOf(own, someone.history[1].copy(name = "Renamed since")), scaleWeights = listOf(ScaleWeightRecord("mine", today, 66.0)))
+        store.save(phone)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Settings"); tap("Restore backup")
+            await("3 workouts"); await("2 new, 1 replaced")
+            compose.onNode(hasText("6 foods eaten") and isToggleable()).assertIsOn().performClick().assertIsOff()
+            assertEquals("nothing is added before it is confirmed", phone.history, store.load().history)
+            tap("Restore"); await("Restored 3 workouts and 4 weigh-ins")
+            val added = store.load()
+            assertEquals((someone.history + own).toSet(), added.history.toSet())
+            assertEquals(5, added.scaleWeights.size)
+            assertTrue(added.nutrition.entries.isEmpty())
+            assertEquals(phone.preferences, added.preferences)
+            tap("Undo")
+            compose.waitUntil(10_000) { store.load().history.size == 2 }
+            store.load().let { assertEquals(phone.history to phone.scaleWeights, it.history to it.scaleWeights) }
+        }
+    }
+
+    @Test fun oneThingIsTakenOutOfAWholeBackup() {
+        val (front, bytes) = picture(0xFF557799.toInt()); val (side, _) = picture(0xFF995577.toInt())
+        val someone = someone(front, side)
+        file.outputStream().use { photos.export(someone, it) }
+        val phone = AppData(onboarding = OnboardingState(completed = true), gyms = someone.gyms, scaleWeights = listOf(ScaleWeightRecord("mine", today, 66.0)))
+        store.save(phone)
+        photos.clean(emptySet())
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Settings"); tap("Restore backup")
+            await("This replaces everything in the app now"); await("Replace everything")
+            tap("Choose what to restore"); await("2 progress photos")
+            compose.onNode(hasText("Restore") and hasClickAction()).assertDoesNotExist()
+            // Back is one page, not out of the file.
+            tap("Back"); await("Replace everything"); tap("Choose what to restore")
+            compose.onNode(hasText("2 progress photos") and isToggleable()).performScrollTo().assertIsOff().performClick()
+            tap("Restore"); await("Restored 2 progress photos")
+        }
+        val back = store.load()
+        assertEquals(someone.progressPhotos, back.progressPhotos)
+        assertArrayEquals(bytes, photos.file(front).readBytes())
+        assertEquals(phone.scaleWeights to phone.history, back.scaleWeights to back.history)
+    }
+
+    /** What a file saved by 0.21 to 0.25 looks like, trimmed to one workout. */
+    @Test fun aFileFromBeforeItCouldBeRestoredIsRead() {
+        file.writeText("""{"format":"open-factor-scoped-export","formatVersion":1,"timeFrame":"ALL_TIME","policy":"Not a restorable backup.","data":{
+            "workoutLog":[{"id":"w","name":"Upper 1","startedAt":1798204057226,"finishedAt":1798208921457,"restUntil":1798209021474,"gymId":"g","exercises":[
+              {"id":"e","exerciseId":"row","sets":[{"id":"s","weightKg":65,"reps":8,"rir":1,"completed":true,"warmup":false,"kind":"STANDARD"}],"notes":"","reviewedEffortSetIds":["s"]}],"notes":""}],
+            "exercises":[{"workoutId":"w","entryId":"e","date":"2026-12-25","exerciseId":"row","exerciseName":"Cable row","sets":[]}],
+            "muscleGroups":[{"workoutId":"w","entryId":"e","primaryMuscles":["Lats"]}],
+            "workouts":[{"id":"r","name":"Upper 1","exerciseIds":["row"],"prescriptions":[]}]}}""")
+        store.save(AppData(onboarding = OnboardingState(completed = true)))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            tap("Settings"); tap("Restore backup")
+            await("1 workout"); await("1 template")
+            tap("Restore"); await("Restored 1 workout and 1 template")
+        }
+        val back = store.load()
+        assertEquals(LoggedSet("s", 65.0, 8, rir = 1, completed = true), back.history.single().exercises.single().sets.single())
+        assertEquals("Upper 1", back.routines.single().name)
     }
 }
 

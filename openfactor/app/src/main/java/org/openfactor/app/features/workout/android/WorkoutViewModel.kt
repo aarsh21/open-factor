@@ -215,7 +215,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         photoStore.prepare(ByteArrayInputStream(text.toByteArray())).use { restore(it) }
     }
 
+    /** Replaces the app with a whole backup. */
     fun restore(backup: PreparedPhotoBackup) {
+        require(backup.contents.whole) { "This file holds only part of your data" }
         val decoded = backup.data
         val restored = (if (decoded.gyms.isEmpty()) decoded.copy(gyms = listOf(
             GymProfile(name = "Everything gym", equipmentIds = equipmentCatalog.prefill("everything")),
@@ -232,6 +234,17 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         store.restoredForSharing()
         cleanPhotos()
     }
+
+    /** Adds parts of a file to the app, as one change that goes to other phones like any other. */
+    internal fun restoreParts(backup: PreparedPhotoBackup, parts: Set<RestorePart>): RestoreUndo? = commands.withSnapshot {
+        val photos = RestorePart.PHOTOS in parts
+        if (photos) backup.install()
+        try { commands.restoreParts(backup.contents, parts, catalogIds()) } finally { if (photos) cleanPhotos() }
+    }
+
+    internal fun restoreChanges(backup: PreparedPhotoBackup): List<RestoreChange> = data.value.restoreChanges(backup.contents, catalogIds())
+
+    private fun catalogIds() = catalog.mapTo(HashSet()) { it.id }
 
     fun export(output: OutputStream) {
         val (snapshot, retained) = commands.withSnapshot { it to photoStore.retainForExport(it) }

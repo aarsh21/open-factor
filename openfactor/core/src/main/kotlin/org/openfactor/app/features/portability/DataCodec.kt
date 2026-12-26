@@ -145,44 +145,7 @@ object DataCodec {
         Part("customExercises", { it.customExercises }) { d -> JSONArray(d.customExercises.map { it.json() }) },
         Part("exerciseDefaults", { it.exerciseDefaults }) { d -> ExerciseDefaultsCodec.encode(d.exerciseDefaults) },
         Part("nutrition", { it.nutrition }) { d -> NutritionCodec.encode(d.nutrition) },
-        Part("preferences", { it.preferences }) { d ->
-            JSONObject()
-            .put("pounds", d.preferences.pounds)
-            .put("restSeconds", d.preferences.restSeconds)
-            .put("autoRest", d.preferences.autoRest)
-            .put("showRir", d.preferences.showRir)
-            .put("displayName", d.preferences.displayName)
-            .put("dashboardAllWorkouts", d.preferences.dashboardAllWorkouts)
-            .put("showWeeklyWorkouts", d.preferences.showWeeklyWorkouts)
-            .put("showInsights", d.preferences.showInsights)
-            .put("showHabits", d.preferences.showHabits)
-            .put("exerciseAutoNext", d.preferences.exerciseAutoNext)
-            .put("keepAlive", d.preferences.keepAlive)
-            .put("showWorkoutTimer", d.preferences.showWorkoutTimer)
-            .put("showBodyweightContribution", d.preferences.showBodyweightContribution)
-            .put("distanceImperial", d.preferences.distanceImperial)
-            .put("heightInFeet", d.preferences.heightInFeet)
-            .put("clock24Hour", d.preferences.clock24Hour)
-            .put("dataVisibility", DataVisibilityCodec.encode(d.preferences.dataVisibility))
-            .put("dismissedTutorials", JSONArray(d.preferences.dismissedTutorials.sorted()))
-            .put("theme", d.preferences.theme.name)
-            .put("palette", d.preferences.palette.name)
-            .put("shortcuts", d.preferences.shortcuts.json())
-            .put("dashboard", d.preferences.dashboard.json())
-            .put("restAfterLastWarmupSet", d.preferences.restAfterLastWarmupSet)
-            .put("restBetweenExercises", d.preferences.restBetweenExercises)
-            .put("supersetAutoNext", d.preferences.supersetAutoNext)
-            .put("restBetweenSidesPercent", d.preferences.restBetweenSidesPercent)
-            .put("rateEffortAfterExercise", d.preferences.rateEffortAfterExercise)
-            .put("effortPromptTiming", d.preferences.effortPromptTiming.name)
-            .put("workoutKeypad", d.preferences.workoutKeypad)
-            .put("weeklyWorkoutGoal", d.preferences.weeklyWorkoutGoal)
-            .put("stepGoal", d.preferences.stepGoal)
-            .put("videoStreaming", d.preferences.videoStreaming.name)
-            .put("foodTracking", d.preferences.foodTracking)
-            .put("vibration", d.preferences.vibration)
-            .put("foodNotes", JSONArray(d.preferences.foodNotes))
-        },
+        Part("preferences", { it.preferences }) { d -> PreferencesCodec.encode(d.preferences) },
     )
 
     fun document(d: AppData): JSONObject = JSONObject().also { document -> parts.forEach { document.put(it.key, it.json(d)) } }
@@ -277,7 +240,7 @@ object DataCodec {
     }
 
     fun requireSupportedVersion(json: JSONObject) {
-        require(json.optString("format") != SCOPED_EXPORT_FORMAT) { "This file holds only part of your data. Choose one saved with “Everything”." }
+        require(json.optString("format") != SCOPED_EXPORT_FORMAT) { "This file holds only part of your data" }
         val version = json.opt("schemaVersion")
         // JSON readers use either Int or Long. Never truncate fractions, wrap large values,
         // or accept strings/booleans as a supported version.
@@ -289,7 +252,6 @@ object DataCodec {
         require((!j.has("storageHistory") || historyOverride != null) && (!j.has("storageFood") || foodOverride != null)) {
             "Internal storage snapshot is not a restore backup"
         }
-        val p = j.optionalObject("preferences") ?: JSONObject()
         val programs = j.array("programs").objects().map { ProgramCodec.decode(it) }
         require(programs.map { it.id }.distinct().size == programs.size) { "Duplicate program" }
         val routines = j.array("routines").objects().map { TemplateCodec.decodeRoutine(it) }
@@ -299,53 +261,8 @@ object DataCodec {
             historyOverride ?: j.array("history").objects().map { it.workout() },
             routines,
             j.array("favorites").strings().toSet(),
-            j.array("customExercises").objects().map { it.exercise(custom = true) },
-            Preferences(
-                p.optBoolean("pounds"),
-                p.optInt("restSeconds", 120).coerceIn(0, 1800),
-                p.optBoolean("autoRest", true),
-                p.optBoolean("showRir", true),
-                p.optString("displayName", "Athlete"),
-                p.optBoolean("dashboardAllWorkouts"),
-                p.optBoolean("showWeeklyWorkouts", true),
-                p.optBoolean("showInsights", true),
-                p.optBoolean("showHabits", true),
-                p.optBoolean("exerciseAutoNext", true),
-                keepAlive = p.optBoolean("keepAlive", false),
-                showWorkoutTimer = p.optBoolean("showWorkoutTimer", true),
-                showBodyweightContribution = p.optBoolean("showBodyweightContribution", true),
-                distanceImperial = p.optBoolean("distanceImperial", false),
-                heightInFeet = p.optBoolean("heightInFeet", false),
-                clock24Hour = p.optBoolean("clock24Hour", false),
-                dataVisibility = if (p.has("dataVisibility"))
-                    DataVisibilityCodec.decode(p.getJSONObject("dataVisibility")) else DataVisibility(),
-                dismissedTutorials = if (p.has("dismissedTutorials"))
-                    p.getJSONArray("dismissedTutorials").strings().toSet() else emptySet(),
-                theme = AppTheme.valueOf(p.optString("theme", AppTheme.DARK.name)),
-                // Cosmetic: a missing or unknown palette (older or newer backup) falls back to Charcoal.
-                palette = AppPalette.entries.firstOrNull { it.name == p.optString("palette") } ?: AppPalette.CHARCOAL,
-                shortcuts = ShortcutPreferences.decode(p.optionalObject("shortcuts")),
-                dashboard = DashboardPreferences.decode(p.optionalObject("dashboard")),
-                restAfterLastWarmupSet = p.optBoolean("restAfterLastWarmupSet", true),
-                restBetweenExercises = p.optBoolean("restBetweenExercises", true),
-                supersetAutoNext = p.optBoolean("supersetAutoNext", true),
-                restBetweenSidesPercent = if (!p.has("restBetweenSidesPercent")) 100 else p.get("restBetweenSidesPercent").let {
-                    require(it is Number && it.toDouble() % 1.0 == 0.0 && it.toDouble() in 0.0..100.0) { "Side rest must be 0–100%" }
-                    it.toInt()
-                },
-                rateEffortAfterExercise = p.optBoolean("rateEffortAfterExercise", true),
-                // Older backups (and unknown future values) get the new on-leave timing.
-                effortPromptTiming = EffortPromptTiming.entries.find { it.name == p.optString("effortPromptTiming") }
-                    ?: EffortPromptTiming.NEXT_EXERCISE,
-                workoutKeypad = p.optBoolean("workoutKeypad", true),
-                weeklyWorkoutGoal = if (p.isNull("weeklyWorkoutGoal")) null else p.optInt("weeklyWorkoutGoal").takeIf { it in 1..7 },
-                stepGoal = p.optInt("stepGoal").takeIf { it in 1..100_000 },
-                // Older backups predate the setting; unknown values get the conservative default.
-                videoStreaming = VideoStreaming.fromName(p.optString("videoStreaming").takeIf { it.isNotEmpty() }),
-                foodTracking = p.optBoolean("foodTracking", false),
-                vibration = p.optBoolean("vibration", true),
-                foodNotes = foodNotes(p.array("foodNotes").strings()),
-            ),
+            ownExercises(j.array("customExercises")),
+            PreferencesCodec.decode(j.optionalObject("preferences")),
             j.optString("activeProgramId").takeIf { it.isNotBlank() && it != "null" },
             j.array("gyms").objects().map { GymCodec.decode(it) },
             programs,
@@ -407,6 +324,8 @@ object DataCodec {
             ExerciseGenerationFacts.decode(if (has("generationFacts")) getJSONObject("generationFacts") else null),
         ).also { if (custom) it.loggingMetrics() }
     }
+
+    fun ownExercises(array: JSONArray): List<Exercise> = array.objects().map { it.exercise(custom = true) }
 
     fun catalog(text: String, bundled: List<Exercise> = emptyList()): List<Exercise> = JSONArray(text).objects().map { it.exercise() }.withFacts(bundled)
 

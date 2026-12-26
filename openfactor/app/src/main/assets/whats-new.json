@@ -1,4 +1,9 @@
 [
+  {"version": "0.26.0", "date": "2026-12-26", "changes": [
+    {"title": "Restore a selected backup", "text": "Files saved with Choose what to include now open too, also the ones you already have."},
+    {"title": "Choose what to restore", "text": "Tick what you want back. It is added to the app, nothing is removed, and Undo is there."},
+    {"title": "Buttons in reach", "text": "On phones with three buttons at the bottom, Back up is no longer hidden behind the bar."}
+  ]},
   {"version": "0.25.0", "date": "2026-12-26", "changes": [
     {"title": "Fix a finished workout", "text": "Editing one now works like logging one: tap a number, type, done."},
     {"title": "See what you changed", "text": "Changed numbers take your colour, and the workout redraws itself as you type."},

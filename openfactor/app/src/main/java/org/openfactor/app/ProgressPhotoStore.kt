@@ -199,7 +199,7 @@ class ProgressPhotoStore(private val context: Context) {
 
     /**
      * Stages and verifies the entire backup before the caller can replace app data. Accepts a
-     * complete JSON backup or a storage-recovery export (ZIP).
+     * complete JSON backup, one that holds only selected data, or a storage-recovery export (ZIP).
      */
     fun prepare(input: InputStream): PreparedPhotoBackup {
         val source = BufferedInputStream(input)
@@ -215,6 +215,7 @@ class ProgressPhotoStore(private val context: Context) {
             val assets = mutableSetOf<String>()
             var history: List<Workout>? = null
             var food: List<FoodEntry>? = null
+            var selected: SelectedLists? = null
             val bounded = BoundedJsonText(InputStreamReader(source, Charsets.UTF_8.newDecoder()))
             JsonReader(bounded).use { reader ->
                 val values = BackupMetadataReader(reader)
@@ -225,6 +226,7 @@ class ProgressPhotoStore(private val context: Context) {
                     require(fields.add(key)) { "Duplicate backup field" }
                     if (key == "history") history = values.records(decode = DataCodec::decodeWorkout)
                     else if (key == "nutrition") values.food().let { (rest, entries) -> metadata.put(key, rest); food = entries }
+                    else if (key == "data") selected = values.selected().also { metadata.put(key, it.rest) }
                     else if (key != "photoAssets") metadata.put(key, values.field(key))
                     else {
                         reader.beginObject()
@@ -251,6 +253,11 @@ class ProgressPhotoStore(private val context: Context) {
                 }
                 reader.endObject()
                 require(reader.peek() == JsonToken.END_DOCUMENT) { "Unexpected data after backup" }
+            }
+            if (BackupContents.isSelected(metadata)) {
+                val contents = BackupContents.selected(metadata, selected?.workouts, selected?.food, selected?.names)
+                require(assets.isEmpty()) { "Backup photo attachments are missing or unreferenced" }
+                return PreparedPhotoBackup(contents.data, temporary, directory, contents)
             }
             // Storage's own snapshot keeps these lists elsewhere; read as a backup it would lose them.
             require(!metadata.has("storageHistory") && !metadata.has("storageFood")) { "Internal storage snapshot is not a restore backup" }

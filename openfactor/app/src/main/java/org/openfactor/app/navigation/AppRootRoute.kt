@@ -87,6 +87,7 @@ private fun RootTab(actions: AppScreenActions, screen: AppScreen.Root) {
                 onBack = if (screen.showsBar) null else actions::back,
                 onFoodGoals = { ctx.ui.overlay = ShellOverlay.GOALS },
                 onUpdates = { ctx.ui.overlay = ShellOverlay.UPDATES },
+                offerUndo = ctx.offerUndo,
                 onProfile = { actions.go(AppScreen.Profile) },
                 onExercises = { actions.go(AppScreen.Root(AppTab.EXERCISES)) },
                 onHistory = { actions.go(AppScreen.History) },

@@ -19,8 +19,9 @@ internal class PhotoReadRetentions {
 }
 
 class PreparedPhotoBackup
-internal constructor(val data: AppData, private val staging: File, private val destination: File) :
+internal constructor(val data: AppData, private val staging: File, private val destination: File, selected: BackupContents? = null) :
     Closeable {
+    internal val contents: BackupContents by lazy { selected ?: BackupContents.whole(data) }
     private enum class Stage { PREPARED, INSTALLED, CLOSED }
     private var stage = Stage.PREPARED
 
@@ -124,6 +125,8 @@ internal class BackupMetadataWriter(
     }
 }
 
+internal class SelectedLists(val rest: JSONObject, val workouts: List<Workout>?, val food: List<FoodEntry>?, val names: Map<String, String>?)
+
 internal class BackupMetadataReader(
     private val reader: JsonReader,
     private val maxBudget: Int = ProgressPhotoStore.MAX_METADATA_BUDGET,
@@ -162,6 +165,31 @@ internal class BackupMetadataReader(
         }
         reader.endObject()
         return rest to entries
+    }
+
+    /** The data of a selected file. Its lists that grow for years are read by the record, and are left empty in [SelectedLists.rest]. */
+    fun selected(): SelectedLists {
+        val rest = JSONObject()
+        var workouts: List<Workout>? = null
+        var food: List<FoodEntry>? = null
+        var names: Map<String, String>? = null
+        val fields = mutableSetOf<String>()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val key = reader.nextName()
+            require(fields.add(key)) { "Duplicate backup field" }
+            when (key) {
+                ExportCategory.WORKOUT_LOG.key -> workouts = records(1, DataCodec::decodeWorkout)
+                ExportCategory.FOOD_LOG.key -> food = records(1, ReadableFood::entry)
+                // The same sets again, by exercise. Only the names say something new.
+                ExportCategory.EXERCISES.key -> names = records(1) { it.getString("exerciseId") to it.getString("exerciseName") }.toMap()
+                ExportCategory.MUSCLE_GROUPS.key -> records(1) { }
+                else -> { rest.put(key, field(key, 1)); continue }
+            }
+            rest.put(key, JSONArray())
+        }
+        reader.endObject()
+        return SelectedLists(rest, workouts, food, names)
     }
 
     fun value(depth: Int = 0): Any {

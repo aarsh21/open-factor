@@ -23,14 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-internal sealed interface BackupTask {
-    data object Idle : BackupTask
-    data object Picking : BackupTask
-    data object Reading : BackupTask
-    data class Confirm(val prepared: PreparedPhotoBackup) : BackupTask
-    data object Restoring : BackupTask
-}
-
 @Composable
 internal fun BusyDialog(title: String, text: String) {
     AlertDialog(

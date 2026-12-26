@@ -10,10 +10,7 @@ object NutritionCodec {
     fun encode(log: NutritionLog): JSONObject = JSONObject()
         .put("entries", encodeEntries(log.entries))
         .put("foods", JSONArray(log.foods.map { it.json() }))
-        .put("meals", JSONArray(log.meals.map { meal ->
-            JSONObject().put("id", meal.id).put("name", meal.name).put("updatedAt", meal.updatedAt)
-                .put("items", JSONArray(meal.items.map { it.json() }))
-        }))
+        .put("meals", JSONArray(log.meals.map(::encodeMeal)))
         .put("goals", JSONObject().put("kcal", log.goals.kcal).put("protein", log.goals.protein)
             .put("carbs", log.goals.carbs).put("fat", log.goals.fat).put("plan", log.goals.plan?.json()))
 
@@ -37,10 +34,7 @@ object NutritionCodec {
         if (json == null) return NutritionLog(entries = entriesOverride.orEmpty())
         val entries = entriesOverride ?: decodeEntries(json.array("entries"))
         val foods = json.array("foods").objects().map { it.food() }
-        val meals = json.array("meals").objects().map { meal ->
-            SavedMeal(meal.getString("id"), meal.getString("name"), meal.getJSONArray("items").objects().map { it.serving() },
-                meal.getLong("updatedAt"))
-        }
+        val meals = json.array("meals").objects().map(::decodeMeal)
         distinct(entries)
         requireDistinct(foods.map { it.id }, "food")
         requireDistinct(meals.map { it.id }, "saved meal")
@@ -63,6 +57,11 @@ object NutritionCodec {
     /** One serving on its own, for a meal that is not logged yet. */
     fun encodeServing(serving: FoodServing): JSONObject = serving.json()
     fun decodeServing(json: JSONObject): FoodServing = json.serving()
+    fun encodeFood(food: Food): JSONObject = food.json()
+    fun decodeFood(json: JSONObject): Food = json.food()
+    fun encodeMeal(meal: SavedMeal): JSONObject = JSONObject().put("id", meal.id).put("name", meal.name).put("updatedAt", meal.updatedAt)
+        .put("items", JSONArray(meal.items.map { it.json() }))
+    fun decodeMeal(json: JSONObject): SavedMeal = SavedMeal(json.getString("id"), json.getString("name"), json.getJSONArray("items").objects().map { it.serving() }, json.getLong("updatedAt"))
     fun encodeNutrients(nutrients: Nutrients): JSONArray = nutrients.json()
     fun decodeNutrients(array: JSONArray): Nutrients = array.nutrients()
 
