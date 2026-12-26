@@ -141,12 +141,16 @@ object StorageRecoverySnapshot {
      * The most recent complete original: an original whose history is missing or damaged is never
      * restored as an empty history. Recency is the latest workout or food logged, then the longer history.
      */
-    fun choose(originals: List<String>, history: (String) -> ByteArray?): AppData {
+    fun choose(originals: List<String>, history: (String) -> ByteArray?): AppData = chooseWithPreferences(originals, history).first
+
+    /** With it the preferences as they were written, which say which settings that version had. */
+    fun chooseWithPreferences(originals: List<String>, history: (String) -> ByteArray?): Pair<AppData, JSONObject> {
         val readable = originals.mapNotNull { raw ->
-            try { decode(raw, history) } catch (_: Exception) { null }
+            try { decode(raw, history) to raw } catch (_: Exception) { null }
         }
         require(readable.isNotEmpty()) { "The recovery export has no readable original with its complete workout history" }
-        return readable.maxWith(compareBy<AppData> { it.latestActivity() }.thenBy { it.history.size })
+        val (data, raw) = readable.maxWith(compareBy<Pair<AppData, String>> { it.first.latestActivity() }.thenBy { it.first.history.size })
+        return data to (JSONObject(raw).optJSONObject("preferences") ?: JSONObject())
     }
 
     /**

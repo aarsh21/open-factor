@@ -19,13 +19,16 @@ internal class AppShellContext(
     val ui: AppShellUiState,
     /** Here and not on its page, so a photo is saved even when the page is left while it is copied. */
     val poseCamera: PoseCamera,
-    val offerUndo: (String, (AppData) -> Boolean, () -> Boolean) -> Unit,
+    val offerUndo: OfferUndo,
 ) {
     /** Read by the route that needs it: passing the value here would recompose the shell on every typed digit. */
     val data: AppData get() = dataState.value
 
     fun actions(screen: AppScreen) = AppScreenActions(this, screen)
 }
+
+/** A message, how long Undo still makes sense, and Undo itself: false when it could not be saved. */
+typealias OfferUndo = (String, (AppData) -> Boolean, suspend () -> Boolean) -> Unit
 
 internal class AppScreenActions(
     val ctx: AppShellContext,

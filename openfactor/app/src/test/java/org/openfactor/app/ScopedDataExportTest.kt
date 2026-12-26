@@ -181,7 +181,7 @@ class ScopedDataExportTest {
     }
 
     @Test
-    fun aPartIsNotTakenForABackupAndSaysWhy() {
+    fun aPartIsNeverTakenForAWholeBackup() {
         val part = ScopedDataExport.document(AppData(), emptyList(), ScopedExportRequest(categories = setOf(ExportCategory.STEPS)), today, zone)
         assertTrue("only part" in assertThrows(IllegalArgumentException::class.java) { DataCodec.decode(part.toString()) }.message!!)
     }

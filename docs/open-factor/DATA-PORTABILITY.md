@@ -12,10 +12,42 @@ from the backup fixture, and the round trip fails when the backup forgets it.
 Workouts and foods are written and read one record at a time, so years of them
 fit: 2,000 workouts, 12,000 foods and 48 photos are part of the device tests.
 
-**Choose what to include** on the same page writes part of the data for reading
-elsewhere. That document has `format: open-factor-scoped-export` and
-`formatVersion: 1`, but no `schemaVersion`, and Restore backup refuses it and
-says why. Neither filters saved records by visibility.
+**Choose what to include** on the same page writes part of the data, for reading
+elsewhere or for another phone. That document has
+`format: open-factor-scoped-export` and `formatVersion: 1`, but no
+`schemaVersion`, so nothing can take it for a whole backup. Neither filters
+saved records by visibility.
+
+## Restoring a part adds, and never empties the app
+
+Restore backup opens such a file as a list of what is in it. **Choose what to
+restore** opens the same list for a whole backup, or for a recovery export.
+`AppData.restoring` adds the ticked parts in one save, with one Undo:
+
+- A record that is only in the app stays. One that is only in the file is added.
+- A record with the same id becomes what it is in the file. The page counts these
+  as replaced before anything happens.
+- Notes a file leaves out, a goal it does not set and settings it does not name
+  stay as they are in the app.
+- A workout or template brings the exercises somebody made for it. Without them
+  in the file, it keeps their names.
+- Photos are only added. A pose that has a picture keeps it.
+- Food notes are only added too. A setting the file's version did not have stays.
+- A finished workout whose correction is still open is left alone.
+- Steps stay within the last 30 days, and a day never loses steps.
+- What is in the file and is not taken, such as those photos and older steps, is
+  named on the page: somebody may delete the file after reading it.
+- A workout in progress and drafts are not touched. With sync on, what was added
+  goes up like any other change. Replacing the app still disconnects sync.
+
+Food is written by name for people. Since 0.26 each food record also has
+`record`, itself exactly as a backup holds it. Files from before that are put
+together from what is readable: the numbers and amounts are right, a recipe comes
+back as a food of its own, and logged food counts as an estimate because the file
+does not say where its numbers came from. Such a record has no id, so it is told by its
+date, meal, moment and name: it never stands beside the one it came from, whichever
+file is restored first. Programs from before 0.23 come back as splits. Workout notes, sets by exercise and sets
+by muscle need the finished workouts in the same file.
 
 ## Recovered controls do not establish executed outcomes
 
