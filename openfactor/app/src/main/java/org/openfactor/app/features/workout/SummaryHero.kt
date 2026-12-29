@@ -63,7 +63,7 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
         if (celebrate) FinishedMark()
         WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename = onRename)
         if (onTimes == null) Text(w.localDate().dayTitle(today), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
-        else WorkoutWhen(w.startInWords(prefs, today), quiet, Modifier.offset(x = (-8).dp).padding(bottom = 10.dp), onTimes)
+        else WorkoutWhen(w.startInWords(prefs, today), quiet, Modifier.offset(x = (-8).dp).padding(bottom = 4.dp), onTimes)
         // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
         Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
             SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), ink, quiet, onClick = onTimes)
