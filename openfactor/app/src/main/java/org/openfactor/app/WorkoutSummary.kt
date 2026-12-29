@@ -36,6 +36,7 @@ fun WorkoutSummary(
     repeatLabel: String = "Repeat workout",
     onEdit: (() -> Unit)? = null,
     onRename: ((String) -> Unit)? = null,
+    onTimes: ((Workout) -> Unit)? = null,
     onSaveTemplate: ((Routine) -> Unit)? = null,
     /** Saved history, for records this workout set over earlier ones. */
     history: List<Workout> = emptyList(),
@@ -44,6 +45,7 @@ fun WorkoutSummary(
     onBottomInset: (Dp) -> Unit = {},
 ) {
     var share by rememberSaveable(w.id) { mutableStateOf(false) }
+    var times by rememberSaveable(w.id) { mutableStateOf(false) }
     // Asked about this very workout, whatever it is called by the time they answer.
     var delete by remember(w.copy(name = "")) { mutableStateOf(false) }
     val catalog = remember(exercises) { exercises.associateBy { it.id } }
@@ -64,7 +66,7 @@ fun WorkoutSummary(
             contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item { SummaryHero(w, compared, prefs, celebrate = onDone != null, onRename) }
+            item { SummaryHero(w, compared, prefs, celebrate = onDone != null, onRename, if (onTimes == null) null else first { times = true }) }
             if (records.isNotEmpty()) item { PersonalRecordsCard(records, catalog, prefs) }
             item { Text("Workout details", Modifier.padding(top = 8.dp).semantics { heading() }, style = SectionStyle) }
             items(trained, key = { it.id }) { entry ->
@@ -92,6 +94,7 @@ fun WorkoutSummary(
         }
     }
     if (share) ShareWorkoutPage(w, catalog, history, prefs) { share = false }
+    if (times && onTimes != null) WorkoutTimeSheet(w, prefs, "Save", { times = false }) { times = false; onTimes(it) }
     if (delete) ConfirmDialog(
         "Delete workout?", "This permanently removes this workout from your local history.", "Delete",
         { delete = false }, onDelete,

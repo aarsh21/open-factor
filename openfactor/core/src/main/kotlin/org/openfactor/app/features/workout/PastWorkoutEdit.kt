@@ -1,8 +1,6 @@
 package org.openfactor.app
 
 import java.time.LocalDate
-import java.time.ZoneId
-import java.time.Instant
 
 /** A durable, isolated edit. The saved record and active workout remain untouched until Save. */
 data class PastWorkoutEdit(val original: Workout, val edited: Workout = original)
@@ -13,12 +11,6 @@ fun AppData.beginPastWorkoutEdit(id: String): AppData {
     // A different unfinished edit must be resolved explicitly by the caller.
     if (pastWorkoutEdit != null) return this
     return copy(pastWorkoutEdit = PastWorkoutEdit(workout))
-}
-
-fun Workout.onDate(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Workout {
-    val start = Instant.ofEpochMilli(startedAt).atZone(zone)
-    val next = start.with(date).toInstant().toEpochMilli()
-    return copy(startedAt = next, finishedAt = finishedAt?.plus(next - startedAt))
 }
 
 fun Workout.pastEditError(catalog: List<Exercise>, today: LocalDate = LocalDate.now(), original: Workout = this): String? {
@@ -116,7 +108,7 @@ fun AppData.commitPastWorkoutEdit(catalog: List<Exercise>): AppData {
     val draft = edit.edited
     require(draft.id == saved.id && draft.programId == saved.programId && draft.programDayId == saved.programDayId &&
         draft.programCycle == saved.programCycle && draft.gymId == saved.gymId &&
-        draft.pausedAt == saved.pausedAt && draft.pausedDurationMs == saved.pausedDurationMs) { "Workout identity cannot change." }
+        draft.pausedAt == saved.pausedAt) { "Workout identity cannot change." }
     draft.pastEditError(catalog, original = edit.original)?.let { throw IllegalArgumentException(it) }
     val corrected = draft.copy(name = draft.name.trim()).normalizeSupersets()
     return copy(history = history.map { if (it.id == saved.id) corrected else it }, pastWorkoutEdit = null)

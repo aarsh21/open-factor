@@ -5,10 +5,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +54,7 @@ internal fun rememberJustFinished(workout: Workout): Boolean = rememberSaveable(
  * opens on a plane of the completion colour. Opened later from History, the same words sit on the page.
  */
 @Composable
-internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean, onRename: ((String) -> Unit)? = null) {
+internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Preferences, celebrate: Boolean, onRename: ((String) -> Unit)? = null, onTimes: (() -> Unit)? = null) {
     val today = rememberToday()
     val ink = if (celebrate) OF.onComplete else MaterialTheme.colorScheme.onSurface
     val quiet = if (celebrate) ink else OF.muted
@@ -59,10 +62,11 @@ internal fun SummaryHero(w: Workout, compared: WorkoutComparison?, prefs: Prefer
         .padding(horizontal = Gutter)) {
         if (celebrate) FinishedMark()
         WorkoutTitle(w.name, ink, Modifier.padding(top = if (celebrate) 14.dp else 0.dp), onRename = onRename)
-        Text(w.localDate().dayTitle(today), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
+        if (onTimes == null) Text(w.localDate().dayTitle(today), Modifier.padding(top = 6.dp, bottom = 22.dp), color = quiet)
+        else WorkoutWhen(w.startInWords(prefs, today), quiet, Modifier.offset(x = (-8).dp).padding(bottom = 10.dp), onTimes)
         // Shrunk as one, so three figures side by side are always the same size and no label breaks in half.
         Row(Modifier.fitWidth(.36f), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
-            SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), ink, quiet)
+            SummaryStat("Duration", historyDuration(w.elapsedSeconds(w.finishedAt ?: w.startedAt)), ink, quiet, onClick = onTimes)
             SummaryStat("Sets", w.completedSets().toString(), ink, quiet, "Completed sets")
             if (w.volumeKg() > 0) SummaryStat("Volume", w.volumeKg().displayVolume(prefs.pounds), ink, quiet)
         }
@@ -82,8 +86,9 @@ private fun WorkoutComparison.inWords(pounds: Boolean): String? = when {
 }
 
 @Composable
-private fun SummaryStat(label: String, value: String, ink: Color, quiet: Color, spokenLabel: String = label) {
-    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }) {
+private fun SummaryStat(label: String, value: String, ink: Color, quiet: Color, spokenLabel: String = label, onClick: (() -> Unit)? = null) {
+    val press = if (onClick == null) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Change date and time", onClick = onClick)
+    Column(press.semantics(mergeDescendants = true) { contentDescription = "$spokenLabel: $value" }) {
         Text(value, color = ink, style = bigFigure(30.sp).copy(letterSpacing = (-1).sp, lineHeight = 36.sp), maxLines = 1)
         Text(label, color = quiet, maxLines = 1, style = MaterialTheme.typography.labelLarge)
     }

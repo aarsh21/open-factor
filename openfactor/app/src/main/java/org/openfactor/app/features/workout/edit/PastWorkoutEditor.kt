@@ -128,7 +128,7 @@ internal fun PastWorkoutEditor(
                 val columns = remember(workout.exercises, current) { workout.exercises.map { entry ->
                     entry.keypadRows().zip(entry.efforts()) { set, effort -> SetColumn(effort, entry.id == current?.entryId && set.id == current.setId) }
                 } }
-                EditedWorkoutPlane(workout, columns, prefs, { name -> change { it.copy(name = name) } }) { day -> change { it.onDate(day) } }
+                EditedWorkoutPlane(workout, columns, prefs, { name -> change { it.copy(name = name) } }) { focus.clearFocus(); panel = PastPanel.Times }
             }
             items(workout.exercises, key = { it.id }) { session ->
                 val exercise = byId[session.exerciseId]
@@ -169,6 +169,10 @@ internal fun PastWorkoutEditor(
     when (val open = panel) {
         PastPanel.Edit -> Unit
         PastPanel.Discard -> ConfirmDialog("Discard changes?", "Your saved workout will stay unchanged.", "Discard", { panel = PastPanel.Edit }, onDiscard)
+        PastPanel.Times -> WorkoutTimeSheet(workout, prefs, "Done", { panel = PastPanel.Edit }) { set ->
+            panel = PastPanel.Edit
+            change { it.copy(startedAt = set.startedAt, finishedAt = set.finishedAt, pausedDurationMs = set.pausedDurationMs) }
+        }
         PastPanel.Notes -> NoteDialog("Workout notes", workout.notes, { panel = PastPanel.Edit }, { notes ->
             if (change { it.copy(notes = notes) }) { panel = PastPanel.Edit; null } else DRAFT_FAILED
         })
@@ -220,6 +224,7 @@ private sealed interface PastPanel : java.io.Serializable {
     data object Edit : PastPanel
     data object Discard : PastPanel
     data object Notes : PastPanel
+    data object Times : PastPanel
     data class RepsLeft(val entryId: String, val setId: String, val label: String) : PastPanel
     data class Picker(val guide: String? = null) : PastPanel
 }

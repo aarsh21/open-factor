@@ -174,6 +174,12 @@ internal fun AppTrainingRoutes(actions: AppScreenActions, screen: AppScreen) {
                                 }
                             }
                         },
+                        onTimes = { after ->
+                            if (after != w && runPersistenceAction { ctx.vm.commands.changeWorkoutTimes(w, after) })
+                                ctx.offerUndo("Time changed", { data -> data.withWorkoutTimes(after, w) != data }) {
+                                    runPersistenceAction { ctx.vm.commands.changeWorkoutTimes(after, w) }
+                                }
+                        },
                         history = ctx.data.history,
                         onBottomInset = { ctx.ui.summaryInset = it },
                         onDone = if (rememberJustFinished(w)) ({ actions.go(AppScreen.Root(AppTab.WORKOUT)) }) else null,
