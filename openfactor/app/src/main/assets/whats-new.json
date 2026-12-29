@@ -1,4 +1,8 @@
 [
+  {"version": "0.28.0", "date": "2026-12-29", "changes": [
+    {"title": "Put the time right", "text": "Forgot to press start? Tap the duration of a finished workout and pull it to length."},
+    {"title": "Exact date, start and finish", "text": "Set each one yourself, also for a workout that ran past midnight. Undo is there."}
+  ]},
   {"version": "0.27.2", "date": "2026-12-26", "changes": [
     {"title": "Save a template from history", "text": "Tap the three dots beside a past workout to save it as a template. Undo is right there."}
   ]},
